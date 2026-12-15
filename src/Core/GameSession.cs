@@ -18,6 +18,7 @@ public sealed class GameSession
     public ExpeditionEngine Expeditions { get; }
     public ResearchSystem Research { get; }
     public BrainSystem Brain { get; }
+    public ThinkerSystem Thinkers { get; }
     public Clock Clock { get; }
 
     /// <summary>Raised for every event as it happens. The same events are also queued for DrainEvents().</summary>
@@ -36,6 +37,8 @@ public sealed class GameSession
         Expeditions = new ExpeditionEngine(State, Config, _rng, Catalog, GateSchedule, Emit);
         Research = new ResearchSystem(State, Config, Emit);
         Brain = new BrainSystem(State, Config, Emit);
+        State.Thinkers ??= new ThinkersState();
+        Thinkers = new ThinkerSystem(State, Config, Emit);
         Clock = new Clock(State, Config, Research, Expeditions, GateSchedule);
     }
 
@@ -261,6 +264,13 @@ public sealed class GameSession
     public bool StartResearch(string nodeId) => Research.Start(nodeId);
     public bool CanBuildNextBrainNode(out string reason) => Brain.CanBuildNext(out reason);
     public bool BuildNextBrainNode() => Brain.BuildNext();
+
+    // ------------------------------------------------------------------ Archive Vault
+
+    /// <summary>Can another batch of dormant minds be woken? <paramref name="reason"/> is display text when false.</summary>
+    public bool CanWakeThinkers(out string reason) => Thinkers.CanWake(out reason);
+    /// <summary>Pays fuel once and wakes a batch: research gets a little faster (diminishing, capped).</summary>
+    public bool WakeThinkers() => Thinkers.Wake();
 
     // ------------------------------------------------------------------ flags
 

@@ -34,6 +34,8 @@ public sealed class GameState
     public GameFlags Flags { get; set; } = new();
     public int LostFleetCount { get; set; }
     public AtlasMemory Atlas { get; set; } = new();
+    /// <summary>The Archive Vault: dormant minds woken to speed up research. Missing in version 1 saves.</summary>
+    public ThinkersState Thinkers { get; set; } = new();
 }
 
 public sealed class GameFlags

@@ -12,8 +12,12 @@ namespace Ascension.Game.Ui;
 /// </summary>
 public partial class Hud : CanvasLayer
 {
-    private static readonly double[] TestSpeeds = { 1, 10, 60 };
     private const int MaxToasts = 5;
+    /// <summary>Top of the slim strip between the status bar and an open panel's frame (see PanelHost.FrameTop).</summary>
+    private const float StripTop = 38;
+
+    /// <summary>The live HUD, for other UI that wants to show a toast.</summary>
+    public static Hud? Instance { get; private set; }
 
     private Control _root = null!;
     private PanelContainer _bar = null!;
@@ -30,16 +34,24 @@ public partial class Hud : CanvasLayer
     private bool _subtitleWide;
 
     private VBoxContainer _toasts = null!;
+    private HBoxContainer _toastStrip = null!;
+    private bool _stripMode;
     private readonly Queue<(string Text, Color Colour)> _toastQueue = new();
     private readonly List<(Control Node, double Left)> _toastLive = new();
 
     private PanelContainer _banner = null!;
     private Label _bannerText = null!;
+    private PanelContainer _bannerSlim = null!;
+    private Label _bannerSlimText = null!;
+    private Button _gear = null!;
     private double _pulse;
 
     public override void _Ready()
     {
         Layer = 20;
+        Instance = this;
+        SessionLog.StartLedger();
+        G.Session.EventRaised += SessionLog.LedgerEvent;
         _root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Theme = UiKit.Theme };
         _root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(_root);
@@ -49,7 +61,7 @@ public partial class Hud : CanvasLayer
         BuildBanner();
         BuildSubtitle();
 
-        _hint = UiKit.Dim("WASD: walk   E: use   Esc: close", 13);
+        _hint = UiKit.Dim("", 13);
         _hint.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
         _hint.GrowVertical = Control.GrowDirection.Begin;
         _hint.OffsetLeft = 14; _hint.OffsetBottom = -8; _hint.OffsetTop = -28;
@@ -67,6 +79,8 @@ public partial class Hud : CanvasLayer
 
     public override void _ExitTree()
     {
+        if (Instance == this) Instance = null;
+        G.Session.EventRaised -= SessionLog.LedgerEvent;
         G.AtlasSaid -= OnAtlasSaid;
         G.CoreEvent -= OnCoreEvent;
     }
@@ -84,7 +98,7 @@ public partial class Hud : CanvasLayer
         _bar.OffsetBottom = 34;
         _root.AddChild(_bar);
 
-        var row = UiKit.H(18);
+        var row = UiKit.H(14);
         row.MouseFilter = Control.MouseFilterEnum.Ignore;
         _bar.AddChild(row);
 
@@ -121,6 +135,11 @@ public partial class Hud : CanvasLayer
         row.AddChild(_research);
         _hours = UiKit.Text("", 14, G.TextDim);
         row.AddChild(_hours);
+        _gear = UiKit.Btn("Settings", () => G.OpenPanel("settings"), null, 12);
+        _gear.TooltipText = "Settings (Esc)";
+        _gear.CustomMinimumSize = new Vector2(0, 24);
+        _gear.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        row.AddChild(_gear);
     }
 
     private static Label Stat(HBoxContainer row, string name, float valueWidth)
@@ -143,6 +162,15 @@ public partial class Hud : CanvasLayer
         _toasts.GrowHorizontal = Control.GrowDirection.Begin;
         _toasts.OffsetLeft = -392; _toasts.OffsetRight = -52; _toasts.OffsetTop = 96;
         _root.AddChild(_toasts);
+
+        // With a panel open, toasts move to one slim row above the panel frame, so they never cover its content.
+        _toastStrip = UiKit.H(8);
+        _toastStrip.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _toastStrip.SetAnchorsPreset(Control.LayoutPreset.TopRight);
+        _toastStrip.GrowHorizontal = Control.GrowDirection.Begin;
+        _toastStrip.Alignment = BoxContainer.AlignmentMode.End;
+        _toastStrip.OffsetRight = -40; _toastStrip.OffsetTop = StripTop; _toastStrip.OffsetLeft = -40;
+        _root.AddChild(_toastStrip);
     }
 
     private void BuildBanner()
@@ -163,6 +191,21 @@ public partial class Hud : CanvasLayer
         go.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         row.AddChild(go);
         _root.AddChild(_banner);
+
+        // The same call to the bridge, as one line in the strip above an open panel.
+        _bannerSlim = UiKit.Card(G.Danger, new Color("2a1210"), 6, 1);
+        _bannerSlim.Visible = false;
+        _bannerSlim.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+        _bannerSlim.OffsetLeft = 40; _bannerSlim.OffsetTop = StripTop;
+        var slim = UiKit.H(10);
+        _bannerSlim.AddChild(slim);
+        slim.AddChild(UiKit.Text("The bridge needs you", 14, G.Danger));
+        _bannerSlimText = UiKit.Text("", 13, G.Text);
+        _bannerSlimText.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        slim.AddChild(_bannerSlimText);
+        var goSlim = UiKit.Btn("Go to the bridge", () => G.OpenPanel("bridge"), G.Danger, 12);
+        slim.AddChild(goSlim);
+        _root.AddChild(_bannerSlim);
     }
 
     private void BuildSubtitle()
@@ -191,7 +234,6 @@ public partial class Hud : CanvasLayer
 
     private void OnAtlasSaid(string text)
     {
-        text = UiKit.Clean(text);
         SessionLog.AddAtlas(text);
         _lines.Enqueue(text);
     }
@@ -248,6 +290,9 @@ public partial class Hud : CanvasLayer
             case GameWon:
                 Toast("The Brain is awake.", G.WarmGreen);
                 break;
+            case ThinkersWoken t:
+                Toast($"Archive Vault: batch {t.Batch} awake. Research +{t.TotalBonus * 100:0.#}% faster.", G.ColdGreen);
+                break;
         }
     }
 
@@ -266,9 +311,9 @@ public partial class Hud : CanvasLayer
         else if (key.Keycode == Key.F9)
         {
             // Developer aid for testing only: cycle the core's debug time scale.
-            var config = G.Session.Config;
-            int i = Array.FindIndex(TestSpeeds, s => Math.Abs(s - config.DebugTimeScale) < 0.01);
-            config.DebugTimeScale = TestSpeeds[(i + 1) % TestSpeeds.Length];
+            var speeds = GameSettings.TestSpeeds;
+            int i = Array.FindIndex(speeds, s => Math.Abs(s - G.Session.Config.DebugTimeScale) < 0.01);
+            GameSettings.SetTestSpeed(speeds[(i + 1) % speeds.Length]);
         }
     }
 
@@ -280,11 +325,24 @@ public partial class Hud : CanvasLayer
         bool awake = G.Ui.OpeningDone || DebugHooks.Wanted;
         _bar.Visible = awake;
         _hint.Visible = awake && !(_lineShowing && G.OpenPanelId is not null);
+        _gear.Visible = awake;
+        if (awake) _hint.Text = HintText();
 
         if (awake) UpdateBar(s);
         UpdateSubtitle(delta);
         UpdateToasts(delta);
         UpdateBanner(s, awake, delta);
+    }
+
+    private static string HintText()
+    {
+        if (G.OpenPanelId is not null) return "Esc: close" + (GameSettings.AccessMode == PanelAccessMode.Walk ? "" : "   Tab: rooms");
+        return GameSettings.AccessMode switch
+        {
+            PanelAccessMode.Walk => "WASD: walk   E: use   Esc: settings",
+            PanelAccessMode.WristConsole => "WASD: walk   E: use   Tab: wrist console   Esc: settings",
+            _ => "WASD: walk   E: use   Tab: all rooms   Esc: settings",
+        };
     }
 
     private void UpdateBar(GameSession s)
@@ -321,9 +379,9 @@ public partial class Hud : CanvasLayer
         }
 
         int running = s.State.Research.Active.Count;
-        _research.Text = running == 0 ? "Lab idle" : $"Research running: {running}";
+        _research.Text = running == 0 ? "Lab idle" : $"Lab: {running} running";
         UiKit.Colour(_research, running == 0 ? G.TextDim : G.ColdGreen);
-        _hours.Text = $"Hours open: {s.OpenTimeHours:0.0}";
+        _hours.Text = $"Open {s.OpenTimeHours:0.0} h";
         double scale = s.Config.DebugTimeScale;
         _speed.Text = Math.Abs(scale - 1) < 0.01 ? "" : $"TEST SPEED ×{scale:0.#}";
     }
@@ -377,6 +435,13 @@ public partial class Hud : CanvasLayer
 
     private void UpdateToasts(double delta)
     {
+        bool strip = G.OpenPanelId is not null;
+        if (strip != _stripMode)
+        {
+            _stripMode = strip;
+            foreach (var (node, _) in _toastLive) Place(node);
+        }
+
         for (int i = _toastLive.Count - 1; i >= 0; i--)
         {
             var (node, left) = _toastLive[i];
@@ -400,14 +465,52 @@ public partial class Hud : CanvasLayer
             card.MouseFilter = Control.MouseFilterEnum.Ignore;
             var row = UiKit.H(8);
             row.MouseFilter = Control.MouseFilterEnum.Ignore;
-            var strip = new ColorRect { Color = colour, CustomMinimumSize = new Vector2(4, 0), MouseFilter = Control.MouseFilterEnum.Ignore };
-            row.AddChild(strip);
-            var label = UiKit.Text(UiKit.Clean(text), 14, colour.Lightened(0.3f), wrap: true);
-            label.CustomMinimumSize = new Vector2(300, 0);
+            var bar = new ColorRect { Color = colour, CustomMinimumSize = new Vector2(4, 0), MouseFilter = Control.MouseFilterEnum.Ignore };
+            row.AddChild(bar);
+            var label = UiKit.Text(text, 14, colour.Lightened(0.3f), wrap: true);
+            label.Name = "Words";
+            label.TooltipText = text;
             row.AddChild(label);
             card.AddChild(row);
-            _toasts.AddChild(card);
             _toastLive.Add((card, 6.5));
+            Place(card);
+        }
+
+        // In the strip only the newest fit: two, or one beside the bridge call.
+        if (_stripMode)
+        {
+            int room = _bannerSlim.Visible ? 1 : 2;
+            for (int i = 0; i < _toastLive.Count; i++) _toastLive[i].Node.Visible = i >= _toastLive.Count - room;
+            _toastStrip.CallDeferred(Control.MethodName.ResetSize);
+        }
+    }
+
+    /// <summary>Puts a toast in the right container and shapes its text for it: wrapped in the stack, one clipped line in the strip.</summary>
+    private void Place(Control card)
+    {
+        var target = _stripMode ? (Control)_toastStrip : _toasts;
+        if (card.GetParent() != target)
+        {
+            card.GetParent()?.RemoveChild(card);
+            target.AddChild(card);
+        }
+        card.Visible = true;
+        var label = card.FindChild("Words", true, false) as Label;
+        if (label is null) return;
+        if (_stripMode)
+        {
+            label.AutowrapMode = TextServer.AutowrapMode.Off;
+            label.ClipText = true;
+            label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            label.CustomMinimumSize = new Vector2(440, 0);
+            label.AddThemeFontSizeOverride("font_size", 13);
+        }
+        else
+        {
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            label.ClipText = false;
+            label.CustomMinimumSize = new Vector2(300, 0);
+            label.AddThemeFontSizeOverride("font_size", 14);
         }
     }
 
@@ -423,15 +526,19 @@ public partial class Hud : CanvasLayer
         else if (exp is { Stage: EncounterStage.AwaitingTalksLostChoice }) need = "The talks are lost. The fleet awaits your order.";
 
         bool show = awake && need is not null && G.OpenPanelId != "bridge";
-        _banner.Visible = show;
+        bool slim = show && G.OpenPanelId is not null;
+        _banner.Visible = show && !slim;
+        _bannerSlim.Visible = slim;
         if (!show) return;
-        if (_bannerText.Text != need)
+        var card = slim ? _bannerSlim : _banner;
+        var label = slim ? _bannerSlimText : _bannerText;
+        if (label.Text != need)
         {
-            _bannerText.Text = need;
-            _banner.CallDeferred(Control.MethodName.ResetSize);
+            label.Text = need;
+            card.CallDeferred(Control.MethodName.ResetSize);
         }
         _pulse += delta;
         float glow = 0.82f + 0.18f * Mathf.Sin((float)_pulse * 4f);
-        _banner.Modulate = new Color(1, 1, 1, glow);
+        card.Modulate = new Color(1, 1, 1, glow);
     }
 }

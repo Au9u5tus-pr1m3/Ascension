@@ -81,6 +81,25 @@ public sealed class GameConfig
     public double TypeIIObserveKnowledge { get; set; } = 12;
     public int TypeIIMaxObservations { get; set; } = 4;
 
+    // --- Archive Vault (waking dormant minds) ---
+    public long ThinkersAwakeAtStart { get; set; } = 2_000_000;
+    public long ThinkersPerBatch { get; set; } = 250_000;
+    public double ThinkerBatchFuelCost { get; set; } = 30;
+    /// <summary>Each batch costs this much more fuel than the one before.</summary>
+    public double ThinkerBatchFuelCostStep { get; set; } = 10;
+    /// <summary>Research speed bonus of the first batch (0.05 = 5% faster).</summary>
+    public double ThinkerFirstBatchBonus { get; set; } = 0.05;
+    /// <summary>Each later batch adds this fraction of the previous one's bonus.</summary>
+    public double ThinkerBonusDecay { get; set; } = 0.85;
+    /// <summary>The most waking can ever add to research speed.</summary>
+    public double ThinkerBonusCap { get; set; } = 0.30;
+
+    // --- Tutorial world ---
+    public double TutorialMinTempK { get; set; } = 200;
+    public double TutorialMaxTempK { get; set; } = 320;
+    public double TutorialMinRadiusEarth { get; set; } = 0.7;
+    public double TutorialMaxRadiusEarth { get; set; } = 1.8;
+
     // --- Brain ---
     public double BrainOpenTimeFloorHours { get; set; } = 35;
 

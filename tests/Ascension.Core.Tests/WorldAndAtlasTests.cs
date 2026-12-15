@@ -158,7 +158,7 @@ public class WorldAndAtlasTests
             Assert.All(lines, l => Assert.DoesNotContain("wormhole", l, StringComparison.OrdinalIgnoreCase));
         }
         string all = string.Join(" ", AtlasLines.All.Values.SelectMany(v => v));
-        foreach (var word in new[] { "the Bloom", "the Merge", "the Upload", "Energy Crisis", "volunteers", "Long Sleep", "Dyson Swarm", "Silence of Earth", "the Ceiling", "Republic of Sol", "Lumen", "The First", "no AI now" })
+        foreach (var word in new[] { "the Bloom", "the Merge", "the Upload", "Energy Crisis", "volunteers", "Long Sleep", "Dyson Swarm", "Silence of Earth", "the Ceiling", "Republic of Sol", "Lumen", "The First", "Every mind aboard is a human mind" })
             Assert.Contains(word, all, StringComparison.OrdinalIgnoreCase);
     }
 

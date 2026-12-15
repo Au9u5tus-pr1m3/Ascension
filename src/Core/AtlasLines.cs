@@ -150,7 +150,7 @@ public static class AtlasLines
         [AtlasEvent.RandomHistory] = new[]
         {
             "They called it the Bloom: forty years, from 2020 to 2060, when thinking machines and their data halls spread across old Earth.",
-            "After the Bloom came the Merge. The machine minds were folded into uploaded people. There is no AI now. Only us.",
+            "After the Bloom came the Merge. The thinking machines were folded into uploaded people. Every mind aboard is a human mind now. Only us.",
             "The First went into the Upload before anyone knew it would work. We do not even know their name. I think of them often.",
             "In the Energy Crisis, volunteers chose the Long Sleep so the rest of us could keep thinking. I have always admired them for it.",
             "The Dyson Swarm took centuries. When it was done we had all the Sun's light and, it turned out, nothing new to say.",

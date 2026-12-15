@@ -185,8 +185,10 @@ public sealed class GateSchedule
         int n = _s.NextGateNumber++;
         string name = Names[(n - 1) % Names.Length] + (n > Names.Length ? $" {1 + (n - 1) / Names.Length}" : "");
         var used = _s.Gates.Select(g => g.DestinationId).ToList();
-        // The first gate leads to a known Milky Way planet, which suits the guided first run.
-        var dest = _catalog.Pick(_rng, used, first ? false : null);
+        // The first gate leads to a real Milky Way planet that looks habitable, which suits the guided first run.
+        var dest = first
+            ? _catalog.PickHabitable(_rng, used, _c.TutorialMinTempK, _c.TutorialMaxTempK, _c.TutorialMinRadiusEarth, _c.TutorialMaxRadiusEarth)
+            : _catalog.Pick(_rng, used);
         var gate = new Gate
         {
             Id = $"gate-{n}",

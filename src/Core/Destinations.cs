@@ -104,6 +104,31 @@ public sealed class DestinationCatalog
         return pool[rng.Next(pool.Count)];
     }
 
+    /// <summary>
+    /// A plausibly habitable real planet for the guided first run: equilibrium temperature and radius inside the
+    /// given ranges, picked with <paramref name="rng"/> (so it follows the seed). If no planet qualifies, the one
+    /// closest to the ranges is used. Falls back to <see cref="Pick"/> only if there are no planets at all.
+    /// </summary>
+    public Destination PickHabitable(Random rng, ICollection<string> usedIds, double minTempK = 200, double maxTempK = 320,
+                                     double minRadius = 0.7, double maxRadius = 1.8)
+    {
+        var planets = All.Where(d => d.Planet is not null && !usedIds.Contains(d.Id)).ToList();
+        if (planets.Count == 0) return Pick(rng, usedIds, false);
+        var fits = planets.Where(d => HabitabilityMiss(d.Planet!, minTempK, maxTempK, minRadius, maxRadius) == 0)
+                          .OrderBy(d => d.Id, StringComparer.Ordinal).ToList();
+        if (fits.Count > 0) return fits[rng.Next(fits.Count)];
+        return planets.OrderBy(d => HabitabilityMiss(d.Planet!, minTempK, maxTempK, minRadius, maxRadius))
+                      .ThenBy(d => d.Id, StringComparer.Ordinal).First();
+    }
+
+    /// <summary>0 when a planet sits inside both ranges; otherwise how far outside it is (missing data counts as far).</summary>
+    public static double HabitabilityMiss(PlanetRecord p, double minTempK, double maxTempK, double minRadius, double maxRadius)
+    {
+        static double Outside(double? v, double lo, double hi, double scale) =>
+            v is not double x || !double.IsFinite(x) ? 10 : x < lo ? (lo - x) / scale : x > hi ? (x - hi) / scale : 0;
+        return Outside(p.EquilibriumTempK, minTempK, maxTempK, 100) + Outside(p.RadiusEarth, minRadius, maxRadius, 1);
+    }
+
     // ---------- parsing ----------
 
     public static List<PlanetRecord> ParsePlanets(string? json)

@@ -10,7 +10,7 @@ namespace Ascension.Core;
 /// <summary>JSON save/load with a version number, a migration hook and the offline catch-up rule.</summary>
 public static class SaveSystem
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public static readonly JsonSerializerOptions Options = new()
     {
@@ -26,6 +26,8 @@ public static class SaveSystem
     public static readonly Dictionary<int, Action<JsonObject>> Migrations = new()
     {
         [0] = _ => { /* pre-release saves: nothing to change */ },
+        // Version 2 added the Archive Vault. Older saves start with no batches woken.
+        [1] = root => { if (root["Thinkers"] is not JsonObject) root["Thinkers"] = new JsonObject { ["BatchesWoken"] = 0 }; },
     };
 
     /// <summary>Stamps the save time and version, then returns the JSON text.</summary>

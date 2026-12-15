@@ -6,17 +6,14 @@ using Godot;
 
 namespace Ascension.Game.Panels;
 
-/// <summary>The Cradle bay: life samples, named life pieces, and the ten-node Brain build.</summary>
+/// <summary>The Cradle bay: life samples, named life pieces and the worlds they came from. The Brain has its own chamber.</summary>
 public partial class CradlePanel : LivePanel
 {
     protected override string Signature()
     {
         var s = G.Session;
         var r = s.Resources;
-        s.CanBuildNextBrainNode(out string reason);
-        // Hours are shown to one decimal, so the layout only needs to follow that.
-        return $"{string.Join(",", s.State.Brain.Completed)}|{string.Join(",", s.State.Research.Completed)}|{string.Join(",", r.LifePieces)}|{r.LifeSamples}|" +
-               $"{Math.Floor(r.Knowledge)}|{Math.Floor(r.DiplomacyKnowledge)}|{reason}";
+        return $"{string.Join(",", r.LifePieces)}|{r.LifeSamples}|{s.RunHistory.Count}";
     }
 
     protected override Control Build()
@@ -26,7 +23,7 @@ public partial class CradlePanel : LivePanel
         var row = UiKit.H(16);
 
         // ---- life
-        var left = UiKit.Width(UiKit.V(8), 360);
+        var left = UiKit.Width(UiKit.V(8), 460);
         left.AddChild(UiKit.Heading("Life aboard"));
         var (sampleCard, sampleBody) = UiKit.CardV(pad: 12, sep: 2);
         var sampleTop = UiKit.H(8);
@@ -59,87 +56,32 @@ public partial class CradlePanel : LivePanel
         left.AddChild(pieceCard);
         row.AddChild(left);
 
-        // ---- brain
+        // ---- where life came from
         var right = UiKit.Fill(UiKit.V(8), true, true);
-        var head = UiKit.H(14);
-        head.AddChild(UiKit.Heading("The Brain"));
-        int total = s.Brain.Nodes.Count;
-        var progress = UiKit.Fill(UiKit.Bar(G.Bronze, 14));
-        progress.MaxValue = Math.Max(1, total);
-        progress.Value = s.Brain.CompletedCount;
-        head.AddChild(progress);
-        head.AddChild(UiKit.Text($"{s.Brain.CompletedCount} of {total} nodes built", 15, G.Bronze));
+        var head = UiKit.H(12);
+        head.AddChild(UiKit.Fill(UiKit.Heading("Where it came from")));
+        head.AddChild(UiKit.Btn("Brain chamber", () => G.OpenPanel("brain"), G.Bronze, 13));
         right.AddChild(head);
-        right.AddChild(UiKit.Dim(s.Brain.IsComplete
-            ? "The Brain is whole."
-            : "Ten nodes, built in order. Each needs finished research and a number of different life pieces; four need knowledge won through diplomacy. Building is instant once everything is met.", 13, wrap: true));
-
-        var grid = new GridContainer { Columns = 2 };
-        grid.AddThemeConstantOverride("h_separation", 8);
-        grid.AddThemeConstantOverride("v_separation", 8);
-        var next = s.Brain.Next;
-        for (int i = 0; i < total; i++) grid.AddChild(NodeCard(s, s.Brain.Nodes[i], i, next));
-        right.AddChild(UiKit.Scroll(grid, "brain"));
+        right.AddChild(UiKit.Dim("Every crossing that brought life home. Samples are spent; life pieces stay aboard for good and grow in the Great Grove.", 13, wrap: true));
+        var runs = UiKit.V(6);
+        var living = s.RunHistory.Where(x => x.SamplesBanked > 0 || x.LifePiecesBanked.Count > 0).Reverse().ToList();
+        if (living.Count == 0)
+            runs.AddChild(UiKit.Text("No life has come home yet. The Cradles are cold and waiting.", 14, G.ColdGreen, wrap: true));
+        foreach (var run in living)
+        {
+            var (card, body) = UiKit.CardV(G.WarmGreen.Darkened(0.55f), UiKit.CardBgDeep, 10, 2);
+            var top = UiKit.H(8);
+            top.AddChild(UiKit.Fill(UiKit.Text($"Run {run.Number}: {run.WorldName}", 15, G.Text)));
+            top.AddChild(UiKit.Dim(Clock.FormatDate(run.EndedMonth), 12));
+            body.AddChild(top);
+            body.AddChild(UiKit.Text($"{SessionLog.EncounterName(run.Encounter)}. {run.SamplesBanked} sample{(run.SamplesBanked == 1 ? "" : "s")} banked.", 13, G.WarmGreen));
+            if (run.LifePiecesBanked.Count > 0)
+                body.AddChild(UiKit.Text("Life pieces: " + string.Join(", ", run.LifePiecesBanked), 13, G.WarmGreen, wrap: true));
+            runs.AddChild(card);
+        }
+        right.AddChild(UiKit.Scroll(runs, "cradle-runs"));
         row.AddChild(right);
         return row;
     }
 
-    private Control NodeCard(GameSession s, BrainNodeDef node, int index, BrainNodeDef? next)
-    {
-        var r = s.Resources;
-        bool done = s.State.Brain.Completed.Contains(node.Id);
-        bool isNext = next?.Id == node.Id;
-        var (card, body) = UiKit.CardV(done ? G.Bronze.Darkened(0.4f) : isNext ? G.Bronze : G.PanelEdge.Darkened(0.2f), isNext ? UiKit.CardBg : UiKit.CardBgDeep, 10, 3, isNext ? 2 : 1);
-        UiKit.Fill(card);
-        card.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-
-        var top = UiKit.H(8);
-        top.AddChild(UiKit.Dim($"{index + 1}", 13));
-        top.AddChild(UiKit.Fill(UiKit.Text(node.Name, 16, done ? G.Bronze : isNext ? G.Text : G.TextDim)));
-        top.AddChild(UiKit.Text(done ? "Built" : isNext ? "Next to build" : "Later", 13, done ? G.Bronze : isNext ? G.ColdGreen : G.TextDim));
-        body.AddChild(top);
-        if (done) return card;
-
-        foreach (var id in node.RequiredResearch)
-            body.AddChild(UiKit.Requirement("Research: " + (s.Research.Find(id)?.Name ?? id), s.Research.IsCompleted(id)));
-        if (node.RequiredLifePieces > 0)
-            body.AddChild(UiKit.Requirement($"{node.RequiredLifePieces} different life piece{(node.RequiredLifePieces == 1 ? "" : "s")} (have {r.LifePieces.Count})", r.LifePieces.Count >= node.RequiredLifePieces));
-        if (node.RequiredDiplomacyKnowledge > 0)
-            body.AddChild(UiKit.Requirement($"{node.RequiredDiplomacyKnowledge:0} knowledge won through diplomacy (have {r.DiplomacyKnowledge:0})", r.DiplomacyKnowledge >= node.RequiredDiplomacyKnowledge));
-        if (node.CostKnowledge > 0)
-            body.AddChild(UiKit.Requirement($"Cost: {node.CostKnowledge:0} knowledge (have {r.Knowledge:0})", r.Knowledge >= node.CostKnowledge));
-        if (node.CostSamples > 0)
-            body.AddChild(UiKit.Requirement($"Cost: {node.CostSamples} life sample{(node.CostSamples == 1 ? "" : "s")} (have {r.LifeSamples})", r.LifeSamples >= node.CostSamples));
-        if (node.RequiresOpenTimeFloor)
-        {
-            double floor = s.Config.BrainOpenTimeFloorHours;
-            var line = UiKit.H(6);
-            var mark = UiKit.Swatch(G.Warn, 8);
-            var text = UiKit.Text("", 13, G.Text, wrap: true);
-            var state = UiKit.Text("", 13, G.Warn);
-            line.AddChild(mark); line.AddChild(text); line.AddChild(state);
-            body.AddChild(line);
-            Live.Add(() =>
-            {
-                double hours = G.Session.OpenTimeHours;
-                bool met = hours >= floor;
-                text.Text = $"Hours with the game open: {Math.Min(hours, floor):0.0} of {floor:0.#}";
-                state.Text = met ? "met" : "not yet";
-                mark.Color = met ? G.ColdGreen : G.Warn;
-                UiKit.Colour(state, met ? G.ColdGreen : G.Warn);
-            });
-        }
-
-        if (isNext)
-        {
-            bool can = s.CanBuildNextBrainNode(out string reason);
-            var build = UiKit.Btn(node.RequiresOpenTimeFloor ? "Build the last node" : "Build this node", () => G.Session.BuildNextBrainNode(), G.Bronze, 15);
-            if (!can) UiKit.Disable(build, reason);
-            body.AddChild(build);
-            // The last node also waits on open time, which changes without a rebuild.
-            if (node.RequiresOpenTimeFloor)
-                Live.Add(() => build.Disabled = !G.Session.CanBuildNextBrainNode(out _));
-        }
-        return card;
-    }
 }

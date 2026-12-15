@@ -139,6 +139,35 @@ public partial class DebugHooks : Node
                 }
                 G.Atlas(AtlasEvent.RandomHistory);
                 break;
+            case "vault":
+                s.Resources.Fuel = 400; s.WakeThinkers(); s.WakeThinkers(); s.WakeThinkers();
+                break;
+            case "noticed":
+                Odds(1, 0, 0, 0); Launch(false); s.Tick(c.CrossingMinutes * 60 + 30); s.Expedition!.Threat = 55;
+                break;
+            case "toasts":
+                Launch(true); s.Tick(c.CrossingMinutes * 60 + 10);
+                Hud.Instance?.Toast("Research finished: Sharper Telescopes.", G.ColdGreen);
+                Hud.Instance?.Toast("New gate detected ahead: Ember Gate, leading to Kepler-62 f.", G.ColdGreen);
+                Hud.Instance?.Toast("Ember Gate: a quarter of its window is left. It will close.", G.Warn);
+                break;
+            case "toastsbanner":
+                Odds(0, 0, 1, 0); Launch(false); s.Tick(toEncounter);
+                Hud.Instance?.Toast("Research finished: Sharper Telescopes.", G.ColdGreen);
+                Hud.Instance?.Toast("New gate detected ahead: Ember Gate, leading to Kepler-62 f.", G.ColdGreen);
+                break;
+            case "ledger":
+                Scenario("rich"); AdminPanel.Section = 1;
+                break;
+            case "records":
+                Scenario("rich"); AdminPanel.Section = 2;
+                break;
+            case "republic":
+                Scenario("rich"); AdminPanel.Section = 3;
+                break;
+            case "codex":
+                AdminPanel.Section = 4;
+                break;
             case "final":
                 foreach (var n in s.Brain.Nodes.Take(s.Brain.Nodes.Count - 1)) s.State.Brain.Completed.Add(n.Id);
                 s.State.OpenTimeSeconds = 12.4 * 3600;

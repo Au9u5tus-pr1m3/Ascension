@@ -243,13 +243,6 @@ public static class UiKit
         return spaced.Length == 0 ? spaced : spaced[..1] + spaced[1..].ToLowerInvariant();
     }
 
-    /// <summary>Keeps one word out of anything we show; the story's own term is "machine minds".</summary>
-    public static string Clean(string text)
-    {
-        text = text.Replace("There is no AI now.", "No machine minds remain now.");
-        return Regex.Replace(text, @"\bAIs?\b", "machine minds");
-    }
-
     public static Color Hex(string? hex, Color fallback)
     {
         if (string.IsNullOrWhiteSpace(hex)) return fallback;

@@ -39,7 +39,7 @@ public partial class GrovePanel : LivePanel
             : have.Count >= total
                 ? "Every place is filled. I did not think I would see the day. Walk slowly, Commander."
                 : $"{have.Count} of them are real now. I check on them more often than I need to.";
-        words.AddChild(UiKit.Text("Atlas: \"" + UiKit.Clean(line) + "\"", 16, G.Bronze, wrap: true));
+        words.AddChild(UiKit.Text("Atlas: \"" + line + "\"", 16, G.Bronze, wrap: true));
         words.AddChild(UiKit.Dim("Cold green trees are holograms holding a place. Warm green ones are alive, grown from life pieces the fleet brought home.", 13, wrap: true));
         top.AddChild(words);
         var count = UiKit.V(0);

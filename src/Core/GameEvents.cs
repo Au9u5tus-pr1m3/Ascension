@@ -29,6 +29,8 @@ public sealed record FleetLost(FleetLossCause Cause, bool Evacuated) : GameEvent
 public sealed record FleetRestored(int LostFleetCount) : GameEvent;
 public sealed record AtlasLine(AtlasEvent Event, string Text) : GameEvent;
 public sealed record GameWon : GameEvent;
+/// <summary>A batch of dormant minds was woken in the Archive Vault. Bonuses are fractions (0.05 = 5% faster research).</summary>
+public sealed record ThinkersWoken(int Batch, double BonusGained, double TotalBonus, long AwakeCount) : GameEvent;
 
 public enum ChoiceKind { DiplomacyOrWar, TalksLost, EmergencyProtocol, ForcedRecall }
 

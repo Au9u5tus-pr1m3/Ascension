@@ -6,9 +6,23 @@ using Godot;
 
 namespace Ascension.Game.Panels;
 
-/// <summary>The research lab: five tracks as columns of nodes. Research keeps running while the game is closed.</summary>
+/// <summary>
+/// Research. With no track set it is the Research wing's summary board (five tracks as columns); with
+/// <see cref="Only"/> set it is that track's own lab. Research keeps running while the game is closed.
+/// </summary>
 public partial class LabPanel : LivePanel
 {
+    /// <summary>Show only this track (a single lab), or null for the summary board.</summary>
+    public ResearchTrack? Only { get; set; }
+
+    private static readonly System.Collections.Generic.Dictionary<ResearchTrack, string> Lore = new()
+    {
+        [ResearchTrack.Science] = "Telescope benches, polarisation rigs and sample scanners. Everything here makes each world we survey give up more of what it knows.",
+        [ResearchTrack.Propulsion] = "Engine test cells and the fuel lines from the Harvesters. Faster crossings mean less time noticed on the far side.",
+        [ResearchTrack.Defence] = "Shield plating, point-defence mounts and the memory capture racks. This is the lab that brings people home.",
+        [ResearchTrack.Contact] = "Envoy sleeves, language engines and, in a locked bay, the troop landers. How we meet a people decides what we learn from them.",
+        [ResearchTrack.Mind] = "Quiet rooms, and the long work of the Brain. Every step here needs life we have met, or a people we have talked with.",
+    };
     private static readonly (ResearchTrack Track, string Blurb)[] Tracks =
     {
         (ResearchTrack.Science, "Learn more from every world"),
@@ -52,8 +66,12 @@ public partial class LabPanel : LivePanel
         note.AddChild(UiKit.Text("One piece of research can run on each track at a time. The clocks keep running while the game is closed.", 14, G.Text, wrap: true));
         if (s.OfflineSecondsApplied > 1)
             note.AddChild(UiKit.Text($"While you were away, the lab worked for {UiKit.Duration(s.OfflineSecondsApplied)}. That progress has been applied.", 13, G.ColdGreen, wrap: true));
-        double speed = 1 - s.Modifiers.ResearchTimeMultiplier;
-        if (speed > 0.001) note.AddChild(UiKit.Dim($"Mind research makes all new research {speed * 100:0}% faster.", 12));
+        var mods = s.Modifiers;
+        double mind = mods.Total(ResearchEffect.ResearchSpeed);
+        var faster = new System.Collections.Generic.List<string>();
+        if (mind > 0.001) faster.Add($"Mind research makes new research {mind * 100:0}% shorter");
+        if (mods.ThinkerBonus > 0.001) faster.Add($"minds woken in the Archive Vault make it {mods.ThinkerBonus * 100:0.#}% faster");
+        if (faster.Count > 0) note.AddChild(UiKit.Dim(string.Join("; ", faster) + ".", 12));
         top.AddChild(note);
         var have = UiKit.Text("", 14, G.ColdGreen);
         have.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -64,6 +82,32 @@ public partial class LabPanel : LivePanel
             have.Text = $"Knowledge {r.Knowledge:0}     Life samples {r.LifeSamples}     Won through diplomacy {r.DiplomacyKnowledge:0}";
         });
         col.AddChild(top);
+
+        if (Only is ResearchTrack only)
+        {
+            var blurbOf = Tracks.First(t => t.Track == only).Blurb;
+            var head = UiKit.V(2);
+            head.AddChild(UiKit.Heading($"{only} track: {blurbOf}", 18));
+            head.AddChild(UiKit.Dim(Lore[only], 13, wrap: true));
+            var active = s.Research.ActiveOn(only);
+            head.AddChild(UiKit.Text(active is null ? "Nothing is running on this track." : $"Running: {s.Research.Find(active.NodeId)?.Name}", 13, active is null ? G.TextDim : G.ColdGreen));
+            col.AddChild(head);
+            var row = new GridContainer { Columns = 5 };
+            row.AddThemeConstantOverride("h_separation", 10);
+            foreach (var node in s.Research.Track(only))
+            {
+                var card = NodeCard(s, node);
+                card.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                card.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+                row.AddChild(card);
+            }
+            col.AddChild(UiKit.Scroll(row, "lab"));
+            var foot = UiKit.H(8);
+            foot.AddChild(UiKit.Fill(UiKit.Dim("Every track's board is in the Research wing.", 12)));
+            foot.AddChild(UiKit.Btn("Research wing", () => G.OpenPanel("research"), null, 13));
+            col.AddChild(foot);
+            return col;
+        }
 
         var grid = UiKit.H(8);
         foreach (var (track, blurb) in Tracks)
@@ -140,7 +184,7 @@ public partial class LabPanel : LivePanel
         body.AddChild(UiKit.Dim(takes, 12));
         if (def.IsShipUpgrade)
         {
-            body.AddChild(UiKit.Text(canStart ? "Ship upgrade: ready to fit in the Hangar." : "Ship upgrade: fitted in the Hangar. " + reason, 12, G.Bronze, wrap: true));
+            body.AddChild(UiKit.Text(canStart ? "Ship upgrade: ready to fit in the Dry dock." : "Ship upgrade: fitted in the Dry dock. " + reason, 12, G.Bronze, wrap: true));
             return card;
         }
         var start = UiKit.Btn("Start research", () => G.Session.StartResearch(def.Id), G.ColdGreen, 13);

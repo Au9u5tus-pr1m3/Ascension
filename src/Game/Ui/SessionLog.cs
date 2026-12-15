@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Ascension.Core;
@@ -20,7 +21,35 @@ public static class SessionLog
     /// <summary>The bridge's running log, oldest first.</summary>
     public static readonly List<Entry> Bridge = new();
 
+    /// <summary>One change to the four resources, with what caused it. Deltas, not totals.</summary>
+    public sealed record LedgerEntry(string Date, string Cause, double Knowledge, int Samples, double Materials, double Fuel);
+    /// <summary>Resource changes this session, oldest first.</summary>
+    public static readonly List<LedgerEntry> Ledger = new();
+    private static (double K, int S, double M, double F)? _snapshot;
+
     private static string Now => G.Session.WorldDateText;
+
+    private static (double K, int S, double M, double F) Snapshot()
+    {
+        var r = G.Session.Resources;
+        return (r.Knowledge, r.LifeSamples, r.Materials, r.Fuel);
+    }
+
+    /// <summary>Starts the ledger from the current totals. Called once by the HUD.</summary>
+    public static void StartLedger() => _snapshot = Snapshot();
+
+    /// <summary>Records whatever changed since the last entry, under one cause.</summary>
+    public static void Ledge(string cause)
+    {
+        var now = Snapshot();
+        var was = _snapshot ?? now;
+        _snapshot = now;
+        double k = now.K - was.K, m = now.M - was.M, f = now.F - was.F;
+        int smp = now.S - was.S;
+        if (Math.Abs(k) < 0.5 && smp == 0 && Math.Abs(m) < 0.5 && Math.Abs(f) < 0.5) return;
+        Ledger.Add(new LedgerEntry(Now, cause, k, smp, m, f));
+        if (Ledger.Count > Max) Ledger.RemoveAt(0);
+    }
 
     public static void AddAtlas(string text)
     {
@@ -68,6 +97,25 @@ public static class SessionLog
         string text = $"{knowledge:0} knowledge, {samples} life sample{(samples == 1 ? "" : "s")}";
         if (pieces.Count > 0) text += ", life pieces: " + string.Join(", ", pieces);
         return text;
+    }
+
+    /// <summary>
+    /// Ledger hook. Subscribed to GameSession.EventRaised, which fires the moment the core changes something,
+    /// so each change is booked under the event that caused it.
+    /// </summary>
+    public static void LedgerEvent(GameEvent e)
+    {
+        switch (e)
+        {
+            case ExpeditionStarted st: Ledge($"Changes before the launch to {st.World.Name}"); break;
+            case ExpeditionReturned r: Ledge($"Fleet home from {r.Run.WorldName}: cargo banked"); break;
+            case ResearchStarted rs: Ledge($"Started: {rs.Name}"); break;
+            case BrainNodeCompleted b: Ledge($"Brain node built: {b.Name}"); break;
+            case ThinkersWoken t: Ledge($"Woke batch {t.Batch} of dormant minds"); break;
+            case FleetLost: Ledge("Fleet lost: half the materials and fuel went with it"); break;
+            case PhaseChanged { Phase: ExpeditionPhase.Encounter } when G.Session.Expedition?.Stage == EncounterStage.War: Ledge("War: materials and fuel spent"); break;
+            case PhaseChanged p: Ledge($"Far-side mining and skimming ({PhaseName(p.Phase).ToLowerInvariant()} begins)"); break;
+        }
     }
 
     /// <summary>Turns core events into bridge log lines. Called once per event by the HUD.</summary>
@@ -154,7 +202,7 @@ public static class SessionLog
     public static string ToBbCode(IEnumerable<Entry> entries, int limit = 120)
     {
         var lines = entries.Reverse().Take(limit)
-            .Select(x => $"[color=#{G.TextDim.ToHtml(false)}]{x.Date}[/color]  [color=#{x.Colour.ToHtml(false)}]{Escape(UiKit.Clean(x.Text))}[/color]");
+            .Select(x => $"[color=#{G.TextDim.ToHtml(false)}]{x.Date}[/color]  [color=#{x.Colour.ToHtml(false)}]{Escape(x.Text)}[/color]");
         return string.Join("\n", lines);
     }
 

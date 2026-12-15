@@ -2,7 +2,7 @@
 
 Pure C# game logic (namespace `Ascension.Core`, no Godot types). The UI talks to one object, `GameSession`, and reacts to `GameEvent` records.
 
-Tests: `dotnet test tests/Ascension.Core.Tests` (57 tests, including a headless playthrough to `GameWon`).
+Tests: `dotnet test tests/Ascension.Core.Tests` (68 tests, including a headless playthrough to `GameWon`).
 
 ## Rules of thumb for UI code
 
@@ -91,6 +91,8 @@ session.SaveToFile(path, DateTime.UtcNow);
 | **Research and Brain** | |
 | `bool CanStartResearch(string nodeId, out string reason)` / `bool StartResearch(string nodeId)` | Pays the cost and starts the clock. |
 | `bool CanBuildNextBrainNode(out string reason)` / `bool BuildNextBrainNode()` | Builds the next Brain node; the last one raises `GameWon`. |
+| **Archive Vault** | |
+| `bool CanWakeThinkers(out string reason)` / `bool WakeThinkers()` | Wakes a batch of dormant minds: pays fuel once, raises `ThinkersWoken`, makes research started afterwards faster (diminishing, capped). |
 | **Atlas and flags** | |
 | `string? RequestAtlasLine(AtlasEvent evt, bool force = true)` | For room intros and cutscenes. Also raised as an `AtlasLine` event. |
 | `bool HasFlag(string flag)` / `void SetFlag(string flag, bool on = true)` | Free-form saved UI flags ("grove-seen"...). |
@@ -115,13 +117,13 @@ Outcomes:
 - **Emergency protocol**: cargo banked, gate closed forever, fleet `Lost`, `State.LostFleetCount + 1`, Atlas remembers up to the evacuation.
 - **Ignored last warning / refused recall**: this run's cargo is lost; only what was already home is kept. Gate closes.
 - After any loss: half of materials and fuel are kept; knowledge, samples, life pieces, research and Brain are untouched. Call `RestoreFleet()`.
-- **Tutorial** (first run): always non-intelligent life; its gate cannot close and no recall is raised during it.
+- **Tutorial** (first run): leads to a plausibly habitable real planet (see `PickHabitable`, ranges in `GameConfig.Tutorial*`); always non-intelligent life; its gate cannot close and no recall is raised during it.
 - Odds at encounter time: no life 25%, life 60%, Type I 12%, Type II 3%; at threat 100 the Type I/II weights double (`Expeditions.EncounterOdds(threat, tutorial)`).
 - Each run through a gate surveys a new world: the first visit to an exoplanet destination is the real planet, later visits are procedural neighbours.
 
 ## Events (`GameEvent` records)
 
-`ExpeditionStarted(GateId, World, IsTutorial)`, `PhaseChanged(Phase, DurationSeconds)`, `EncounterStarted(Type, World)`, `ChoiceRequired(Kind, Options)`, `ThreatChanged(Threat, Cause)`, `TalksLost`, `DiplomacyWon(KnowledgeGained)`, `WarWon(SamplesGained)`, `TypeIIWarning(Level, Of)`, `EmergencyProtocolTriggered(GateId)`, `ExpeditionReturned(Run)`, `MapRecordAdded(Record)`, `GateDiscovered(GateId)`, `GateReached(GateId)`, `GateWarning(GateId, Level)`, `GateClosed(GateId, Reason)`, `ForcedRecall(GateId)`, `ResearchStarted(NodeId, Name, DurationSeconds)`, `ResearchCompleted(NodeId, Name)`, `BrainNodeCompleted(NodeId, Name, Index)`, `FleetLost(Cause, Evacuated)`, `FleetRestored(LostFleetCount)`, `AtlasLine(Event, Text)`, `GameWon`.
+`ExpeditionStarted(GateId, World, IsTutorial)`, `PhaseChanged(Phase, DurationSeconds)`, `EncounterStarted(Type, World)`, `ChoiceRequired(Kind, Options)`, `ThreatChanged(Threat, Cause)`, `TalksLost`, `DiplomacyWon(KnowledgeGained)`, `WarWon(SamplesGained)`, `TypeIIWarning(Level, Of)`, `EmergencyProtocolTriggered(GateId)`, `ExpeditionReturned(Run)`, `MapRecordAdded(Record)`, `GateDiscovered(GateId)`, `GateReached(GateId)`, `GateWarning(GateId, Level)`, `GateClosed(GateId, Reason)`, `ForcedRecall(GateId)`, `ResearchStarted(NodeId, Name, DurationSeconds)`, `ResearchCompleted(NodeId, Name)`, `BrainNodeCompleted(NodeId, Name, Index)`, `FleetLost(Cause, Evacuated)`, `FleetRestored(LostFleetCount)`, `AtlasLine(Event, Text)`, `GameWon`, `ThinkersWoken(Batch, BonusGained, TotalBonus, AwakeCount)` (bonuses are fractions: 0.05 = 5%).
 
 `ThreatChanged` fires only on jumps from choices; read `Expedition.Threat` each frame for the meter.
 
@@ -129,7 +131,7 @@ Enums: `ChoiceKind { DiplomacyOrWar, TalksLost, EmergencyProtocol, ForcedRecall 
 
 ## State types (all plain data, all saved)
 
-**`GameState`**: `Version`, `Seed`, `RngEpoch`, `SavedUtc`, `Fleet`, `Resources`, `Research`, `Brain`, `Gates`, `NextGateNumber`, `MapRecords`, `DestinationVisits`, `WorldMonth`, `OpenTimeSeconds`, `AmbientTimerSeconds`, `Expedition`, `RunHistory`, `Flags`, `LostFleetCount`, `Atlas`.
+**`GameState`**: `Version`, `Seed`, `RngEpoch`, `SavedUtc`, `Fleet`, `Resources`, `Research`, `Brain`, `Gates`, `NextGateNumber`, `MapRecords`, `DestinationVisits`, `WorldMonth`, `OpenTimeSeconds`, `AmbientTimerSeconds`, `Expedition`, `RunHistory`, `Flags`, `LostFleetCount`, `Atlas`, `Thinkers` (`ThinkersState { BatchesWoken }`, added in save version 2; older saves migrate to 0).
 
 **`GameFlags`**: `TutorialDone`, `FirstLandingDone`, `FirstLifeHome`, `FirstTypeIMet`, `GameWon`, `Custom` (set of strings).
 
@@ -159,7 +161,9 @@ Enums: `ChoiceKind { DiplomacyOrWar, TalksLost, EmergencyProtocol, ForcedRecall 
 
 **`ResearchNodeDef`**: `Id` ("science-1" ... "mind-5"), `Track`, `Tier` (1-5), `Name`, `Description`, `IsShipUpgrade`, `CostKnowledge`, `CostSamples`, `CostMaterials`, `CostFuel`, `DurationMinutes` (5, 15, 45, 120, 240 by tier), `RequiredDiplomacyKnowledge`, `RequiredLifePieces`, `Effect`, `Magnitude`. Enums `ResearchTrack { Science, Propulsion, Defence, Contact, Mind }`, `ResearchEffect { None, KnowledgeYield, SampleYield, CrossingSpeed, SupplyYield, ThreatSlow, WarningTime, DiplomacyStrength, DiplomacySpeed, WarEfficiency, ResearchSpeed }`. `ResearchCatalog.DefaultNodes()` builds the 25 defaults.
 
-**`Modifiers`**: `Modifiers.From(state, config)`, `Total(effect)`, `KnowledgeMultiplier`, `SampleMultiplier`, `SupplyMultiplier`, `WarningTimeMultiplier`, `CrossingTimeMultiplier`, `ThreatRateMultiplier`, `TalksLossMultiplier`, `DiplomacyTimeMultiplier`, `WarCostMultiplier`, `ResearchTimeMultiplier`.
+**`Modifiers`**: `Modifiers.From(state, config)`, `Total(effect)`, `KnowledgeMultiplier`, `SampleMultiplier`, `SupplyMultiplier`, `WarningTimeMultiplier`, `CrossingTimeMultiplier`, `ThreatRateMultiplier`, `TalksLossMultiplier`, `DiplomacyTimeMultiplier`, `WarCostMultiplier`, `ResearchTimeMultiplier` (Mind research and the Archive Vault), `ThinkerBonus`.
+
+**`ThinkerSystem`** (`session.Thinkers`): `BatchesWoken`, `AwakeCount` (starts at `ThinkersAwakeAtStart` = 2,000,000, +`ThinkersPerBatch` each), `Bonus` (total, capped at `ThinkerBonusCap` = 0.30), `NextBonus`, `IsCapped`, `NextFuelCost` (`ThinkerBatchFuelCost` + batches x `ThinkerBatchFuelCostStep`), `CanWake(out reason)`, `Wake()`; static `BatchBonus(config, index)` (first `ThinkerFirstBatchBonus` = 0.05, each next x `ThinkerBonusDecay` = 0.85), `BonusFor(config, batches)`, `AwakeFor(config, batches)`. `Modifiers.ThinkerBonus` holds the bonus; `ResearchTimeMultiplier` divides by (1 + it).
 
 **`BrainSystem`** (`session.Brain`): `Nodes`, `Next`, `CompletedCount`, `IsComplete`, `MissingForNext()` (display strings; empty = ready), `CanBuildNext(out reason)`, `BuildNext()`, `OpenTimeFloorSeconds`, `OpenTimeRemainingSeconds`. `BrainState { Completed }`. `BrainNodeDef { Id, Name, RequiredResearch, RequiredLifePieces, RequiredDiplomacyKnowledge, CostKnowledge, CostSamples, RequiresOpenTimeFloor }`. `BrainCatalog.DefaultNodes()`: the ten nodes, built in order; Language Core, Empathy Loop, Self-Model and Unified Awareness need diplomacy knowledge; Unified Awareness also needs 35 hours of open time.
 
@@ -167,7 +171,7 @@ Enums: `ChoiceKind { DiplomacyOrWar, TalksLost, EmergencyProtocol, ForcedRecall 
 
 **`SaveSystem`** (static): `CurrentVersion`, `Options`, `Save(state, nowUtc)`, `Load(json)` (throws `InvalidDataException` on bad text), `SaveToFile(state, path, nowUtc)`, `LoadFromFile(path)`, `OfflineSeconds(savedUtc, nowUtc)` (0 if time went backwards), `ApplyOfflineCatchUp(state, config, research, nowUtc)`, and `Migrations`: a dictionary from "version the save is coming from" to an action that edits the raw JSON; add an entry whenever `CurrentVersion` goes up.
 
-**`DestinationCatalog`**: `FromJson(exoplanetsJson, galaxiesJson)`, `BuiltIn()`, `Planets`, `Galaxies`, `All`, `Find(id)`, `Pick(rng, usedIds, farGalaxy = null)`, `FromPlanet(record)`, `FromGalaxy(record)`, `ParsePlanets(json)`, `ParseGalaxies(json)`. Records: `PlanetRecord { Name, HostStar, Ra, Dec, DistancePc, RadiusEarth, MassEarth, EquilibriumTempK, SpectralType, GalaxyName, X, Y, Z }`, `GalaxyRecord { Name, Ra, Dec, DistanceMpc, Type, X, Y, Z }`, `Destination { Id, Name, GalaxyName, Planet, Galaxy, IsFarGalaxy }`. Ids are `"exo:<planet name>"` or `"gal:<galaxy name>"`. Missing or non-numeric fields become null; rows without a name are skipped; missing or broken JSON falls back to a built-in list of 12 real planets and 10 real galaxies.
+**`DestinationCatalog`**: `FromJson(exoplanetsJson, galaxiesJson)`, `BuiltIn()`, `Planets`, `Galaxies`, `All`, `Find(id)`, `Pick(rng, usedIds, farGalaxy = null)`, `PickHabitable(rng, usedIds, minTempK, maxTempK, minRadius, maxRadius)` (the tutorial gate's world: a real planet at 200-320 K and 0.7-1.8 Earth radii, picked by the seed; the closest planet if none fits), static `HabitabilityMiss(planet, ...)`, `FromPlanet(record)`, `FromGalaxy(record)`, `ParsePlanets(json)`, `ParseGalaxies(json)`. Records: `PlanetRecord { Name, HostStar, Ra, Dec, DistancePc, RadiusEarth, MassEarth, EquilibriumTempK, SpectralType, GalaxyName, X, Y, Z }`, `GalaxyRecord { Name, Ra, Dec, DistanceMpc, Type, X, Y, Z }`, `Destination { Id, Name, GalaxyName, Planet, Galaxy, IsFarGalaxy }`. Ids are `"exo:<planet name>"` or `"gal:<galaxy name>"`. Missing or non-numeric fields become null; rows without a name are skipped; missing or broken JSON falls back to a built-in list of 12 real planets and 10 real galaxies.
 
 **`WorldGenerator`** (static): `Generate(destination, seed, visitIndex = 0, lifePiecePool = null)`, `DefaultLifePieces()` (24 names), `StableHash(text)`, `ClimateFor(tempK)`, `StarColour(spectralClass)`.
 

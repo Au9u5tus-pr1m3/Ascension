@@ -145,6 +145,7 @@ public sealed class Modifiers
         foreach (var def in config.ResearchNodes)
             if (def.Effect != ResearchEffect.None && state.Research.Completed.Contains(def.Id))
                 m._sum[def.Effect] = m.Total(def.Effect) + def.Magnitude;
+        m.ThinkerBonus = ThinkerSystem.BonusFor(config, state.Thinkers?.BatchesWoken ?? 0);
         return m;
     }
 
@@ -160,7 +161,10 @@ public sealed class Modifiers
     public double TalksLossMultiplier => Shrink(ResearchEffect.DiplomacyStrength, 0.2);
     public double DiplomacyTimeMultiplier => Shrink(ResearchEffect.DiplomacySpeed, 0.25);
     public double WarCostMultiplier => Shrink(ResearchEffect.WarEfficiency, 0.25);
-    public double ResearchTimeMultiplier => Shrink(ResearchEffect.ResearchSpeed, 0.5);
+    /// <summary>Research speed bonus from minds woken in the Archive Vault (0.05 = 5% faster).</summary>
+    public double ThinkerBonus { get; private set; }
+    /// <summary>Mind research shortens durations directly; woken minds divide what is left by (1 + bonus).</summary>
+    public double ResearchTimeMultiplier => Shrink(ResearchEffect.ResearchSpeed, 0.5) / (1 + ThinkerBonus);
 }
 
 /// <summary>Five tracks, one running node per track, real-time clocks that also run while the game is closed.</summary>

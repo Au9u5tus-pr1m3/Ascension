@@ -7,14 +7,11 @@ using Godot;
 
 namespace Ascension.Game.Panels;
 
-/// <summary>The bridge: the fleet, the launch order, and every decision of a run. Rebuilt from G.Session each time.</summary>
+/// <summary>The bridge: route planning, the gate list and launch order, and every decision of a run. Fleet status lives in Fleet coordination.</summary>
 public partial class BridgePanel : LivePanel
 {
     private const string EndingSeenFlag = "ending-card-seen";
 
-    private bool _renaming;
-    private bool _confirmRefuse;
-    private LineEdit? _nameEdit;
     private RichTextLabel? _log;
     private int _logCount = -1;
     private readonly Dictionary<PlayerOption, Button> _optionButtons = new();
@@ -28,8 +25,7 @@ public partial class BridgePanel : LivePanel
         var exp = s.Expedition;
         var parts = new List<string>
         {
-            s.Fleet.Name, _renaming ? "r" : "", _confirmRefuse ? "c" : "",
-            string.Join(",", s.Fleet.Ships.Select(x => $"{x.Class}{x.Count}{x.Status}")),
+            s.Fleet.Name,
             s.IsGameWon && !s.HasFlag(EndingSeenFlag) ? "won" : "",
             s.Fleet.IsLost ? "lost" : "",
         };
@@ -59,91 +55,14 @@ public partial class BridgePanel : LivePanel
         _launchButtons.Clear();
         _log = null;
         _logCount = -1;
-        _nameEdit = null;
 
         var s = G.Session;
-        var row = UiKit.H(16);
-        row.AddChild(BuildFleet(s));
-
         Control main;
         if (s.IsGameWon && !s.HasFlag(EndingSeenFlag)) main = BuildEnding(s);
         else if (s.Fleet.IsLost) main = BuildFleetLost(s);
         else if (s.Expedition is { } exp) main = BuildExpedition(s, exp);
         else main = BuildLaunch(s);
-        row.AddChild(UiKit.Fill(main, true, true));
-        return row;
-    }
-
-    // ------------------------------------------------------------------ fleet column
-
-    private static string ClassName(ShipClass c) => c switch
-    {
-        ShipClass.Ark => "Atlas (the Ark)",
-        ShipClass.Forge => "Forges",
-        ShipClass.Harvester => "Harvesters",
-        ShipClass.Cradle => "Cradles",
-        ShipClass.Warden => "Wardens",
-        ShipClass.Seedrunner => "Seedrunners",
-        ShipClass.Lantern => "Lanterns",
-        ShipClass.Descender => "Descenders",
-        _ => "Tenders",
-    };
-
-    private Control BuildFleet(GameSession s)
-    {
-        var col = UiKit.Width(UiKit.V(6), 370);
-        col.AddChild(UiKit.Dim("FLEET", 12));
-
-        if (_renaming)
-        {
-            var edit = new LineEdit { Text = s.Fleet.Name, MaxLength = 28, SelectAllOnFocus = true };
-            _nameEdit = edit;
-            edit.TextSubmitted += _ => CommitRename();
-            col.AddChild(edit);
-            var buttons = UiKit.H(8);
-            buttons.AddChild(UiKit.Btn("Save name", CommitRename, G.ColdGreen, 14));
-            buttons.AddChild(UiKit.Btn("Cancel", () => _renaming = false, null, 14));
-            col.AddChild(buttons);
-            edit.CallDeferred(Control.MethodName.GrabFocus);
-        }
-        else
-        {
-            var nameRow = UiKit.H(8);
-            var name = UiKit.Text(s.Fleet.Name, 22, G.Bronze);
-            name.ClipText = true;
-            nameRow.AddChild(UiKit.Fill(name));
-            nameRow.AddChild(UiKit.Btn("Rename", () => _renaming = true, null, 13));
-            col.AddChild(nameRow);
-        }
-        col.AddChild(UiKit.Dim("You name the fleet. The Ark names himself: Atlas.", 12));
-
-        var list = UiKit.V(4);
-        foreach (var ship in s.Fleet.Ships)
-        {
-            var (card, body) = UiKit.CardV(pad: 8, sep: 1);
-            var top = UiKit.H(8);
-            bool ark = ship.Class == ShipClass.Ark;
-            top.AddChild(UiKit.Fill(UiKit.Text(ClassName(ship.Class), 15, ark ? G.Bronze : G.Text)));
-            if (!ark) top.AddChild(UiKit.Text($"× {ship.Count}", 15, G.ColdGreen));
-            var (status, colour) = ship.Status switch
-            {
-                ShipStatus.Ready => ("Ready", G.ColdGreen),
-                ShipStatus.Deployed => ("Beyond the gate", G.Warn),
-                _ => ("Lost", G.Danger),
-            };
-            top.AddChild(UiKit.Width(UiKit.Text(status, 13, colour), 104));
-            body.AddChild(top);
-            body.AddChild(UiKit.Dim(ship.Role, 12));
-            list.AddChild(card);
-        }
-        col.AddChild(UiKit.Scroll(list, "fleet"));
-        return col;
-    }
-
-    private void CommitRename()
-    {
-        if (_nameEdit is not null) G.Session.RenameFleet(_nameEdit.Text);
-        _renaming = false;
+        return UiKit.Fill(main, true, true);
     }
 
     // ------------------------------------------------------------------ launch view
@@ -151,7 +70,11 @@ public partial class BridgePanel : LivePanel
     private Control BuildLaunch(GameSession s)
     {
         var col = UiKit.V(8);
-        col.AddChild(UiKit.Heading("Launch"));
+        var head = UiKit.H(12);
+        head.AddChild(UiKit.Fill(UiKit.Heading("Route planning and launch")));
+        head.AddChild(UiKit.Text($"Fleet {s.Fleet.Name}: " + (s.Fleet.IsReady ? "ready at the gate line" : "not ready"), 14, s.Fleet.IsReady ? G.ColdGreen : G.Warn));
+        head.AddChild(UiKit.Btn("Fleet coordination", () => G.OpenPanel("fleet"), null, 13));
+        col.AddChild(head);
         col.AddChild(UiKit.Dim(s.IsTutorialDone
             ? "Pick a gate and give the order. Each crossing surveys one new world. A gate closes for good once the Solar System has passed it."
             : "Your first crossing. Atlas will guide the fleet through it, and the gate cannot close while you are away.", 14, wrap: true));
@@ -345,8 +268,10 @@ public partial class BridgePanel : LivePanel
             UiKit.SetBarColour(bar, colour);
             number.Text = $"{e.Threat:0}";
             UiKit.Colour(number, colour);
-            word.Text = e.Threat >= 70 ? "Hunted. Talks fail easily and stronger minds are likelier."
-                : e.Threat >= 40 ? "Noticed. Talks can now be lost."
+            // Talks only exist in a Type I diplomacy encounter; anywhere else, say plainly what threat means.
+            bool talks = e.Encounter == EncounterType.TypeI && e.Stage is EncounterStage.AwaitingTypeIChoice or EncounterStage.Diplomacy;
+            word.Text = e.Threat >= 70 ? (talks ? "Hunted. Talks fail easily." : "Hunted: stronger minds are likelier to find us.")
+                : e.Threat >= 40 ? (talks ? "Noticed. Talks can now be lost." : "Noticed: danger rising.")
                 : e.OnFarSide ? "Quiet. It rises every minute on the far side." : "Quiet.";
             UiKit.Colour(word, colour);
         });
@@ -474,7 +399,6 @@ public partial class BridgePanel : LivePanel
             var o = option;
             var (label, consequence, accent) = Describe(o, s, exp);
             var cell = UiKit.Fill(UiKit.V(3));
-            if (o == PlayerOption.RefuseRecall && _confirmRefuse) label = "Press again to refuse the recall";
             var button = UiKit.Btn(label, () => Press(o), accent, 16);
             button.CustomMinimumSize = new Vector2(0, 36);
             _optionButtons[o] = button;
@@ -634,13 +558,6 @@ public partial class BridgePanel : LivePanel
         var exp = s.Expedition;
         if (exp is null) return;
 
-        if (option == PlayerOption.RefuseRecall && !_confirmRefuse)
-        {
-            _confirmRefuse = true;
-            return;
-        }
-        _confirmRefuse = false;
-
         string? piece = option == PlayerOption.TakeSample && exp.SamplesTaken < exp.World.LifePieces.Count ? exp.World.LifePieces[exp.SamplesTaken] : null;
         if (!s.Choose(option))
         {
@@ -739,7 +656,7 @@ public partial class BridgePanel : LivePanel
         body.AddChild(UiKit.Text("The Brain is whole. For the first time in an age there is a new mind in the Solar System, and it is asking questions nobody has asked before.", 17, G.Text, wrap: true));
         var endings = AtlasLines.For(AtlasEvent.GameWon);
         string line = SessionLog.Atlas.LastOrDefault(x => endings.Contains(x.Text))?.Text ?? endings.FirstOrDefault() ?? "";
-        body.AddChild(UiKit.Text("Atlas: \"" + UiKit.Clean(line) + "\"", 16, G.Bronze, wrap: true));
+        body.AddChild(UiKit.Text("Atlas: \"" + line + "\"", 16, G.Bronze, wrap: true));
         body.AddChild(UiKit.Rule());
         int worlds = s.MapRecords.Count(r => r.Kind == MapRecordKind.WorldSurveyed);
         body.AddChild(UiKit.Text($"Fleet {s.Fleet.Name}. {s.WorldDateText} of the mission.", 15, G.ColdGreen));

@@ -5,9 +5,15 @@ using Godot;
 
 namespace Ascension.Game.Panels;
 
-/// <summary>The hangar: what the fleet holds, how fast it gathers, and ship upgrades paid in materials and fuel.</summary>
+/// <summary>
+/// Fabrication: what the fleet holds, how fast it gathers, and ship upgrades paid in materials and fuel.
+/// With <see cref="Drydock"/> set it is the Dry dock: the same refits, focused on the ships they change.
+/// </summary>
 public partial class HangarPanel : LivePanel
 {
+    /// <summary>True for the Dry dock view: ship upgrades only, with the ships each one is fitted to.</summary>
+    public bool Drydock { get; set; }
+
     protected override string Signature()
     {
         var s = G.Session;
@@ -19,6 +25,7 @@ public partial class HangarPanel : LivePanel
     protected override Control Build()
     {
         var s = G.Session;
+        if (Drydock) return BuildDrydock(s);
         var row = UiKit.H(16);
 
         // ---- resources
@@ -47,7 +54,7 @@ public partial class HangarPanel : LivePanel
         // ---- upgrades
         var right = UiKit.Fill(UiKit.V(8), true, true);
         right.AddChild(UiKit.Heading("Ship upgrades"));
-        right.AddChild(UiKit.Dim("Refits are paid in materials and fuel and take time in the yards, like research. Each belongs to a research track, so the earlier steps of that track come first (see the Lab).", 13, wrap: true));
+        right.AddChild(UiKit.Dim("Refits are paid in materials and fuel and take time in the yards, like research. Each belongs to a research track, so the earlier steps of that track come first (see the labs on Deck 3).", 13, wrap: true));
         var grid = new GridContainer { Columns = 3 };
         grid.AddThemeConstantOverride("h_separation", 8);
         grid.AddThemeConstantOverride("v_separation", 8);
@@ -55,6 +62,27 @@ public partial class HangarPanel : LivePanel
         right.AddChild(UiKit.Scroll(grid, "upgrades"));
         row.AddChild(right);
         return row;
+    }
+
+    private Control BuildDrydock(GameSession s)
+    {
+        var col = UiKit.V(8);
+        var head = UiKit.H(16);
+        var words = UiKit.Fill(UiKit.V(2));
+        words.AddChild(UiKit.Heading("Fleet refits"));
+        words.AddChild(UiKit.Dim("The yards fit upgrades to the fleet's ships. Each is paid in materials and fuel and takes time, like research, and belongs to a research track: the earlier steps of that track come first.", 13, wrap: true));
+        head.AddChild(words);
+        var stock = UiKit.Text("", 15, G.ColdGreen);
+        stock.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        head.AddChild(stock);
+        Live.Add(() => stock.Text = $"Materials {G.Session.Resources.Materials:0}     Fuel {G.Session.Resources.Fuel:0}");
+        col.AddChild(head);
+        var grid = new GridContainer { Columns = 4 };
+        grid.AddThemeConstantOverride("h_separation", 8);
+        grid.AddThemeConstantOverride("v_separation", 8);
+        foreach (var node in s.Research.Nodes.Where(n => n.IsShipUpgrade)) grid.AddChild(UpgradeCard(s, node));
+        col.AddChild(UiKit.Scroll(grid, "drydock"));
+        return col;
     }
 
     private Control Store(string name, System.Func<string> value, Color colour, string note, bool highlight = false)
@@ -84,6 +112,8 @@ public partial class HangarPanel : LivePanel
         body.AddChild(UiKit.Dim($"{def.Track.ToString().ToUpperInvariant()} TRACK, STEP {def.Tier}", 11));
         body.AddChild(UiKit.Text(def.Name, 16, done ? G.ColdGreen : G.Bronze, wrap: true));
         body.AddChild(UiKit.Text(def.Description, 13, G.TextDim, wrap: true));
+        if (FleetPanel.UpgradeShips.TryGetValue(def.Id, out var ships))
+            body.AddChild(UiKit.Text("Fitted to: " + string.Join(", ", ships.Select(FleetPanel.ClassName)), 12, G.ColdGreen.Darkened(0.15f), wrap: true));
 
         if (done)
         {
