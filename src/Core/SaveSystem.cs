@@ -91,6 +91,8 @@ public static class SaveSystem
     public static double ApplyOfflineCatchUp(GameState state, GameConfig config, ResearchSystem research, DateTime nowUtc)
     {
         double seconds = OfflineSeconds(state.SavedUtc, nowUtc) * Math.Max(0, config.DebugTimeScale);
+        // Nothing was running, so there is no progress to report.
+        if (state.Research.Active.Count == 0) return 0;
         research.Advance(seconds);
         return seconds;
     }
