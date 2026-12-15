@@ -9,7 +9,7 @@ namespace Ascension.Game;
 public sealed class UiState
 {
     public bool OpeningDone { get; set; }
-    /// <summary>0 = not started, 1 = Grove, 2 = Lab, 3 = Map room, 4 = Bridge, 5 = finished.</summary>
+    /// <summary>0 = not started, 1 = Grove, 2 = Research wing, 3 = Map room, 4 = Bridge, 5 = finished.</summary>
     public int GuidedWalkStep { get; set; }
     public bool FirstLifeShown { get; set; }
 }

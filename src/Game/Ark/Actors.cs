@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Ascension.Game.Ark.Layout;
 using Godot;
 
 namespace Ascension.Game.Ark;
@@ -47,91 +49,179 @@ public partial class PlayerBody : Node2D
 
 public enum MachineKind { Research, War, Labour }
 
-/// <summary>A crew member seen from above: a woken sleeper in a machine body. Never humanoid.</summary>
+/// <summary>Who a crew member is and where they work. Thinkers are bodiless and speak from a console.</summary>
+public sealed record CrewDef(string? Name, string Role, MachineKind Kind, string Level, string WorkRoom, bool Thinker, string[] Lines, bool Patrol = false);
+
+/// <summary>
+/// A crew member seen from above: a woken sleeper in a machine body, never humanoid. Follows a simple day routine:
+/// workplace, the communal hall, then the Deck 2 charging alcoves at night. Moves between decks by lift, also off screen.
+/// </summary>
 public partial class CrewMachine : Node2D
 {
-    private static readonly string[] ResearchLines =
+    public static readonly string[] ResearchLines =
     {
         "Forgive me, Commander. I was counting spectra and lost my place. No trouble. I will start again.",
         "I slept a very long time and woke to a backlog. I do not complain. Much.",
         "Good shift, Commander. Is it still the same shift? I believe it has been one long shift.",
-        "If you see my relief, kindly tell them I am still here. I expect I always will be.",
     };
-    private static readonly string[] WarLines =
+    public static readonly string[] WarLines =
     {
         "All quiet, Commander. I would welcome quiet for another century or so.",
         "They woke me to stand watch. I stand. I watch. Please ask Atlas when I may sit.",
         "The Wardens are ready. Tired, but ready. Thank you for asking.",
     };
-    private static readonly string[] LabourLines =
+    public static readonly string[] LabourLines =
     {
         "Mind the treads, Commander. Sorry. I have been hauling since before you woke.",
         "Three more crates, then the next three. Honest work. There is a great deal of it.",
         "I used to have a back to ache. I find I miss complaining about it.",
-        "Pardon the noise. I will be finished soon. I have been saying that for some years.",
     };
 
+    public CrewDef Def = null!;
     public MachineKind Kind;
-    public bool Upper;
-    public Vector2 A, B;
+    public string Level = "";
+    public Vector2 U;               // position in units
     public int Seed;
-    private float _pause, _phase, _heading, _shown;
-    private bool _toB = true;
+    public bool InLift;
+    public float TalkHold;
+    private float _phase, _heading, _shown, _wait;
     private int _lineIndex;
     private bool _moving;
+    private List<Vector2>? _path;
+    private string _goalKey = "";
+    private (string Level, Vector2 At)? _goal;
+    private float _liftTimer;
+    private string _liftTo = "";
+    private float _idleTimer;
 
-    public CrewMachine(MachineKind kind, bool upper, Vector2 a, Vector2? b, int seed, float heading = 0)
+    public CrewMachine(CrewDef def, int seed, Vector2 start)
     {
-        Kind = kind; Upper = upper; A = a; B = b ?? a; Seed = seed;
-        Position = a;
+        Def = def; Kind = def.Kind; Level = def.Level; U = start; Seed = seed;
+        Position = start * ArkPlan.U;
         _lineIndex = seed;
         _phase = seed * 1.7f;
-        _heading = _shown = heading;
-        _pause = 1f + ArkUtil.Hash(seed) * 3f;
+        Scale = Vector2.One * (def.Kind == MachineKind.Research ? 0.75f : 0.55f);
+        ZIndex = 1;
     }
 
     public CrewMachine() { }
 
+    public string Title => Def.Name != null ? $"{Def.Name}, {Def.Role}" : Def.Role;
+
     public string NextLine()
     {
-        var set = Kind switch { MachineKind.Research => ResearchLines, MachineKind.War => WarLines, _ => LabourLines };
+        var set = Def.Lines.Length > 0 ? Def.Lines : Kind switch { MachineKind.Research => ResearchLines, MachineKind.War => WarLines, _ => LabourLines };
         return set[_lineIndex++ % set.Length];
     }
 
-    public float TopOffset => Kind == MachineKind.War ? 44 : 38;
+    public float TopOffset => Kind == MachineKind.War ? 20 : 18;
 
-    /// <summary>Called by the hub; paused while a panel is open.</summary>
-    public void Step(float delta, Vector2 player)
+    /// <summary>Advances the routine; runs for every crew member on every level, shown or not.</summary>
+    public void Simulate(float dt, ArkHub hub, Vector2? playerU)
     {
-        _phase += delta;
+        _phase += dt;
         _moving = false;
-        bool near = Position.DistanceTo(player) <= 75;
-        if (near)
+        if (Def.Thinker) return;
+        if (InLift)
         {
-            _heading = (player - Position).Angle();
+            _liftTimer -= dt;
+            if (_liftTimer <= 0)
+            {
+                InLift = false;
+                Level = _liftTo;
+                _path = null;
+            }
+            return;
         }
-        else if (A != B)
+        if (TalkHold > 0)
         {
-            if (_pause > 0) _pause -= delta;
+            TalkHold -= dt;
+            if (playerU is { } pu) _heading = (pu - U).Angle();
+            Finish(dt);
+            return;
+        }
+
+        var goal = hub.CrewGoal(this);
+        string key = goal.Level + ":" + goal.At.ToString("F0");
+        if (key != _goalKey) { _goalKey = key; _goal = goal; _path = null; _wait = ArkUtil.Hash(Seed + (int)_phase) * 3f; }
+        if (_wait > 0) { _wait -= dt; Finish(dt); return; }
+
+        var nav = hub.NavFor(Level);
+        if (_path == null)
+        {
+            Vector2 to;
+            if (goal.Level == Level) to = goal.At;
+            else to = hub.NearestLift(Level, U);
+            _path = nav.Path(U, to) ?? new List<Vector2>();
+            if (_path.Count == 0 && goal.Level != Level) { Board(goal.Level, hub); return; }
+            _idleTimer = 6 + ArkUtil.Hash(Seed * 3 + (int)_phase) * 8;
+        }
+
+        if (_path.Count > 0)
+        {
+            float speed = Kind == MachineKind.War ? 2.6f : Kind == MachineKind.Labour ? 2.9f : 3.3f;
+            var next = _path[0];
+            var to = next - U;
+            float step = speed * dt;
+            if (to.Length() <= step)
+            {
+                U = next;
+                _path.RemoveAt(0);
+                if (_path.Count == 0 && goal.Level != Level) Board(goal.Level, hub);
+            }
             else
             {
-                var to = (_toB ? B : A) - Position;
-                float speed = Kind == MachineKind.War ? 26f : Kind == MachineKind.Labour ? 34f : 40f;
-                if (to.Length() < 2f) { _toB = !_toB; _pause = 2f + ArkUtil.Hash(Seed + (int)(_phase * 3)) * 4f; }
-                else
-                {
-                    Position += to.Normalized() * speed * delta;
-                    _heading = to.Angle();
-                    _moving = true;
-                }
+                U += to.Normalized() * step;
+                _heading = to.Angle();
+                _moving = true;
             }
         }
-        _shown = Mathf.LerpAngle(_shown, _heading, 1f - Mathf.Exp(-5f * delta));
-        QueueRedraw();
+        else if (Def.Patrol || (_idleTimer -= dt) <= 0)
+        {
+            // pace a little: a few steps somewhere nearby, then back to the goal
+            var wander = goal.At + new Vector2(ArkUtil.Hash(Seed + (int)(_phase * 7)) * 10 - 5, ArkUtil.Hash(Seed + 3 + (int)(_phase * 7)) * 6 - 3) * (Def.Patrol ? 3.5f : 1f);
+            _path = nav.Path(U, wander) ?? new List<Vector2>();
+            _path.Add(goal.At);
+            _idleTimer = 8 + ArkUtil.Hash(Seed * 5 + (int)_phase) * 10;
+            _wait = 1.5f + ArkUtil.Hash(Seed + 11 + (int)_phase) * 3;
+        }
+        Finish(dt);
     }
+
+    private void Board(string level, ArkHub hub)
+    {
+        InLift = true;
+        _liftTo = level;
+        _liftTimer = 2.5f + ArkUtil.Hash(Seed) * 2;
+        U = hub.LiftPosOn(level, U);
+    }
+
+    private void Finish(float dt)
+    {
+        _shown = Mathf.LerpAngle(_shown, _heading, 1f - Mathf.Exp(-5f * dt));
+        Position = U * ArkPlan.U;
+    }
+
+    public override void _Process(double delta) { if (Visible) QueueRedraw(); }
 
     public override void _Draw()
     {
+        if (Def.Thinker)
+        {
+            // a bodiless thinker: a soft light above its console, blinking as it works
+            float pulse = 0.8f + 0.2f * Mathf.Sin(_phase * 2.1f + Seed);
+            var col = new Color("cfeee8");
+            ArkUtil.Glow(this, Vector2.Zero, 34 * pulse, new Color("7fe0c8"), 0.9f);
+            DrawCircle(Vector2.Zero, 6 * pulse, new Color(col, 0.9f));
+            DrawCircle(Vector2.Zero, 3, Colors.White);
+            for (int i = 0; i < 4; i++)
+            {
+                float a = _phase * (0.7f + i * 0.2f) + i * 1.6f;
+                bool on = Mathf.Sin(_phase * (3 + i) + i) > 0.3f;
+                DrawCircle(Vector2.FromAngle(a) * 13, 1.8f, new Color(col, on ? 0.95f : 0.25f));
+            }
+            return;
+        }
         DrawCircle(new Vector2(4, 6), Kind == MachineKind.Research ? 14 : 32, new Color(0, 0, 0, 0.3f));
         DrawSetTransform(Vector2.Zero, _shown);
         switch (Kind)
