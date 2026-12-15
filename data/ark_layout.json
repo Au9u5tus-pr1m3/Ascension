@@ -1,0 +1,746 @@
+{
+ "version": 1,
+ "units": "metres (stylised); 1 unit is about one step",
+ "orientation": "bow is +x (screen right); port is -y (screen top)",
+ "walk_speed_units_per_s": 5,
+ "spine": {
+  "half_width": 4
+ },
+ "lifts": [
+  {
+   "id": "lift-stern",
+   "name": "Stern lift",
+   "x": 60
+  },
+  {
+   "id": "lift-mid",
+   "name": "Middle lift",
+   "x": 200
+  },
+  {
+   "id": "lift-bow",
+   "name": "Bow lift",
+   "x": 300
+  }
+ ],
+ "lift_size": 8,
+ "mind_core": {
+  "x": 190,
+  "y": 14,
+  "radius": 9,
+  "notes": "Server column through every deck, ringed by a walkway; holds the millions of awake thinkers."
+ },
+ "decks": [
+  {
+   "id": "d1",
+   "number": 1,
+   "name": "Command",
+   "accent": "#c08a4a",
+   "hull": {
+    "x0": 40,
+    "x1": 392,
+    "half_width": 36
+   },
+   "rooms": [
+    {
+     "id": "bridge",
+     "name": "Bridge",
+     "x": 330,
+     "y": -30,
+     "w": 62,
+     "h": 60,
+     "kind": "panel",
+     "panel": "bridge",
+     "notes": "Bow; wide forward window; navigation is part of the bridge; stair up to the observation crown.",
+     "hull_window": true
+    },
+    {
+     "id": "fleet",
+     "name": "Fleet coordination",
+     "x": 262,
+     "y": -34,
+     "w": 34,
+     "h": 30,
+     "kind": "panel",
+     "panel": "fleet",
+     "notes": "Live status of every ship, upgrades, repairs, crossing order."
+    },
+    {
+     "id": "security",
+     "name": "Security post",
+     "x": 306,
+     "y": 4,
+     "w": 22,
+     "h": 18,
+     "kind": "place",
+     "notes": "War-machine crew guard the command area."
+    },
+    {
+     "id": "map",
+     "name": "Map room",
+     "x": 204,
+     "y": -34,
+     "w": 46,
+     "h": 30,
+     "kind": "panel",
+     "panel": "map"
+    },
+    {
+     "id": "comms",
+     "name": "Comms",
+     "x": 204,
+     "y": 4,
+     "w": 36,
+     "h": 30,
+     "kind": "panel",
+     "panel": "comms",
+     "notes": "Normal traffic and the mining cover."
+    },
+    {
+     "id": "lumen",
+     "name": "Lumen channel (inner comms)",
+     "x": 240,
+     "y": 4,
+     "w": 18,
+     "h": 30,
+     "kind": "locked",
+     "notes": "Only the player and Atlas can enter."
+    },
+    {
+     "id": "admin",
+     "name": "Administration",
+     "x": 64,
+     "y": -34,
+     "w": 46,
+     "h": 30,
+     "kind": "panel",
+     "panel": "admin",
+     "notes": "Crew roster, ledgers, mission records, Republic messages, codex terminal."
+    },
+    {
+     "id": "office",
+     "name": "Commander's office",
+     "x": 66,
+     "y": 4,
+     "w": 26,
+     "h": 20,
+     "kind": "place"
+    },
+    {
+     "id": "briefing",
+     "name": "Briefing room",
+     "x": 112,
+     "y": -34,
+     "w": 38,
+     "h": 30,
+     "kind": "filler"
+    },
+    {
+     "id": "records",
+     "name": "Records store",
+     "x": 94,
+     "y": 4,
+     "w": 26,
+     "h": 20,
+     "kind": "filler"
+    },
+    {
+     "id": "utility1",
+     "name": "Utility",
+     "x": 152,
+     "y": -34,
+     "w": 24,
+     "h": 30,
+     "kind": "filler"
+    },
+    {
+     "id": "signal",
+     "name": "Signal processing",
+     "x": 262,
+     "y": 4,
+     "w": 38,
+     "h": 18,
+     "kind": "filler"
+    },
+    {
+     "id": "officers",
+     "name": "Officers' lounge",
+     "x": 122,
+     "y": 4,
+     "w": 38,
+     "h": 20,
+     "kind": "filler",
+     "hull_window": true
+    }
+   ]
+  },
+  {
+   "id": "d2",
+   "number": 2,
+   "name": "Habitat",
+   "accent": "#e8e2d6",
+   "hull": {
+    "x0": 22,
+    "x1": 396,
+    "half_width": 48
+   },
+   "rooms": [
+    {
+     "id": "canopy",
+     "name": "Grove canopy walk",
+     "x": 308,
+     "y": -46,
+     "w": 84,
+     "h": 92,
+     "kind": "sub",
+     "notes": "Open walkway over the two-deck Great Grove below; windows at the bow.",
+     "hull_window": true
+    },
+    {
+     "id": "medical",
+     "name": "Medical bay",
+     "x": 266,
+     "y": -46,
+     "w": 32,
+     "h": 42,
+     "kind": "place",
+     "notes": "Sleeve-fitting cradles; the player wakes here."
+    },
+    {
+     "id": "quarters",
+     "name": "Commander's quarters",
+     "x": 266,
+     "y": 4,
+     "w": 32,
+     "h": 26,
+     "kind": "place"
+    },
+    {
+     "id": "view-cmd",
+     "name": "Private viewing station",
+     "x": 266,
+     "y": 30,
+     "w": 32,
+     "h": 16,
+     "kind": "place",
+     "hull_window": true
+    },
+    {
+     "id": "commons",
+     "name": "Communal hall",
+     "x": 204,
+     "y": -46,
+     "w": 60,
+     "h": 42,
+     "kind": "place",
+     "notes": "Crew talk, rumours, side requests, memory sharing, games and music; morale shows here."
+    },
+    {
+     "id": "alcoves",
+     "name": "Crew charging alcoves",
+     "x": 230,
+     "y": 4,
+     "w": 34,
+     "h": 36,
+     "kind": "place",
+     "notes": "Small personal alcoves with keepsakes."
+    },
+    {
+     "id": "view-stbd",
+     "name": "Starboard viewing station",
+     "x": 204,
+     "y": 4,
+     "w": 24,
+     "h": 42,
+     "kind": "place",
+     "hull_window": true
+    },
+    {
+     "id": "chapel",
+     "name": "Chapel",
+     "x": 140,
+     "y": 4,
+     "w": 36,
+     "h": 26,
+     "kind": "place",
+     "notes": "Crew talk about The First; quiet story hints."
+    },
+    {
+     "id": "vault",
+     "name": "Archive Vault",
+     "x": 26,
+     "y": -46,
+     "w": 74,
+     "h": 42,
+     "kind": "panel",
+     "panel": "vault",
+     "notes": "The dormant millions. Waking thinkers speeds research but costs fuel."
+    },
+    {
+     "id": "workshop",
+     "name": "Sleeve workshop",
+     "x": 104,
+     "y": 4,
+     "w": 34,
+     "h": 26,
+     "kind": "place",
+     "notes": "For show."
+    },
+    {
+     "id": "view-port",
+     "name": "Port viewing station",
+     "x": 104,
+     "y": -46,
+     "w": 20,
+     "h": 42,
+     "kind": "place",
+     "hull_window": true
+    },
+    {
+     "id": "lockers",
+     "name": "Crew lockers",
+     "x": 126,
+     "y": -46,
+     "w": 24,
+     "h": 42,
+     "kind": "filler"
+    },
+    {
+     "id": "store2",
+     "name": "Maintenance store",
+     "x": 66,
+     "y": 4,
+     "w": 34,
+     "h": 26,
+     "kind": "filler"
+    },
+    {
+     "id": "utility2",
+     "name": "Utility",
+     "x": 152,
+     "y": -46,
+     "w": 24,
+     "h": 42,
+     "kind": "filler"
+    },
+    {
+     "id": "spares",
+     "name": "Spare sleeve storage",
+     "x": 26,
+     "y": 4,
+     "w": 30,
+     "h": 26,
+     "kind": "filler"
+    }
+   ]
+  },
+  {
+   "id": "d3",
+   "number": 3,
+   "name": "Science & Life",
+   "accent": "#5fc4b8",
+   "hull": {
+    "x0": 12,
+    "x1": 396,
+    "half_width": 48
+   },
+   "tram": {
+    "lane": {
+     "y0": -10,
+     "y1": -4
+    },
+    "x0": 20,
+    "x1": 390,
+    "stations": [
+     {
+      "id": "t-stern",
+      "name": "Stern",
+      "x": 70
+     },
+     {
+      "id": "t-research",
+      "name": "Research wing",
+      "x": 215
+     },
+     {
+      "id": "t-grove",
+      "name": "Grove",
+      "x": 300
+     },
+     {
+      "id": "t-bow",
+      "name": "Bow",
+      "x": 385
+     }
+    ],
+    "notes": "Runs in a glass tube through the Grove; a sealed sample car carries cleared samples from the Cradle bay to the Grove."
+   },
+   "rooms": [
+    {
+     "id": "grove",
+     "name": "The Great Grove",
+     "x": 308,
+     "y": -46,
+     "w": 84,
+     "h": 92,
+     "kind": "panel",
+     "panel": "grove",
+     "notes": "Largest space aboard, two decks tall; each world's life gets its own zone; holograms are cold green, real life warm green.",
+     "hull_window": true
+    },
+    {
+     "id": "brain",
+     "name": "Brain chamber",
+     "x": 258,
+     "y": 4,
+     "w": 42,
+     "h": 36,
+     "kind": "locked",
+     "panel": "brain",
+     "locked_until": "first Mind research",
+     "notes": "The Brain grows visibly as nodes complete."
+    },
+    {
+     "id": "lab-sci",
+     "name": "Science lab",
+     "x": 140,
+     "y": -46,
+     "w": 26,
+     "h": 36,
+     "kind": "panel",
+     "panel": "lab-science"
+    },
+    {
+     "id": "lab-prop",
+     "name": "Propulsion lab",
+     "x": 168,
+     "y": -46,
+     "w": 26,
+     "h": 36,
+     "kind": "panel",
+     "panel": "lab-propulsion"
+    },
+    {
+     "id": "lab-def",
+     "name": "Defence lab",
+     "x": 206,
+     "y": -46,
+     "w": 26,
+     "h": 36,
+     "kind": "panel",
+     "panel": "lab-defence"
+    },
+    {
+     "id": "wing",
+     "name": "Research wing hall",
+     "x": 234,
+     "y": -46,
+     "w": 22,
+     "h": 36,
+     "kind": "panel",
+     "panel": "research",
+     "notes": "Summary board for all five tracks."
+    },
+    {
+     "id": "lab-con",
+     "name": "Contact lab",
+     "x": 204,
+     "y": 4,
+     "w": 26,
+     "h": 36,
+     "kind": "panel",
+     "panel": "lab-contact"
+    },
+    {
+     "id": "lab-mind",
+     "name": "Mind lab",
+     "x": 232,
+     "y": 4,
+     "w": 24,
+     "h": 36,
+     "kind": "panel",
+     "panel": "lab-mind"
+    },
+    {
+     "id": "cradle",
+     "name": "Cradle bay",
+     "x": 30,
+     "y": -46,
+     "w": 66,
+     "h": 36,
+     "kind": "panel",
+     "panel": "cradle",
+     "notes": "Airlocked quarantine; nothing alive leaves uncleared."
+    },
+    {
+     "id": "biovault",
+     "name": "Biovault",
+     "x": 16,
+     "y": 4,
+     "w": 40,
+     "h": 36,
+     "kind": "place",
+     "notes": "Cold storage for every sample."
+    },
+    {
+     "id": "dna",
+     "name": "DNA archive",
+     "x": 64,
+     "y": 4,
+     "w": 36,
+     "h": 36,
+     "kind": "place",
+     "notes": "Earth's surviving genetic records; source of the hologram trees."
+    },
+    {
+     "id": "xeno",
+     "name": "Xenobiology lab",
+     "x": 100,
+     "y": -46,
+     "w": 36,
+     "h": 36,
+     "kind": "locked",
+     "locked_until": "first Type I contact"
+    },
+    {
+     "id": "prep",
+     "name": "Descender prep bay",
+     "x": 104,
+     "y": 4,
+     "w": 36,
+     "h": 36,
+     "kind": "place"
+    },
+    {
+     "id": "cold",
+     "name": "Cold room",
+     "x": 142,
+     "y": 4,
+     "w": 34,
+     "h": 22,
+     "kind": "filler"
+    },
+    {
+     "id": "instr",
+     "name": "Instrument store",
+     "x": 258,
+     "y": -46,
+     "w": 46,
+     "h": 36,
+     "kind": "filler"
+    },
+    {
+     "id": "specimen",
+     "name": "Specimen prep",
+     "x": 142,
+     "y": 26,
+     "w": 34,
+     "h": 18,
+     "kind": "filler",
+     "notes": "Reached through the cold room."
+    }
+   ]
+  },
+  {
+   "id": "d4",
+   "number": 4,
+   "name": "Engineering & Hangars",
+   "accent": "#c0603a",
+   "hull": {
+    "x0": 0,
+    "x1": 386,
+    "half_width": 56
+   },
+   "rooms": [
+    {
+     "id": "reactor",
+     "name": "Fusion reactors",
+     "x": 4,
+     "y": -40,
+     "w": 48,
+     "h": 80,
+     "kind": "place",
+     "notes": "Stern; spine ends here."
+    },
+    {
+     "id": "engineering",
+     "name": "Engineering control",
+     "x": 66,
+     "y": -54,
+     "w": 44,
+     "h": 50,
+     "kind": "place"
+    },
+    {
+     "id": "lifesupport",
+     "name": "Radiator & life-support control",
+     "x": 66,
+     "y": 4,
+     "w": 44,
+     "h": 36,
+     "kind": "place"
+    },
+    {
+     "id": "parts",
+     "name": "Spare parts",
+     "x": 112,
+     "y": -54,
+     "w": 26,
+     "h": 50,
+     "kind": "filler"
+    },
+    {
+     "id": "coolant",
+     "name": "Coolant pumps",
+     "x": 112,
+     "y": 4,
+     "w": 26,
+     "h": 36,
+     "kind": "filler"
+    },
+    {
+     "id": "fuel",
+     "name": "Fuel storage & refinery",
+     "x": 140,
+     "y": -54,
+     "w": 56,
+     "h": 50,
+     "kind": "place",
+     "notes": "Deuterium and helium-3; Harvesters dock at its hull port.",
+     "hull_window": true
+    },
+    {
+     "id": "armoury",
+     "name": "Armoury & Warden liaison",
+     "x": 140,
+     "y": 4,
+     "w": 38,
+     "h": 36,
+     "kind": "place"
+    },
+    {
+     "id": "fab",
+     "name": "Fabrication",
+     "x": 204,
+     "y": -54,
+     "w": 52,
+     "h": 50,
+     "kind": "panel",
+     "panel": "fabrication",
+     "notes": "Ship upgrades with materials and fuel."
+    },
+    {
+     "id": "cargo",
+     "name": "Cargo holds",
+     "x": 204,
+     "y": 4,
+     "w": 52,
+     "h": 50,
+     "kind": "place",
+     "notes": "Forges dock at its hull ports.",
+     "hull_window": true
+    },
+    {
+     "id": "hangar-port",
+     "name": "Port hangar",
+     "x": 258,
+     "y": -54,
+     "w": 82,
+     "h": 50,
+     "kind": "place",
+     "notes": "Descenders and Tenders; launch bay at the hull.",
+     "hull_window": true
+    },
+    {
+     "id": "hangar-stbd",
+     "name": "Starboard hangar",
+     "x": 258,
+     "y": 4,
+     "w": 82,
+     "h": 50,
+     "kind": "place",
+     "notes": "Descenders and Tenders; launch bay at the hull.",
+     "hull_window": true
+    },
+    {
+     "id": "drydock",
+     "name": "Dry dock",
+     "x": 344,
+     "y": -40,
+     "w": 42,
+     "h": 80,
+     "kind": "panel",
+     "panel": "drydock",
+     "notes": "Builds and repairs ships up to Warden size; fleet ship upgrades.",
+     "hull_window": true
+    },
+    {
+     "id": "tenders",
+     "name": "Tender maintenance",
+     "x": 180,
+     "y": 28,
+     "w": 24,
+     "h": 26,
+     "kind": "filler",
+     "notes": "Reached through the cargo holds."
+    },
+    {
+     "id": "tools",
+     "name": "Tool store",
+     "x": 112,
+     "y": 40,
+     "w": 26,
+     "h": 14,
+     "kind": "filler",
+     "notes": "Reached through the coolant pump room."
+    }
+   ]
+  }
+ ],
+ "sub_levels": [
+  {
+   "id": "crown",
+   "name": "Observation crown",
+   "above": "d1",
+   "reached_by": "stair from the bridge",
+   "notes": "Atlas's longer stories; best view of gate crossings."
+  },
+  {
+   "id": "canopy",
+   "name": "Grove canopy walk",
+   "between": [
+    "d2",
+    "d3"
+   ],
+   "reached_by": "Deck 2 bow lift",
+   "notes": "Over the Great Grove."
+  },
+  {
+   "id": "crawlways",
+   "name": "Maintenance crawlways",
+   "between": [
+    "d1",
+    "d2",
+    "d3",
+    "d4"
+   ],
+   "reached_by": "hatches in corridors",
+   "hatches_x": [
+    120,
+    272
+   ],
+   "notes": "Shortcuts between decks."
+  },
+  {
+   "id": "keel",
+   "name": "Keel level",
+   "below": "d4",
+   "reached_by": "stern lift",
+   "rooms": [
+    "Reactor core access",
+    "Emergency evacuation ship bay",
+    "Ballast and structural spine"
+   ]
+  }
+ ]
+}
