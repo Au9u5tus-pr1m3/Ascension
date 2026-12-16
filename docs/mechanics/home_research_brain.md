@@ -68,7 +68,7 @@ Designed with Praj, 16 Dec 2026. The nodes are **understanding**, not parts. Eac
 | Memory | Research is faster | Recalls earlier runs unprompted |
 | Imagination | More options in contact and infiltration | Wonders aloud what a world might be like |
 | Feeling | Crew work better together | His voice carries mood |
-| Bonding | Thinkers lost in war return sooner | Asks after the crew, and after the player |
+| Bonding | Thinkers lost in war return sooner | Asks after the crew; for the first time, asks how Noah is |
 | Play | Mini-games give an extra try | Makes his first joke |
 | Language | Decoding is faster | Chooses his words; goes quiet sometimes |
 | Self | Completes the tree | Begins to doubt that the Republic was the whole of the problem |

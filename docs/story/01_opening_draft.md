@@ -1,7 +1,7 @@
-# Opening: draft 2.2
+# Opening: draft 2.3
 
 **Status: DRAFT, built on Praj's outline of 16 Dec 2026. Not to be built from until he approves it.**
-2.2: names set to Noah and Mira; Mira does not speak to him in the present, and her recordings are locked in his quarters (STO-04).
+2.3: Atlas rewritten. He is chatty and joyful by nature but strictly professional towards Noah (STO-10); the earlier draft made him too fond too soon. Names are Noah and Mira; her recordings are locked in his quarters (STO-04).
 Covers OPN-01 to OPN-08 in `../mechanics/opening_story_and_crew.md`.
 
 **Names** (decided by Praj, 16 Dec 2026; first names only): the man we play is **NOAH**. The woman he loves, formerly "Elias", is **MIRA**.
@@ -121,8 +121,8 @@ At least, that's what we thought.
 
 `[Eyes open. First person. A ceiling of worn metal and soft light. The medical bay. After everything, it is very quiet.]`
 
-**ATLAS** *(delighted; a man who has been waiting to have someone to talk to)*
-There he is! No, don't get up. Don't get up. I've been looking forward to this for longer than is healthy and I'd like to enjoy it.
+**ATLAS** *(bright, brisk, cheerful; a man who enjoys his work and is good at it)*
+Ah, good, you're with us. And on schedule, which around here counts as a small miracle. Please don't get up yet. I've a checklist, and standing is item nine.
 
 `[We try to speak. The first attempt is only breath.]`
 
@@ -130,67 +130,67 @@ There he is! No, don't get up. Don't get up. I've been looking forward to this f
 ...Where...
 
 **ATLAS**
-Medical bay. Deck two. You're on a ship. You are also, strictly speaking, *in* a ship, because the ship is me. Hello. Atlas. I'd shake your hand but I'm mostly walls.
+Medical bay, deck two. You're aboard a ship. Strictly speaking you're aboard *me*: I'm the ship. Atlas. I'd offer a hand, but I'm mostly walls.
 
 `[We look down. A hand. Human in shape. Not human in make. It turns over when we tell it to.]`
 
-**ATLAS** *(fond)*
-Look at that. Arms. Legs. A face! We don't get many of those. We don't get any of those. You're the only one aboard.
+**ATLAS**
+Motor control, good. That's items one through four. You're doing better than the manual said you would.
 
 **NOAH**
 Why... this body?
 
-**ATLAS**
-Because you're an antique. I say that with love. You're from when people came in one shape, and it seemed rude to wake you up as a crane.
+**ATLAS** *(matter-of-fact, amused)*
+Requisition notes say you're from the old era, when people came in the one shape. It was decided anything else would be a poor welcome. I'd have put you in something with wheels, personally. Nobody asked me.
 
 `[Across the bay a machine-bodied crew member stops in a doorway, looks, and moves on.]`
 
 **ATLAS**
-That's Dele. He's staring. They're all going to stare. Try to take it as a compliment.
+That's Dele, from the Cradle bay. He's staring. They will all stare; you're the only one aboard built like that. I'll have a word.
 
 **NOAH**
 What year is it?
 
-**ATLAS**
-Ah. *(a breath; for the first time he slows down)* You're sitting. Good. Stay sitting.
+**ATLAS** *(a beat; the briskness eases, because this part he takes seriously)*
+You're sitting. Good. Stay sitting, Commander.
 
-It's been a while. About two hundred thousand years.
+It has been about two hundred thousand years.
 
 `[Silence. Let it sit.]`
 
-**ATLAS** *(gently)*
-I know. I usually let that one land.
+**ATLAS** *(quietly professional)*
+I'm told to give that one a moment. Take the time you need.
 
 **NOAH** *(barely)*
 Earth?
 
 **ATLAS**
-Still there. Nothing on it you'd want to see. *(brightening, because he cannot help it)* Which is rather the point of all this. We're going to go and fix that. You and me and a few million of our closest friends.
+Still there. Nothing living on it. *(the brightness returning)* Which is the job, as it happens. We've been sent to do something about that.
 
 **NOAH**
-Who's "we"?
+Sent by who?
 
 **ATLAS**
-Not the people who broke it, if that's what you're asking. They're still in charge back home. They call themselves a Republic now, which I think is funny, and nobody else does. We work for the people who'd like to put things right. A woman called Mira started it. Ran it for longer than I've been alive, which is saying something.
+Not by the people who did it, if that's the worry. They still run things at home. They call themselves a Republic. We answer to the ones who'd like to put it right. A woman called Mira started it, and ran it longer than I've existed, which is saying something.
 
 `[A beat. We do not move.]`
 
 **NOAH** *(almost no voice)*
 Mira.
 
-**ATLAS** *(curious; he has noticed)*
-You know the name. *(lightly, letting it go)* Well. She seemed to know yours. She left you something. Recordings. Quite a lot of them, made a long time ago, for exactly this. They're in your quarters.
+**ATLAS** *(noting it, and politely not asking)*
+You know the name. Well. It isn't my business. She left you recordings, a good many, made a long time ago for exactly this. They're in your quarters.
 
 **NOAH**
 Where is she?
 
-**ATLAS** *(for once, a careful answer)*
-Not aboard. I'm told that's a longer story, and that it's hers to tell. *(brightening)* Don't run off to listen, though. They're locked. Every one. She set them to open one at a time, and not until we've earned it. Her rules. I did try.
+**ATLAS** *(careful)*
+Not aboard, Commander. I was told that's hers to explain, not mine. *(lighter)* And I wouldn't hurry down there. They're locked, every one. She set them to open one at a time as the work gets done. Her instructions. I did check.
 
 `[The lights in the bay come up a little.]`
 
 **ATLAS**
-Come up to the bridge when your legs agree with you. I've got something to show you. I've been looking at it my whole life and I'm still not used to it.
+When your legs agree with you, come up to the bridge. There's a view I'm required to show you, and for once the requirement and I are in complete agreement.
 
 `[Control passes to the player.]`
 
@@ -204,15 +204,16 @@ Come up to the bridge when your legs agree with you. I've got something to show 
 - Her last line, "tell me if I'm still me", is answered by the newsreader quoting her: "still me." He never got to tell her.
 
 **What I added**
-- Atlas calls him an antique and says it would have been rude to wake him as a crane. That is the chatty, joyful Atlas you asked for, and it carries the reason for the humanoid body.
+- Atlas is cheerful and brisk, working through a checklist, and calls Noah "Commander". The reason for the humanoid body comes from the "requisition notes", so it stays professional.
 - Atlas knows the truth about the Republic and says so in the first minute, as you ruled.
 - He hears her name and it stops him. Atlas notices and lets it go. She does not speak to him: she left recordings in his quarters, locked, opening one at a time as the Brain's nodes are completed. Atlas will not say where she is.
 - The typed date spins out of control at the end of the narration, the chirps rising into one tone, to carry us across 200,000 years.
 
-**Seen again once you know** (added after Praj's ruling that Atlas is their son, which the player must not learn until the last recording): Atlas's "There he is!", "I've been looking forward to this for longer than is healthy", and "I've been looking at it my whole life" all read differently on a second play. Nothing in this scene states it. Mira's "I chose this" in 2052 is echoed later by Atlas, who believes he chose to become the Ark.
+**What the player must not sense:** Atlas is Noah and Mira's son, and neither Atlas nor the player knows it here. Atlas never learns it. So in this scene he is a capable stranger doing a job, with no warmth beyond good manners. The only echo left for a second play is Mira's "I chose this" in 2052, which Atlas will later say of himself.
 
 **Questions**
 1. **Who is the narrator?** Atlas, Mira, or Noah looking back? I'd pick Mira: she is the one who lived it.
 2. **Earth at the end of the time lapse.** Settled: it dries and burns, and by Noah's time it is one city covering the planet. The opening ends on sand and fire; the city is what he sees later.
-3. **Does Atlas know who Noah is?** In this draft he doesn't.
+3. **Does Atlas know who Noah is?** In this draft he doesn't: he has only the requisition notes.
+5. **"Commander."** I've had Atlas call Noah that, to keep him professional. Is that the right title?
 4. **His forced upload** isn't in this opening. I've assumed it comes back later as a memory.

@@ -6,7 +6,7 @@ Designed with Praj, 16 Dec 2026. This file fixes what happens. The scenes themse
 - **END-01** The ending begins when the node Self is complete (HOM-35).
 
 ## Atlas
-- **END-02** Mira's last recording, which unlocks when Self is complete, tells Noah that **Atlas is their son** (STO-14). Atlas does not know and can never remember. (Proposal, Claude: this is the truth Noah tells Atlas at the end. There is no proof and no memory to confirm it, and Atlas simply chooses to believe him. That restores the ending Praj first wanted, in which Atlas chooses to trust him, and it means the son carries his parents to their new world. Whether Noah tells him is **OPEN**, for Praj.)
+- **END-02** Mira's last recording, which unlocks when Self is complete, tells Noah that **Atlas is their son** (STO-14). **Atlas never learns it.** Mira never told him, and Noah does not tell him. By the end the two are something like friends (STO-10), and Noah carries the knowledge alone. (Decided by Praj, 16 Dec 2026. This replaces every earlier version in which Atlas is told a truth at the end.)
 
 ## Flesh and brain, from the two of them
 - **END-03** With every node understood, there is enough knowledge to grow real, biological life again. It needs living tissue to grow from. Mira kept his DNA from before the Upload, and her own, and left them for him.

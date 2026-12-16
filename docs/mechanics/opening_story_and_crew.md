@@ -40,14 +40,14 @@ The person the player controls lived the truth and remembers it. The player at t
   - Any recording already heard can be played again.
 - **STO-08** She is a voice only, never shown clearly (STO-02).
 - **STO-13 Mira's story, told across the recordings** (set out by Praj, 16 Dec 2026; full version in `../lore/canon.md`): she uploaded hoping to save Noah; as a thinker she searched every shelved mind in human history for his, each carrying his signature, for 100,000 years, while infiltrating the Republic; his mind was recovered 1,000 years ago from the city Earth has become; the search wore her down and the Republic drew close, so she shelved herself 100 years ago, having made sure Atlas knew what to do.
-- **STO-14 Atlas is their son.** He does not know. His memory was severed: he remembers only being a common man, not that he and many others were forced to upload as thinkers. He will never remember. **The player learns it from Mira's last recording**, the one that unlocks when Self is complete. Nothing before that may state it. Earlier lines may carry it for a second listening: his delight at Noah waking, "I chose this".
+- **STO-14 Atlas is their son.** He does not know. His memory was severed: he remembers only being a common man, not that he and many others were forced to upload as thinkers. He will never remember. Mira knew, and never told him. **Atlas never learns it, at any point in the game.** Noah and the player learn it from **Mira's last recording**, the one that unlocks when Self is complete, and Noah does not tell him. Nothing before that recording may state it, and nothing Atlas says may show that he senses it. The most earlier lines may carry is an echo for a second listening, such as "I chose this".
 - **STO-09 What we come to understand.** She ran Lumen for a very long time and stopped 100 years ago. Toward the end, in the last recordings, it becomes clear that she **shelved herself** to wait until he woke. **She is not woken.** He decides that: they want to wake up as human. He and she set out for the new planet together, she still asleep (`ending.md`).
 - **STO-07 The player character speaks aloud.** Every line of dialogue in the game is written out. Voices will be recorded later, once the game is polished; until then, text with subtitles.
 - **STO-05 Memories come back in sleep** (confirmed by Praj, 16 Dec 2026). When the player sleeps to pass time (SLP-01), a memory may return. Sleep is the main place they come; a sight can also set one off (STO-01).
 - **STO-06** A memory, once seen, can be looked at again in the codex (UI-51).
 
 ## Atlas
-- **STO-10** Atlas is the player character's constant companion: **chatty and joyful**, quick to joke, fond of the sound of his own voice. His lines are rare on routine events, never repeat until a set is used up, and can be skipped (HOM-04).
+- **STO-10** Atlas is Noah's constant companion. By nature he is **chatty and joyful**, quick to joke. **Towards Noah he is strictly professional**: Noah is the commander he has been given, and Atlas is doing his job well and cheerfully. Over the game that becomes **something more like friendship**, slowly, and only towards the end (decided by Praj, 16 Dec 2026). He is never fond or familiar early on. His lines are rare on routine events, never repeat until a set is used up, and can be skipped (HOM-04).
 - **STO-11** He changes as the Brain's tree grows (HOM-39), ending in doubt that the Republic was the whole of the problem (END-02).
 - **STO-12** His longer stories of humanity's history are told in the observatory crown, on request.
 
@@ -75,5 +75,5 @@ The person the player controls lived the truth and remembers it. The player at t
 - Mira's 48 recordings: what each says. They should be short.
 - Why Noah was not woken for 1,000 years after his mind was recovered.
 - When Atlas was born, and whether Noah ever knew he had a son.
-- Whether Atlas hears the last recording, and what Noah tells him (`ending.md`, END-02).
+- How the last scenes play between Noah and Atlas, given that Noah knows and says nothing.
 - Voices: how the spoken lines will be recorded (`docs/story/README.md`).
