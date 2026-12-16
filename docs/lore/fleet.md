@@ -38,6 +38,6 @@ Every class uses fusion drives with magnetic nozzles (deuterium and helium-3). L
 
 ## Who is aboard
 - The player, the only humanoid.
-- About 10 to 20 machine-bodied crew on the Ark (8 to 12 named): woken sleepers in assigned sleeves built for their work.
+- About 10 to 20 machine-bodied crew on the Ark, none named: woken sleepers in assigned sleeves built for their work.
 - Thousands of active minds across the fleet, and millions more dormant in the Ark's Archive Vault.
 - Atlas is the Ark itself.

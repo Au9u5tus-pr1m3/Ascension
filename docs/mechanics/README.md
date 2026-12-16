@@ -19,7 +19,7 @@ Words used the same way everywhere:
 | `worlds_and_species.md` | How planets and intelligent species are generated |
 | `species_traits.md` | Starting trait lists and links for species (proposal) |
 | `home_research_brain.md` | Home: research, the Grove, sleepers, the Brain |
-| `opening_story_and_crew.md` | The opening, how the truth is revealed, Atlas, the named crew |
+| `opening_story_and_crew.md` | The opening, how the truth is revealed, Atlas, Mira's recordings, the crew |
 | `ending.md` | The ending: Atlas, the brain grown from the player's DNA, the long way |
 | `thinkers.md` | Thinkers: hallucination from sameness, and the two-year transfer |
 | `time_and_sleep.md` | In-world time, far-side years, sleep |

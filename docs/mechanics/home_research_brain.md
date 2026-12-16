@@ -68,8 +68,8 @@ Designed with Praj, 16 Dec 2026. The nodes are **understanding**, not parts. Eac
 | Instinct | Earlier warnings of danger | Says he has a bad feeling, and is sometimes right |
 | Memory | Research is faster | Recalls earlier runs unprompted |
 | Imagination | More options in contact and infiltration | Wonders aloud what a world might be like |
-| Feeling | Crew work better together | His voice carries mood |
-| Bonding | Thinkers lost in war return sooner | Asks after the crew; for the first time, asks how Noah is |
+| Feeling | Fewer surface events go badly | His voice carries mood |
+| Bonding | Thinkers lost in war return sooner | For the first time, asks how Noah is |
 | Play | Mini-games give an extra try | Makes his first joke |
 | Language | Decoding is faster | Chooses his words; goes quiet sometimes |
 | Self | Completes the tree | Begins to doubt that the Republic was the whole of the problem |
@@ -80,4 +80,4 @@ Designed with Praj, 16 Dec 2026. The nodes are **understanding**, not parts. Eac
 - **HOM-35** Completing Self completes the tree and begins the ending (`ending.md`).
 
 ## The crew
-- **HOM-41** Named crew can be talked to, have problems the player can help with, and react to how the player treats them. Crew morale shows in the communal hall. See `opening_story_and_crew.md` (CRW-01 to CRW-05).
+- **HOM-41** The crew are background: seen at work, never spoken with. There are no named crew and no crew morale (`opening_story_and_crew.md`, CRW-01 to CRW-04).

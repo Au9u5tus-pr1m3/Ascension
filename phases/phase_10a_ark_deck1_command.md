@@ -16,12 +16,12 @@ The player can stand on the bridge of their ship. Deck 1 is built in full 3D and
 5. The bridge play mode (UI-02): standing on the bridge, tabs or hotkeys switch between all stations without walking.
 6. Switching between the interior and the space view (ARK-55).
 7. Hands and reflections (ARK-51): try both. Deliver the build with a setting to turn each on and off so Praj can compare.
-8. Crew on Deck 1: machine-bodied figures at their posts with simple idle behaviour. No conversations yet.
+8. Crew on Deck 1: machine-bodied figures at their posts with simple idle behaviour. They are background only (CRW-01).
 9. Ship states on this deck (ARK-30): normal, in-world night, jump, red alert.
 10. Lifts: working on this deck; other decks show as "not yet built".
 
 ## Do NOT build
-Decks 2, 3 and 4. Sleep. Crew conversations. The opening scene. Any third-person view of the player.
+Decks 2, 3 and 4. Sleep. Any crew conversation. The opening scene. Any third-person view of the player.
 
 ## Pass tests
 - ARK-10 to ARK-14 for Deck 1: an automated check that the built rooms match the floor plan's list and adjacency.

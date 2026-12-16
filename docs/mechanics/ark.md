@@ -28,7 +28,6 @@ Each of these rooms opens one station screen. The same screen opens from the spa
 | Operations | 1 | Fleet upkeep (Harvesters, Forges), crossing order |
 | Your quarters | 2 | Sleep (pass time); Mira's recordings |
 | Archive Vault | 2 | Wake sleepers |
-| Communal hall | 2 | Crew, morale |
 | Great Grove | 3 | The life brought home |
 | Cradle bay | 3 | Sample analysis, quarantine |
 | Brain chamber | 3 | The Brain's tree: study nodes |
@@ -37,7 +36,7 @@ Each of these rooms opens one station screen. The same screen opens from the spa
 | Port and starboard hangars | 4 | Launch and recover Descenders |
 | Escape pod bay | 4 | The Type II escape |
 
-Rooms without a station (crew quarters, chapel, medical bay and sleeve workshop, Biovault, engineering, fabrication and dry dock, armoury) hold crew, lore and small interactions.
+Rooms without a station (communal hall, crew quarters, chapel, medical bay and sleeve workshop, Biovault, engineering, fabrication and dry dock, armoury) hold crew, lore and small interactions.
 
 ## First person
 - **ARK-50** Inside the Ark the player sees through their own eyes. There is no third-person camera of the player anywhere in the game.
@@ -58,4 +57,4 @@ Rooms without a station (crew quarters, chapel, medical bay and sleeve workshop,
 - **ARK-30** The ship shows the game's state: red alert during a Type II detection; dimmed during the in-world night; damage and repair crews after a dangerous run; the Grove warming and filling as life arrives. These are switched by game state, never baked into art (`../art_direction.md`).
 
 ## Who is aboard
-- **ARK-40** The player is the only humanoid. Crew are machine bodies of different working types, about 10 to 20, of whom 8 to 12 are named.
+- **ARK-40** Noah is the only humanoid. Crew are machine bodies of different working types, about 10 to 20 seen around the ship. None are named or spoken with (CRW-01).

@@ -53,26 +53,15 @@ The person the player controls lived the truth and remembers it. The player at t
 - **STO-12** His longer stories of humanity's history are told in the observatory crown, on request.
 
 ## The crew
-- **CRW-01** Six named crew, each tied to a place: the observatory, the Cradle bay, Comms, the hangars, engineering and the chapel.
-- **CRW-02** Each has a small personal thread that moves forward across runs, a step at a time, through short conversations at their station.
-- **CRW-03** They are woken sleepers in assigned machine bodies, none humanoid, each built for their work. Their quarters hold keepsakes: they are still human inside.
-- **CRW-04** A thread never blocks play and never needs a timer. A player who ignores the crew loses nothing but the story.
-- **CRW-05** The crew (names and threads are Claude's proposal at Praj's request, 16 Dec 2026; his to change):
-
-| Name | Station | Who they were | Their thread |
-|---|---|---|---|
-| **Ilse Marek** | Observatory | Mapped the sky before the shutdowns | Is looking for a world she once catalogued and never saw |
-| **Dele Okoro** | Cradle bay | Tended gardens on Earth before it died | Has not touched a living thing since, and is afraid to |
-| **Mirren Shah** | Comms | A teacher of languages | Believes someone she knew is among the sleepers in the Vault |
-| **Kofi Brandt** | Hangars | A labourer, given a labour body | Resents the body he was assigned, and what it says about him |
-| **Hana Soto** | Engineering | Signed nothing, was recorded as a volunteer | Wants the record of the shutdowns set right |
-| **Anselm Roy** | Chapel | A keeper of the faith of The First | Reveres The First, and does not know who the player is |
+- **CRW-01 No named crew** (decided by Praj, 16 Dec 2026: named, voiced crew would add too much voice cost). The six named crew and their threads are dropped.
+- **CRW-02** The crew are still aboard and seen at work: machine-bodied woken sleepers, none humanoid, each built for their job. They are background. They have no names, no conversations and no voiced lines.
+- **CRW-03** Their quarters still hold keepsakes, and the chapel still keeps the faith of The First. These are things to see, not people to talk to.
+- **CRW-04** The speaking parts in the game are: Noah, Atlas, Mira (in recordings and in memories), the narrator, and incidental voices in the opening and in memories.
 
 ## OPEN (needs Praj)
 - The opening script is in draft (`../story/01_opening_draft.md`).
 - Who the narrator of the opening is.
 - Which memories return, in what order, and what sets each off.
-- The steps of each crew thread.
 - Mira's 48 recordings: what each says. They should be short.
 - When Atlas was born. (Settled: Noah never knew he had a son until the last recording.)
 - How the last scenes play between Noah and Atlas, given that Noah knows and says nothing.

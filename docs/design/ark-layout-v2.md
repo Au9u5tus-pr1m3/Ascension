@@ -29,7 +29,7 @@ Kept: four decks in the same order, bow to the right, a central spine corridor, 
 ## Deck 2: Habitat
 - **Your quarters**, at the bow. Where the player sleeps.
 - **Chapel**, small, at the bow. The faith of The First.
-- **Communal hall.** Crew talk, morale, memory sharing.
+- **Communal hall.** Where the crew gather. Background only: no conversations (CRW-01).
 - **Crew quarters.** Charging alcoves with keepsakes.
 - **Medical bay + sleeve workshop**, merged. The player wakes here.
 - **Archive Vault.** The sleepers; waking batches happens here.

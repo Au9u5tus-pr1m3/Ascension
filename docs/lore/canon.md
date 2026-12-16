@@ -54,7 +54,8 @@ The numbers 1 and 2 label universes, not solar systems.
 - **The Republic of Sol:** the old elite, a council of their own copies, fighting among themselves. They do not know about the gates. **They never notice the fleet is gone**: Lumen leaves a cloned digital signature in place, and their civil war will run for a millennium or more. (16 Dec 2026)
 - **Lumen:** a secret group of woken sleepers, founded by Mira, who ran it until 100 years ago. **Everyone aboard the fleet knows the truth about the Republic** (16 Dec 2026). Its fleets are full expedition fleets, disguised as mining fleets only in their digital signature and comms.
 - **Mira** (first name only; formerly "Elias Varo", changed by Praj on 16 Dec 2026): Noah's colleague and **the love of his life**. Her story, as Praj set it out on 16 Dec 2026:
-  - She became the public "first human to merge" in 2060. **She uploaded to save him from his simulation.** She knew that was what had been done to him. She did not know how to reach him in the real world.
+  - **She was the second person ever to merge. Noah was the first.** In the public record she is the first, in 2060, and Noah does not appear at all.
+  - **The elite thought she was volunteering as a tribute to the man she loved.** She knew the truth. **She uploaded to save him from his simulation.** She knew that was what had been done to him. She did not know how to reach him in the real world.
   - She was woken about 100,000 years before the game and became a **thinker**. She set herself to scan every shelved mind in human history to find his. Almost every mind was made from the AI refined by Noah's mind, so **every mind carries his signature**, and finding the original among them took her **100,000 years**.
   - All that time she was also learning about the Republic and infiltrating it. She founded Lumen and ran it.
   - **Noah's mind was recovered about 1,000 years ago, from the city that Earth has become.** She did not wake him then. She wanted him woken only once the mission was ready, so that **his digital signature would exist only inside the ship**, never outside it where the Republic could find it. **Setting that up took her 900 years.**
@@ -69,7 +70,7 @@ The numbers 1 and 2 label universes, not solar systems.
 - **Only the small craft (Descenders, Tenders) dock inside the Ark.** The rest travel as the fleet. (16 Dec 2026)
 - **The Ark is shorter and stockier** than first drawn, with an armoured wedge bow, and **the Great Grove is hidden inside its hull.** (16 Dec 2026)
 - Ships show no weapons. The fleet carries hidden ones that come out only for war. (16 Dec 2026)
-- Aboard the Ark: about 10 to 20 machine-bodied crew (8 to 12 named), plus millions of bodiless thinkers in the mind core.
+- Aboard the Ark: about 10 to 20 machine-bodied crew, none named, plus millions of bodiless thinkers in the mind core.
 
 ## Changed on 16 Dec 2026 (these override older lore)
 - Type II encounters end automatically; there is no Type II diplomacy and no warning ladder the player controls.

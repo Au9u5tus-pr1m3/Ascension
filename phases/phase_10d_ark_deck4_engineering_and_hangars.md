@@ -18,7 +18,7 @@ The working end of the ship: the hangars where Descenders leave for a planet, th
 7. The setting from the old design (walk always, or use stations from anywhere): the play-mode default in settings (UI-61).
 
 ## Do NOT build
-War and the armoury's contents. Ship skins. Crew conversations.
+War and the armoury's contents. Ship skins. Any crew conversation.
 
 ## Pass tests
 - Deck 4 matches the floor plan's room list and adjacency. The whole Ark has exactly 22 rooms (ARK-11).
