@@ -17,6 +17,7 @@ Words used the same way everywhere:
 | `survey.md` | Stage 4: scans, Descenders, samples, fleet upkeep |
 | `understand_and_contact.md` | Stage 5: study, contact, infiltration, war |
 | `worlds_and_species.md` | How planets and intelligent species are generated |
+| `species_traits.md` | Starting trait lists and links for species (proposal) |
 | `home_research_brain.md` | Home: research, the Grove, sleepers, the Brain |
 | `time_and_sleep.md` | In-world time, far-side years, sleep |
 | `ark.md` | The Ark's decks, rooms and stations |

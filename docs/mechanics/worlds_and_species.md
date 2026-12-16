@@ -39,7 +39,6 @@ For systems with intelligent life below Type II. Canon: life on the far side is 
 - **SPE-22** They are near-human in outline, as canon says, but never simply humans.
 - **SPE-23** This also applies to Type II civilizations: their structures are seen, their people are not.
 
-## OPEN (needs a design session before phases 11 to 13)
-- The full option lists and link tables for SPE-01 and SPE-02 (the groups are decided; the lists are not).
-- How a contact conversation is assembled from traits (UND-50).
-- How a contact conversation is generated from traits (UND-49).
+## OPEN
+- The option lists and links in `species_traits.md` are Claude's proposal, awaiting Praj's confirmation at the phase 11 review.
+- Infiltration (UND-60 to UND-63) and war (UND-70 to UND-74) are not yet designed in detail.

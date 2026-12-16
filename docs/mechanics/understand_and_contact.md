@@ -59,11 +59,37 @@ Each has its own 0 to 100% understanding and its own sources (signals, probes, o
 - **UND-43** War cannot be chosen until contact has been tried and failed, or the species has attacked first.
 
 ## Contact
-- **UND-49** Contact conversations are **generated from the species' traits by rules** (decided 16 Dec 2026), never hand-written per species. What they say, what they ask for, what offends them and what moves them all follow from SPE-01. The rules are **OPEN** and need a design session.
-- **UND-50** A staged conversation of a few rounds. In each round the player picks what to say or offer from options that their understanding has unlocked.
-- **UND-51** The species' mood is shown and shifts visibly after each round.
-- **UND-52** Success brings the most knowledge and that world's life pieces, freely given, and is required for some Brain nodes (`home_research_brain.md`).
-- **UND-53** Failure ends the talks. The player then chooses: leave with what they have, or go to war.
+Designed with Praj, 16 Dec 2026. Contact is by signal. The player never goes down, and the species' people are never seen clearly (SPE-20).
+
+**Who you talk to**
+- **UND-44** If the species is divided (rival nations, clans, city states), the player chooses which group to approach. The politics study (UND-32) shows the groups and what is known of each. With politics unstudied, the groups are not shown and whoever answers is decided by the species' traits.
+- **UND-45** The other groups notice. Approaching one may please or anger the rest, and each group wants different things. This follows from how they organise and their place in history (SPE-01).
+
+**Speaking**
+- **UND-46 The player can only say what has been decoded.** Each message is built from an intent (greet, reassure, ask, offer, promise, withdraw) and words chosen from the known vocabulary. A gap in vocabulary limits what can be said.
+- **UND-47** Before sending, the game shows the risks of the message: any word in it that is still ambiguous (UND-29), and, where culture is understood, how this group is likely to take it. Nothing is sent until the player confirms.
+
+**Their replies**
+- **UND-48** A reply arrives in their own symbols and sounds. Words the player knows are translated; the rest stay unreadable. With low understanding the player really cannot follow part of the answer.
+- **UND-49** Replies, wants, and reactions are **generated from the species' traits by rules**, never hand-written per species: their opening mood from how they see strangers; what pleases or offends from what they hold sacred; what they ask for from their place in history; who speaks, and for whom, from how they organise. Every sentence they send is made from their own vocabulary.
+
+**The conversation**
+- **UND-50** A staged conversation of a few rounds (config; start at 3 to 6). There is no timer within a round.
+- **UND-51** The group's mood is always shown and shifts visibly after each round. A message containing an ambiguous word may be taken the wrong way: a **misunderstanding**, which drops mood sharply. It can be repaired in a later round if the player has the words to explain.
+
+**What the player can offer**
+The player cannot tell them the truth about Earth; that is not an option in the game.
+- **UND-54 Knowledge.** Science or medicine they lack. Most welcome it; some distrust it. It costs the fleet knowledge to prepare, and it is recorded on the map as a world the fleet changed.
+- **UND-55 Help with their troubles.** Aid suited to their place in history: rebuilding for a people in collapse; an advantage for a people at war. Helping one side of a conflict raises the others' hostility and can draw the fleet in.
+- **UND-56 A promise to leave them alone.** The fleet takes only what is freely given and does not return. It costs nothing and builds trust quickly, but once given, the player cannot ask for more than that.
+
+**How it ends**
+- **UND-57** Outcomes, from worst to best: **refused** (talks fail); **tolerated** (the fleet may sample wild life unhindered); **gift** (they freely give life pieces, including pieces that can only come from contact); **friends** (a gift, plus knowledge of their own).
+- **UND-52** Success (gift or friends) brings the most knowledge and that world's life pieces, freely given, and is required for some Brain nodes (`home_research_brain.md`).
+- **UND-53** Failure (refused) ends the talks. The player then chooses: leave with what they have, or go to war.
+
+**Fairness**
+- **UND-58** For every generated species there is at least one path to a gift for a player with full understanding, and a test proves it. Odds shown (UND-41) match the real chances within a small tolerance, and a test proves that too.
 
 ## Infiltration
 - **UND-60** Available only for an Earth-like species below Type I, and only when language and culture understanding are both high (config; start at 80%, UND-34).
