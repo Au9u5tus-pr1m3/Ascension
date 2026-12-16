@@ -1,0 +1,162 @@
+# Vision notes: space view, gate jump and contact (Praj, 16 Dec 2026)
+
+Status: **design decisions from Praj, 16 Dec 2026. Not yet turned into build rules or phase files.** Where this conflicts with the v1 blueprint or the current code, this is newer. Copy of `design/vision-space-view-and-contact.md` in the Ascension project.
+
+## 1. Map and space view (one continuous zoom)
+- The ship appears on the Solar System map as a dot or icon.
+- Zooming all the way in becomes a **3D ship** that can be viewed from every angle, with the light of our Sun in the distance.
+- The map is for zooming in, zooming out and planning. **Zoom goes to where the pointer is.**
+- Everything moves **to scale, on real physics**.
+- Because NASA data is stored, **any visited planet shows on the map**. Possibly procedurally generated.
+
+## 2. Approaching and entering a gate
+- When closing in on a gate, the map shows it and **auto-paths** the ship to it.
+- When ready, the player **confirms** entry. Boosters fire and the gate is seen in the distance, growing larger.
+- Entering the gate is a **space jump**, Star Wars style, with sound effects.
+- The ship comes out the other side and is met with the **first view of the planet**. The jump always arrives close to the planet. This must be very dramatic.
+
+## 3. Arriving at a Type II civilization
+- Advanced structures are visible on arrival. The ship goes on alert at once and goes dark.
+- **The ship is always detected.** A detection level rises over minutes.
+- When it reaches a threshold: an **emergency pod** is sent back with the data, and the ship self-destructs.
+- The player sees the self-destruct animation, then the camera pans to the pod re-entering our galaxy just as the gate closes, and the **new fleet appears on screen**.
+
+## 4. Surveying a system (3D view)
+- In the far-side system, the player clicks planets in a 3D view to learn: is there intelligent life, is it safe to send drop ships, and so on.
+- **The player never goes down to a planet.** Drop ships are seen being sent down. (Existing class name: **Descender**.)
+- A **gameplay mechanic is needed to keep the player busy while waiting.**
+
+## 5. Type I and in-between civilizations (Type I, below Type I, up to about 1.5)
+- First analyse their language and learn to communicate. They must be understood **before first contact**.
+- The fleet stays **hidden from their detection** until then.
+- If communication fails, war is the fallback. **Never go to war immediately.**
+- After analysing the life, the player chooses an approach based on their intelligence and weapons technology. The game shows a **probability** for each approach.
+- **War:** the planet's surface changes very subtly. Perhaps a nuclear explosion is seen, nothing big.
+- **Infiltration:** sneak in and blend in with them. Only possible with Earth-like intelligence below Type I, and only after understanding their culture and language extensively.
+
+## 6. Overall requirements
+- These must be **very deep mechanics**.
+- The UI must be **nice to use, not a load of text**.
+- Content is procedural, which means many rules that could go wrong. This needs care.
+
+## 7. View style
+- Space, ships, gates, planets and the map: **full 3D** (ship viewed from all angles, gate growing in the distance).
+- Ark interior: isometric (Astra's Deck 3) or full 3D is **still open**. Bridge test images in both views are pending.
+
+## 8. Decisions on conflicts with earlier docs
+1. **3D ships: yes.** Visuals are built side by side with the game mechanics, not after. (The v1 scope said no 3D ships.)
+2. **It is a fleet.** Only the small ships dock in the Ark and leave through its bays; the rest travel as the fleet.
+3. **Type II is automatic**, for drama. There are no Type II conflicts and no Type II diplomacy:
+   - They may be Type 2.5 with near-light-speed capability. The assumption is that they are always a threat.
+   - Turning the ship around is too slow, hence the pod and self-destruct.
+   - Lore: we have learnt the Ascendants do not want us to interact with them. They always close the gate.
+   - No alien ships may follow us back.
+   - The player's own mind escapes in the pod.
+4. **Type I:** study first, then contact, war last, infiltration as a third route.
+5. **Real physics, but not necessarily real scale.**
+6. **The five timed phases are dropped.** Last time it felt like clicking a button and waiting.
+7. **Far-side years pass at home**, but the Republic never notices. Lumen always leaves a cloned digital signature in place, and the Republic does not care: it will be fighting its civil war for a millennium or more.
+
+## 9. Run structure (approved shape)
+Each stage ends when the player has done something, not when a clock runs out.
+1. **Listen.** At the gate, read the light coming through. Near targets read clearly; far galaxies stay vague and the player chooses whether to go anyway.
+2. **Commit.** Plot the approach, confirm, boosters, jump.
+3. **Arrive.** The reveal: a living system, a dead three-body system, or Type II structures and the automatic escape.
+4. **Survey.** The system map opens. Pick planets in the habitable zone, scan from orbit, send Descenders.
+5. **Understand.** Only with intelligent life. Stay hidden, decode language and culture, then choose contact, infiltration or, last, war, with odds shown.
+6. **Leave.** The player decides when.
+7. **Home.** Life to the Grove, knowledge to research, Atlas reacts.
+
+**Pressures instead of timers**
+- **The gate's own timer.** Every gate has a countdown and cannot stay open forever. This is the main clock on a run.
+- **Far-side years.** They pass at home too, so a long stay can mean gates ahead have closed.
+- **Detection.** Rises while studying an intelligent world.
+- **Supplies.** Fuel and Descenders are limited.
+
+**Dead ends.** Sometimes the galaxy is so far away that we cannot tell what kind of system it is. A destination can turn out to be a two-star system with a three-body problem, and the fleet has to turn back. Dead-end jumps still give something small: a chemical, a reading, or a lesson from Atlas. Sometimes it is just a teaching moment.
+
+## 10. Stage 1, Listen
+- **Two hands-on steps.** First aim and hold the faint source steady to gather light. Then match the spectrum (slide element patterns until the dark lines align) to reveal star type and composition.
+- **Finding where it is: a database match.** We are reading the far side through the gate. Once the star and planet system is understood from its light, the reading is run against a database to show where in our universe it lies. Preferably this uses known systems from the NASA data.
+  - **Known system:** the match identifies it, so the player jumps knowing the star, planets and layout.
+  - **Unknown system:** the player understands the light and roughly what to expect, but it is a **blind jump**.
+- **Poor or far readings:** facts show as ranges or question marks and the player decides whether to risk it. Nothing blocks the jump.
+- **Length:** 2 to 3 minutes. Science research adds tools that make later readings faster and sharper.
+
+## 11. Stage 4, Survey
+- **Orbital scan: layered passes.** The player chooses which scans to run (atmosphere, heat, radio, night-side lights). Each reveals a layer on the 3D planet and costs gate time.
+- **Descenders: pick sites, then guide.** The player chooses landing sites on the 3D planet from the scan data, then makes calls as each team reports in (push on, hold, pull out).
+- **Keeping busy while teams are down:**
+  - Live sample analysis: samples arrive at the Cradle and are sorted and tested in a small lab mini-game.
+  - Scanning the next planet and juggling several teams.
+  - Fleet upkeep: Harvester fuel runs, Forges and asteroids.
+  - Surface events: teams call in with problems and discoveries needing a quick decision.
+- **Risks:**
+  - Lost Descenders: storms, gravity or hostile life. There are 24; replaced only at home or by a Forge.
+  - Contamination: a dangerous sample seals a Cradle and what was inside is lost.
+  - Hidden intelligence: scans missed a civilization and a landing risks being seen, raising detection.
+  - Low fuel: every scan and landing burns fuel; running short forces an early return.
+- **Design note (Claude):** introduce these gradually over the first few runs rather than all at once.
+
+## 12. Stage 5, Understand
+- **Gathering language depends on their technology.**
+  - Radio-age species: intercept the signals they leak into space, from a safe distance.
+  - Pre-radio species: send hidden probes close to record speech and writing. Riskier.
+- **Decoding: match words to scenes.** The player pairs repeating symbols or sounds with what is happening in the recording. Each correct pairing raises an understanding percentage.
+- **Four things to study besides language:**
+  - Technology and weapons: sets the war odds and how fast they would detect the fleet.
+  - Culture and beliefs: sets the contact odds; required for infiltration.
+  - Politics and factions: one people or many; lets the player pick who to approach.
+  - Biology: which pieces of life they carry, and what a sleeve must imitate.
+- **Hiding: closer is better but riskier.** Close orbits and probes learn faster and raise detection faster.
+- **If detected early: they react by who they are.** Some hail, some hide, some attack. The player must respond with what has been learnt so far.
+- **Odds with reasons.** Each approach shows a percentage plus the few things pushing it up or down.
+- **Contact: a staged conversation.** A few rounds where the player picks what to say or offer from options their understanding has unlocked. The species' mood shifts visibly after each one.
+- **Infiltration: run agents from orbit.** Crew go down in imitation sleeves. The player gives objectives and makes calls when their cover is tested.
+- **War: a full campaign.** A longer fight for control of the planet across several steps. Still the last resort. Fought and shown from orbit. It is the largest single system here, so it sits late in the roadmap.
+
+## 13. Home side
+- **Research: keep the five tracks, refill them** (Science, Propulsion, Defence, Contact, Mind). Science sharpens Listen and scans; Contact speeds decoding and unlocks infiltration; Defence covers stealth and war.
+- **Research time runs on in-world years.** Home keeps working while the fleet is away. Real time with the game closed no longer advances research. (Replaces the real-time clock and offline catch-up rules.)
+- **Brain: nodes are assembled by hand.** In the Cradle bay the player fits the pieces of life brought home into the node, like a puzzle. The right research unlocks each slot.
+- **On the Ark between runs:** Atlas's stories and the Grove, the named crew, and waking sleepers.
+- Assumption until confirmed: repairs and replacement Descenders happen automatically at home.
+- Unchanged, to confirm: the Brain's final node still needs 35 hours with the game open.
+
+## 14. UI and controls
+- **Three ways to play a run, the player's choice:**
+  1. From the 3D space view, with slim panels sliding in over it.
+  2. From the bridge, jumping between stations with tabs or keys.
+  3. Walking the Ark to each station, each room opening its screen.
+- **Each station screen is built once.** The three modes are only three ways of reaching the same screens. Build order: space view first, bridge hotkeys second, walking last.
+- **Information lives on the object itself.** Overlays, rings, colours and icons on the 3D planet or ship. Text is a short label or a tooltip the player asks for.
+- **Alert strip.** Icons at the screen edge light up when something needs the player; clicking one jumps straight there.
+- **Time control: pause and speed up.** Mini-games and tense moments run at normal speed.
+- Input: keyboard, mouse and controller.
+
+## 15. Story notes
+- **Why the player has a humanoid body.** Explained when the game starts: the player is from that era (pre-Upload Earth), and it would have been weird to give them any other sleeve.
+- **The player needs sleep.** They are adjusting to synthetic life, and their brain has been left in its primitive state to help build the evolutionary Brain (idea still to refine).
+  - Sleep is a mechanic: the player has to sleep for a couple of in-world hours.
+  - There is a sleep bar, and time keeps moving. When the player fast travels or waits, in-world time passes and the bar moves with it.
+  - Open: what skipping sleep costs; what happens during sleep (dreams, story).
+
+## 16. Ark exterior and layout
+- The first exterior image was **too long**. The Ark is shorter and stockier. Concept images: `concepts/ships/`.
+- **The Grove is hidden inside the hull.** No external glass dome.
+- New floor plan: `docs/design/ark-layout-v2.md` and `docs/Ark_floor_plan_v2.png` (approved 16 Dec 2026).
+
+## 17. Cosmetic ships
+- Other ship designs become **available on reaching a level, as cosmetic upgrades** (unlocked by level, not bought with money).
+- Ten concept images are in `concepts/cosmetic-upgrades/`. They are concepts only, not final.
+- Assumption until confirmed: cosmetics change the Ark's exterior only, not the floor plan or any rules.
+- Open: what a "level" is (there is no level system yet).
+
+## 18. Target hardware
+- Praj's PC: RTX 4060 or 4070. The performance budget targets a 4060, with a lower tier beneath it for other players.
+
+## 19. Working model (decided 16 Dec 2026)
+- **Astra builds everything** (code and visuals). Praj and Claude write the specs, phase files and review notes.
+- **Start clean:** the current build is to be archived to a branch and rebuilt from the new docs. The existing rule tests are the reference list for the new rules.
+- **Full game documented, phased.** Astra stops after every phase for Praj's test.
+- Not yet done: the new folder structure (`phases/`, `tracking/`), the rewritten `AGENTS.md`, and the archive branch. Until then the current `AGENTS.md` stands.

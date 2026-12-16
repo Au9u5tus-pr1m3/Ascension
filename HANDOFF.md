@@ -2,7 +2,20 @@
 
 **Current turn: Praj**
 
-16 Dec 2026 · Astra · handoff-002
+16 Dec 2026 · Claude · handoff-003 (docs and concepts only, no code or art changed)
+
+## New design direction from Praj (16 Dec 2026)
+
+Praj and Claude redesigned the run, the home side, the UI and the Ark. Nothing here is built yet, and the current `AGENTS.md` still stands until it is rewritten.
+
+- `docs/design/vision-space-view-and-contact.md`: all of today's decisions. Full 3D space and ships, the new run (Listen, Commit, Arrive, Survey, Understand, Leave, Home), automatic Type II escape, contact, infiltration and war, research on in-world years, hand-built Brain nodes, sleep, three ways to play, cosmetic ships, and the working model (Astra builds everything, Praj and Claude write specs, clean rebuild in phases).
+- `docs/design/ark-layout-v2.md` and `docs/Ark_floor_plan_v2.png`: the approved shorter Ark. 22 rooms, 2 lifts, no tram, Grove hidden inside the hull. **`data/ark_layout.json` is still v1** and has not been changed.
+- `concepts/ships/`: Ark exterior concepts. `concepts/cosmetic-upgrades/`: ten cosmetic ship concepts. See `concepts/README.md`. Concepts are for mood and proportion, not for copying.
+- `docs/art-prompts/08` to `10`: image prompts for the bridge view test, the fleet and the Ark exterior.
+
+**Still open for Praj:** isometric or full 3D for the Ark interior; what a "level" is for cosmetic unlocks; what skipping sleep costs.
+
+**Astra:** no new task from this handoff. Deck 3 as delivered was built to the v1 plan; wait for the new phase files before more Ark work.
 
 ## Test the isometric Deck 3
 
@@ -24,6 +37,7 @@ After approval Claude can integrate using visuals/INTERFACE.md, visuals/deck3_wa
 
 ## Log
 
+- Turn 3 · Claude added the 16 Dec design decisions, Ark layout v2 and concept images (docs only).
 - Turn 2 · Astra delivered isometric Deck 3 for review.
 - Turn 1.6 · Claude recorded the floor-plan-only direction and isometric scale brief.
 - Turn 1 · Astra delivered the initial top-down pass.
