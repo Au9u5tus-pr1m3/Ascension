@@ -18,7 +18,7 @@ Target: **production quality like a Star Wars or Star Trek film** (rich surface 
 ## 2. Art direction pillars
 
 - **Dark sci-fi.** Deep space is nearly black, with light carrying the drama.
-- **Industrial and lived-in:** exposed structure, layered panels, practical lights, wear, scorching, micro-pitting on forward shields.
+- **Industrial and lived-in** (for ships and space): exposed structure, layered panels, practical lights, wear, scorching, micro-pitting on forward shields. This does not apply to the Ark interior, which is your own design (section 5).
 - **Colour roles** (starting values; adjust the hex but keep the roles):
 
 | Role | Colour | Hex (start) |
@@ -114,9 +114,13 @@ Only the Ark's inhabited core is walkable (see section 5). The rest of its 12 km
 
 ## 5. The Ark interior (follow the layout exactly)
 
-The walkable Ark is **top-down, like Among Us**, bow to the right of the screen, with a long spine corridor down the centre of every deck and rooms branching off. **Rooms, sizes, doors and lifts come from `data/ark_layout.json`. Never move or rename a room.** If the art needs a change, ask in HANDOFF. **A code-drawn version of all four decks already exists** (`src/Game/Ark`, built from the same layout file). Your art replaces the drawing, room for room, and the code version stays as a fallback. Praj's concept images (in `docs/art-references/`, 1672×941) are the style reference. They are low resolution, so use them for look, not as final art.
+> **Superseded (16 Dec 2026): the Ark interior is now isometric with scaled-up rooms. Read `docs/ISOMETRIC_BRIEF.md`. Where it disagrees with this section, it wins, and its "binding rules" replace the "Fixed rules" below. The notes below on the plan's structure still describe the floor plan.**
 
-| Deck | Name | Accent | What is on it (for look and feel) |
+The floor plan has a long spine corridor down the centre of every deck and rooms branching off, with the bow to the right. **Rooms, sizes, doors and lifts come from `data/ark_layout.json`. Never move or rename a room.** If the art needs a change, ask in HANDOFF. Your art replaces the code-drawn Ark in `src/Game/Ark`, room for room, and the code version stays as a fallback.
+
+**The look is entirely your own design.** Praj's decision (16 Dec 2026): you get **only the floor plan**, `data/ark_layout.json` and `docs/Ark_floor_plan.png`, and you may do whatever you want with it. There is **no style reference**. **Do not open or imitate** `docs/art-references/`, `docs/art-prompts/`, any earlier screenshots in `docs/shots/`, or the current code-drawn look. Choose your own materials, palette, lighting, props and level of detail, and aim to surprise him. Only the rules under "Fixed rules" below are binding.
+
+| Deck | Name | Suggested accent (optional, ignore if you have a better idea) | What is on it |
 |---|---|---|---|
 | 1 | **Command** | Bronze | Bridge at the bow with a wide forward window, map room, comms (with a locked inner section), administration, fleet coordination room, security post, observation crown above the bridge |
 | 2 | **Habitat** | Warm white | Crew quarters (small charging alcoves with keepsakes), communal hall, medical bay, viewing lounges along the hull, sleeve workshop, chapel, Archive Vault |
@@ -125,7 +129,7 @@ The walkable Ark is **top-down, like Among Us**, bow to the right of the screen,
 
 Below Deck 4 is the keel level (reactor core access, the evacuation ship bay, the structural spine).
 
-**Exact look rules**
+**Fixed rules (everything else about the look is your call)**
 - **Mind core:** a huge glowing column beside the middle lift on **every deck**, ringed by a walkway.
 - **Hull edges** are thick and always visible. **Windows** at viewing stations show real space beyond (use the Sol view).
 - **Great Grove:** cold-green hologram trees in empty soil. Each world's life gets a zone that fills with **warm green** as life is collected. The Grove brightens as it fills.

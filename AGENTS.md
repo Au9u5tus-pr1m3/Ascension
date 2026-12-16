@@ -67,3 +67,4 @@ Praj switches agents by hand. Only one agent works in the repo at once. `HANDOFF
 - **Design or canon question:** do not invent the answer. Write it in HANDOFF under "Questions for Praj" with a recommended option, and carry on with the parts that do not depend on it.
 - **Credit and licences:** everything must be original or licensed for commercial use. Record any third-party source in `art/CREDITS.md`. No NASA logos.
 - **No franchise designs.** "Star Wars level" and "Star Trek level" mean production quality, not their ships or silhouettes.
+- **Ark interior: floor plan only (Praj's decision, 16 Dec 2026).** For the Ark interior, Astra works from `data/ark_layout.json` and `docs/Ark_floor_plan.png` and nothing else. **Do not open or copy `docs/art-references/`, `docs/art-prompts/`, `docs/shots/` from earlier attempts, or the code-drawn look in `src/Game/Ark`.** The look is Astra's own design.
