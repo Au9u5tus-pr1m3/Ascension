@@ -11,7 +11,7 @@ The win condition takes shape: a tree of ten nodes, from Sensing up to Self, eac
 ## Build
 1. The tree in `Core` (HOM-30 to HOM-33, HOM-36): ten nodes, their order and branches, what pieces each needs, growing more demanding as it climbs.
 2. The Mind research projects that open nodes for study.
-3. Studying a node (HOM-37): started by the player in the Brain chamber, worked by the thinkers over in-world time.
+3. Building a node (HOM-37): from its research, its samples and its findings, with the progress of each shown; worked by the thinkers over in-world time.
 4. The tree shown in the Brain chamber and on its station screen (HOM-38), growing as nodes complete. Unlock the chamber (ARK-22).
 5. Node effects (HOM-39): each benefit, and each change in Atlas. Write at least five new lines for Atlas per node that show the change.
 6. The tree world (PLN-10, HOM-40): the one world with real trees, reachable only late, giving the last piece.
@@ -43,8 +43,7 @@ Screenshots: the tree empty, half grown and complete; the Brain chamber at each 
 5. He completes Self and sees the 35-hour rule hold.
 
 ## Open questions
-- HOM-37 is a proposal: studying a node is started by the player and done by the thinkers, with no puzzle. Praj confirms, or says what the better way is.
 - The benefits and Atlas's changes in HOM-39 are a proposal.
 
 ## The ending (DRAFT, not part of this phase's build)
-`docs/mechanics/ending.md` fixes what happens: the truth told to Atlas, a brain grown from the player's own DNA kept by Elias, the choice of who comes, and the long way to the tree world. It needs a script from Praj before it can be built, and will become its own phase.
+`docs/mechanics/ending.md` fixes what happens: the truth told to Atlas, a brain grown from the player's own DNA kept by Elias, the choice of who comes, the gates closing for good, and the long way to a new home on the tree world. It needs a script from Praj before it can be built, and will become its own phase.

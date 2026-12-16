@@ -42,7 +42,7 @@ The numbers 1 and 2 label universes, not solar systems.
 - Far-side life is **not human but close to human**, with an independent origin.
 - **Life comes in pieces, one world at a time.** No world gives everything.
 - **One world has real trees.** A planet that is a 99% match for Earth, with no people, and so untouched. It is the only world in the game with trees, and it gives the last piece. (16 Dec 2026)
-- Every far-side world has a twin in our own universe, impossibly far away. The ending is a journey to the tree world's twin, the long way. (16 Dec 2026)
+- Every far-side world has a twin in our own universe, impossibly far away. At the end the gates close for good, and the journey to the tree world's twin is made the long way, to start again as human. (16 Dec 2026)
 - Type II civilizations met through gates have no Ascendants and no gate network. They are recorded on the map.
 
 ## People

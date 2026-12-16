@@ -176,6 +176,8 @@ Each stage ends when the player has done something, not when a clock runs out.
 - Hand assembly as a puzzle was rejected ("we need a better way"). Praj's idea: once all the nodes are built there is enough to build a brain; it is grown from **the player's own DNA, kept by their friend and colleague**, since some kind of tissue is needed to grow it.
 - **Each node changes the ship**, and Atlas.
 - **The ending:** the player tells Atlas the truth and he trusts them. The player chooses **who comes with them**. Then the fleet and Lumen leave the Solar System while the biological brain slowly grows, and the player takes a long sleep on the way to the solar system that gave the last piece. That last planet is a 99% match with Earth, the only planet with actual trees, with no humans, so preserved. They go **the long way, in our own universe**.
+- Confirmed: **research, samples and findings build the nodes, and the nodes build up to the brain.**
+- Confirmed: **the gates close for good, and then you go on the long journey to your new home, to start again as human, but this time, take your time.**
 - Rules: `docs/mechanics/worlds_and_species.md`, `docs/mechanics/understand_and_contact.md`.
 
 ## 19. Working model (decided 16 Dec 2026)

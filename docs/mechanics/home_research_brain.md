@@ -38,7 +38,7 @@ Designed with Praj, 16 Dec 2026. The nodes are **understanding**, not parts. Eac
 - **HOM-36** Each node is unlocked for study by a Mind research project (`research_projects.md`).
 
 **Completing a node**
-- **HOM-37** (Proposal: Praj rejected the puzzle ideas and wants a better way; this is the simplest reading and is to be confirmed.) When a node's pieces and research are in hand, the player starts its study in the Brain chamber. The thinkers work on it over in-world time, faster with more active thinkers (HOM-22). There is no assembly puzzle.
+- **HOM-37** (Decided by Praj, 16 Dec 2026.) **Research, samples and findings build the nodes, and the nodes build up to the Brain.** Each node asks for three things: its Mind research (HOM-36), its samples (life pieces, HOM-32), and enough findings (knowledge from surveys, studies and contact). The node builds as these are supplied, and the player can see how far along each of the three is. There is no assembly puzzle. The thinkers do the work, faster with more of them active (HOM-22).
 - **HOM-38** The tree is shown in the Brain chamber and on its station screen, growing as nodes complete. It is knowledge, not life: it must not use warm green (`../art_direction.md`).
 
 **Each node changes the ship**
