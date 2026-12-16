@@ -178,6 +178,10 @@ Each stage ends when the player has done something, not when a clock runs out.
 - **The ending:** the player tells Atlas the truth and he trusts them. The player chooses **who comes with them**. Then the fleet and Lumen leave the Solar System while the biological brain slowly grows, and the player takes a long sleep on the way to the solar system that gave the last piece. That last planet is a 99% match with Earth, the only planet with actual trees, with no humans, so preserved. They go **the long way, in our own universe**.
 - Confirmed: **research, samples and findings build the nodes, and the nodes build up to the brain.**
 - **The opening:** a memory first, then waking. The first hour is one guided run ending on the first life in the Grove. The truth returns in memories, a little at a time. A few named crew, each with a thread. **Memories return in sleep** (confirmed).
+- **Memories have no clear faces:** always dreamy, like a low shutter speed, relying mostly on voice and dialogue.
+- **Elias keeps talking to the player throughout** and gives information about the dark side of the Republic.
+- The crew have names (Claude's proposal): Ilse Marek, Dele Okoro, Mirren Shah, Kofi Brandt, Hana Soto, Anselm Roy.
+- The opening can be built late, but the script needs working on.
 - Confirmed: **the gates close for good, and then you go on the long journey to your new home, to start again as human, but this time, take your time.**
 - Rules: `docs/mechanics/worlds_and_species.md`, `docs/mechanics/understand_and_contact.md`.
 

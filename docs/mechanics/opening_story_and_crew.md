@@ -25,9 +25,10 @@ Designed with Praj, 16 Dec 2026. This file fixes the shape. **Dialogue and scene
 ## How the truth reaches the player
 The person the player controls lived the truth and remembers it. The player at the keyboard learns it a little at a time.
 - **STO-01 In memories, a little at a time.** After the opening memory, more return as the player plays, each set off by something they see: real life in the Grove, a line from Atlas that is wrong, the chapel, a world that looks like home.
-- **STO-02** Memories are short, glimpsed and wordless or nearly so. They never show a clear face (in keeping with SPE-20) and never explain themselves.
+- **STO-02 How a memory looks and sounds** (decided by Praj, 16 Dec 2026). **No clear faces, ever.** The picture is dreamy, like a photograph taken at a slow shutter speed: light trails, blur, shapes that never quite settle. The memory is carried mostly by **voice and dialogue**. The picture is mood; the words are the content.
 - **STO-03** Atlas tells the official history in good faith. The game lets the player notice where it does not match what they have remembered. Nothing forces them to challenge him before the ending.
-- **STO-04** Elias Varo fills in what the player never knew, mid-game: the 200,000 years, the Merge, the shutdowns, Lumen. He stays hidden until then.
+- **STO-04 Elias talks to the player throughout the game** (decided by Praj, 16 Dec 2026; this replaces the earlier idea that he stays hidden until mid-game). He speaks over the Lumen channel. He tells the player what they never knew: the 200,000 years, the Merge, the shutdowns, and above all **the dark side of the Republic**. He is a voice; like everyone else in the story he is never shown clearly.
+- **STO-07** Whether Atlas hears what Elias says about the Republic is **OPEN**. Atlas believes the official history, so this matters.
 - **STO-05 Memories come back in sleep** (confirmed by Praj, 16 Dec 2026). When the player sleeps to pass time (SLP-01), a memory may return. Sleep is the main place they come; a sight can also set one off (STO-01).
 - **STO-06** A memory, once seen, can be looked at again in the codex (UI-51).
 
@@ -37,24 +38,26 @@ The person the player controls lived the truth and remembers it. The player at t
 - **STO-12** His longer stories of humanity's history are told in the observatory crown, on request. They are the official version.
 
 ## The crew
-- **CRW-01** Five or six named crew, each tied to a station: the observatory, the Cradle bay, Comms, the hangars, engineering (and one more if wanted).
+- **CRW-01** Six named crew, each tied to a place: the observatory, the Cradle bay, Comms, the hangars, engineering and the chapel.
 - **CRW-02** Each has a small personal thread that moves forward across runs, a step at a time, through short conversations at their station.
 - **CRW-03** They are woken sleepers in assigned machine bodies, none humanoid, each built for their work. Their quarters hold keepsakes: they are still human inside.
 - **CRW-04** A thread never blocks play and never needs a timer. A player who ignores the crew loses nothing but the story.
-- **CRW-05** Starting threads (proposal, Claude; names and details are Praj's to decide):
+- **CRW-05** The crew (names and threads are Claude's proposal at Praj's request, 16 Dec 2026; his to change):
 
-| Station | Who they were | Their thread |
-|---|---|---|
-| Observatory | Mapped the sky before the shutdowns | Is looking for a world they once catalogued and never saw |
-| Cradle bay | Tended gardens on Earth before it died | Has never touched a living thing since, and is afraid to |
-| Comms | A teacher of languages | Believes someone they knew is among the sleepers in the Vault |
-| Hangars | A labourer given a labour body | Resents the body they were assigned, and what it says about them |
-| Engineering | Signed nothing, was recorded as a volunteer | Wants the record of the shutdowns set right |
-| Chapel (optional sixth) | A keeper of the faith of The First | Reveres The First, and does not know who the player is |
+| Name | Station | Who they were | Their thread |
+|---|---|---|---|
+| **Ilse Marek** | Observatory | Mapped the sky before the shutdowns | Is looking for a world she once catalogued and never saw |
+| **Dele Okoro** | Cradle bay | Tended gardens on Earth before it died | Has not touched a living thing since, and is afraid to |
+| **Mirren Shah** | Comms | A teacher of languages | Believes someone she knew is among the sleepers in the Vault |
+| **Kofi Brandt** | Hangars | A labourer, given a labour body | Resents the body he was assigned, and what it says about him |
+| **Hana Soto** | Engineering | Signed nothing, was recorded as a volunteer | Wants the record of the shutdowns set right |
+| **Anselm Roy** | Chapel | A keeper of the faith of The First | Reveres The First, and does not know who the player is |
 
 ## OPEN (needs Praj)
 - The script for the opening memory and the waking scene.
 - Atlas's greeting and his explanation of the body.
 - Which memories return, in what order, and what sets each off.
-- The crew's names and the steps of each thread.
-- The scene where Elias appears.
+- The steps of each crew thread.
+- Elias's conversations: what he says and when.
+- Whether the player character speaks aloud, or is silent.
+- Voices: how the spoken lines will be recorded (`docs/story/README.md`).
