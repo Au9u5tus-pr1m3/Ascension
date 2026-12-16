@@ -1,97 +1,209 @@
-# Opening: draft 1
+# Opening: draft 2
 
-**Status: DRAFT, for Praj's notes. Not to be built from.**
-Covers OPN-01 to OPN-03 in `../mechanics/opening_story_and_crew.md`.
+**Status: DRAFT, built on Praj's outline of 16 Dec 2026. Not to be built from until he approves it.**
+Covers OPN-01 to OPN-08 in `../mechanics/opening_story_and_crew.md`.
 
-Conventions: no clear faces (STO-02). The memory is slow-shutter and dreamlike; the words carry it. `[brackets]` are what is seen or heard. The player character does not speak in this draft; whether they ever do is an open question.
+**Working names** (Claude's proposal, Praj to choose): the man we play is **ADEN RAO**. The woman he loves, formerly "Elias", is **ELIA VARO**.
 
----
-
-## 1. The memory
-
-`[Black. Then sound before picture: wind moving through leaves. A bird, close. Another, further off.]`
-
-`[Picture arrives slowly, smeared, like a long exposure. Green, moving. Light coming through it in trails. A window, or the shape of one. Nothing holds still long enough to be sure.]`
-
-**ELIAS** *(young, near, amused and worried at once)*
-You're going to say it anyway. Aren't you.
-
-`[A hand, ours, blurred, resting on a sill. Beyond it the green.]`
-
-**ELIAS**
-They've already decided. You know that. The money decided a year ago. All you can do tomorrow is make them angry.
-
-`[A pause. The bird again.]`
-
-**ELIAS** *(quieter)*
-Tell me again. The short version. The one you'll actually get to finish.
-
-`[The picture drifts: the green slides away, becomes a corridor, white, long. Footsteps that are ours. The light trails stretch.]`
-
-**A VOICE** *(amplified, a hall; ours, though we never see the speaker)*
-We do not know what a mind is. We know how to copy one. Those are not the same thing, and I am asking you to wait until they are.
-
-`[Murmur of a crowd. It does not sound persuaded.]`
-
-`[The corridor again, but the light has gone cold. Other footsteps now, several, faster than ours.]`
-
-**A STRANGER** *(flat, polite)*
-Doctor. If you'd come with us. It won't take long.
-
-**ELIAS** *(distant, through a door, shouting)*
-You said volunteers. You said *volunteers*!
-
-`[The trails of light pull into a single white line. A tone, rising. The sound of leaves once more, very faint, and then cut off, as if a door has shut on it.]`
-
-`[Black. Silence. Hold it longer than is comfortable.]`
+Conventions: no clear faces, ever. Where people appear they are slow-shutter shapes: light trails, blur. The words carry it. `[brackets]` are picture and sound. *(italics)* are direction for the voice.
 
 ---
 
-## 2. Waking
+## 1. Earth
 
-`[Still black. A low hum that was not there before: a ship.]`
+`[Black. Silence.]`
 
-**ATLAS** *(warm, unhurried, a man who has had a long time to learn patience)*
-Easy. There's no rush. There hasn't been any rush for a very long time.
+`[Earth, from orbit, turning slowly into the light. Blue. Green. White cloud. It is alive, and the shot holds long enough for us to feel that.]`
 
-`[Our eyes open. First person. A ceiling of worn metal and soft light. The medical bay. Everything is sharp, too sharp, after the memory.]`
+`[Over the planet's edge, the studio mark fades in: `**95**`. Beneath it: STUDIO 95. It holds, and fades.]`
+
+`[Bottom left, a line of text types itself, one character at a time. Each character lands with a soft electronic chirp. We will hear this sound for the rest of the game: it is the sound of the thinkers computing.]`
+
+> **EARTH · 2052**
+
+## 2. Two voices
+
+`[We stay on Earth. The voices are close, private, a room we never see. If there is picture at all it is two shapes against a bright window, smeared, never resolving.]`
+
+**ADEN** *(low, urgent; he has said this before and lost)*
+You can't do that. It's not right.
+
+**ELIA** *(calm; she made her mind up long ago)*
+I chose this.
+
+**ADEN**
+Choice is an illusion.
+
+`[A breath. She almost laughs.]`
+
+**ELIA** *(warm)*
+You'd know. You've seen more of the inside of a head than anyone alive.
+
+**ADEN**
+That's why I'm asking you to wait. We can copy a mind. We can't tell you what one *is*. Those aren't the same thing.
+
+**ELIA**
+Someone is going to be first, Aden. I would rather it was someone who knows what she's walking into.
+
+**ADEN** *(quiet)*
+Nobody knows what they're walking into. That's the whole of my objection.
+
+`[Silence between them. Earth turns.]`
+
+**ELIA** *(very gently)*
+Then be there when I wake up. And tell me if I'm still me.
+
+`[He does not answer. Hold on the planet.]`
+
+## 3. The news
+
+`[Hard cut. Noise. The text types again, faster, the chirps tumbling over each other:]`
+
+> **2060**
+
+`[Broadcast picture, over-bright, breaking up. A stage. Flashes going off like a storm. A figure at the centre of it, a shape in white light, face lost in the glare.]`
+
+**NEWSREADER** *(V.O., bright, rehearsed)*
+...confirmed in the last hour. Doctor Elia Varo has become the first human being in history to merge. Doctors describe her as awake, lucid, and in her own words, quote, "still me."
+
+`[GLITCH. The picture tears. Three frames: a crowd, running.]`
+
+**A VOICE IN A CROWD**
+*They are not people!*
+
+`[GLITCH. Fire in a street. A placard, unreadable. Gone.]`
+
+**SECOND NEWSREADER** *(V.O., overlapping)*
+...queues outside linking centres stretching for...
+
+`[GLITCH. A line of riot shields. A hand raised. White.]`
+
+**THIRD VOICE** *(V.O., calm, selling it)*
+...the end of illness. The end of age. The end of...
+
+`[The picture collapses to a single line and is gone.]`
+
+## 4. The narration
+
+`[Earth again, as we first saw it. Blue, green.]`
+
+**NARRATOR** *(unhurried; someone telling a story they have told themselves many times)*
+It started with thinking machines.
+
+At least, we thought they were thinking.
+
+They never thought. They found things for us. Faster than we could look. Then faster than we could ask.
+
+It was never enough.
+
+`[The time lapse begins, so slowly that at first we are not sure. The white of the poles is shrinking.]`
+
+**NARRATOR**
+So we found a way in. A way to join them.
+
+The first step of the next evolution.
+
+`[Now there is no doubt. The green is going, from the edges inward, the way a leaf dries. The blue is dulling. Brown spreads. Somewhere a continent is on fire and from here it is a small orange thread.]`
+
+**NARRATOR** *(a beat; then quieter)*
+At least, that's what we thought.
+
+`[Years in seconds. The oceans draw back. The last green goes out. What is left is the colour of sand, and burning.]`
+
+`[The chirp, once. The date types itself and keeps typing, the years spinning up too fast to read, a blur of digits, the chirps becoming a single rising tone.]`
+
+## 5. Waking
+
+`[GLITCH. White. GLITCH. Black. A sound like a held breath let go.]`
+
+`[Eyes open. First person. A ceiling of worn metal and soft light. The medical bay. After everything, it is very quiet.]`
+
+**ATLAS** *(delighted; a man who has been waiting to have someone to talk to)*
+There he is! No, don't get up. Don't get up. I've been looking forward to this for longer than is healthy and I'd like to enjoy it.
+
+`[We try to speak. The first attempt is only breath.]`
+
+**ADEN** *(hoarse)*
+...Where...
 
 **ATLAS**
-Don't try to sit up yet. Let the body introduce itself. It's new, and so are you, in a way.
+Medical bay. Deck two. You're on a ship. You are also, strictly speaking, *in* a ship, because the ship is me. Hello. Atlas. I'd shake your hand but I'm mostly walls.
 
-`[We look down. If hands are shown: a hand that is not the one from the window. Human in shape. Not human in make.]`
+`[We look down. A hand. Human in shape. Not human in make. It turns over when we tell it to.]`
 
-**ATLAS**
-You'll notice the shape. Two arms, two legs, a face. I'm told you come from a time when that was the only shape a person could be. It seemed unkind to wake you as anything else.
+**ATLAS** *(fond)*
+Look at that. Arms. Legs. A face! We don't get many of those. We don't get any of those. You're the only one aboard.
 
-`[A beat.]`
-
-**ATLAS**
-I should tell you, nobody else aboard looks like you. Try not to mind the staring. Most of them have never seen one.
-
-`[We sit up. Across the bay, through a doorway, a machine-bodied crew member pauses, looks, moves on.]`
+**ADEN**
+Why... this body?
 
 **ATLAS**
-My name is Atlas. I am the ship. All of it: the hull, the engines, the room you're in. I was a person once, the same as you. I chose this.
+Because you're an antique. I say that with love. You're from when people came in one shape, and it seemed rude to wake you up as a crane.
 
-`[He believes that. It is not true.]`
-
-**ATLAS**
-I don't know who you were. The people who sent us didn't say. They gave me a number where your name should be, and told me you would be needed. I've learned not to ask them why.
-
-`[The lights in the bay rise a little, as if the ship were standing up straighter.]`
+`[Across the bay a machine-bodied crew member stops in a doorway, looks, and moves on.]`
 
 **ATLAS**
-When you're ready, come up to the bridge. There's something I'd like you to see. I've been looking at it for a long time and I still haven't got used to it.
+That's Dele. He's staring. They're all going to stare. Try to take it as a compliment.
+
+**ADEN**
+What year is it?
+
+**ATLAS**
+Ah. *(a breath; for the first time he slows down)* You're sitting. Good. Stay sitting.
+
+It's been a while. About two hundred thousand years.
+
+`[Silence. Let it sit.]`
+
+**ATLAS** *(gently)*
+I know. I usually let that one land.
+
+**ADEN** *(barely)*
+Earth?
+
+**ATLAS**
+Still there. Nothing on it you'd want to see. *(brightening, because he cannot help it)* Which is rather the point of all this. We're going to go and fix that. You and me and a few million of our closest friends.
+
+**ADEN**
+Who's "we"?
+
+**ATLAS**
+Not the people who broke it, if that's what you're asking. They're still in charge back home. They call themselves a Republic now, which I think is funny, and nobody else does. We work for someone who'd like to put things right.
+
+*(a beat)*
+She's asked to speak to you herself, once you're on your feet.
+
+**ADEN**
+She?
+
+**ATLAS** *(pleased with himself)*
+Mm. She said you'd say it exactly like that.
+
+`[The lights in the bay come up a little.]`
+
+**ATLAS**
+Come up to the bridge when your legs agree with you. I've got something to show you. I've been looking at it my whole life and I'm still not used to it.
 
 `[Control passes to the player.]`
 
 ---
 
 ## Notes for Praj
-- **Elias is in the memory.** Since he now talks to you all through the game, I put his voice at the very start, before you know who he is. When he first speaks on the Lumen channel, the player should recognise the voice.
-- **"You said volunteers"** plants the Republic's lie (the shutdowns were recorded as volunteering) in the first minute, without explaining it.
-- **Atlas says "I chose this."** The canon says he believes he chose to be the Ark but was assigned it. It is a small false note the player can come back to.
-- **"A number where your name should be"** keeps Atlas honestly ignorant of who you are.
-- **The last sound of the memory is leaves, cut off.** The last image of the game is trees.
-- **Questions:** does the player character ever speak aloud after this? Does the speech in the hall say enough, or too much? Is Atlas's voice right: warm and patient, or should he be drier?
+
+**How I read your outline**
+- I gave "You can't do that, it's not right" and "Choice is an illusion" to him, and "I chose this" to her. She is choosing to be the first to merge and he is the one warning against it, which matches who they are. If you meant it the other way round, tell me and I'll flip it.
+- I set the voices in 2052, the year of his warning in the timeline, and the news in 2060, the year she became the public first.
+- Her last line, "tell me if I'm still me", is answered by the newsreader quoting her: "still me." He never got to tell her.
+
+**What I added**
+- Atlas calls him an antique and says it would have been rude to wake him as a crane. That is the chatty, joyful Atlas you asked for, and it carries the reason for the humanoid body.
+- Atlas knows the truth about the Republic and says so in the first minute, as you ruled.
+- "She said you'd say it exactly like that" tells us she knows him, without saying who she is.
+- The typed date spins out of control at the end of the narration, the chirps rising into one tone, to carry us across 200,000 years.
+
+**Questions**
+1. **The names.** Aden Rao and Elia Varo are working names. "Elia" keeps the sound of the old name. Alternatives if you want them: for him, Kiran Vale or Noah Mercer; for her, Mira Solen or Evara Lin.
+2. **Who is the narrator?** Atlas, Elia, or Aden himself looking back? I'd pick Elia: she is the one who lived all 200,000 years.
+3. **Earth at the end of the time lapse.** You described a desert, burning. The lore says Earth today is one city covering the planet. I've ended on sand and fire. Should the city come later, or is Earth now a desert?
+4. **Does Atlas know who Aden is?** In this draft he doesn't say. Elia does.
+5. **His forced upload** isn't in this opening. I've assumed it comes back later as a memory.

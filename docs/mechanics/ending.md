@@ -6,11 +6,11 @@ Designed with Praj, 16 Dec 2026. This file fixes what happens. The scenes themse
 - **END-01** The ending begins when the node Self is complete (HOM-35).
 
 ## Atlas
-- **END-02** The player tells Atlas who they are and what really happened to Earth. No proof is offered. Atlas simply chooses to trust the player over the history he was given.
+- **END-02** (Needs rewriting with Praj.) Atlas already knows the truth about the Republic, so the old ending, in which the player reveals it, no longer applies. What remains for Atlas to face is that the problem was never only the Republic: it was becoming synthetic at all. How and whether the player tells him, and whether he is told who the player is, is **OPEN**.
 
-## A brain from your own body
-- **END-03** With every node understood, there is enough knowledge to grow a real, biological brain. It needs living tissue to grow from. Elias Varo, the player's old colleague, kept the player's own DNA from before the Upload, and gives it to them.
-- **END-04** The brain is grown from that DNA. It grows slowly, and it grows during the journey (END-07).
+## Flesh and brain, from the two of them
+- **END-03** With every node understood, there is enough knowledge to grow real, biological life again. It needs living tissue to grow from. Elia Varo kept his DNA from before the Upload, and her own.
+- **END-04** **Their DNA together builds the flesh and the brain.** It grows slowly, during the journey (END-07). They are the Adam and Eve of the new world (decided by Praj, 16 Dec 2026).
 
 ## The choice: who comes with you
 - **END-05** Before leaving, the player decides who goes. Options: wake every sleeper and take everyone; take only Lumen and the fleet; or send what the Brain has taught back to all of humanity, and go.

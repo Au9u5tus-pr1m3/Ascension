@@ -46,4 +46,4 @@ Screenshots: the tree empty, half grown and complete; the Brain chamber at each 
 - The benefits and Atlas's changes in HOM-39 are a proposal.
 
 ## The ending (DRAFT, not part of this phase's build)
-`docs/mechanics/ending.md` fixes what happens: the truth told to Atlas, a brain grown from the player's own DNA kept by Elias, the choice of who comes, the gates closing for good, and the long way to a new home on the tree world. It needs a script from Praj before it can be built, and will become its own phase.
+`docs/mechanics/ending.md` fixes what happens: the truth told to Atlas, flesh and brain grown from his DNA and Elia's, the choice of who comes, the gates closing for good, and the long way to a new home on the tree world. It needs a script from Praj before it can be built, and will become its own phase.

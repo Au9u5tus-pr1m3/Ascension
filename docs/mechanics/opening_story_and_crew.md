@@ -3,15 +3,20 @@
 Designed with Praj, 16 Dec 2026. This file fixes the shape. **Dialogue and scene scripts are not written yet and are OPEN.** Astra does not write story: where a script is missing, use plain placeholder lines marked `PLACEHOLDER` and list them in the review request.
 
 ## The opening
-- **OPN-01 A memory first.** The game opens on a short, glimpsed memory: Earth as it was, alive, and the moment the player was taken. Glimpsed, not explained.
-- **OPN-02 Then waking.** Black, then the player's eyes open in the medical bay, in first person, in a body they have never had (ARK-50). Atlas's voice is the first thing they hear.
-- **OPN-03 Why this body.** Atlas explains the humanoid sleeve early and plainly: the player is from that era, and any other body would have been wrong for them. He says it as a practical matter. He does not know who they are.
+Redesigned by Praj, 16 Dec 2026. Script: `../story/01_opening_draft.md`.
+- **OPN-01 Earth, and the studio.** The game starts on a shot of living Earth. The studio title appears: **Studio 95**, whose logo is **95**.
+- **OPN-02 The date.** A date and place are typed along the bottom of the screen, as in a film, one character at a time, each with a soft beep. **It is the same sound the thinkers make when computing**, heard throughout the game.
+- **OPN-03 Two voices.** Over Earth, the player character and Elia, in the 2050s. No clear faces (STO-02).
+- **OPN-05 The news.** A cut to news coverage: Elia shown as the first human to merge. Quick glitch images of riots.
+- **OPN-06 The narration.** A narrator tells how it started, over Earth slowly losing its green and blue in a time lapse, drying, burning.
+- **OPN-07 Waking.** Glitches, then the player character's eyes open in the medical bay, in first person (ARK-50). Atlas speaks.
+- **OPN-08 Why this body.** Atlas explains the humanoid body early: he is from a time when people came in one shape.
 - **OPN-04 The opening plays once per save.** After a lost fleet it does not repeat; Atlas, restored, acknowledges the loss instead (ARR-37).
 
 ## The first hour
 - **OPN-10** One guided run that teaches each stage by doing it (UI-50), in this order:
   1. Wake in the medical bay.
-  2. Walk to the bridge and see the Sun, with its Dyson lattice, through the glass.
+  2. Walk to the bridge and see the Sun, with its Dyson lattice, through the glass. Elia speaks to him for the first time.
   3. Name the fleet.
   4. Read the first gate (Listen), on a near, known system.
   5. Confirm and jump.
@@ -26,16 +31,16 @@ Designed with Praj, 16 Dec 2026. This file fixes the shape. **Dialogue and scene
 The person the player controls lived the truth and remembers it. The player at the keyboard learns it a little at a time.
 - **STO-01 In memories, a little at a time.** After the opening memory, more return as the player plays, each set off by something they see: real life in the Grove, a line from Atlas that is wrong, the chapel, a world that looks like home.
 - **STO-02 How a memory looks and sounds** (decided by Praj, 16 Dec 2026). **No clear faces, ever.** The picture is dreamy, like a photograph taken at a slow shutter speed: light trails, blur, shapes that never quite settle. The memory is carried mostly by **voice and dialogue**. The picture is mood; the words are the content.
-- **STO-03** Atlas tells the official history in good faith. The game lets the player notice where it does not match what they have remembered. Nothing forces them to challenge him before the ending.
-- **STO-04 Elias talks to the player throughout the game** (decided by Praj, 16 Dec 2026; this replaces the earlier idea that he stays hidden until mid-game). He speaks over the Lumen channel. He tells the player what they never knew: the 200,000 years, the Merge, the shutdowns, and above all **the dark side of the Republic**. He is a voice; like everyone else in the story he is never shown clearly.
-- **STO-07** Whether Atlas hears what Elias says about the Republic is **OPEN**. Atlas believes the official history, so this matters.
+- **STO-03 Everyone aboard knows the truth about the Republic** (decided by Praj, 16 Dec 2026), Atlas included. There is no official history being believed on this ship. What Atlas has wrong is that he blames the Republic alone, and not synthetic humanity itself.
+- **STO-04 Elia talks to the player character throughout the game** (decided by Praj, 16 Dec 2026). She speaks over the Lumen channel. She tells him what he never knew: the 200,000 years, the Merge, the shutdowns, and above all **the dark side of the Republic**. She is a voice; like everyone else in the story she is never shown clearly. She is the love of his life (`../lore/canon.md`).
+- **STO-07 The player character speaks aloud.** Every line of dialogue in the game is written out. Voices will be recorded later, once the game is polished; until then, text with subtitles.
 - **STO-05 Memories come back in sleep** (confirmed by Praj, 16 Dec 2026). When the player sleeps to pass time (SLP-01), a memory may return. Sleep is the main place they come; a sight can also set one off (STO-01).
 - **STO-06** A memory, once seen, can be looked at again in the codex (UI-51).
 
 ## Atlas
-- **STO-10** Atlas is the narrator and the player's constant companion. His lines are rare on routine events, never repeat until a set is used up, and can be skipped (HOM-04).
-- **STO-11** He changes as the Brain's tree grows (HOM-39), ending in doubt of his own history, which makes the ending possible (END-02).
-- **STO-12** His longer stories of humanity's history are told in the observatory crown, on request. They are the official version.
+- **STO-10** Atlas is the player character's constant companion: **chatty and joyful**, quick to joke, fond of the sound of his own voice. His lines are rare on routine events, never repeat until a set is used up, and can be skipped (HOM-04).
+- **STO-11** He changes as the Brain's tree grows (HOM-39), ending in doubt that the Republic was the whole of the problem (END-02).
+- **STO-12** His longer stories of humanity's history are told in the observatory crown, on request.
 
 ## The crew
 - **CRW-01** Six named crew, each tied to a place: the observatory, the Cradle bay, Comms, the hangars, engineering and the chapel.
@@ -54,10 +59,10 @@ The person the player controls lived the truth and remembers it. The player at t
 | **Anselm Roy** | Chapel | A keeper of the faith of The First | Reveres The First, and does not know who the player is |
 
 ## OPEN (needs Praj)
-- The script for the opening memory and the waking scene.
-- Atlas's greeting and his explanation of the body.
+- The opening script is in draft (`../story/01_opening_draft.md`).
+- The names of the player character and of Elia (working names in use).
+- Who the narrator of the opening is.
 - Which memories return, in what order, and what sets each off.
 - The steps of each crew thread.
-- Elias's conversations: what he says and when.
-- Whether the player character speaks aloud, or is silent.
+- Elia's conversations: what she says and when.
 - Voices: how the spoken lines will be recorded (`docs/story/README.md`).

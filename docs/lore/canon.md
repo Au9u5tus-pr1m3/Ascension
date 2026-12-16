@@ -47,11 +47,11 @@ The numbers 1 and 2 label universes, not solar systems.
 
 ## People
 - **No AI exists now.** Every mind is a human mind in a machine body.
-- **The player (The First):** see `../game_bible.md`, section 2. They remember Earth as it really was. Only the player and Elias Varo know who they are.
-- **Atlas:** the Ark's ship-mind and narrator; a copy whose memories were replaced by the official history. He believes old Earth was good. Loyal to Lumen. If the fleet is lost he is restored from the escape data and remembers only up to that point. The player tells him the truth at the end, and he simply chooses to trust them.
+- **The player character (The First)** is a fixed character, a man, with his own name and voice (16 Dec 2026). Working name: **Aden Rao** (Claude's proposal; Praj to choose). He speaks aloud. See `../game_bible.md`, section 2. He remembers Earth as it really was. Only he and Elia Varo know who he is.
+- **Atlas:** the Ark's ship-mind; **chatty and joyful** (16 Dec 2026). Like everyone aboard he knows the truth about the Republic. What he has wrong is deeper: **he thinks the Republic is the problem, not synthetic humanity itself.** Loyal to Lumen. He believes he chose to become the Ark; he was assigned it. If the fleet is lost he is restored from the escape data and remembers only up to that point.
 - **The Republic of Sol:** the old elite, a council of their own copies, fighting among themselves. They do not know about the gates. **They never notice the fleet is gone**: Lumen leaves a cloned digital signature in place, and their civil war will run for a millennium or more. (16 Dec 2026)
-- **Lumen:** a secret group of woken sleepers, founded by Elias Varo. Its fleets are full expedition fleets, disguised as mining fleets only in their digital signature and comms.
-- **Elias Varo:** the player's old colleague. He talks to the player throughout the game over the Lumen channel and tells them about the dark side of the Republic (16 Dec 2026; earlier lore had him hidden until mid-game). He kept the player's own DNA from before the Upload, and gives it to them at the end. (16 Dec 2026)
+- **Lumen:** a secret group of woken sleepers, founded by Elia Varo. **Everyone aboard the fleet knows the truth about the Republic** (16 Dec 2026). Its fleets are full expedition fleets, disguised as mining fleets only in their digital signature and comms.
+- **Elia Varo** (working name, Claude's proposal; formerly "Elias Varo", changed to a woman by Praj on 16 Dec 2026): the player character's colleague and **the love of his life**. She became the public "first human to merge". She has loved him for 200,000 years. She found him in the forgotten bunker, founded Lumen, and talks to him throughout the game over the Lumen channel. She kept his DNA, and her own. At the end **their DNA together builds the flesh and the brain**: they are the Adam and Eve of the new world.
 - **One player per universe pair.** Other players live in other pairs.
 
 ## The fleet

@@ -55,7 +55,7 @@ Designed with Praj, 16 Dec 2026. The nodes are **understanding**, not parts. Eac
 | Bonding | Thinkers lost in war return sooner | Asks after the crew, and after the player |
 | Play | Mini-games give an extra try | Makes his first joke |
 | Language | Decoding is faster | Chooses his words; goes quiet sometimes |
-| Self | Completes the tree | Begins to doubt the history he was given |
+| Self | Completes the tree | Begins to doubt that the Republic was the whole of the problem |
 
 **The last piece**
 - **HOM-40** The node Self needs one piece that comes only from a single world: a planet that is a 99% match for Earth, the only world in the game with **real trees**, and with no people, so it is untouched. It is found late, through a gate, by a fleet that has come far enough to look for it (config: not before a set number of nodes).

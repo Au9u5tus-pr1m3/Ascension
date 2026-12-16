@@ -182,6 +182,14 @@ Each stage ends when the player has done something, not when a clock runs out.
 - **Elias keeps talking to the player throughout** and gives information about the dark side of the Republic.
 - The crew have names (Claude's proposal): Ilse Marek, Dele Okoro, Mirren Shah, Kofi Brandt, Hana Soto, Anselm Roy.
 - The opening can be built late, but the script needs working on.
+
+## 22. Story changes (decided 16 Dec 2026, later the same day; these override anything above)
+- **The player character speaks aloud.** All dialogue is written; Praj will generate the audio once the game is polished.
+- **Everyone on the ship knows the truth about the Republic.** Atlas thinks the Republic is the problem, not synthetic humans.
+- **Atlas is chatty and joyful.**
+- **The player is a fixed character** and needs a name. **Elias becomes a woman** and needs a new name. She is the love interest: she loved him for 200,000 years. When they travel to the new planet at the end, **their DNA builds the flesh and brain: Adam and Eve of the new universe.**
+- **The opening:** a shot of Earth; the studio title, **Studio 95**, logo **95**; the date typed along the bottom like in films, with a beeping sound that is the same as the thinkers' computing sound; two voices ("You can't do that, it's not right." "I chose this." "Choice is an illusion."); a cut to news showing her as the first human to merge, with quick glitch images of riots; narration ("It started with thinking machines...") over Earth losing its green and blue and burning to desert in a time lapse; glitches; eyes open; Atlas speaks.
+- Working names (Claude's proposal): **Aden Rao** and **Elia Varo**.
 - Confirmed: **the gates close for good, and then you go on the long journey to your new home, to start again as human, but this time, take your time.**
 - Rules: `docs/mechanics/worlds_and_species.md`, `docs/mechanics/understand_and_contact.md`.
 

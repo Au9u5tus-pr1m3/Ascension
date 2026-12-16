@@ -8,15 +8,16 @@ Humanity reached Type II in machine bodies before it understood consciousness, a
 
 ## 2. Who you are
 
-- **The player (The First):** a neuroscientist uploaded by force in the 2050s, used as the template for every synthetic brain, then shelved for about 200,000 years. The original mind, not a copy. Nobody aboard knows who they are.
+- **You play a fixed character** (working name **Aden Rao**): a neuroscientist who warned that uploading was too soon, was uploaded by force in the 2050s, used as the template for every synthetic brain, then shelved for about 200,000 years. The original mind, not a copy. He speaks aloud. Nobody aboard knows who he is.
+- **Elia Varo** (working name): his colleague and the love of his life, the public "first human to merge". She has loved him for 200,000 years, leads Lumen, and talks to him throughout.
 - You wake in a **humanoid body** because you are from that era, and any other sleeve would have been wrong for you. You are the only humanoid aboard.
 - You **sleep**. You are adjusting to synthetic life, and your brain was left in its original state because it is the model for the Brain you are building. In play, sleep is how you pass time; it is never a penalty.
-- **Atlas:** the Ark's ship-mind and narrator. A copy who believes the official history. Loyal to Lumen.
+- **Atlas:** the Ark's ship-mind. Chatty and joyful. He knows the truth about the Republic, like everyone aboard, but thinks the Republic is the whole problem, not synthetic humanity itself. Loyal to Lumen.
 - **The crew:** woken sleepers in assigned machine bodies, plus millions of bodiless "thinkers" in the mind core.
 
 ## 3. The goal
 
-Understand **the Brain**: ten nodes arranged as a tree, from Sensing up to Self, each learned from pieces of life found on far-side worlds. Each completed node changes the ship and changes Atlas. The last node needs a piece from the one world with real trees, and 35 hours with the game open. Then a real brain is grown from the player's own DNA, the gates close for good, and the fleet leaves for that world the long way, to start again as human. `mechanics/home_research_brain.md`, `mechanics/ending.md`.
+Understand **the Brain**: ten nodes arranged as a tree, from Sensing up to Self, each learned from pieces of life found on far-side worlds. Each completed node changes the ship and changes Atlas. The last node needs a piece from the one world with real trees, and 35 hours with the game open. Then a real body and brain are grown from his DNA and Elia's, the gates close for good, and the fleet leaves for that world the long way, to start again as human. `mechanics/home_research_brain.md`, `mechanics/ending.md`.
 
 ## 4. The loop
 
@@ -59,7 +60,7 @@ Grounded, industrial, lived-in hard science fiction. Dramatic arrivals. The look
 
 - **Ship skins**: other looks for the Ark's exterior. No levels. `mechanics/cosmetics.md`
 - **Leaderboard** across players' universe pairs (not designed).
-- **Story campaign** beyond the opening: Elias Varo, the Republic, the ending where Atlas chooses to trust the player (not designed).
+- **The story** beyond the opening: Elia's conversations, the crew's threads, the ending's scenes (scripts in `story/`, mostly not yet written).
 
 ## 10. What is in each version
 
