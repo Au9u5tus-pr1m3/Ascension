@@ -43,7 +43,7 @@ Status: **Kept** (same idea, new rule ID) · **Changed** (rule rewritten) · **D
 | Ship upgrades cost materials and fuel | Kept | HOM-11 |
 | Mind nodes need life pieces or diplomacy knowledge | Changed | HOM-31, HOM-33 |
 | Research effects change the expedition | Kept | HOM-12, LIS-40 |
-| Brain nodes need their research, pieces and diplomacy | Changed | Hand assembly: HOM-31 to HOM-33 |
+| Brain nodes need their research, pieces and diplomacy | Changed | The tree: HOM-30 to HOM-33, HOM-36, HOM-37 |
 | Final Brain node needs 35 hours of open time | Kept | HOM-34 |
 
 ## Save and clock

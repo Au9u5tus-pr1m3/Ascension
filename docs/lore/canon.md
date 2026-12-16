@@ -41,6 +41,8 @@ The numbers 1 and 2 label universes, not solar systems.
 - Anything that looks alive aboard is a **hologram** until real life is brought home.
 - Far-side life is **not human but close to human**, with an independent origin.
 - **Life comes in pieces, one world at a time.** No world gives everything.
+- **One world has real trees.** A planet that is a 99% match for Earth, with no people, and so untouched. It is the only world in the game with trees, and it gives the last piece. (16 Dec 2026)
+- Every far-side world has a twin in our own universe, impossibly far away. The ending is a journey to the tree world's twin, the long way. (16 Dec 2026)
 - Type II civilizations met through gates have no Ascendants and no gate network. They are recorded on the map.
 
 ## People
@@ -49,7 +51,7 @@ The numbers 1 and 2 label universes, not solar systems.
 - **Atlas:** the Ark's ship-mind and narrator; a copy whose memories were replaced by the official history. He believes old Earth was good. Loyal to Lumen. If the fleet is lost he is restored from the escape data and remembers only up to that point. The player tells him the truth at the end, and he simply chooses to trust them.
 - **The Republic of Sol:** the old elite, a council of their own copies, fighting among themselves. They do not know about the gates. **They never notice the fleet is gone**: Lumen leaves a cloned digital signature in place, and their civil war will run for a millennium or more. (16 Dec 2026)
 - **Lumen:** a secret group of woken sleepers, founded by Elias Varo. Its fleets are full expedition fleets, disguised as mining fleets only in their digital signature and comms.
-- **Elias Varo:** the player's old colleague. Hidden from the player until mid-game.
+- **Elias Varo:** the player's old colleague. Hidden from the player until mid-game. He kept the player's own DNA from before the Upload, and gives it to them at the end. (16 Dec 2026)
 - **One player per universe pair.** Other players live in other pairs.
 
 ## The fleet

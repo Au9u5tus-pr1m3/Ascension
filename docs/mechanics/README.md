@@ -19,6 +19,7 @@ Words used the same way everywhere:
 | `worlds_and_species.md` | How planets and intelligent species are generated |
 | `species_traits.md` | Starting trait lists and links for species (proposal) |
 | `home_research_brain.md` | Home: research, the Grove, sleepers, the Brain |
+| `ending.md` | The ending: Atlas, the brain grown from the player's DNA, the long way |
 | `time_and_sleep.md` | In-world time, far-side years, sleep |
 | `ark.md` | The Ark's decks, rooms and stations |
 | `save.md` | Saving and loading |

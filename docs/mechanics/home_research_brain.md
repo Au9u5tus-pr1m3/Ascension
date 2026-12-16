@@ -14,7 +14,7 @@
   - Propulsion: faster travel and less fuel, leaving more of a gate's window for the far side.
   - Defence: staying hidden, surviving hazards, war.
   - Contact: decoding, contact options, unlocking infiltration.
-  - Mind: unlocking the slots in Brain nodes.
+  - Mind: opening the nodes of the Brain's tree for study.
 - **HOM-13** **Research runs on in-world time.** It advances whenever in-world time passes, including while the fleet is on the far side. It does not advance while the game is closed.
 - **HOM-14** The contents of each track (names, costs, effects) are data in `game/config/`. Start with five projects per track; a starting list is in `research_projects.md`.
 
@@ -24,12 +24,43 @@
 - **HOM-22** Research speed depends on how many thinkers are active. Thinkers lost in war are shelved (UND-77), which lowers it. Waking sleepers raises it again.
 
 ## The Brain
-- **HOM-30** Ten nodes. Start with the placeholder names: Memory Lattice, Pattern Sense, Language Core, Attention, Dream Engine, Empathy Loop, Self-Model, Curiosity Drive, Sleep Cycle, Unified Awareness. The final list is **OPEN**.
-- **HOM-31** Each node has slots. A slot is unlocked by a named Mind research project and filled with a matching life piece.
-- **HOM-32** The player assembles a node by hand in the Brain chamber, fitting pieces into slots like a puzzle. A node completes when every slot is correctly filled.
-- **HOM-33** Some nodes need a life piece that only an intelligent species carries (SPE-07). It counts the same however it was obtained: by contact, by infiltration or by war.
-- **HOM-34** The final node also needs **35 hours with the game open** in total. Any time with the game open counts; time with it closed does not. No skips.
-- **HOM-35** Completing the final node wins the game.
+Designed with Praj, 16 Dec 2026. The nodes are **understanding**, not parts. Each one is something humanity has worked out about how a living mind works, learned from the life the fleet brings home. When every node is understood, there is enough to grow a real biological brain (`ending.md`).
+
+**The tree**
+- **HOM-30** Ten nodes, following the ladder of life from simple to complex, arranged as a **tree** and not a straight line:
+  - Trunk: **Sensing** → **Reflex** → **Instinct**.
+  - From Instinct, two boughs: **Memory** → **Imagination**; and **Feeling** → **Bonding**.
+  - From Bonding, two branches: **Play** and **Language**.
+  - The crown: **Self**, which needs Imagination, Play and Language.
+- **HOM-31** A node can be worked on once the node below it is complete. Where the tree branches the player chooses which way to go first, usually by which life pieces they have.
+- **HOM-32** **It gets more complex as it climbs.** Trunk nodes need one or two simple life pieces. Higher nodes need several, from different worlds. From Bonding upward, nodes need pieces that only an intelligent species carries (HOM-33).
+- **HOM-33** A piece from an intelligent species counts the same however it was obtained: by contact, by infiltration or by war.
+- **HOM-36** Each node is unlocked for study by a Mind research project (`research_projects.md`).
+
+**Completing a node**
+- **HOM-37** (Proposal: Praj rejected the puzzle ideas and wants a better way; this is the simplest reading and is to be confirmed.) When a node's pieces and research are in hand, the player starts its study in the Brain chamber. The thinkers work on it over in-world time, faster with more active thinkers (HOM-22). There is no assembly puzzle.
+- **HOM-38** The tree is shown in the Brain chamber and on its station screen, growing as nodes complete. It is knowledge, not life: it must not use warm green (`../art_direction.md`).
+
+**Each node changes the ship**
+- **HOM-39** A completed node gives a lasting benefit and a change the player can see or hear: the thinkers gain an ability, and **Atlas himself changes**. Starting set (proposal, config):
+
+| Node | Benefit | Change in Atlas |
+|---|---|---|
+| Sensing | Sharper scans | Notices small things and remarks on them |
+| Reflex | Faster reactions to hazards; fewer Descenders lost | Interrupts himself; reacts before he explains |
+| Instinct | Earlier warnings of danger | Says he has a bad feeling, and is sometimes right |
+| Memory | Research is faster | Recalls earlier runs unprompted |
+| Imagination | More options in contact and infiltration | Wonders aloud what a world might be like |
+| Feeling | Crew work better together | His voice carries mood |
+| Bonding | Thinkers lost in war return sooner | Asks after the crew, and after the player |
+| Play | Mini-games give an extra try | Makes his first joke |
+| Language | Decoding is faster | Chooses his words; goes quiet sometimes |
+| Self | Completes the tree | Begins to doubt the history he was given |
+
+**The last piece**
+- **HOM-40** The node Self needs one piece that comes only from a single world: a planet that is a 99% match for Earth, the only world in the game with **real trees**, and with no people, so it is untouched. It is found late, through a gate, by a fleet that has come far enough to look for it (config: not before a set number of nodes).
+- **HOM-34** Self also needs **35 hours with the game open** in total. Any time with the game open counts; time with it closed does not. No skips.
+- **HOM-35** Completing Self completes the tree and begins the ending (`ending.md`).
 
 ## The crew
-- **HOM-40** Named crew can be talked to, have problems the player can help with, and react to how the player treats them. Crew morale shows in the communal hall. The details are **OPEN** and belong to a later phase.
+- **HOM-41** Named crew can be talked to, have problems the player can help with, and react to how the player treats them. Crew morale shows in the communal hall. The details are **OPEN** and belong to a later phase.

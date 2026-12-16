@@ -38,7 +38,7 @@ Kept: four decks in the same order, bow to the right, a central spine corridor, 
 ## Deck 3: Science & Life
 - **The Great Grove**, hidden in the stern half of the hull, two decks tall.
 - **Cradle bay**, next to the Grove. Quarantine and the sample analysis mini-game.
-- **Brain chamber**, next to the Grove. Hand assembly of Brain nodes.
+- **Brain chamber**, next to the Grove. The Brain's tree is studied here.
 - **Research lab**, one room with five bays (one per track). Replaces five separate labs.
 - **Biovault + DNA archive**, merged.
 - **Contact lab**, at the bow. Study of intelligent life and running infiltration agents. Replaces the xenobiology lab. Locked until the first intelligent contact.

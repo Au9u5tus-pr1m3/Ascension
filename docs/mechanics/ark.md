@@ -31,7 +31,7 @@ Each of these rooms opens one station screen. The same screen opens from the spa
 | Communal hall | 2 | Crew, morale |
 | Great Grove | 3 | The life brought home |
 | Cradle bay | 3 | Sample analysis, quarantine |
-| Brain chamber | 3 | Assemble Brain nodes |
+| Brain chamber | 3 | The Brain's tree: study nodes |
 | Research lab | 3 | The five research tracks |
 | Contact lab | 3 | Choose an approach; run infiltration agents |
 | Port and starboard hangars | 4 | Launch and recover Descenders |

@@ -31,7 +31,8 @@ The whole loop from Listen to Home, played from the space view, with non-intelli
 | 11 | Understand: species, hiding, decoding, study | READY | Praj confirms the trait lists in review |
 | 12 | Contact | READY | |
 | 13 | Infiltration | READY | |
-| 14 | The Brain and the ending | DRAFT | Final node list |
+| 14 | The Brain's tree | READY | Praj confirms how a node is studied |
+| 14b | The ending | DRAFT | A script for the scenes (`docs/mechanics/ending.md`) |
 | 15 | Opening, tutorial, Atlas and crew | DRAFT | Humanity timeline copied into `docs/lore/` |
 
 ## Later

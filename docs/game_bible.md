@@ -16,7 +16,7 @@ Humanity reached Type II in machine bodies before it understood consciousness, a
 
 ## 3. The goal
 
-Build **the Brain**: ten nodes, each assembled by hand from pieces of life found on far-side worlds, with research unlocking the slots. The final node also needs 35 hours with the game open. `mechanics/home_research_brain.md`.
+Understand **the Brain**: ten nodes arranged as a tree, from Sensing up to Self, each learned from pieces of life found on far-side worlds. Each completed node changes the ship and changes Atlas. The last node needs a piece from the one world with real trees, and 35 hours with the game open. Then a real brain is grown from the player's own DNA, and the fleet leaves for that world the long way. `mechanics/home_research_brain.md`, `mechanics/ending.md`.
 
 ## 4. The loop
 

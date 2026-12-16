@@ -18,7 +18,7 @@ The heart of the ship: the Great Grove, walked through in person, and the labs a
 7. Lifts now reach Deck 3.
 
 ## Do NOT build
-Deck 4. The Brain assembly and the Contact lab's station (later phases). Anything of the Grove visible from outside the ship.
+Deck 4. The Brain's tree and the Contact lab's station (later phases). Anything of the Grove visible from outside the ship.
 
 ## Pass tests
 - Deck 3 matches the floor plan's room list and adjacency.

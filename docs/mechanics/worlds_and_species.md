@@ -14,6 +14,7 @@ Planets are only ever seen from orbit. The player never lands.
 - **PLN-05 One source of truth.** Every scan pass (SUR-01), every landing-site hazard (SUR-11) and everything Listen can reveal (LIS-11) reads from the same planet data as the picture does. A scan can never contradict what the planet looks like.
 - **PLN-06 Plausible.** No planet may break physics the player would notice: no liquid oceans on a world too hot or cold for them, no thick atmosphere on a world too small to hold one, no surface on a gas giant, no life where the data rules it out. A test generates at least 10,000 planets and checks every rule.
 - **PLN-07 Variety.** A test checks that across many seeds every kind of world appears, and no single kind dominates beyond a config share.
+- **PLN-10 The tree world.** One world is not generated like the rest: a 99% match for Earth with real trees and no people (HOM-40). Its place in the game is fixed by the seed, and it cannot be reached before the config point. No other world may have trees.
 - **PLN-08 Landing sites.** Sites offered on a planet come from its surface: coast, plain, mountain, ice, and so on, each with hazards that follow from the terrain and weather there.
 
 ## Intelligent species
