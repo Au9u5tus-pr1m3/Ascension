@@ -9,10 +9,10 @@ Humanity reached Type II in machine bodies before it understood consciousness, a
 ## 2. Who you are
 
 - **You play Noah**, a fixed character: a neuroscientist who warned that uploading was too soon, was uploaded by force in the 2050s, used as the template for every synthetic brain, then shelved for about 200,000 years. The original mind, not a copy. He speaks aloud. Nobody aboard knows who he is.
-- **Mira:** his colleague and the love of his life, the public "first human to merge". She has loved him for 200,000 years and founded Lumen. She was woken about 100,000 years ago, ran Lumen for a very long time, and shelved herself 100 years ago to wait for him. He never speaks with her in the present: he hears her story in recordings she left in his quarters, one unlocking with each node of the Brain. She is not woken.
+- **Mira:** his colleague and the love of his life, the public "first human to merge". She has loved him for 200,000 years and founded Lumen. She uploaded hoping to save him. Woken about 100,000 years ago, she spent that time as a thinker searching every shelved mind in history for his, while infiltrating the Republic. His mind was recovered 1,000 years ago. Worn down, and with the Republic closing in, she shelved herself 100 years ago. He never speaks with her in the present: he hears her story in recordings she left in his quarters, one unlocking with each node of the Brain. She is not woken.
 - You wake in a **humanoid body** because you are from that era, and any other sleeve would have been wrong for you. You are the only humanoid aboard.
 - You **sleep**. You are adjusting to synthetic life, and your brain was left in its original state because it is the model for the Brain you are building. In play, sleep is how you pass time; it is never a penalty.
-- **Atlas:** the Ark's ship-mind. Chatty and joyful. He knows the truth about the Republic, like everyone aboard, but thinks the Republic is the whole problem, not synthetic humanity itself. Loyal to Lumen.
+- **Atlas:** the Ark's ship-mind. Chatty and joyful. He knows the truth about the Republic, like everyone aboard, but thinks the Republic is the whole problem, not synthetic humanity itself. **He is Noah and Mira's son, and does not know it**: his memory was severed. The player learns it from Mira's last recording.
 - **The crew:** woken sleepers in assigned machine bodies, plus millions of bodiless "thinkers" in the mind core.
 
 ## 3. The goal

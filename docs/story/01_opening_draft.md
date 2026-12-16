@@ -209,8 +209,10 @@ Come up to the bridge when your legs agree with you. I've got something to show 
 - He hears her name and it stops him. Atlas notices and lets it go. She does not speak to him: she left recordings in his quarters, locked, opening one at a time as the Brain's nodes are completed. Atlas will not say where she is.
 - The typed date spins out of control at the end of the narration, the chirps rising into one tone, to carry us across 200,000 years.
 
+**Seen again once you know** (added after Praj's ruling that Atlas is their son, which the player must not learn until the last recording): Atlas's "There he is!", "I've been looking forward to this for longer than is healthy", and "I've been looking at it my whole life" all read differently on a second play. Nothing in this scene states it. Mira's "I chose this" in 2052 is echoed later by Atlas, who believes he chose to become the Ark.
+
 **Questions**
 1. **Who is the narrator?** Atlas, Mira, or Noah looking back? I'd pick Mira: she is the one who lived it.
-2. **Earth at the end of the time lapse.** You described a desert, burning. The lore says Earth today is one city covering the planet. I've ended on sand and fire. Should the city come later, or is Earth now a desert?
+2. **Earth at the end of the time lapse.** Settled: it dries and burns, and by Noah's time it is one city covering the planet. The opening ends on sand and fire; the city is what he sees later.
 3. **Does Atlas know who Noah is?** In this draft he doesn't.
 4. **His forced upload** isn't in this opening. I've assumed it comes back later as a memory.

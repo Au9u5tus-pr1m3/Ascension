@@ -39,6 +39,8 @@ The person the player controls lived the truth and remembers it. The player at t
   - They are recordings. He can answer aloud, and she cannot hear him.
   - Any recording already heard can be played again.
 - **STO-08** She is a voice only, never shown clearly (STO-02).
+- **STO-13 Mira's story, told across the recordings** (set out by Praj, 16 Dec 2026; full version in `../lore/canon.md`): she uploaded hoping to save Noah; as a thinker she searched every shelved mind in human history for his, each carrying his signature, for 100,000 years, while infiltrating the Republic; his mind was recovered 1,000 years ago from the city Earth has become; the search wore her down and the Republic drew close, so she shelved herself 100 years ago, having made sure Atlas knew what to do.
+- **STO-14 Atlas is their son.** He does not know. His memory was severed: he remembers only being a common man, not that he and many others were forced to upload as thinkers. He will never remember. **The player learns it from Mira's last recording**, the one that unlocks when Self is complete. Nothing before that may state it. Earlier lines may carry it for a second listening: his delight at Noah waking, "I chose this".
 - **STO-09 What we come to understand.** She ran Lumen for a very long time and stopped 100 years ago. Toward the end, in the last recordings, it becomes clear that she **shelved herself** to wait until he woke. **She is not woken.** He decides that: they want to wake up as human. He and she set out for the new planet together, she still asleep (`ending.md`).
 - **STO-07 The player character speaks aloud.** Every line of dialogue in the game is written out. Voices will be recorded later, once the game is polished; until then, text with subtitles.
 - **STO-05 Memories come back in sleep** (confirmed by Praj, 16 Dec 2026). When the player sleeps to pass time (SLP-01), a memory may return. Sleep is the main place they come; a sight can also set one off (STO-01).
@@ -71,5 +73,7 @@ The person the player controls lived the truth and remembers it. The player at t
 - Which memories return, in what order, and what sets each off.
 - The steps of each crew thread.
 - Mira's 48 recordings: what each says. They should be short.
-- Why Mira, awake for about 100,000 years, did not wake Noah sooner.
+- Why Noah was not woken for 1,000 years after his mind was recovered.
+- When Atlas was born, and whether Noah ever knew he had a son.
+- Whether Atlas hears the last recording, and what Noah tells him (`ending.md`, END-02).
 - Voices: how the spoken lines will be recorded (`docs/story/README.md`).

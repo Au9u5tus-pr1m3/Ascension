@@ -37,7 +37,7 @@ The numbers 1 and 2 label universes, not solar systems.
 - Time spent on the far side also passes at home. (16 Dec 2026: far-side years count when the fleet returns.)
 
 ## Life
-- **Earth is lifeless**: one city covering the planet. No life exists anywhere humanity can reach in our universe; only archived DNA data.
+- **Earth is lifeless**: it dried and burned, and today it is one city covering the planet. No life exists anywhere humanity can reach in our universe; only archived DNA data.
 - Anything that looks alive aboard is a **hologram** until real life is brought home.
 - Far-side life is **not human but close to human**, with an independent origin.
 - **Life comes in pieces, one world at a time.** No world gives everything.
@@ -48,10 +48,18 @@ The numbers 1 and 2 label universes, not solar systems.
 ## People
 - **No AI exists now.** Every mind is a human mind in a machine body.
 - **Noah** (The First) is the man the player plays: a fixed character with his own voice, who speaks aloud. First name only (decided by Praj, 16 Dec 2026). See `../game_bible.md`, section 2. He remembers Earth as it really was. Only he and Mira know who he is.
-- **Atlas:** the Ark's ship-mind; **chatty and joyful** (16 Dec 2026). Like everyone aboard he knows the truth about the Republic. What he has wrong is deeper: **he thinks the Republic is the problem, not synthetic humanity itself.** Loyal to Lumen. He believes he chose to become the Ark; he was assigned it. If the fleet is lost he is restored from the escape data and remembers only up to that point.
+- **Atlas:** the Ark's ship-mind; **chatty and joyful**. **He is Noah and Mira's son** (decided by Praj, 16 Dec 2026). He does not know it. His memory was severed: he remembers only that he was a common man. He does not remember that he, and many others, were **forced to upload as thinkers**. Mira made sure he knew the truth about the Republic and knew what to do, but he could not remember who he was, **and he never will**. We learn he is their son from **Mira's last recording**. He thinks the Republic is the problem, not synthetic humanity itself. He believes he chose to become the Ark. If the fleet is lost he is restored from the escape data and remembers only up to that point.
 - **The Republic of Sol:** the old elite, a council of their own copies, fighting among themselves. They do not know about the gates. **They never notice the fleet is gone**: Lumen leaves a cloned digital signature in place, and their civil war will run for a millennium or more. (16 Dec 2026)
 - **Lumen:** a secret group of woken sleepers, founded by Mira, who ran it until 100 years ago. **Everyone aboard the fleet knows the truth about the Republic** (16 Dec 2026). Its fleets are full expedition fleets, disguised as mining fleets only in their digital signature and comms.
-- **Mira** (first name only; formerly "Elias Varo", changed by Praj on 16 Dec 2026): Noah's colleague and **the love of his life**. She became the public "first human to merge" in 2060. She has loved him for 200,000 years. She was shut down in the Energy Crisis and **woken about 100,000 years before the game**. She found him in the forgotten bunker, founded Lumen and **ran it for a very long time, until she stopped 100 years ago**, when she **shelved herself** to wait for him to wake. **He never talks to her in person in the game's present.** He learns her story from **recordings she left in his quarters**, heard one by one; one unlocks each time a node of the Brain is complete. **She is not woken.** He decides that: they want to wake up as human. They set out for the new planet together, she still asleep. She kept his DNA and her own, and at the end **their DNA together builds the flesh and the brain**: the Adam and Eve of the new world. (Rules from Praj, 16 Dec 2026; he has asked to be reminded if a later idea contradicts them.)
+- **Mira** (first name only; formerly "Elias Varo", changed by Praj on 16 Dec 2026): Noah's colleague and **the love of his life**. Her story, as Praj set it out on 16 Dec 2026:
+  - She became the public "first human to merge" in 2060. **She uploaded in the hope that she could save him.**
+  - She was woken about 100,000 years before the game and became a **thinker**. She set herself to scan every shelved mind in human history to find his. Almost every mind was made from the AI refined by Noah's mind, so **every mind carries his signature**, and finding the original among them took her **100,000 years**.
+  - All that time she was also learning about the Republic and infiltrating it. She founded Lumen and ran it.
+  - **Noah's mind was recovered about 1,000 years ago, from the city that Earth has become.**
+  - The 100,000 years took a toll on her: thinkers who do repetitive work for a very long time are damaged by it. The Republic was also getting close to her. So **100 years ago she shelved herself**, after making sure Atlas knew what to do.
+  - **Noah never talks to her in person in the game's present.** He learns all this from **recordings she left in his quarters**, heard one by one; one unlocks each time a node of the Brain is complete.
+  - **She is not woken.** Noah decides that: they want to wake up as human. They set out for the new planet together, she still asleep. She kept his DNA and her own, and at the end **their DNA together builds the flesh and the brain**: the Adam and Eve of the new world.
+  - (Praj has asked to be reminded if a later idea contradicts these.)
 - **One player per universe pair.** Other players live in other pairs.
 
 ## The fleet
