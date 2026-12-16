@@ -1,6 +1,7 @@
-# Opening: draft 2
+# Opening: draft 2.1
 
 **Status: DRAFT, built on Praj's outline of 16 Dec 2026. Not to be built from until he approves it.**
+2.1 changes the end of the waking scene: Elia does not speak to him in the present. She left recorded messages (STO-04).
 Covers OPN-01 to OPN-08 in `../mechanics/opening_story_and_crew.md`.
 
 **Working names** (Claude's proposal, Praj to choose): the man we play is **ADEN RAO**. The woman he loves, formerly "Elias", is **ELIA VARO**.
@@ -168,16 +169,21 @@ Still there. Nothing on it you'd want to see. *(brightening, because he cannot h
 Who's "we"?
 
 **ATLAS**
-Not the people who broke it, if that's what you're asking. They're still in charge back home. They call themselves a Republic now, which I think is funny, and nobody else does. We work for someone who'd like to put things right.
+Not the people who broke it, if that's what you're asking. They're still in charge back home. They call themselves a Republic now, which I think is funny, and nobody else does. We work for the people who'd like to put things right. A woman called Elia Varo started it.
 
-*(a beat)*
-She's asked to speak to you herself, once you're on your feet.
+`[A beat. We do not move.]`
+
+**ADEN** *(almost no voice)*
+Elia.
+
+**ATLAS** *(curious; he has noticed)*
+You know the name. *(lightly, letting it go)* Well. She seemed to know yours. She left you something. Messages. Quite a lot of them, recorded a long time ago, for exactly this.
 
 **ADEN**
-She?
+Where is she?
 
-**ATLAS** *(pleased with himself)*
-Mm. She said you'd say it exactly like that.
+**ATLAS** *(for once, a careful answer)*
+Not aboard. I'm told that's a longer story, and that it's hers to tell. The first one's waiting for you on the bridge.
 
 `[The lights in the bay come up a little.]`
 
@@ -198,12 +204,13 @@ Come up to the bridge when your legs agree with you. I've got something to show 
 **What I added**
 - Atlas calls him an antique and says it would have been rude to wake him as a crane. That is the chatty, joyful Atlas you asked for, and it carries the reason for the humanoid body.
 - Atlas knows the truth about the Republic and says so in the first minute, as you ruled.
-- "She said you'd say it exactly like that" tells us she knows him, without saying who she is.
+- He hears her name and it stops him. Atlas notices and lets it go. She does not speak to him: she left messages, and Atlas will not say where she is.
 - The typed date spins out of control at the end of the narration, the chirps rising into one tone, to carry us across 200,000 years.
 
 **Questions**
 1. **The names.** Aden Rao and Elia Varo are working names. "Elia" keeps the sound of the old name. Alternatives if you want them: for him, Kiran Vale or Noah Mercer; for her, Mira Solen or Evara Lin.
 2. **Who is the narrator?** Atlas, Elia, or Aden himself looking back? I'd pick Elia: she is the one who lived all 200,000 years.
 3. **Earth at the end of the time lapse.** You described a desert, burning. The lore says Earth today is one city covering the planet. I've ended on sand and fire. Should the city come later, or is Earth now a desert?
-4. **Does Atlas know who Aden is?** In this draft he doesn't say. Elia does.
+4. **Does Atlas know who Aden is?** In this draft he doesn't.
+6. **The two voices in 2052.** Your rule is that he never talks to her in person. The opening has them speaking together, face to face, before the Upload. I've read your rule as covering the present day of the game, after he wakes, and kept the 2052 scene. Tell me if the rule is meant to cover the past too.
 5. **His forced upload** isn't in this opening. I've assumed it comes back later as a memory.

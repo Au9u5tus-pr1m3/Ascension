@@ -9,7 +9,7 @@ Humanity reached Type II in machine bodies before it understood consciousness, a
 ## 2. Who you are
 
 - **You play a fixed character** (working name **Aden Rao**): a neuroscientist who warned that uploading was too soon, was uploaded by force in the 2050s, used as the template for every synthetic brain, then shelved for about 200,000 years. The original mind, not a copy. He speaks aloud. Nobody aboard knows who he is.
-- **Elia Varo** (working name): his colleague and the love of his life, the public "first human to merge". She has loved him for 200,000 years, leads Lumen, and talks to him throughout.
+- **Elia Varo** (working name): his colleague and the love of his life, the public "first human to merge". She has loved him for 200,000 years and founded Lumen. He never speaks with her in the present: he learns her story from messages she recorded for him. She shelved herself to wait for him, and is not woken.
 - You wake in a **humanoid body** because you are from that era, and any other sleeve would have been wrong for you. You are the only humanoid aboard.
 - You **sleep**. You are adjusting to synthetic life, and your brain was left in its original state because it is the model for the Brain you are building. In play, sleep is how you pass time; it is never a penalty.
 - **Atlas:** the Ark's ship-mind. Chatty and joyful. He knows the truth about the Republic, like everyone aboard, but thinks the Republic is the whole problem, not synthetic humanity itself. Loyal to Lumen.

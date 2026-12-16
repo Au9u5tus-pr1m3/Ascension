@@ -16,7 +16,7 @@ Redesigned by Praj, 16 Dec 2026. Script: `../story/01_opening_draft.md`.
 ## The first hour
 - **OPN-10** One guided run that teaches each stage by doing it (UI-50), in this order:
   1. Wake in the medical bay.
-  2. Walk to the bridge and see the Sun, with its Dyson lattice, through the glass. Elia speaks to him for the first time.
+  2. Walk to the bridge and see the Sun, with its Dyson lattice, through the glass. He finds the first of Elia's recorded messages.
   3. Name the fleet.
   4. Read the first gate (Listen), on a near, known system.
   5. Confirm and jump.
@@ -32,7 +32,9 @@ The person the player controls lived the truth and remembers it. The player at t
 - **STO-01 In memories, a little at a time.** After the opening memory, more return as the player plays, each set off by something they see: real life in the Grove, a line from Atlas that is wrong, the chapel, a world that looks like home.
 - **STO-02 How a memory looks and sounds** (decided by Praj, 16 Dec 2026). **No clear faces, ever.** The picture is dreamy, like a photograph taken at a slow shutter speed: light trails, blur, shapes that never quite settle. The memory is carried mostly by **voice and dialogue**. The picture is mood; the words are the content.
 - **STO-03 Everyone aboard knows the truth about the Republic** (decided by Praj, 16 Dec 2026), Atlas included. There is no official history being believed on this ship. What Atlas has wrong is that he blames the Republic alone, and not synthetic humanity itself.
-- **STO-04 Elia talks to the player character throughout the game** (decided by Praj, 16 Dec 2026). She speaks over the Lumen channel. She tells him what he never knew: the 200,000 years, the Merge, the shutdowns, and above all **the dark side of the Republic**. She is a voice; like everyone else in the story she is never shown clearly. She is the love of his life (`../lore/canon.md`).
+- **STO-04 Elia's messages** (rule from Praj, 16 Dec 2026; this replaces her talking to him live). **He never talks to her in person.** Before she shelved herself she recorded messages for him, for when he would eventually wake. They are found and played throughout the game, on the Lumen channel and elsewhere, and through them he learns her story and what he never knew: the 200,000 years, the Merge, the shutdowns, and **the dark side of the Republic**. They are recordings: he can answer aloud, and she cannot hear him.
+- **STO-08** She is a voice only, never shown clearly (STO-02).
+- **STO-09 What we come to understand.** Toward the end it becomes clear that she **shelved herself** to wait until he woke. **She is not woken.** He and she set out for the new planet together, she still asleep (`ending.md`).
 - **STO-07 The player character speaks aloud.** Every line of dialogue in the game is written out. Voices will be recorded later, once the game is polished; until then, text with subtitles.
 - **STO-05 Memories come back in sleep** (confirmed by Praj, 16 Dec 2026). When the player sleeps to pass time (SLP-01), a memory may return. Sleep is the main place they come; a sight can also set one off (STO-01).
 - **STO-06** A memory, once seen, can be looked at again in the codex (UI-51).
@@ -64,5 +66,5 @@ The person the player controls lived the truth and remembers it. The player at t
 - Who the narrator of the opening is.
 - Which memories return, in what order, and what sets each off.
 - The steps of each crew thread.
-- Elia's conversations: what she says and when.
+- Elia's recorded messages: what each says, and where and when it is found.
 - Voices: how the spoken lines will be recorded (`docs/story/README.md`).
