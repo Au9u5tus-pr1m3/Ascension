@@ -33,7 +33,7 @@ The whole loop from Listen to Home, played from the space view, with non-intelli
 | 13 | Infiltration | READY | |
 | 14 | The Brain's tree | READY | |
 | 14b | The ending | DRAFT | A script for the scenes (`docs/mechanics/ending.md`) |
-| 15 | Opening, tutorial, Atlas and crew | DRAFT | Humanity timeline copied into `docs/lore/` |
+| 15 | Opening, the story, Atlas and crew | DRAFT | Scripts for the scenes and crew; the humanity timeline in `docs/lore/` |
 
 ## Later
 | # | Phase | Status | Needs |

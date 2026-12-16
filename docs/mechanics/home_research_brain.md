@@ -63,4 +63,4 @@ Designed with Praj, 16 Dec 2026. The nodes are **understanding**, not parts. Eac
 - **HOM-35** Completing Self completes the tree and begins the ending (`ending.md`).
 
 ## The crew
-- **HOM-41** Named crew can be talked to, have problems the player can help with, and react to how the player treats them. Crew morale shows in the communal hall. The details are **OPEN** and belong to a later phase.
+- **HOM-41** Named crew can be talked to, have problems the player can help with, and react to how the player treats them. Crew morale shows in the communal hall. See `opening_story_and_crew.md` (CRW-01 to CRW-05).
