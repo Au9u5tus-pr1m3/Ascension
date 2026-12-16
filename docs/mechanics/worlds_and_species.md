@@ -38,7 +38,8 @@ For systems with intelligent life below Type II. Canon: life on the far side is 
 - **SPE-21** What is glimpsed agrees with the species' biology (SPE-01): their size, their outline, how they move.
 - **SPE-22** They are near-human in outline, as canon says, but never simply humans.
 - **SPE-23** This also applies to Type II civilizations: their structures are seen, their people are not.
+- **SPE-24 Settlements.** A species' towns and cities, seen from orbit, are generated from its traits: size and density from technology, layout from how they organise, and what stands at the centre from what they hold sacred. The same seed gives the same settlement.
 
 ## OPEN
 - The option lists and links in `species_traits.md` are Claude's proposal, awaiting Praj's confirmation at the phase 11 review.
-- Infiltration (UND-60 to UND-63) and war (UND-70 to UND-74) are not yet designed in detail.
+- War (UND-70 to UND-74) is not yet designed in detail.

@@ -92,10 +92,30 @@ The player cannot tell them the truth about Earth; that is not an option in the 
 - **UND-58** For every generated species there is at least one path to a gift for a player with full understanding, and a test proves it. Odds shown (UND-41) match the real chances within a small tolerance, and a test proves that too.
 
 ## Infiltration
+Designed with Praj, 16 Dec 2026. Crew go down in sleeves made to pass as the locals, and the player runs them from orbit. The player never goes.
+
+**When it is possible**
 - **UND-60** Available only for an Earth-like species below Type I, and only when language and culture understanding are both high (config; start at 80%, UND-34).
-- **UND-61** Crew go down in sleeves made to imitate the species (needs biology understanding). The player never goes.
-- **UND-62** The player gives agents objectives and makes the call when their cover is tested. Outcomes depend on understanding.
-- **UND-63** Success brings life pieces and knowledge without the species ever knowing. A blown cover raises detection sharply and can end in UND-04.
+- **UND-61** Agents wear imitation sleeves, which need biology understanding (UND-33) and the Contact research that unlocks them. A poor imitation raises suspicion from the start.
+
+**What agents can be sent to do**
+Each agent is given one objective at a time.
+- **UND-62 Collect life quietly.** The life pieces people keep close: crops, animals, the people's own biology. Things a Descender cannot take unseen.
+- **UND-63 Learn what signals cannot tell.** History, science and beliefs from the inside. A lot of knowledge, and it raises the studies.
+- **UND-64 Plant listening posts.** Hidden devices that feed decoding and the studies for the rest of the run.
+- **UND-65 Prepare the ground for contact.** Find who really holds power and what they want, improving contact odds with that group (UND-41).
+- **UND-66 Look for a weakness, in case of war.** The chance of finding one is low (config). If found, it improves war odds (UND-41) and can be used in the campaign.
+
+**Following the operation**
+- **UND-67** The player sees the settlement from orbit, with each agent as a marker, a suspicion level on each, and short voice reports from the agents. No footage, and no clear view of the people (SPE-20). Settlements are generated (SPE-24).
+
+**Cover tests**
+- **UND-68** From time to time a local speaks to an agent. Their words arrive in their language with gaps, like any transmission (UND-48). The player chooses the reply from words they know and customs they have studied. A gap in vocabulary or an unstudied custom is exactly where an agent slips.
+- **UND-69** A good reply lowers suspicion; a poor one raises it. There is no timer on the choice.
+
+**Blown cover**
+- **UND-59** If suspicion reaches its threshold, the agent's cover is blown. The species reacts by who they are (seize, expel, fear, revere). The player then chooses: **extract** the agent with a Descender, which risks the fleet being seen; **reveal** the fleet and open contact on poor terms; or **cut the agent loose**, losing them and what they carried.
+- A success brings its objective's reward without the species ever knowing the fleet was there.
 
 ## War
 - **UND-70** A campaign for control of the planet across several steps, fought and shown from orbit.

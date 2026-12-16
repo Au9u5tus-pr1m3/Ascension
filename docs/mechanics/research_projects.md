@@ -38,7 +38,7 @@ Each project has one clear effect the player can feel. "From phase NN" means the
 | Quiet probes | Probes near pre-radio species raise detection less (UND-11) | 11 |
 | Cultural models | Culture and politics understanding grow faster (UND-31, UND-32) | 11 |
 | Envoy craft | More and better options in contact rounds (UND-50) | 12 |
-| Imitation sleeves | Unlocks infiltration (UND-60) | 13 |
+| Imitation sleeves | Unlocks infiltration (UND-60, UND-61) | 13 |
 
 ## Mind: what the Brain can hold
 Each Mind project unlocks slots in Brain nodes (HOM-31). The list waits on the final node list (HOM-30, OPEN). Until then: five placeholder projects, each unlocking the slots of two nodes, with effects from phase 14.
