@@ -17,7 +17,7 @@ The part of the ship where people live, and the player's own room, where they sl
 6. Lifts now reach Deck 2.
 
 ## Do NOT build
-Decks 3 and 4. Dreams or any sleep story (SLP-06). Crew conversations and morale. Tiredness of any kind.
+Decks 3 and 4. Returning memories in sleep (SLP-06, STO-05): build the hook for them, leave it empty until phase 15. Crew conversations and morale. Tiredness of any kind.
 
 ## Pass tests
 - SLP-01 to SLP-05, each with a test.
@@ -38,4 +38,4 @@ Screenshots of every room; the canopy walk view; the sleep view with its time ba
 5. He wakes a batch of sleepers at the Archive Vault.
 
 ## Open questions
-- SLP-06: what the player sees while asleep.
+None.

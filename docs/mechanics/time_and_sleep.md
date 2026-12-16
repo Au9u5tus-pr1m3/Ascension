@@ -20,4 +20,4 @@ Decided by Praj, 16 Dec 2026: **sleep is only a way to wait or skip time.** It i
 - **SLP-03** **The player is always woken for anything important.** Every alert in `../ui_ux.md` (UI-20) wakes them, at once, at 1x speed.
 - **SLP-04** There is no tiredness, no sleep meter and no cost for never sleeping. Fast-forward (SPC-30) remains available everywhere; sleep is the in-world version of it.
 - **SLP-05** Sleep can be started without walking to the quarters, from the space view or the bridge (`../ui_ux.md`, UI-03).
-- **SLP-06** What the player sees while asleep (dreams, memories of pre-Upload Earth) is **OPEN**. Proposal: memories return here (STO-05 in `opening_story_and_crew.md`). Until decided: a simple, calm sleep view with the time bar.
+- **SLP-06** While asleep, the player may see a returning memory of Earth before the Upload (decided by Praj, 16 Dec 2026; STO-05 in `opening_story_and_crew.md`). Otherwise: a simple, calm sleep view with the time bar. A memory never delays waking for an alert (SLP-03).

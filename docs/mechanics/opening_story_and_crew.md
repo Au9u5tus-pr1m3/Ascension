@@ -28,7 +28,7 @@ The person the player controls lived the truth and remembers it. The player at t
 - **STO-02** Memories are short, glimpsed and wordless or nearly so. They never show a clear face (in keeping with SPE-20) and never explain themselves.
 - **STO-03** Atlas tells the official history in good faith. The game lets the player notice where it does not match what they have remembered. Nothing forces them to challenge him before the ending.
 - **STO-04** Elias Varo fills in what the player never knew, mid-game: the 200,000 years, the Merge, the shutdowns, Lumen. He stays hidden until then.
-- **STO-05** (Proposal: sleep is one of the places memories come back. This would answer SLP-06. Praj to confirm.)
+- **STO-05 Memories come back in sleep** (confirmed by Praj, 16 Dec 2026). When the player sleeps to pass time (SLP-01), a memory may return. Sleep is the main place they come; a sight can also set one off (STO-01).
 - **STO-06** A memory, once seen, can be looked at again in the codex (UI-51).
 
 ## Atlas
