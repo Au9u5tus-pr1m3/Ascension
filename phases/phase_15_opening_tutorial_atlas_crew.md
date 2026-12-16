@@ -11,7 +11,7 @@ The game becomes a story: living Earth and two voices, the world's fall told in 
 ## Decided
 - The opening: Earth and the Studio 95 title, the typed date, two voices, the news, the narration, then waking in the medical bay in first person.
 - The first hour is one guided run ending on the first life in the Grove.
-- The player character is a fixed, voiced man. Memories return a little at a time, mostly in sleep. Elia talks to him throughout. Everyone aboard knows the truth about the Republic.
+- The player character is a fixed, voiced man. Memories return a little at a time, mostly in sleep. Mira talks to him throughout. Everyone aboard knows the truth about the Republic.
 - A few named crew tied to stations, each with a thread.
 
 ## Needed before this can be marked READY

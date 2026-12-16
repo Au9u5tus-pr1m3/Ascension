@@ -41,15 +41,15 @@ Each project has one clear effect the player can feel. "From phase NN" means the
 | Imitation sleeves | Unlocks infiltration (UND-60, UND-61) | 13 |
 
 ## Mind: understanding the tree
-Each Mind project opens nodes of the Brain's tree for study (HOM-30, HOM-36). All from phase 14.
+Each Mind project opens limbs of the Brain's tree for study (HOM-30, HOM-36). All from phase 14.
 
-| Project | Opens |
+| Project | Opens the limbs |
 |---|---|
 | Signals of life | Sensing, Reflex |
 | Drives | Instinct, Feeling |
 | Traces | Memory, Imagination |
 | Ties | Bonding, Play |
-| The mirror | Language, Self |
+| The mirror | Language, and the crown, Self |
 
 ## Rules for the list
 - Five projects per track to start (HOM-14).

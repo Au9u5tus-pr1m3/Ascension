@@ -6,8 +6,8 @@ Designed with Praj, 16 Dec 2026. This file fixes the shape. **Dialogue and scene
 Redesigned by Praj, 16 Dec 2026. Script: `../story/01_opening_draft.md`.
 - **OPN-01 Earth, and the studio.** The game starts on a shot of living Earth. The studio title appears: **Studio 95**, whose logo is **95**.
 - **OPN-02 The date.** A date and place are typed along the bottom of the screen, as in a film, one character at a time, each with a soft beep. **It is the same sound the thinkers make when computing**, heard throughout the game.
-- **OPN-03 Two voices.** Over Earth, the player character and Elia, in the 2050s. No clear faces (STO-02).
-- **OPN-05 The news.** A cut to news coverage: Elia shown as the first human to merge. Quick glitch images of riots.
+- **OPN-03 Two voices.** Over Earth, the player character and Mira, in the 2050s. No clear faces (STO-02).
+- **OPN-05 The news.** A cut to news coverage: Mira shown as the first human to merge. Quick glitch images of riots.
 - **OPN-06 The narration.** A narrator tells how it started, over Earth slowly losing its green and blue in a time lapse, drying, burning.
 - **OPN-07 Waking.** Glitches, then the player character's eyes open in the medical bay, in first person (ARK-50). Atlas speaks.
 - **OPN-08 Why this body.** Atlas explains the humanoid body early: he is from a time when people came in one shape.
@@ -16,7 +16,7 @@ Redesigned by Praj, 16 Dec 2026. Script: `../story/01_opening_draft.md`.
 ## The first hour
 - **OPN-10** One guided run that teaches each stage by doing it (UI-50), in this order:
   1. Wake in the medical bay.
-  2. Walk to the bridge and see the Sun, with its Dyson lattice, through the glass. He finds the first of Elia's recorded messages.
+  2. Walk to the bridge and see the Sun, with its Dyson lattice, through the glass.
   3. Name the fleet.
   4. Read the first gate (Listen), on a near, known system.
   5. Confirm and jump.
@@ -32,9 +32,14 @@ The person the player controls lived the truth and remembers it. The player at t
 - **STO-01 In memories, a little at a time.** After the opening memory, more return as the player plays, each set off by something they see: real life in the Grove, a line from Atlas that is wrong, the chapel, a world that looks like home.
 - **STO-02 How a memory looks and sounds** (decided by Praj, 16 Dec 2026). **No clear faces, ever.** The picture is dreamy, like a photograph taken at a slow shutter speed: light trails, blur, shapes that never quite settle. The memory is carried mostly by **voice and dialogue**. The picture is mood; the words are the content.
 - **STO-03 Everyone aboard knows the truth about the Republic** (decided by Praj, 16 Dec 2026), Atlas included. There is no official history being believed on this ship. What Atlas has wrong is that he blames the Republic alone, and not synthetic humanity itself.
-- **STO-04 Elia's messages** (rule from Praj, 16 Dec 2026; this replaces her talking to him live). **He never talks to her in person.** Before she shelved herself she recorded messages for him, for when he would eventually wake. They are found and played throughout the game, on the Lumen channel and elsewhere, and through them he learns her story and what he never knew: the 200,000 years, the Merge, the shutdowns, and **the dark side of the Republic**. They are recordings: he can answer aloud, and she cannot hear him.
+- **STO-04 Mira's recordings** (rules from Praj, 16 Dec 2026). **Noah never talks to her in person.** Before she shelved herself she recorded messages for him, for when he would eventually wake.
+  - **They are all in his quarters.** He listens to them there, one by one.
+  - **One unlocks each time a node of the Brain is complete** (HOM-30): 47 as the tree is built, and the last when Self is complete. There is none before the first node.
+  - Through them he learns her story and what he never knew: the 200,000 years, the Merge, the shutdowns, Lumen, and **the dark side of the Republic**.
+  - They are recordings. He can answer aloud, and she cannot hear him.
+  - Any recording already heard can be played again.
 - **STO-08** She is a voice only, never shown clearly (STO-02).
-- **STO-09 What we come to understand.** Toward the end it becomes clear that she **shelved herself** to wait until he woke. **She is not woken.** He and she set out for the new planet together, she still asleep (`ending.md`).
+- **STO-09 What we come to understand.** She ran Lumen for a very long time and stopped 100 years ago. Toward the end, in the last recordings, it becomes clear that she **shelved herself** to wait until he woke. **She is not woken.** He decides that: they want to wake up as human. He and she set out for the new planet together, she still asleep (`ending.md`).
 - **STO-07 The player character speaks aloud.** Every line of dialogue in the game is written out. Voices will be recorded later, once the game is polished; until then, text with subtitles.
 - **STO-05 Memories come back in sleep** (confirmed by Praj, 16 Dec 2026). When the player sleeps to pass time (SLP-01), a memory may return. Sleep is the main place they come; a sight can also set one off (STO-01).
 - **STO-06** A memory, once seen, can be looked at again in the codex (UI-51).
@@ -62,9 +67,9 @@ The person the player controls lived the truth and remembers it. The player at t
 
 ## OPEN (needs Praj)
 - The opening script is in draft (`../story/01_opening_draft.md`).
-- The names of the player character and of Elia (working names in use).
 - Who the narrator of the opening is.
 - Which memories return, in what order, and what sets each off.
 - The steps of each crew thread.
-- Elia's recorded messages: what each says, and where and when it is found.
+- Mira's 48 recordings: what each says. They should be short.
+- Why Mira, awake for about 100,000 years, did not wake Noah sooner.
 - Voices: how the spoken lines will be recorded (`docs/story/README.md`).

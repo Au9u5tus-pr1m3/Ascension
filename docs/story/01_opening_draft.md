@@ -1,10 +1,12 @@
-# Opening: draft 2.1
+# Opening: draft 2.2
 
 **Status: DRAFT, built on Praj's outline of 16 Dec 2026. Not to be built from until he approves it.**
-2.1 changes the end of the waking scene: Elia does not speak to him in the present. She left recorded messages (STO-04).
+2.2: names set to Noah and Mira; Mira does not speak to him in the present, and her recordings are locked in his quarters (STO-04).
 Covers OPN-01 to OPN-08 in `../mechanics/opening_story_and_crew.md`.
 
-**Working names** (Claude's proposal, Praj to choose): the man we play is **ADEN RAO**. The woman he loves, formerly "Elias", is **ELIA VARO**.
+**Names** (decided by Praj, 16 Dec 2026; first names only): the man we play is **NOAH**. The woman he loves, formerly "Elias", is **MIRA**.
+
+**Years:** the two voices are in **2052**, the year of Noah's warning in the timeline, before he is uploaded by force (2053 to 2055). The news is **2060**, the year Mira becomes the public first.
 
 Conventions: no clear faces, ever. Where people appear they are slow-shutter shapes: light trails, blur. The words carry it. `[brackets]` are picture and sound. *(italics)* are direction for the voice.
 
@@ -26,32 +28,32 @@ Conventions: no clear faces, ever. Where people appear they are slow-shutter sha
 
 `[We stay on Earth. The voices are close, private, a room we never see. If there is picture at all it is two shapes against a bright window, smeared, never resolving.]`
 
-**ADEN** *(low, urgent; he has said this before and lost)*
+**NOAH** *(low, urgent; he has said this before and lost)*
 You can't do that. It's not right.
 
-**ELIA** *(calm; she made her mind up long ago)*
+**MIRA** *(calm; she made her mind up long ago)*
 I chose this.
 
-**ADEN**
+**NOAH**
 Choice is an illusion.
 
 `[A breath. She almost laughs.]`
 
-**ELIA** *(warm)*
+**MIRA** *(warm)*
 You'd know. You've seen more of the inside of a head than anyone alive.
 
-**ADEN**
+**NOAH**
 That's why I'm asking you to wait. We can copy a mind. We can't tell you what one *is*. Those aren't the same thing.
 
-**ELIA**
-Someone is going to be first, Aden. I would rather it was someone who knows what she's walking into.
+**MIRA**
+Someone is going to be first, Noah. I would rather it was someone who knows what she's walking into.
 
-**ADEN** *(quiet)*
+**NOAH** *(quiet)*
 Nobody knows what they're walking into. That's the whole of my objection.
 
 `[Silence between them. Earth turns.]`
 
-**ELIA** *(very gently)*
+**MIRA** *(very gently)*
 Then be there when I wake up. And tell me if I'm still me.
 
 `[He does not answer. Hold on the planet.]`
@@ -65,7 +67,7 @@ Then be there when I wake up. And tell me if I'm still me.
 `[Broadcast picture, over-bright, breaking up. A stage. Flashes going off like a storm. A figure at the centre of it, a shape in white light, face lost in the glare.]`
 
 **NEWSREADER** *(V.O., bright, rehearsed)*
-...confirmed in the last hour. Doctor Elia Varo has become the first human being in history to merge. Doctors describe her as awake, lucid, and in her own words, quote, "still me."
+...confirmed in the last hour. The volunteer, known to the public only as Mira, has become the first human being in history to merge. Doctors describe her as awake, lucid, and in her own words, quote, "still me."
 
 `[GLITCH. The picture tears. Three frames: a crowd, running.]`
 
@@ -124,7 +126,7 @@ There he is! No, don't get up. Don't get up. I've been looking forward to this f
 
 `[We try to speak. The first attempt is only breath.]`
 
-**ADEN** *(hoarse)*
+**NOAH** *(hoarse)*
 ...Where...
 
 **ATLAS**
@@ -135,7 +137,7 @@ Medical bay. Deck two. You're on a ship. You are also, strictly speaking, *in* a
 **ATLAS** *(fond)*
 Look at that. Arms. Legs. A face! We don't get many of those. We don't get any of those. You're the only one aboard.
 
-**ADEN**
+**NOAH**
 Why... this body?
 
 **ATLAS**
@@ -146,7 +148,7 @@ Because you're an antique. I say that with love. You're from when people came in
 **ATLAS**
 That's Dele. He's staring. They're all going to stare. Try to take it as a compliment.
 
-**ADEN**
+**NOAH**
 What year is it?
 
 **ATLAS**
@@ -159,31 +161,31 @@ It's been a while. About two hundred thousand years.
 **ATLAS** *(gently)*
 I know. I usually let that one land.
 
-**ADEN** *(barely)*
+**NOAH** *(barely)*
 Earth?
 
 **ATLAS**
 Still there. Nothing on it you'd want to see. *(brightening, because he cannot help it)* Which is rather the point of all this. We're going to go and fix that. You and me and a few million of our closest friends.
 
-**ADEN**
+**NOAH**
 Who's "we"?
 
 **ATLAS**
-Not the people who broke it, if that's what you're asking. They're still in charge back home. They call themselves a Republic now, which I think is funny, and nobody else does. We work for the people who'd like to put things right. A woman called Elia Varo started it.
+Not the people who broke it, if that's what you're asking. They're still in charge back home. They call themselves a Republic now, which I think is funny, and nobody else does. We work for the people who'd like to put things right. A woman called Mira started it. Ran it for longer than I've been alive, which is saying something.
 
 `[A beat. We do not move.]`
 
-**ADEN** *(almost no voice)*
-Elia.
+**NOAH** *(almost no voice)*
+Mira.
 
 **ATLAS** *(curious; he has noticed)*
-You know the name. *(lightly, letting it go)* Well. She seemed to know yours. She left you something. Messages. Quite a lot of them, recorded a long time ago, for exactly this.
+You know the name. *(lightly, letting it go)* Well. She seemed to know yours. She left you something. Recordings. Quite a lot of them, made a long time ago, for exactly this. They're in your quarters.
 
-**ADEN**
+**NOAH**
 Where is she?
 
 **ATLAS** *(for once, a careful answer)*
-Not aboard. I'm told that's a longer story, and that it's hers to tell. The first one's waiting for you on the bridge.
+Not aboard. I'm told that's a longer story, and that it's hers to tell. *(brightening)* Don't run off to listen, though. They're locked. Every one. She set them to open one at a time, and not until we've earned it. Her rules. I did try.
 
 `[The lights in the bay come up a little.]`
 
@@ -204,13 +206,11 @@ Come up to the bridge when your legs agree with you. I've got something to show 
 **What I added**
 - Atlas calls him an antique and says it would have been rude to wake him as a crane. That is the chatty, joyful Atlas you asked for, and it carries the reason for the humanoid body.
 - Atlas knows the truth about the Republic and says so in the first minute, as you ruled.
-- He hears her name and it stops him. Atlas notices and lets it go. She does not speak to him: she left messages, and Atlas will not say where she is.
+- He hears her name and it stops him. Atlas notices and lets it go. She does not speak to him: she left recordings in his quarters, locked, opening one at a time as the Brain's nodes are completed. Atlas will not say where she is.
 - The typed date spins out of control at the end of the narration, the chirps rising into one tone, to carry us across 200,000 years.
 
 **Questions**
-1. **The names.** Aden Rao and Elia Varo are working names. "Elia" keeps the sound of the old name. Alternatives if you want them: for him, Kiran Vale or Noah Mercer; for her, Mira Solen or Evara Lin.
-2. **Who is the narrator?** Atlas, Elia, or Aden himself looking back? I'd pick Elia: she is the one who lived all 200,000 years.
-3. **Earth at the end of the time lapse.** You described a desert, burning. The lore says Earth today is one city covering the planet. I've ended on sand and fire. Should the city come later, or is Earth now a desert?
-4. **Does Atlas know who Aden is?** In this draft he doesn't.
-6. **The two voices in 2052.** Your rule is that he never talks to her in person. The opening has them speaking together, face to face, before the Upload. I've read your rule as covering the present day of the game, after he wakes, and kept the 2052 scene. Tell me if the rule is meant to cover the past too.
-5. **His forced upload** isn't in this opening. I've assumed it comes back later as a memory.
+1. **Who is the narrator?** Atlas, Mira, or Noah looking back? I'd pick Mira: she is the one who lived it.
+2. **Earth at the end of the time lapse.** You described a desert, burning. The lore says Earth today is one city covering the planet. I've ended on sand and fire. Should the city come later, or is Earth now a desert?
+3. **Does Atlas know who Noah is?** In this draft he doesn't.
+4. **His forced upload** isn't in this opening. I've assumed it comes back later as a memory.

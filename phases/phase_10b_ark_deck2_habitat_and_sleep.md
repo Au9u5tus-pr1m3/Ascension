@@ -17,7 +17,7 @@ The part of the ship where people live, and the player's own room, where they sl
 6. Lifts now reach Deck 2.
 
 ## Do NOT build
-Decks 3 and 4. Returning memories in sleep (SLP-06, STO-05): build the hook for them, leave it empty until phase 15. Crew conversations and morale. Tiredness of any kind.
+Decks 3 and 4. Returning memories in sleep (SLP-06, STO-05) and Mira's recordings in the quarters (STO-04): build the hooks for them, leave them empty until phases 14 and 15. Crew conversations and morale. Tiredness of any kind.
 
 ## Pass tests
 - SLP-01 to SLP-05, each with a test.

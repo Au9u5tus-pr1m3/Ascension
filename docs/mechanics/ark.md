@@ -26,7 +26,7 @@ Each of these rooms opens one station screen. The same screen opens from the spa
 | Observatory crown | 1 (above the bridge) | Listen |
 | Comms | 1 | Language decoding; the locked Lumen channel |
 | Operations | 1 | Fleet upkeep (Harvesters, Forges), crossing order |
-| Your quarters | 2 | Sleep (pass time) |
+| Your quarters | 2 | Sleep (pass time); Mira's recordings |
 | Archive Vault | 2 | Wake sleepers |
 | Communal hall | 2 | Crew, morale |
 | Great Grove | 3 | The life brought home |

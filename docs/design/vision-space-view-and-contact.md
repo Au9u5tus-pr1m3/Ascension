@@ -191,6 +191,10 @@ Each stage ends when the player has done something, not when a clock runs out.
 - **The opening:** a shot of Earth; the studio title, **Studio 95**, logo **95**; the date typed along the bottom like in films, with a beeping sound that is the same as the thinkers' computing sound; two voices ("You can't do that, it's not right." "I chose this." "Choice is an illusion."); a cut to news showing her as the first human to merge, with quick glitch images of riots; narration ("It started with thinking machines...") over Earth losing its green and blue and burning to desert in a time lapse; glitches; eyes open; Atlas speaks.
 - Working names (Claude's proposal): **Aden Rao** and **Elia Varo**.
 - **Rule to remember (Praj asked to be reminded if he contradicts it):** the main lead never talks to the female lead in person. He learns her story from messages she recorded for when he eventually wakes. Toward the end we understand she shelved herself until he wakes, but she is not woken; he and she just head to the new planet. This replaces her talking to him live throughout.
+- Confirmed: the rule covers the present; the dialogue in the opening is before he is forced to merge. All her records are in his quarters; he listens one by one; **one unlocks after every node is complete**.
+- **Names: Noah and Mira, first names only.**
+- **The Brain has 47 nodes leading to 1.**
+- Mira **wakes up 100,000 years ago**, ran Lumen for a long time and **stopped 100 years ago**. **He decides** not to wake her: **they want to wake up as human.**
 - Confirmed: **the gates close for good, and then you go on the long journey to your new home, to start again as human, but this time, take your time.**
 - Rules: `docs/mechanics/worlds_and_species.md`, `docs/mechanics/understand_and_contact.md`.
 

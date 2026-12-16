@@ -27,24 +27,40 @@
 Designed with Praj, 16 Dec 2026. The nodes are **understanding**, not parts. Each one is something humanity has worked out about how a living mind works, learned from the life the fleet brings home. When every node is understood, there is enough to grow a real biological brain (`ending.md`).
 
 **The tree**
-- **HOM-30** Ten nodes, following the ladder of life from simple to complex, arranged as a **tree** and not a straight line:
-  - Trunk: **Sensing** → **Reflex** → **Instinct**.
+- **HOM-30 Forty-seven nodes leading to one** (decided by Praj, 16 Dec 2026). The tree follows the ladder of life from simple to complex. It has nine limbs holding 47 nodes, and they lead to a single crown node, **Self**.
+  - Trunk limbs: **Sensing** → **Reflex** → **Instinct**.
   - From Instinct, two boughs: **Memory** → **Imagination**; and **Feeling** → **Bonding**.
   - From Bonding, two branches: **Play** and **Language**.
-  - The crown: **Self**, which needs Imagination, Play and Language.
-- **HOM-31** A node can be worked on once the node below it is complete. Where the tree branches the player chooses which way to go first, usually by which life pieces they have.
-- **HOM-32** **It gets more complex as it climbs.** Trunk nodes need one or two simple life pieces. Higher nodes need several, from different worlds. From Bonding upward, nodes need pieces that only an intelligent species carries (HOM-33).
+  - The crown: **Self**, which needs Imagination, Play and Language complete.
+- The nodes on each limb (names are Claude's proposal; the count per limb rises as the tree climbs):
+
+| Limb | Nodes |
+|---|---|
+| Sensing (3) | Touch · Light · Taste and smell |
+| Reflex (3) | Withdrawal · Balance · Startle |
+| Instinct (4) | Hunger · Fear · Shelter · Pursuit |
+| Memory (5) | Habit · Recognition · Place · Sequence · Recall |
+| Feeling (5) | Pain · Comfort · Anger · Joy · Grief |
+| Imagination (6) | Prediction · Pretending · Dreaming · Invention · Story · Wonder |
+| Bonding (6) | Attachment · Care for the young · Trust · Loyalty · Empathy · Fairness |
+| Play (7) | Chase · Mock fighting · Exploring · Games with rules · Humour · Music · Making for its own sake |
+| Language (8) | Signal · Naming · Pointing · Question · Negation · Number · Past and future · Meaning |
+| Crown (1) | Self |
+
+- **HOM-31** Nodes on a limb are built in order. A limb can be started once the limb below it is complete. Where the tree branches the player chooses which way to go first, usually by which life pieces they have.
+- **HOM-32** **It gets more complex as it climbs.** Trunk nodes need one simple life piece. Higher nodes need more, from different worlds. From Bonding upward, nodes need pieces that only an intelligent species carries (HOM-33).
 - **HOM-33** A piece from an intelligent species counts the same however it was obtained: by contact, by infiltration or by war.
-- **HOM-36** Each node is unlocked for study by a Mind research project (`research_projects.md`).
+- **HOM-36** Each limb is opened for study by a Mind research project (`research_projects.md`).
+- **HOM-42** Each completed node unlocks one of Mira's recordings in Noah's quarters (STO-04).
 
 **Completing a node**
 - **HOM-37** (Decided by Praj, 16 Dec 2026.) **Research, samples and findings build the nodes, and the nodes build up to the Brain.** Each node asks for three things: its Mind research (HOM-36), its samples (life pieces, HOM-32), and enough findings (knowledge from surveys, studies and contact). The node builds as these are supplied, and the player can see how far along each of the three is. There is no assembly puzzle. The thinkers do the work, faster with more of them active (HOM-22).
 - **HOM-38** The tree is shown in the Brain chamber and on its station screen, growing as nodes complete. It is knowledge, not life: it must not use warm green (`../art_direction.md`).
 
 **Each node changes the ship**
-- **HOM-39** A completed node gives a lasting benefit and a change the player can see or hear: the thinkers gain an ability, and **Atlas himself changes**. Starting set (proposal, config):
+- **HOM-39** Completing a **limb** gives a lasting benefit and a change the player can see or hear: the thinkers gain an ability, and **Atlas himself changes**. Starting set (proposal, config):
 
-| Node | Benefit | Change in Atlas |
+| Limb | Benefit | Change in Atlas |
 |---|---|---|
 | Sensing | Sharper scans | Notices small things and remarks on them |
 | Reflex | Faster reactions to hazards; fewer Descenders lost | Interrupts himself; reacts before he explains |
@@ -58,7 +74,7 @@ Designed with Praj, 16 Dec 2026. The nodes are **understanding**, not parts. Eac
 | Self | Completes the tree | Begins to doubt that the Republic was the whole of the problem |
 
 **The last piece**
-- **HOM-40** The node Self needs one piece that comes only from a single world: a planet that is a 99% match for Earth, the only world in the game with **real trees**, and with no people, so it is untouched. It is found late, through a gate, by a fleet that has come far enough to look for it (config: not before a set number of nodes).
+- **HOM-40** The crown node, Self, needs one piece that comes only from a single world: a planet that is a 99% match for Earth, the only world in the game with **real trees**, and with no people, so it is untouched. It is found late, through a gate, by a fleet that has come far enough to look for it (config: not before the nine limbs are well under way).
 - **HOM-34** Self also needs **35 hours with the game open** in total. Any time with the game open counts; time with it closed does not. No skips.
 - **HOM-35** Completing Self completes the tree and begins the ending (`ending.md`).
 
