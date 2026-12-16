@@ -10,6 +10,6 @@ Systems with intelligent life below Type II. The fleet stays hidden, gathers rec
 
 ## To detail before starting
 - Decided: species are built from linked traits and their people are glimpsed, never clear. Still needed: the trait lists and link tables.
-- The decoding mini-game in full: what a recording looks and sounds like, how pairings are made.
+- Decided: decoding is a calm code-breaking mini-game on radio or vibration signals, with a handover to the ship's language experts (UND-20 to UND-25). Still needed: the mini-game step by step.
 - How each of the four studies is gathered.
 - The odds display.

@@ -34,7 +34,7 @@ Each project has one clear effect the player can feel. "From phase NN" means the
 ## Contact: how well you understand
 | Project | Effect | From phase |
 |---|---|---|
-| Pattern engine | Decoding offers hints (UND-22) | 11 |
+| Pattern engine | Decoding offers hints (UND-25) | 11 |
 | Quiet probes | Probes near pre-radio species raise detection less (UND-11) | 11 |
 | Cultural models | Culture and politics understanding grow faster (UND-31, UND-32) | 11 |
 | Envoy craft | More and better options in contact rounds (UND-50) | 12 |

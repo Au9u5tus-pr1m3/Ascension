@@ -159,7 +159,10 @@ Each stage ends when the player has done something, not when a clock runs out.
 - **Planets are generated from their data** (temperature, water, atmosphere, star colour), not from hand-made types.
 - **Intelligent species are built from linked traits**, tied to their planet and to each other.
 - **Their people are glimpsed, never seen clearly:** grainy footage, silhouettes, voices, writing.
-- Rules: `docs/mechanics/worlds_and_species.md`.
+- Bodies: anything upright. Species differ in how they organise, what they hold sacred, how they see strangers and their place in history. Similar species may exist.
+- **Decoding is code-breaking on radio or vibration sounds**, a mini-game. Footage cannot be generated, so none is used. Once the player has broken enough, the work goes to the ship's language experts, synthetic humans (working name: **Synths**).
+- Decoding is never hectic: time runs, but nothing bad comes from taking your time. Enough understanding to act, never perfect.
+- Rules: `docs/mechanics/worlds_and_species.md`, `docs/mechanics/understand_and_contact.md`.
 
 ## 19. Working model (decided 16 Dec 2026)
 - **Astra builds everything** (code and visuals). Praj and Claude write the specs, phase files and review notes.
