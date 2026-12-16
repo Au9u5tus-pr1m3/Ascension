@@ -6,12 +6,12 @@
 The player commits, jumps, and arrives at a planet in another star system. It is the most dramatic moment in the game so far. They can look around, find a dead end, and fly home through the gate.
 
 ## Read first
-`docs/mechanics/arrival_and_type_ii.md` (ARR-01 to ARR-22) · `docs/mechanics/run.md` (RUN-01 to RUN-05) · `docs/mechanics/gates.md` (GAT-11, GAT-20, GAT-21) · `docs/mechanics/time_and_sleep.md` (TIM-10 to TIM-12) · `docs/art_direction.md`
+`docs/mechanics/arrival_and_type_ii.md` (ARR-01 to ARR-22) · `docs/mechanics/worlds_and_species.md` (PLN-01 to PLN-07) · `docs/mechanics/run.md` (RUN-01 to RUN-05) · `docs/mechanics/gates.md` (GAT-11, GAT-20, GAT-21) · `docs/mechanics/time_and_sleep.md` (TIM-10 to TIM-12) · `docs/art_direction.md`
 
 ## Build
 1. The jump (ARR-01): booster burn, the gate filling the view, the jump effect and sound, your own design.
 2. Arrival (ARR-02, ARR-03): the fleet comes out close to a planet, which fills the frame; then the map becomes the destination system.
-3. Far-side systems as 3D scenes built from the destination data: the star or stars with their true colour of light, planets with surfaces generated from their data (ARR-20).
+3. Far-side systems as 3D scenes built from the destination data: the star or stars with their true colour of light, planets with surfaces generated from their data (ARR-20, PLN-01 to PLN-07).
 4. The same camera, movement and time controls as at home, working in any system.
 5. Dead ends (ARR-12): a two-star system with no stable planets, Atlas's short explanation, the small reward (RUN-05), and the turn back.
 6. No-life systems (ARR-11) as places you can fly around. Living systems may look alive from orbit but there is nothing to do there yet.
@@ -26,6 +26,7 @@ Scans, Descenders, samples, intelligent life, the Type II sequence (if the seed 
 
 ## Pass tests
 - ARR-01 to ARR-03, ARR-10 to ARR-12, ARR-20, each with a test.
+- PLN-01 to PLN-07, each with a test, including 10,000 generated planets checked for plausibility and for variety.
 - RUN-01 to RUN-05 for the stages built.
 - TIM-10 to TIM-12 and GAT-20, GAT-21: time away equals time advanced at home; a gate whose window ends while away is closed on return.
 - GAT-11 on the far side.

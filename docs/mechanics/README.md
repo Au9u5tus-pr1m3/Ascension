@@ -16,6 +16,7 @@ Words used the same way everywhere:
 | `arrival_and_type_ii.md` | Stage 3: the jump, the reveal, dead ends, the Type II escape |
 | `survey.md` | Stage 4: scans, Descenders, samples, fleet upkeep |
 | `understand_and_contact.md` | Stage 5: study, contact, infiltration, war |
+| `worlds_and_species.md` | How planets and intelligent species are generated |
 | `home_research_brain.md` | Home: research, the Grove, sleepers, the Brain |
 | `time_and_sleep.md` | In-world time, far-side years, sleep |
 | `ark.md` | The Ark's decks, rooms and stations |

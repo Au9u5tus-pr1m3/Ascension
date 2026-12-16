@@ -154,6 +154,13 @@ Each stage ends when the player has done something, not when a clock runs out.
 ## 18. Target hardware
 - Praj's PC: RTX 4060 or 4070. The performance budget targets a 4060, with a lower tier beneath it for other players.
 
+## 18a. Engine, worlds and species (decided 16 Dec 2026)
+- **Stay with Godot.** Unreal was considered and rejected for now: its scenes and assets are binary, so Astra could not build them itself.
+- **Planets are generated from their data** (temperature, water, atmosphere, star colour), not from hand-made types.
+- **Intelligent species are built from linked traits**, tied to their planet and to each other.
+- **Their people are glimpsed, never seen clearly:** grainy footage, silhouettes, voices, writing.
+- Rules: `docs/mechanics/worlds_and_species.md`.
+
 ## 19. Working model (decided 16 Dec 2026)
 - **Astra builds everything** (code and visuals). Praj and Claude write the specs, phase files and review notes.
 - **Start clean:** the current build is to be archived to a branch and rebuilt from the new docs. The existing rule tests are the reference list for the new rules.

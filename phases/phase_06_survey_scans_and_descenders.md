@@ -6,7 +6,7 @@
 On the far side the player scans planets in layers, picks landing sites, sends Descenders down and brings samples back. With phase 05 this makes the first complete run that returns something real.
 
 ## Read first
-`docs/mechanics/survey.md` (SUR-01 to SUR-14, SUR-33, SUR-40) · `docs/mechanics/run.md` (RUN-13, RUN-20, RUN-30, RUN-31) · `docs/mechanics/ark.md` (Stations) · `docs/ui_ux.md` (UI-10 to UI-14, UI-20 to UI-23)
+`docs/mechanics/survey.md` (SUR-01 to SUR-14, SUR-33, SUR-40) · `docs/mechanics/worlds_and_species.md` (PLN-04, PLN-05, PLN-08) · `docs/mechanics/run.md` (RUN-13, RUN-20, RUN-30, RUN-31) · `docs/mechanics/ark.md` (Stations) · `docs/ui_ux.md` (UI-10 to UI-14, UI-20 to UI-23)
 
 ## Build
 1. Scan passes (SUR-01 to SUR-05): atmosphere, heat, radio, night-side lights, each drawn as a layer on the 3D planet.
@@ -24,6 +24,7 @@ Sample analysis by hand, fleet upkeep, surface events, lost Descenders, contamin
 ## Pass tests
 - SUR-01 to SUR-05 and SUR-10 to SUR-14, each with a test.
 - SUR-04: an unscanned layer is reported as unknown, never as empty.
+- PLN-05: every scan layer agrees with the planet's data and its picture. PLN-08: landing sites and their hazards follow from the surface.
 - SUR-33: the fleet can never be stranded without a warning, across many simulated runs.
 - RUN-20: the tutorial run always meets non-intelligent life and cannot fail.
 - A scripted playthrough of a full run that comes home with life pieces.

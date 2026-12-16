@@ -14,13 +14,13 @@ The destination's type is fixed by the seed (`listen.md`, LIS-32). Odds are conf
 - **ARR-14 Type II.** See below.
 
 ## Generated systems
-- **ARR-20** A known system uses its real star and planet data. An unknown one is generated from the seed within stated ranges.
+- **ARR-20** A known system uses its real star and planet data. An unknown one is generated from the seed within stated ranges. Planets follow `worlds_and_species.md` (PLN-01 to PLN-08).
 - **ARR-21** Every generated system must be physically plausible: planet orbits do not cross, the habitable zone follows from the star's output, and a planet's temperature follows from its orbit. A test generates at least 10,000 systems and checks every one.
 - **ARR-22** The same seed always gives the same system.
 
 ## Type II escape (automatic)
 The Ascendants do not want humanity to interact with Type II civilizations, and nothing may follow the fleet home. There is no diplomacy, no fight, and the player cannot prevent the ending.
-- **ARR-30** On arrival, advanced structures are visible at once (around the planet, the star or both). The ship goes to alert and goes dark automatically.
+- **ARR-30** On arrival, advanced structures are visible at once (around the planet, the star or both). Their people are never seen (SPE-23). The ship goes to alert and goes dark automatically.
 - **ARR-31** A detection level starts rising at once and cannot be stopped or lowered. It reaches its threshold in a few minutes (config; start at 3).
 - **ARR-32** While it rises the player can still act: scan, record and observe. Everything recorded adds to the knowledge carried home.
 - **ARR-33** At the threshold, automatically: an escape pod launches carrying the gathered data **and the player's own mind**; the fleet self-destructs.

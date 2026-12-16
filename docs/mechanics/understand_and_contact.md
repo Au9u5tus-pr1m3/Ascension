@@ -1,6 +1,6 @@
 # Stage 5: Understand, then contact, infiltration or war
 
-Only when a system has intelligent life below Type II (from pre-radio peoples up to about Type 1.5). The fleet starts hidden. **War is never the first move.**
+Species are generated as described in `worlds_and_species.md` (SPE-01 to SPE-23). Only when a system has intelligent life below Type II (from pre-radio peoples up to about Type 1.5). The fleet starts hidden. **War is never the first move.**
 
 ## Staying hidden
 - **UND-01** The fleet is undetected at the start, unless Survey gave it away (SUR-32).

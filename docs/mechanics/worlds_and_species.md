@@ -1,0 +1,41 @@
+# Worlds and species: how they are generated
+
+Decided by Praj, 16 Dec 2026: planets are generated **from their data**; intelligent species are **built from linked traits**; their people are **glimpsed, never seen clearly**. This file is a first version. Items marked OPEN need a design session before the phase that uses them.
+
+Everything here follows the general rules for generators in `AGENTS.md` section 7: seeded, bounded, and tested over many samples.
+
+## Planets
+Planets are only ever seen from orbit. The player never lands.
+
+- **PLN-01 Inputs.** A planet is described by numbers: its star's type, output and colour; its orbit; its mass and radius; its atmosphere (gases and pressure); how much water it has; its age and tilt. For a catalogued planet the real values are used, and the seed fills only what the catalogue does not give. For a generated planet the seed gives all of them, within ranges set in config.
+- **PLN-02 Derived facts.** From the inputs the game works out: surface temperature, whether water is ice, liquid or vapour, ocean coverage, ice caps, cloud cover, volcanism, and the kind of world it is (rocky, ocean, ice, desert, lava, gas giant, ice giant). The kind is a label that follows from the numbers. It is not a template that is picked first.
+- **PLN-03 Surface.** What the player sees is generated from those facts: where the oceans, land, ice and cloud are, and their colours. The star's colour tints the light. Two planets with different numbers never look the same, and the same seed always gives the same planet.
+- **PLN-04 Life from orbit.** If a planet has life, it shows in ways that agree with its data: the colour and spread of vegetation follow the star's light and the climate. If it has a civilization, there are night-side lights for a people with fire or cities, and none for a people without.
+- **PLN-05 One source of truth.** Every scan pass (SUR-01), every landing-site hazard (SUR-11) and everything Listen can reveal (LIS-11) reads from the same planet data as the picture does. A scan can never contradict what the planet looks like.
+- **PLN-06 Plausible.** No planet may break physics the player would notice: no liquid oceans on a world too hot or cold for them, no thick atmosphere on a world too small to hold one, no surface on a gas giant, no life where the data rules it out. A test generates at least 10,000 planets and checks every rule.
+- **PLN-07 Variety.** A test checks that across many seeds every kind of world appears, and no single kind dominates beyond a config share.
+- **PLN-08 Landing sites.** Sites offered on a planet come from its surface: coast, plain, mountain, ice, and so on, each with hazards that follow from the terrain and weather there.
+
+## Intelligent species
+For systems with intelligent life below Type II. Canon: life on the far side is not human but close to human, with an independent origin.
+
+- **SPE-01 Built from trait groups.** Each species has: **biology** (body plan, size, senses, what they breathe and eat), **society** (one people or many, how they organise), **beliefs and values** (what they honour and fear), **technology** (from pre-radio up to about Type 1.5, including weapons), and **temperament toward strangers**.
+- **SPE-02 Traits are linked, not rolled separately.** The planet shapes biology; biology and planet shape society; society and history shape beliefs; all of them shape technology and temperament. The links are data tables in config. No trait is chosen without reference to the ones it depends on. Example: a world under a dim red star gives large-eyed people adapted to low light.
+- **SPE-03 No nonsense.** A list of contradictory combinations is kept in config and never generated. A test generates at least 10,000 species and checks none is contradictory and none repeats another exactly.
+- **SPE-04 Everything learnable is generated.** Each thing the player can study (UND-30 to UND-33) corresponds to real generated traits. The odds for contact, infiltration and war (UND-41) are computed from those traits and from how much the player has understood. Nothing is a bare random number.
+- **SPE-05 Behaviour follows from traits.** Technology decides whether they leak signals (UND-10, UND-11) and how easily they detect the fleet (UND-03). Temperament and beliefs decide how they react if they detect it (UND-04) and how contact rounds go (UND-51).
+- **SPE-06 Language.** Each species has a generated language: a set of symbols and sounds, consistent across everything of theirs the player records. It must be regular enough that pairing symbols with scenes (UND-20) is solvable.
+- **SPE-07 Life pieces.** Each species carries specific life pieces, fixed by the seed (HOM-33).
+- **SPE-08 Deterministic.** The same seed gives the same species.
+
+## How their people appear
+- **SPE-20 Glimpsed, never clear.** The player meets a species only through recordings and signals: grainy probe footage, silhouettes, figures at a distance, voices, writing, their buildings and machines. Never a clear, close view of a face or body, at any point in the game, including contact.
+- **SPE-21** What is glimpsed agrees with the species' biology (SPE-01): their size, their outline, how they move.
+- **SPE-22** They are near-human in outline, as canon says, but never simply humans.
+- **SPE-23** This also applies to Type II civilizations: their structures are seen, their people are not.
+
+## OPEN (needs a design session before phases 11 to 13)
+- The actual trait lists and link tables for SPE-01 and SPE-02.
+- What a recording is, for decoding (UND-20): what the player sees and hears, and how scenes are made for a generated species.
+- How a contact conversation is assembled from traits (UND-50).
+- Whether non-intelligent life is also shown (creatures on scan imagery) or only as vegetation and sample results.
