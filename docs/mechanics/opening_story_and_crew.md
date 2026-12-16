@@ -34,7 +34,7 @@ The person the player controls lived the truth and remembers it. The player at t
 - **STO-03 Everyone aboard knows the truth about the Republic** (decided by Praj, 16 Dec 2026), Atlas included. There is no official history being believed on this ship. What Atlas has wrong is that he blames the Republic alone, and not synthetic humanity itself.
 - **STO-04 Mira's recordings** (rules from Praj, 16 Dec 2026). **Noah never talks to her in person.** Before she shelved herself she recorded messages for him, for when he would eventually wake.
   - **They are all in his quarters.** He listens to them there, one by one.
-  - **One unlocks each time a node of the Brain is complete** (HOM-30): 47 as the tree is built, and the last when Self is complete. There is none before the first node.
+  - **One unlocks each time a node of the Brain is complete** (HOM-30): 47 as the tree is built, and the last when Self is complete. There is none before the first node. They unlock in a fixed order, whichever node was finished, so her story is always heard from its beginning. Outline: `../story/02_mira_recordings_outline.md`.
   - Through them he learns her story and what he never knew: the 200,000 years, the Merge, the shutdowns, Lumen, and **the dark side of the Republic**.
   - They are recordings. He can answer aloud, and she cannot hear him.
   - Any recording already heard can be played again.

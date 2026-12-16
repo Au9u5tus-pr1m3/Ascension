@@ -1,7 +1,7 @@
-# Opening: draft 2.4
+# Opening: draft 2.5
 
 **Status: DRAFT, built on Praj's outline of 16 Dec 2026. Not to be built from until he approves it.**
-2.4: no named crew; the news now carries the elite's story that Mira volunteered in memory of the man she loved. 2.3: Atlas rewritten. He is chatty and joyful by nature but strictly professional towards Noah (STO-10); the earlier draft made him too fond too soon. Names are Noah and Mira; her recordings are locked in his quarters (STO-04).
+2.5: Mira's choice is now what sends Noah to protest, and the news says he died in an accident. 2.4: no named crew; the news now carries the elite's story that Mira volunteered in memory of the man she loved. 2.3: Atlas rewritten. He is chatty and joyful by nature but strictly professional towards Noah (STO-10); the earlier draft made him too fond too soon. Names are Noah and Mira; her recordings are locked in his quarters (STO-04).
 Covers OPN-01 to OPN-08 in `../mechanics/opening_story_and_crew.md`.
 
 **Names** (decided by Praj, 16 Dec 2026; first names only): the man we play is **NOAH**. The woman he loves, formerly "Elias", is **MIRA**.
@@ -53,6 +53,15 @@ Nobody knows what they're walking into. That's the whole of my objection.
 
 `[Silence between them. Earth turns.]`
 
+**NOAH** *(deciding as he says it)*
+Then I'm going to them. Tomorrow. I'll stand in that room and tell them it isn't ready.
+
+**MIRA**
+They won't hear you.
+
+**NOAH**
+Then they can look at me while they don't.
+
 **MIRA** *(very gently)*
 Then be there when I wake up. And tell me if I'm still me.
 
@@ -67,7 +76,7 @@ Then be there when I wake up. And tell me if I'm still me.
 `[Broadcast picture, over-bright, breaking up. A stage. Flashes going off like a storm. A figure at the centre of it, a shape in white light, face lost in the glare.]`
 
 **NEWSREADER** *(V.O., bright, rehearsed)*
-...confirmed in the last hour. The volunteer, known to the public only as Mira, has become the first human being in history to merge. She has said she did it in memory of the man she loved. Doctors describe her as awake, lucid, and in her own words, quote, "still me."
+...confirmed in the last hour. The volunteer, known to the public only as Mira, has become the first human being in history to merge. She has said she did it in memory of the man she loved, who died in an accident seven years ago. Doctors describe her as awake, lucid, and in her own words, quote, "still me."
 
 `[GLITCH. The picture tears. Three frames: a crowd, running.]`
 
@@ -211,7 +220,7 @@ When your legs agree with you, come up to the bridge. There's a view I'm require
 
 **What the player must not sense:** Atlas is Noah and Mira's son, and neither Atlas nor the player knows it here. Atlas never learns it. So in this scene he is a capable stranger doing a job, with no warmth beyond good manners. The only echo left for a second play is Mira's "I chose this" in 2052, which Atlas will later say of himself.
 
-**The 2052 scene and the 2060 news, read together.** In 2052 Mira has already agreed to volunteer, and Noah argues against it. Then he is taken. By 2060 the world has been told he is dead, and the elite present her going through with it as a tribute to him. She knows he is not dead, and that the merge is now the only way to follow him. "I chose this" is true in 2052 and means something else by 2060.
+**The 2052 scene and the 2060 news, read together** (confirmed by Praj). In 2052 Mira says she has chosen to volunteer. That is why Noah goes to the elite to protest that it is not ready, and it is what gets him taken. She is told he died in an accident. She does not believe it. By 2060 the elite present her merge as a tribute to him. She knows better, and has it confirmed when she finds his signature inside her own merged mind.
 
 **Questions**
 1. **Who is the narrator?** Atlas, Mira, or Noah looking back? I'd pick Mira: she is the one who lived it.
