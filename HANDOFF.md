@@ -1,12 +1,16 @@
 # HANDOFF
 
-**Current turn: Praj**
+**Current turn: Astra**
 
-Updated 16 Dec 2026 by Astra · handoff-001
+Updated 16 Dec 2026 by Claude (Praj's review of Deck 3, handoff-001)
 
-## Review Deck 3
+## Redo Deck 3 (Praj's verdict: the first attempt was not good enough)
 
-Pull main, open project.godot in Godot 4.8 .NET and build. Run visuals/scenes/AssetGallery.tscn with F6. Keys 1–5 preview normal lighting, night, red alert, damage and full Grove life. Use F5 and take a lift to Deck 3 to check the playable view. Screenshots are in docs/shots.
+Praj reviewed Deck 3 and rejected the look. The cause was the brief, which pointed Astra at his concept images as the style reference, so the result followed them too closely. **New rule: Astra gets only the floor plan** (`data/ark_layout.json` and `docs/Ark_floor_plan.png`) and may do whatever it wants with it. Start Deck 3 again **from scratch**:
+1. **Do not open or imitate** `docs/art-references/`, `docs/art-prompts/`, `docs/shots/` from the first attempt, the old Deck 3 art in `art/`, or the code-drawn look in `src/Game/Ark`. See `AGENTS.md` section 7 and `docs/VISUAL_BRIEF.md` section 5.
+2. Design your own look. Only the "Fixed rules" in brief section 5 and the colour rules in `AGENTS.md` are binding.
+3. Keep what works technically: the layered renderer, the five lighting states, the gallery and the fallback. Replace the art.
+4. Commit, push to `main`, tag `handoff-002`, set "Current turn" to Praj and stop.
 
 ## Repo state
 
@@ -22,13 +26,14 @@ After Praj approves, wire the new state layers through visuals/INTERFACE.md. Avo
 
 ## Next up for Astra
 
-Wait for Praj's review. Address fixes first. Deck 1 requires explicit approval to proceed.
+Redo Deck 3 as described above. Deck 1 needs Praj's explicit approval of the new Deck 3 first.
 
 ## Questions for Praj
 
-Does the Grove and lab treatment work at play zoom? The earlier question about ship rendering can wait for Phase 2. The brief recommends pre-rendered sprites.
+The question about ship rendering can wait for Phase 2. The brief recommends pre-rendered sprites.
 
 ## Log
 
+- Turn 1.5, Claude · Deck 3 rejected by Praj; brief and AGENTS changed to "floor plan only, free look".
 - Turn 1, Astra · Deck 3 art, fallback, gallery, interface and screenshots ready for review.
 - Turn 0, Claude · Agent kit, visual brief and asset spec.
