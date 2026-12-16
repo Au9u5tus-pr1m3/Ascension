@@ -50,6 +50,9 @@ The person the player controls lived the truth and remembers it. The player at t
 - **STO-10** Atlas is Noah's constant companion. By nature he is **chatty and joyful**, quick to joke. **Towards Noah he is strictly professional**: Noah is the commander he has been given, and Atlas is doing his job well and cheerfully. Over the game that becomes **something more like friendship**, slowly, and only towards the end (decided by Praj, 16 Dec 2026). He is never fond or familiar early on.
 - **STO-15 "Commander", then "Noah".** Atlas calls him Commander. After a few missions Noah asks Atlas to call him Noah, and from then on he does. It is the first marker of the change in STO-10. His lines are rare on routine events, never repeat until a set is used up, and can be skipped (HOM-04).
 - **STO-11** He changes as the Brain's tree grows (HOM-39), ending in doubt that the Republic was the whole of the problem (END-02).
+- **STO-16 Atlas speaks only whole written lines** (decided by Praj, 16 Dec 2026). Every line Atlas can say is written in `docs/story/` and recorded as one piece. The game never builds a spoken sentence out of parts, and never makes speech while running.
+- **STO-17 Generated things are shown, not spoken.** Star and planet names, numbers (years, distances, percentages), and alien words and symbols appear on screen. Atlas refers to them without saying them ("this world", "a long time"). Alien speech is heard only as the species' own sound (SPE-06).
+- **STO-18 Lines per trait.** Each option in each trait group (`species_traits.md`) and each planet feature Atlas can remark on has two or three whole lines of his. He describes a generated world or species by saying the lines for its traits, one after another, in an order that reads naturally. A new trait option is not complete until its lines are written. The rules on rarity and repeats in STO-15 still apply.
 - **STO-12** His longer stories of humanity's history are told in the observatory crown, on request.
 
 ## The crew
@@ -65,4 +68,5 @@ The person the player controls lived the truth and remembers it. The player at t
 - Mira's 48 recordings: what each says. They should be short.
 - When Atlas was born. (Settled: Noah never knew he had a son until the last recording.)
 - How the last scenes play between Noah and Atlas, given that Noah knows and says nothing.
+- Atlas's lines for every trait option and planet feature (STO-18): to be written in `../story/03_atlas_trait_lines.md` once the trait lists are confirmed.
 - Voices: how the spoken lines will be recorded (`docs/story/README.md`).

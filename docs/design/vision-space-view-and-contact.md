@@ -209,6 +209,8 @@ Each stage ends when the player has done something, not when a clock runs out.
 - Mira **wakes up 100,000 years ago**, ran Lumen for a long time and **stopped 100 years ago**. **He decides** not to wake her: **they want to wake up as human.**
 - Confirmed: **the gates close for good, and then you go on the long journey to your new home, to start again as human, but this time, take your time.**
 - Rules: `docs/mechanics/worlds_and_species.md`, `docs/mechanics/understand_and_contact.md`.
+- **Voices are typed text to speech** (ElevenLabs), not Praj's own voice dubbed.
+- **Atlas and generated worlds:** asked how Atlas can speak about procedural content, Praj chose **whole lines per trait**. Each trait option has two or three recorded full sentences; names, numbers and alien words are shown on screen, never spoken. About 200 extra lines.
 
 ## 19. Working model (decided 16 Dec 2026)
 - **Astra builds everything** (code and visuals). Praj and Claude write the specs, phase files and review notes.
