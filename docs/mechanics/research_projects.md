@@ -29,7 +29,7 @@ Each project has one clear effect the player can feel. "From phase NN" means the
 | Quarantine protocol | A missed dangerous sample seals part of a Cradle, not all of it (SUR-31) | 08 |
 | Cold running | Detection rises more slowly near intelligent species (UND-02) | 11 |
 | Fast capture | More of what is recorded at a Type II world is kept (ARR-32) | 09 |
-| Fleet armour | Better odds and lower losses in war (UND-72) | 16 |
+| Hidden weapons | Unlocks the fleet's concealed weapons; without it war cannot be chosen (UND-70) | 16 |
 
 ## Contact: how well you understand
 | Project | Effect | From phase |

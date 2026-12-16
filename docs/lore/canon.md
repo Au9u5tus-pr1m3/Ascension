@@ -56,7 +56,7 @@ The numbers 1 and 2 label universes, not solar systems.
 - One Ark (flagship, Atlas), 2 Forges (mining and manufacturing), 4 Harvesters (gas-giant fuel), 2 Cradles (quarantined biology labs), 6 Wardens (protection), 12 Seedrunners (scouts), 4 Lanterns (communications relays), 24 Descenders (planetary landers), 100+ Tenders (utility craft).
 - **Only the small craft (Descenders, Tenders) dock inside the Ark.** The rest travel as the fleet. (16 Dec 2026)
 - **The Ark is shorter and stockier** than first drawn, with an armoured wedge bow, and **the Great Grove is hidden inside its hull.** (16 Dec 2026)
-- Ships do not show weapons.
+- Ships show no weapons. The fleet carries hidden ones that come out only for war. (16 Dec 2026)
 - Aboard the Ark: about 10 to 20 machine-bodied crew (8 to 12 named), plus millions of bodiless thinkers in the mind core.
 
 ## Changed on 16 Dec 2026 (these override older lore)

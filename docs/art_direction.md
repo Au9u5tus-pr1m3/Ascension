@@ -12,7 +12,7 @@
 - **Cold green means hologram or archive data. Warm green means real life, and nothing else.** No other use of either green, anywhere, including UI.
 - The player is the only humanoid figure, and is seen only in first person (ARK-50, ARK-51). Crew are machine bodies, none human shaped.
 - Earth has no blue, green or cloud. It is a city.
-- No visible weapons on ships.
+- No visible weapons on ships, except concealed ones revealed during war (UND-70).
 - The Grove never shows on the Ark's exterior.
 - No text, logos or fleet names baked into textures.
 - Room layout comes from `design/ark-layout-v2.md`. Never move a room for the sake of a picture.

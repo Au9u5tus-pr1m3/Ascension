@@ -6,7 +6,7 @@ A run is one trip through a gate and back. Source: `../design/vision-space-view-
 - **RUN-01** A run moves through seven stages in order: Listen, Commit, Arrive, Survey, Understand, Leave, Home. Understand is skipped when the system has no intelligent life.
 - **RUN-02** No stage ends on a timer. A stage ends on a player action (confirming the jump, choosing to leave) or on an event defined in its mechanics file (a Type II escape, a forced recall).
 - **RUN-03** The player may choose Leave at any point from Arrive onward. Leaving brings home everything collected so far.
-- **RUN-04** A run can end four ways: the player leaves; a forced recall (gate window ending); a Type II escape; the fleet is lost (a refused recall, or defeat in war).
+- **RUN-04** A run can end four ways: the player leaves (including a retreat from war, UND-76); a forced recall (gate window ending); a Type II escape; the fleet is lost (a refused recall).
 - **RUN-05** Dead-end destinations (see `arrival_and_type_ii.md`) still give a small reward: a chemical sample, a reading that adds knowledge, or a lesson from Atlas. A run never returns nothing.
 
 ## Pressures

@@ -118,9 +118,28 @@ Each agent is given one objective at a time.
 - A success brings its objective's reward without the species ever knowing the fleet was there.
 
 ## War
-- **UND-70** A campaign for control of the planet across several steps, fought and shown from orbit.
-- **UND-71** The planet's surface changes subtly as it goes: lights going out, a distant flash. Nothing graphic.
-- **UND-72** War costs ships, fuel and materials, yields life pieces but little knowledge, and cannot unlock the Brain nodes that need contact.
-- **UND-73** The fleet can lose. A lost war loses the fleet (RUN-04).
-- **UND-74** War with a species closes any future contact with it.
-- War is the largest system here and is built last. Its steps are not yet designed: **OPEN**.
+Designed with Praj, 16 Dec 2026. The last resort, fought and shown from orbit. Going to war is the player's choice, and it is a risk, nothing more: they can walk away at any point with nothing.
+
+**When it is possible**
+- War can be chosen only after contact has been tried and failed, or the species has attacked first (UND-43).
+- **UND-70 Hidden weapons.** The fleet shows no weapons. It carries concealed ones that only come out for war, and they must first be unlocked by Defence research (`research_projects.md`). Without them the player cannot choose war; if attacked, they can only retreat.
+
+**The aim**
+- **UND-71 Disable, take, leave.** The fleet knocks out the species' ability to stop it, sends Descenders to take the life pieces by force, and goes. It is not conquest and the world is not held.
+
+**The campaign**
+- **UND-72 Targets.** From orbit the player sees what can be struck: defences, command, launch sites, power. What is shown depends on the technology study (UND-30); unstudied targets stay hidden. A weakness found by agents (UND-66) appears as a target of its own.
+- **UND-73 Each step** the player picks targets, limited by weapons and fuel, and strikes. Then the species answers back, according to its technology: a people without flight cannot reach orbit at all; an atomic or spacefaring people can hurt ships.
+- **UND-74 Odds** for the step are shown with their reasons before the player commits (UND-41).
+- **UND-75 Taking.** When the species can no longer stop the fleet, Descenders go down and take the life pieces. Resistance on the ground can still cost Descenders (SUR-30).
+
+**Risk and retreat**
+- **UND-76 Retreat at any step.** The player can break off before or after any step. A retreat before the taking brings home nothing from that world.
+- **UND-77 Losses.** Each step can cost ships, fuel and materials. (Proposal: the Ark itself cannot be destroyed in war. If fleet strength falls below a floor, the game forces a retreat. Praj to confirm.)
+
+**What it looks like**
+- **UND-78** Subtle and distant: lights going out across a night side, a far-off flash. Nothing graphic, and never a view of the people (SPE-20).
+
+**What it leaves**
+- **UND-79 On the record.** The world is marked on the map for good as one the fleet attacked, Atlas remembers it, and contact with that species is closed for the rest of the game.
+- War yields life pieces but little knowledge. Pieces taken by force cannot fill the Brain nodes that need contact (HOM-33). (This is the rule from 15 Dec; Praj to confirm it still stands.)

@@ -24,7 +24,7 @@ Earlier lore gave the Ark as about 12 km long. With the stockier redesign its tr
 - **Forge:** captures asteroids and comet fragments and makes metal, parts and new hulls. Source of **materials**; can build a replacement Descender (SUR-22, SUR-30). Character: heavy industry, something that grips and melts rock.
 - **Harvester:** dives into gas-giant atmospheres for hydrogen, deuterium and helium-3 and tanks it back. Source of **fuel** (SUR-22). Character: blunt, heat-scarred, built to scoop.
 - **Cradle:** studies living samples in full isolation. Nothing alive goes near the Ark until a Cradle clears it. There are two, so one can be sealed if contaminated (SUR-20, SUR-31). It keeps its distance from the rest of the fleet.
-- **Warden:** clears dust and debris ahead of the fleet, handles hazards, rescues damaged ships, stands guard at the gate. No visible weapons.
+- **Warden:** clears dust and debris ahead of the fleet, handles hazards, rescues damaged ships, stands guard at the gate. No visible weapons; any it carries are concealed (UND-70).
 - **Seedrunner:** goes ahead to survey a system. In play they carry the scan passes and the hidden probes (SUR-01, UND-11).
 - **Lantern:** keeps the fleet in contact. One parks at the gate and holds a laser link home through it, since light passes through gates; others relay across the system.
 - **Descender:** lands on planets and moons, collects samples and returns to orbit. Built for atmospheric entry and heavy gravity (SUR-10 to SUR-14).

@@ -6,7 +6,7 @@ The flagship, Atlas's body, and the player's home. Layout approved by Praj on 16
 - **ARK-01** Compact and heavy: about four to five times as long as it is wide, with a thick hull. An armoured wedge bow, a heavy engine block at the stern, open hangar bays in the flanks.
 - **ARK-02** The command bridge sits in the upper bow behind a wide wall of floor-to-ceiling glass.
 - **ARK-03** The Grove is inside the hull. No dome, garden or trees are visible from outside.
-- **ARK-04** No visible weapons.
+- **ARK-04** No visible weapons. The fleet's weapons are concealed and appear only in war (UND-70).
 - Mood references, not for copying: `../../concepts/ships/`.
 
 ## Interior
@@ -50,7 +50,7 @@ Rooms without a station (crew quarters, chapel, medical bay and sleeve workshop,
 
 ## Locks
 - **ARK-20** Contact lab: locked until the first intelligent species is found.
-- **ARK-21** Armoury: locked until war is first available.
+- **ARK-21** Armoury: locked until the hidden weapons are researched (UND-70).
 - **ARK-22** Brain chamber: locked until the first Mind research completes.
 - **ARK-23** The Lumen channel inside Comms: the player and Atlas only.
 

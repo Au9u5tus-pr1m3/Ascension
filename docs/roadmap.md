@@ -37,6 +37,6 @@ The whole loop from Listen to Home, played from the space view, with non-intelli
 ## Later
 | # | Phase | Status | Needs |
 |---|---|---|---|
-| 16 | War | DRAFT | The campaign's steps designed |
+| 16 | War | READY | Two rules for Praj to confirm (in the phase file) |
 | 17 | Ship skins | DRAFT | How the player gets a skin |
 | | Leaderboard, wider story | Not planned yet | |

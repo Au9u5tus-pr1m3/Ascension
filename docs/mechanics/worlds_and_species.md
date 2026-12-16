@@ -42,4 +42,3 @@ For systems with intelligent life below Type II. Canon: life on the far side is 
 
 ## OPEN
 - The option lists and links in `species_traits.md` are Claude's proposal, awaiting Praj's confirmation at the phase 11 review.
-- War (UND-70 to UND-74) is not yet designed in detail.
