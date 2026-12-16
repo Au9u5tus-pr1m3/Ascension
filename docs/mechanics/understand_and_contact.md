@@ -15,13 +15,35 @@ A species' language reaches the fleet as **signal**: radio for a radio-age speci
 - **UND-12** Collecting signal takes in-world time. The more varied the sources, the more the player has to work with.
 
 ## Decoding
-Decided by Praj, 16 Dec 2026: decoding is a **code-breaking mini-game** on the collected signals, and the player does not have to finish the language alone.
-- **UND-20** A signal is shown and heard as patterns of sound. The player breaks the code by working out, from how patterns repeat and combine, which pattern stands for what. A few meanings are given or easy; the rest are deduced.
-- **UND-21** Each correct deduction raises **understanding** of the language (0 to 100%). A wrong one costs nothing but the attempt.
-- **UND-22** **The handover.** Once the player has broken enough of the code (config; start at 25% understanding), they can pass the work to the ship's language experts, who are **thinkers** (see `../lore/canon.md`, Words). The thinkers then raise understanding on their own over in-world time. The player can keep helping to speed it up, or leave them to it.
-- **UND-23** Understanding is never perfect. Around 60% opens contact and around 80% opens infiltration (config). The last stretch is slow, so going in early with gaps is a real choice.
-- **UND-24** **Never hectic.** There is no timer inside the mini-game. In-world time keeps running while the player solves, but nothing bad comes from thinking time: detection rises only from what the fleet sends out or how close it parks (UND-02), never from how long decoding takes. The gate's countdown still applies to the run as a whole.
-- **UND-25** Contact research makes decoding faster, gives hints, and speeds the thinkers.
+Designed with Praj, 16 Dec 2026. The model is the film Arrival: learning a language from nothing, a piece at a time, where a single misread word can matter. It is a game mechanic, not a linguistics course, and it takes the **ideas** only. Each species' symbols and sounds are generated and original; do not imitate that film's symbols or any other franchise's (`AGENTS.md`, section 9).
+
+**How it plays**
+- **UND-20 A transmission** is a short sentence in the species' language, shown as a row of their symbols and heard as their sounds. At first it is all unreadable.
+- **UND-21 The report.** Each transmission comes with a short report from the probe or the landing party that picked it up: where it was and what was going on. Example: *"Picked up at a harbour at dawn. Boats were leaving."* Reports are generated from the same situation the sentence was generated from, so they are always true and always relevant.
+- **UND-22 Trying a keyword.** The player picks a key word from the report (harbour, dawn, boats, leaving). If that idea is in the sentence, its symbol lights up and is translated. If not, nothing happens. Words are picked, never typed, so it works on a controller and there are no spelling or synonym problems.
+- **UND-23 A few tries per transmission** (config; start at 3), so the player thinks about which word is most likely. There is no timer. New transmissions keep arriving, so the player is never stuck.
+- **UND-24 It snowballs.** Once a symbol is known it is shown translated in every transmission from then on, old and new. Sentences become readable piece by piece, and each known word makes the next easier to find.
+- **UND-25 Understanding** of the language (0 to 100%) is the share of the species' working vocabulary the player and the thinkers have translated.
+
+**Simple first, then harder**
+- **UND-26 Three tiers of words**, learned roughly in order because the later ones only appear in sentences once the earlier are known: **things** (water, star, boat, child), then **actions** (leave, build, give, fight), then **intent** (want, why, trade, purpose, peace). Contact depends on the intent words.
+- **UND-27 No grammar to study.** The player never learns rules of word order or endings. Depth comes from the tiers and from UND-28 and UND-29.
+
+**What makes it matter**
+- **UND-28 The language shows who they are.** What a species has many words for, and which words turn up most, follows from its traits (SPE-01). A people who hold the sea sacred have several words for water. The player learns the culture by learning the words, and this feeds the culture and beliefs studies (UND-31).
+- **UND-29 Ambiguous words.** Some symbols have two possible meanings that the evidence so far cannot separate (the classic case: *tool* or *weapon*). They are shown as ambiguous. More transmissions can settle them. Going into contact with a key word still ambiguous risks a misunderstanding (UND-51), and this is shown in the odds (UND-41).
+
+**The handover**
+- **UND-38 At about 60% the player hands over to the thinkers**, the ship's language experts (config). From then on understanding rises on its own over in-world time.
+- **UND-39 The thinkers sometimes ask.** Now and then they bring the player a word they cannot settle, usually an ambiguous one, with the evidence. The player makes the call. A good call speeds them up; a wrong one leaves a wrong meaning in place until evidence corrects it.
+- **UND-34 Never perfect.** About 60% opens contact and about 80% opens infiltration (config). The last stretch is slow, so going in early with gaps is a real choice.
+
+**Pace**
+- **UND-35 Never hectic.** In-world time keeps running while the player decodes, but nothing bad comes from thinking time. Detection rises only from what the fleet sends out or how close it parks (UND-02). The gate's countdown still applies to the run as a whole.
+- **UND-36** Contact research gives more tries per transmission, reveals hints, and speeds the thinkers.
+
+**Generation**
+- **UND-37** Sentences are generated from situations the fleet can actually observe on that world, using that species' vocabulary. A test generates many languages and proves that, for each, 60% can be reached from the transmissions offered using only words that appear in reports.
 
 ## What else to study
 Each has its own 0 to 100% understanding and its own sources (signals, probes, orbital observation, samples).
@@ -44,7 +66,7 @@ Each has its own 0 to 100% understanding and its own sources (signals, probes, o
 - **UND-53** Failure ends the talks. The player then chooses: leave with what they have, or go to war.
 
 ## Infiltration
-- **UND-60** Available only for an Earth-like species below Type I, and only when language and culture understanding are both high (config; start at 80%, UND-23).
+- **UND-60** Available only for an Earth-like species below Type I, and only when language and culture understanding are both high (config; start at 80%, UND-34).
 - **UND-61** Crew go down in sleeves made to imitate the species (needs biology understanding). The player never goes.
 - **UND-62** The player gives agents objectives and makes the call when their cover is tested. Outcomes depend on understanding.
 - **UND-63** Success brings life pieces and knowledge without the species ever knowing. A blown cover raises detection sharply and can end in UND-04.

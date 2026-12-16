@@ -26,7 +26,7 @@ For systems with intelligent life below Type II. Canon: life on the far side is 
 - **SPE-10 Similar species exist.** Two species may resemble each other, in body or in ways, especially on similar worlds. Resemblance is allowed and can be something the player notices and uses; only an exact duplicate is ruled out.
 - **SPE-04 Everything learnable is generated.** Each thing the player can study (UND-30 to UND-33) corresponds to real generated traits. The odds for contact, infiltration and war (UND-41) are computed from those traits and from how much the player has understood. Nothing is a bare random number.
 - **SPE-05 Behaviour follows from traits.** Technology decides whether they leak signals (UND-10, UND-11) and how easily they detect the fleet (UND-03). Temperament and beliefs decide how they react if they detect it (UND-04) and how contact rounds go (UND-51).
-- **SPE-06 Language.** Each species has a generated language: a set of sound patterns with consistent meanings and rules for combining them, the same across everything of theirs the player records. Every decoding puzzle built from it (UND-20) must be solvable by deduction, and a test proves that for generated languages.
+- **SPE-06 Language.** Each species has a generated language: its own original symbols and sounds, each with a fixed meaning, the same across everything of theirs the player records. Its vocabulary reflects the species' traits (UND-28). A test proves every generated language can be decoded to the handover point (UND-37).
 - **SPE-07 Life pieces.** Each species carries specific life pieces, fixed by the seed (HOM-33).
 - **SPE-08 Deterministic.** The same seed gives the same species.
 
@@ -41,6 +41,5 @@ For systems with intelligent life below Type II. Canon: life on the far side is 
 
 ## OPEN (needs a design session before phases 11 to 13)
 - The full option lists and link tables for SPE-01 and SPE-02 (the groups are decided; the lists are not).
-- The code-breaking mini-game in detail (UND-20): what the player sees, hears and does, step by step.
 - How a contact conversation is assembled from traits (UND-50).
 - How a contact conversation is generated from traits (UND-49).
