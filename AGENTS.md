@@ -119,6 +119,7 @@ Inside `game/` the layout is yours, with these fixed points:
 - **The Grove is hidden inside the Ark's hull.** Nothing of it shows from outside.
 - The player names the fleet. The Ark's mind is **Atlas**. Never bake a fleet name into a texture.
 - **The player never goes down to a planet.**
+- **The player is seen only in first person.** No third-person view of them, anywhere.
 - **No franchise designs.** "Star Wars level" means production quality, not their ships, sounds or silhouettes.
 - Full canon: `docs/lore/canon.md`.
 

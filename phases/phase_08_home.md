@@ -6,12 +6,12 @@
 Coming home matters. Life goes to the Grove and grows, knowledge becomes research, sleepers can be woken, and the years spent away have moved the world on. The loop closes: each run makes the next one different.
 
 ## Read first
-`docs/mechanics/home_research_brain.md` (HOM-01 to HOM-21) · `docs/mechanics/time_and_sleep.md` (TIM-10 to TIM-13) · `docs/mechanics/listen.md` (LIS-40) · `docs/mechanics/ark.md` (Stations, ARK-30) · `docs/art_direction.md` (Lighting that follows the game)
+`docs/mechanics/home_research_brain.md` (HOM-01 to HOM-21) · `docs/mechanics/time_and_sleep.md` (TIM-10 to TIM-13) · `docs/mechanics/research_projects.md` · `docs/mechanics/listen.md` (LIS-40) · `docs/mechanics/ark.md` (Stations, ARK-30) · `docs/art_direction.md` (Lighting that follows the game)
 
 ## Build
 1. Coming home (HOM-01 to HOM-04): cleared life pieces go to the Grove; stores update; automatic repairs and replacement Descenders; Atlas's short reactions.
 2. The Grove as a station screen: a view inside the hidden Grove, cold-green holograms at first, each world's area turning warm green and growing as its life arrives. The first real life is a moment: make it one.
-3. Research (HOM-10 to HOM-14): the five tracks, five projects each, costs, one at a time per track, running on in-world time, including while away.
+3. Research (HOM-10 to HOM-14): the five tracks, five projects each from `research_projects.md`, costs, one at a time per track, running on in-world time, including while away.
 4. Research that changes play: at least the Science projects for Listen (LIS-40) and scan passes, and the Propulsion projects for travel and fuel. Others may be listed with their effect marked "from phase NN".
 5. Sleepers (HOM-20, HOM-21).
 6. A home screen that shows, on return, what changed while away: research finished, gates closed, time passed.

@@ -6,7 +6,7 @@
 The main screen of the game: the Solar System in 3D, with one continuous zoom from the system map down to the Ark as a ship you can orbit, the Sun in the distance.
 
 ## Read first
-`docs/mechanics/space_and_map.md` (SPC-01 to SPC-13) · `docs/mechanics/ark.md` (Exterior) · `docs/art_direction.md` · `docs/lore/canon.md` (The fleet) · `docs/ui_ux.md` (UI-10 to UI-14, UI-30, UI-31, UI-41)
+`docs/mechanics/space_and_map.md` (SPC-01 to SPC-13) · `docs/mechanics/ark.md` (Exterior) · `docs/art_direction.md` · `docs/lore/fleet.md` · `docs/ui_ux.md` (UI-10 to UI-14, UI-30, UI-31, UI-41)
 
 ## Build
 1. The Solar System as a 3D scene: the Sun with the lattice of a Dyson sphere, the planets on their orbits, Earth as a lifeless city world.

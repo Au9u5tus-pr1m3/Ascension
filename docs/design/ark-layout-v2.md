@@ -62,5 +62,5 @@ Map room (into the bridge), administration and fleet coordination (into Operatio
 | Understand | Comms (decoding), Contact lab (approach, agents) |
 | Home | Grove, Brain chamber, Research lab, Archive Vault, your quarters |
 
-## Open
-- Whether the Ark interior is isometric or full 3D (bridge test images pending).
+## View
+Decided 16 Dec 2026: the interior is full 3D, walked in first person. The floor plan is the layout; "bow to the right" describes the plan drawing only.

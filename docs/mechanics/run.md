@@ -15,7 +15,6 @@ These replace timers. Each is always visible to the player.
 - **RUN-11 Far-side years.** Time on the far side passes at home at the same rate (`time_and_sleep.md`).
 - **RUN-12 Detection.** Rises while the fleet studies or works near an intelligent species (`understand_and_contact.md`), and always at a Type II world.
 - **RUN-13 Supplies.** Fuel and Descenders are limited within a run (`survey.md`).
-- **RUN-14 Sleep.** The player's sleep bar fills with in-world time (`time_and_sleep.md`).
 
 ## Difficulty ramp
 - **RUN-20** Mechanics are introduced over the first runs, not all at once. Run 1 (tutorial): Listen on a known system, one planet, one scan layer at a time, one Descender landing, guaranteed non-intelligent life, and the gate cannot close. Each later run may add one new mechanic until all are in. The order of introduction is config.

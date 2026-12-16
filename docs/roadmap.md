@@ -2,7 +2,7 @@
 
 Phases are built in this order, one at a time, each approved by Praj before the next begins (`AGENTS.md`, section 4). Every phase builds its rules **and** its visuals together.
 
-Status: **READY** (detailed, can be built) · **DRAFT** (outline only; Claude and Praj detail it before it starts) · **BLOCKED** (needs a decision from Praj).
+Status: **READY** (detailed, can be built when its turn comes) · **DRAFT** (outline only; Claude and Praj detail it before it starts) · **BLOCKED** (needs a decision from Praj).
 
 ## v1: is the loop fun?
 The whole loop from Listen to Home, played from the space view, with non-intelligent life and the Type II escape.
@@ -24,7 +24,10 @@ The whole loop from Listen to Home, played from the space view, with non-intelli
 ## v2: the full game
 | # | Phase | Status | Needs |
 |---|---|---|---|
-| 10 | The Ark interior, three play modes, sleep | BLOCKED | Isometric or full 3D; what skipping sleep costs |
+| 10a | The Ark in first person: Deck 1, Command | READY | Praj chooses hands and reflections in review |
+| 10b | Deck 2, Habitat, and sleep | READY | |
+| 10c | Deck 3, Science & Life | READY | |
+| 10d | Deck 4, Engineering & Hangars | READY | |
 | 11 | Understand: hiding, language, study | DRAFT | |
 | 12 | Contact | DRAFT | |
 | 13 | Infiltration | DRAFT | |
@@ -35,5 +38,5 @@ The whole loop from Listen to Home, played from the space view, with non-intelli
 | # | Phase | Status | Needs |
 |---|---|---|---|
 | 16 | War | DRAFT | The campaign's steps designed |
-| 17 | Cosmetic ships and levels | BLOCKED | What a level is |
+| 17 | Ship skins | DRAFT | How the player gets a skin |
 | | Leaderboard, wider story | Not planned yet | |

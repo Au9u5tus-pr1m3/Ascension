@@ -14,10 +14,10 @@
 - **TIM-13** The Republic does not notice the fleet's absence. There is no suspicion mechanic.
 
 ## Sleep
-The player's mind is the original, unaltered human pattern, still adjusting to a synthetic body. It needs sleep.
-- **SLP-01** A sleep bar fills as in-world time passes. Fast-forwarding and waiting fill it too: there is no way to skip the need.
-- **SLP-02** The player sleeps in their quarters. Sleep lasts a couple of in-world hours (config) and empties the bar.
-- **SLP-03** In-world time keeps moving during sleep. Gate countdowns, teams on a planet and detection all continue. Urgent alerts wake the player.
-- **SLP-04** Sleep can be started from any of the three play modes (`../ui_ux.md`); it does not force the player to walk to the room.
-- **SLP-05** What a full bar does to the player is **OPEN**. Proposal: the hand-skill mini-games (Listen aim, decoding, sample analysis) get harder as the bar passes a threshold; the player is never blocked or harmed.
-- **SLP-06** What happens during sleep (dreams, memories of pre-Upload Earth) is **OPEN**.
+Decided by Praj, 16 Dec 2026: **sleep is only a way to wait or skip time.** It is not a need and carries no penalty. In the story the player sleeps because theirs is the original, unaltered human mind, still adjusting to a synthetic body; in play it is how they pass time.
+- **SLP-01** The player can sleep in their quarters to skip in-world time. They choose how long, or "until the next thing that needs me" (an arrival, a team report, research finishing).
+- **SLP-02** While asleep, in-world time runs fast and a bar shows it passing. Everything continues: travel, gate countdowns, teams on a planet, research, detection.
+- **SLP-03** **The player is always woken for anything important.** Every alert in `../ui_ux.md` (UI-20) wakes them, at once, at 1x speed.
+- **SLP-04** There is no tiredness, no sleep meter and no cost for never sleeping. Fast-forward (SPC-30) remains available everywhere; sleep is the in-world version of it.
+- **SLP-05** Sleep can be started without walking to the quarters, from the space view or the bridge (`../ui_ux.md`, UI-03).
+- **SLP-06** What the player sees while asleep (dreams, memories of pre-Upload Earth) is **OPEN**. Until decided: a simple, calm sleep view with the time bar.

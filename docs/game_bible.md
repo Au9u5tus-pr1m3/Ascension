@@ -10,7 +10,7 @@ Humanity reached Type II in machine bodies before it understood consciousness, a
 
 - **The player (The First):** a neuroscientist uploaded by force in the 2050s, used as the template for every synthetic brain, then shelved for about 200,000 years. The original mind, not a copy. Nobody aboard knows who they are.
 - You wake in a **humanoid body** because you are from that era, and any other sleeve would have been wrong for you. You are the only humanoid aboard.
-- You **need sleep**. You are adjusting to synthetic life, and your brain was left in its original state because it is the model for the Brain you are building.
+- You **sleep**. You are adjusting to synthetic life, and your brain was left in its original state because it is the model for the Brain you are building. In play, sleep is how you pass time; it is never a penalty.
 - **Atlas:** the Ark's ship-mind and narrator. A copy who believes the official history. Loyal to Lumen.
 - **The crew:** woken sleepers in assigned machine bodies, plus millions of bodiless "thinkers" in the mind core.
 
@@ -32,7 +32,7 @@ A run has seven stages. A stage ends when the player has done something, never w
 6. **Leave.** The player decides when.
 7. **Home.** Life to the Grove, knowledge to research.
 
-**Pressures, in place of timers:** the gate's own countdown, far-side years passing at home, detection, supplies, and the player's need for sleep. `mechanics/time_and_sleep.md`
+**Pressures, in place of timers:** the gate's own countdown, far-side years passing at home, detection and supplies. `mechanics/run.md`, `mechanics/time_and_sleep.md`
 
 ## 5. The space view
 
@@ -40,7 +40,7 @@ Space is full 3D. One continuous zoom runs from the Solar System map, where the 
 
 ## 6. The Ark
 
-The flagship and your home: four decks, 22 rooms. The fleet's larger ships travel alongside; only small craft (Descenders, Tenders) dock inside. The Great Grove is hidden inside the hull. Every room has a job in the loop. `mechanics/ark.md`
+The flagship and your home: four decks, 22 rooms, in full 3D and walked in **first person**. The fleet's larger ships travel alongside; only small craft (Descenders, Tenders) dock inside. The Great Grove is hidden inside the hull. Every room has a job in the loop. `mechanics/ark.md`
 
 ## 7. How it plays
 
@@ -57,10 +57,10 @@ Grounded, industrial, lived-in hard science fiction. Dramatic arrivals. The look
 
 ## 9. Later features
 
-- **Cosmetic ships** unlocked by level. `mechanics/cosmetics.md` (blocked on what a level is)
+- **Ship skins**: other looks for the Ark's exterior. No levels. `mechanics/cosmetics.md`
 - **Leaderboard** across players' universe pairs (not designed).
 - **Story campaign** beyond the opening: Elias Varo, the Republic, the ending where Atlas chooses to trust the player (not designed).
 
 ## 10. What is in each version
 
-See `roadmap.md`. In short: **v1** is the loop from Listen to Home with non-intelligent life and the Type II escape, played from the space view. **v2** adds the walkable Ark, sleep, intelligent life, contact, infiltration, the Brain and the opening. **Later** is war, cosmetics and the wider story.
+See `roadmap.md`. In short: **v1** is the loop from Listen to Home with non-intelligent life and the Type II escape, played from the space view. **v2** adds the first-person Ark, sleep, intelligent life, contact, infiltration, the Brain and the opening. **Later** is war, ship skins and the wider story.

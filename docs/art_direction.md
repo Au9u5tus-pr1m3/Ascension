@@ -6,11 +6,11 @@
 - Grounded, industrial, lived-in hard science fiction. Things look built, used and repaired.
 - Production quality on the level of the best space films and games. Not their ships, sounds or silhouettes.
 - Quiet most of the time; overwhelming at the big moments: the first look at a gate, the jump, the first sight of a planet, a Type II arrival.
-- The Ark interior should feel intimate: rooms sized so each fits a frame, with consoles worth looking at.
+- The Ark interior is full 3D, walked in first person. It should feel intimate and lived-in, with consoles worth looking at, and windows that open onto the real scene outside.
 
 ## Fixed rules
 - **Cold green means hologram or archive data. Warm green means real life, and nothing else.** No other use of either green, anywhere, including UI.
-- The player is the only humanoid figure. Crew are machine bodies, none human shaped.
+- The player is the only humanoid figure, and is seen only in first person (ARK-50, ARK-51). Crew are machine bodies, none human shaped.
 - Earth has no blue, green or cloud. It is a city.
 - No visible weapons on ships.
 - The Grove never shows on the Ark's exterior.

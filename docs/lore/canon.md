@@ -18,6 +18,20 @@ The rules the game must not contradict. This is the build's working copy: a cond
 - **The Ascendants do not want humanity to interact with Type II civilizations.** (16 Dec 2026)
 - A fleet on the far side when a gate's window ends gets a final warning and a forced recall.
 
+## Gate layout and names
+The numbers 1 and 2 label universes, not solar systems.
+
+| | Near the Solar System | Destination system X |
+|---|---|---|
+| Universe 1 (ours) | MA1 | MO1 |
+| Universe 2 (inverse) | MA2 | MO2 |
+
+- The tunnels are MA1 to MO2, and MA2 to MO1. A fleet entering MA1 comes out at MO2, in the inverse universe.
+- **Every crossing is mirrored.** For each of our ships that crosses, its mirror ship from the inverse universe arrives in ours at the destination system. Nothing arrives back in the system it left. The mirror fleet is the player's own reflection, not an enemy and not another player.
+- Only the Ascendants can build, repair or close gates. Humanity cannot.
+- A gate that broke instead of closing cleanly would leave a black hole of up to about 170 solar masses beside the Solar System. That is why the Ascendants close each gate before the strain breaks it.
+- A round trip returns the fleet home after it left, never before.
+
 ## Time
 - Time spent on the far side also passes at home. (16 Dec 2026: far-side years count when the fleet returns.)
 

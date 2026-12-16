@@ -20,5 +20,6 @@ Words used the same way everywhere:
 | `time_and_sleep.md` | In-world time, far-side years, sleep |
 | `ark.md` | The Ark's decks, rooms and stations |
 | `save.md` | Saving and loading |
-| `cosmetics.md` | Cosmetic ships (blocked) |
+| `research_projects.md` | Starting list of research projects (proposal) |
+| `cosmetics.md` | Ship skins (draft) |
 | `reference_old_rule_tests.md` | The archived build's 60 tests and what became of each rule |

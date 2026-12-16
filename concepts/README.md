@@ -9,8 +9,8 @@ Reference images from Praj (16 Dec 2026). They are concepts for mood, proportion
 
 The Ark is shorter and stockier than v1, and the Grove is hidden inside the hull. Prompt: `docs/art_prompts/10_ark_exterior_v2.md`. Floor plan: `docs/design/ark-layout-v2.md`.
 
-## `cosmetic-upgrades/` : unlockable ship looks
-Ten concept ships that become available as cosmetic upgrades when the player reaches a level (unlocked by level, not bought with money). See `docs/design/vision-space-view-and-contact.md`, section 17, and `docs/mechanics/cosmetics.md`.
+## `cosmetic-upgrades/` : ship skins
+Ten concept ships for alternative looks (skins) for the Ark. No levels are involved. See `docs/design/vision-space-view-and-contact.md`, section 17, and `docs/mechanics/cosmetics.md`.
 
 1. `cosmetic_01_white_gold_crescent.png`
 2. `cosmetic_02_golden_garden_liner.png`

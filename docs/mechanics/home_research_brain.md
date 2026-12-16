@@ -16,7 +16,7 @@
   - Contact: decoding, contact options, unlocking infiltration.
   - Mind: unlocking the slots in Brain nodes.
 - **HOM-13** **Research runs on in-world time.** It advances whenever in-world time passes, including while the fleet is on the far side. It does not advance while the game is closed.
-- **HOM-14** The contents of each track (names, costs, effects) are data in `game/config/`. Start with five projects per track.
+- **HOM-14** The contents of each track (names, costs, effects) are data in `game/config/`. Start with five projects per track; a starting list is in `research_projects.md`.
 
 ## Sleepers
 - **HOM-20** The Archive Vault holds the dormant sleepers. The player can spend fuel to wake a batch.

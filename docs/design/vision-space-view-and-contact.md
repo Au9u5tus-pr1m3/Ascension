@@ -41,7 +41,7 @@ Status: **Praj's raw design decisions, 16 Dec 2026.** This is the source the spe
 
 ## 7. View style
 - Space, ships, gates, planets and the map: **full 3D** (ship viewed from all angles, gate growing in the distance).
-- Ark interior: isometric (Astra's Deck 3) or full 3D is **still open**. Bridge test images in both views are pending.
+- Ark interior: **full 3D, first person** (decided 16 Dec 2026). No third-person view. Hands may be shown, and the body may show faintly in reflections; if either is too much, leave it out.
 
 ## 8. Decisions on conflicts with earlier docs
 1. **3D ships: yes.** Visuals are built side by side with the game mechanics, not after. (The v1 scope said no 3D ships.)
@@ -137,9 +137,8 @@ Each stage ends when the player has done something, not when a clock runs out.
 ## 15. Story notes
 - **Why the player has a humanoid body.** Explained when the game starts: the player is from that era (pre-Upload Earth), and it would have been weird to give them any other sleeve.
 - **The player needs sleep.** They are adjusting to synthetic life, and their brain has been left in its primitive state to help build the evolutionary Brain (idea still to refine).
-  - Sleep is a mechanic: the player has to sleep for a couple of in-world hours.
-  - There is a sleep bar, and time keeps moving. When the player fast travels or waits, in-world time passes and the bar moves with it.
-  - Open: what skipping sleep costs; what happens during sleep (dreams, story).
+  - Decided 16 Dec 2026: **sleep is only a way to wait or skip time.** A bar shows time passing. The player is always woken for anything important. There is no penalty for not sleeping.
+  - Open: what the player sees while asleep (dreams, story).
 
 ## 16. Ark exterior and layout
 - The first exterior image was **too long**. The Ark is shorter and stockier. Concept images: `concepts/ships/`.
@@ -147,10 +146,10 @@ Each stage ends when the player has done something, not when a clock runs out.
 - New floor plan: `docs/design/ark-layout-v2.md` and `docs/ark_floor_plan_v2.png` (approved 16 Dec 2026).
 
 ## 17. Cosmetic ships
-- Other ship designs become **available on reaching a level, as cosmetic upgrades** (unlocked by level, not bought with money).
+- Other ship designs are **ship skins**. Decided 16 Dec 2026: there are no levels and no level upgrades; ignore the earlier idea of unlocking by level.
 - Ten concept images are in `concepts/cosmetic-upgrades/`. They are concepts only, not final.
 - Assumption until confirmed: cosmetics change the Ark's exterior only, not the floor plan or any rules.
-- Open: what a "level" is (there is no level system yet).
+- Open: how the player gets or chooses a skin.
 
 ## 18. Target hardware
 - Praj's PC: RTX 4060 or 4070. The performance budget targets a 4060, with a lower tier beneath it for other players.

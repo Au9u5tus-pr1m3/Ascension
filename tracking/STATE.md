@@ -4,7 +4,7 @@ Astra rewrites this file at the end of every session. A fresh session with no me
 
 **Current phase:** 01 Skeleton
 **Status:** NOT STARTED
-**Last updated:** 16 Dec 2026, by Claude (structure created; nothing built)
+**Last updated:** 16 Dec 2026, by Claude (structure and specs created; nothing built)
 
 ## What works right now
 Nothing. `game/` is empty.
