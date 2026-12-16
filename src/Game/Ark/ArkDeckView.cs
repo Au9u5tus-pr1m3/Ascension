@@ -24,6 +24,17 @@ public partial class DeckView : Node2D
 
     public override void _Ready()
     {
+        if (Deck.Id == "d3")
+        {
+            var art = new Ascension.Visuals.ArkDeck { Name = "ArkDeck" };
+            if (art.LoadLayers())
+            {
+                AddChild(art);
+                AddChild(new SignView(this) { Name = "Signs" });
+                return;
+            }
+            art.Free();
+        }
         AddChild(new HullView(this) { Name = "Hull" });
         if (Deck.Id != "crown") AddChild(new SpineView(this) { Name = "Spine" });
         foreach (var r in Deck.Rooms) AddChild(new RoomView(this, r) { Name = "Room_" + r.Id });

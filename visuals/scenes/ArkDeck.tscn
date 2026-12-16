@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://visuals/scenes/ArkDeck.cs" id="1"]
+
+[node name="ArkDeck" type="Node2D"]
+script = ExtResource("1")
+
+[node name="PreviewCamera" type="Camera2D" parent="."]
+position = Vector2(2100, 0)
+zoom = Vector2(0.35, 0.35)
