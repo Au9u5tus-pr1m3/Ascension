@@ -14,8 +14,8 @@ Status: **Kept** (same idea, new rule ID) · **Changed** (rule rewritten) · **D
 | Encounter odds match the config over many runs | Changed | ARR-10 to ARR-14 |
 | No-life loop brings home knowledge only | Kept | ARR-11 |
 | Non-intelligent life: observe and sample freely | Changed | Sampling now has risks: SUR-30 to SUR-33 |
-| Type I diplomacy gives more knowledge, takes longer, is Mind-eligible | Changed | UND-52, HOM-33 |
-| Type I war is fast, costs supplies, cannot feed Mind nodes | Changed | UND-77, UND-79, HOM-33 |
+| Type I diplomacy gives more knowledge, takes longer, is Mind-eligible | Changed | UND-52; pieces count the same however obtained: HOM-33 |
+| Type I war is fast, costs supplies, cannot feed Mind nodes | Changed | War pieces now count the same: UND-77, UND-79, HOM-33 |
 | War is not offered when the fleet cannot pay for it | Changed | War needs failed contact and hidden weapons: UND-43, UND-70 |
 | Talks lost, then go home with what we have | Kept | UND-53 |
 | Talks lost, then go to war | Kept | UND-53 |

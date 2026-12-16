@@ -84,8 +84,8 @@ The player cannot tell them the truth about Earth; that is not an option in the 
 - **UND-56 A promise to leave them alone.** The fleet takes only what is freely given and does not return. It costs nothing and builds trust quickly, but once given, the player cannot ask for more than that.
 
 **How it ends**
-- **UND-57** Outcomes, from worst to best: **refused** (talks fail); **tolerated** (the fleet may sample wild life unhindered); **gift** (they freely give life pieces, including pieces that can only come from contact); **friends** (a gift, plus knowledge of their own).
-- **UND-52** Success (gift or friends) brings the most knowledge and that world's life pieces, freely given, and is required for some Brain nodes (`home_research_brain.md`).
+- **UND-57** Outcomes, from worst to best: **refused** (talks fail); **tolerated** (the fleet may sample wild life unhindered); **gift** (they freely give their life pieces); **friends** (a gift, plus knowledge of their own).
+- **UND-52** Success (gift or friends) brings the most knowledge and that world's life pieces, freely given.
 - **UND-53** Failure (refused) ends the talks. The player then chooses: leave with what they have, or go to war.
 
 **Fairness**
@@ -135,11 +135,12 @@ Designed with Praj, 16 Dec 2026. The last resort, fought and shown from orbit. G
 
 **Risk and retreat**
 - **UND-76 Retreat at any step.** The player can break off before or after any step. A retreat before the taking brings home nothing from that world.
-- **UND-77 Losses.** Each step can cost ships, fuel and materials. (Proposal: the Ark itself cannot be destroyed in war. If fleet strength falls below a floor, the game forces a retreat. Praj to confirm.)
+- **UND-77 Losses** (decided by Praj, 16 Dec 2026). Against most species, what a step can cost is **materials and thinkers**. Lost thinkers are not gone for good, since minds can always be copied, but they are shelved: the fleet has fewer active thinkers, so research and the thinkers' other work run slower (HOM-22).
+- **UND-80 The whole fleet can be lost** to a species at the top of the range, around Type 1.5. The odds show this risk plainly before each step (UND-74). A lost fleet follows RUN-32: the data comes home and Lumen has a new fleet waiting.
 
 **What it looks like**
 - **UND-78** Subtle and distant: lights going out across a night side, a far-off flash. Nothing graphic, and never a view of the people (SPE-20).
 
 **What it leaves**
 - **UND-79 On the record.** The world is marked on the map for good as one the fleet attacked, Atlas remembers it, and contact with that species is closed for the rest of the game.
-- War yields life pieces but little knowledge. Pieces taken by force cannot fill the Brain nodes that need contact (HOM-33). (This is the rule from 15 Dec; Praj to confirm it still stands.)
+- War yields life pieces but little knowledge. **Pieces taken by force count the same as pieces freely given** (decided by Praj, 16 Dec 2026: the fleet always tries peaceful ways first, so war is never a shortcut). See HOM-33.

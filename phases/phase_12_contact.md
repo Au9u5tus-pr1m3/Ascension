@@ -15,7 +15,7 @@ The player speaks to another people for the first time, using only the words the
 4. Replies in their language with gaps (UND-48), generated from their traits (UND-49).
 5. The conversation (UND-50, UND-51): rounds, a mood display that does not depend on seeing them, and misunderstandings from ambiguous words that can be repaired.
 6. The three offers (UND-54 to UND-56) with their costs and consequences, including being drawn into a conflict and the world being recorded as changed.
-7. Outcomes (UND-57, UND-52, UND-53): refused, tolerated, gift, friends, and what each gives. Contact-only life pieces (HOM-33).
+7. Outcomes (UND-57, UND-52, UND-53): refused, tolerated, gift, friends, and what each gives (HOM-33).
 8. A hail from a species that detected the fleet early (UND-04) now opens contact on whatever the player knows.
 9. The record map entry for each species met and how it ended.
 10. Atlas's lines for each outcome.

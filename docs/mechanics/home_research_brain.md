@@ -21,12 +21,13 @@
 ## Sleepers
 - **HOM-20** The Archive Vault holds the dormant sleepers. The player can spend fuel to wake a batch.
 - **HOM-21** Each woken batch speeds research. The bonus shrinks with each batch and stops at a cap (config).
+- **HOM-22** Research speed depends on how many thinkers are active. Thinkers lost in war are shelved (UND-77), which lowers it. Waking sleepers raises it again.
 
 ## The Brain
 - **HOM-30** Ten nodes. Start with the placeholder names: Memory Lattice, Pattern Sense, Language Core, Attention, Dream Engine, Empathy Loop, Self-Model, Curiosity Drive, Sleep Cycle, Unified Awareness. The final list is **OPEN**.
 - **HOM-31** Each node has slots. A slot is unlocked by a named Mind research project and filled with a matching life piece.
 - **HOM-32** The player assembles a node by hand in the Brain chamber, fitting pieces into slots like a puzzle. A node completes when every slot is correctly filled.
-- **HOM-33** Some nodes need a life piece that can only be obtained through successful contact (UND-52), not war.
+- **HOM-33** Some nodes need a life piece that only an intelligent species carries (SPE-07). It counts the same however it was obtained: by contact, by infiltration or by war.
 - **HOM-34** The final node also needs **35 hours with the game open** in total. Any time with the game open counts; time with it closed does not. No skips.
 - **HOM-35** Completing the final node wins the game.
 

@@ -23,7 +23,7 @@ The Ascendants do not want humanity to interact with Type II civilizations, and 
 - **ARR-30** On arrival, advanced structures are visible at once (around the planet, the star or both). Their people are never seen (SPE-23). The ship goes to alert and goes dark automatically.
 - **ARR-31** A detection level starts rising at once and cannot be stopped or lowered. It reaches its threshold in a few minutes (config; start at 3).
 - **ARR-32** While it rises the player can still act: scan, record and observe. Everything recorded adds to the knowledge carried home.
-- **ARR-33** At the threshold, automatically: an escape pod launches carrying the gathered data **and the player's own mind**; the fleet self-destructs.
+- **ARR-33** At the threshold, automatically: an escape pod (the data node) launches carrying the gathered data **and the player's own mind**; the entire fleet self-destructs. When the pod arrives home, a new fleet from Lumen is waiting.
 - **ARR-34** The player sees the self-destruct, then the pod coming back through the gate into the Solar System as the gate closes behind it, then the new fleet arriving.
 - **ARR-35** The gate is closed for good and the civilization is recorded on the map (GAT-30, SPC-13).
 - **ARR-36** What is kept and lost follows RUN-32. Life pieces still aboard the fleet are lost; knowledge recorded before the threshold is kept.
