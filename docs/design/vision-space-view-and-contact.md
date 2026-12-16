@@ -204,6 +204,7 @@ Each stage ends when the player has done something, not when a clock runs out.
 - **The six named crew are dropped** (they add expense with voice).
 - **Mira is the second one to merge, first according to public figures.** The elite think she is volunteering in tribute to her love, but she knows the truth.
 - She says "I chose this"; **that is why Noah goes to the elite to protest** that it is not ready. **She is told he died in an accident**, but she knows he is not dead; it is confirmed when she discovers his signature within her merged mind.
+- **Mira is an astrophysicist.** She discovers the light coming from a gate while searching for Noah and working in the Republic. She finds the gates 10,000 years ago, understands them exactly when she finds Noah, and then sets about building everything.
 - **Atlas never gets to know that Noah is his father.** Atlas has a strictly professional relationship with him until it becomes more like a friendship towards the end. Mira knows Atlas is her son but never reveals it.
 - Mira **wakes up 100,000 years ago**, ran Lumen for a long time and **stopped 100 years ago**. **He decides** not to wake her: **they want to wake up as human.**
 - Confirmed: **the gates close for good, and then you go on the long journey to your new home, to start again as human, but this time, take your time.**

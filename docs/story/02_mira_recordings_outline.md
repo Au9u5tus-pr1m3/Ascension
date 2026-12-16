@@ -1,4 +1,4 @@
-# Mira's recordings: outline, draft 1
+# Mira's recordings: outline, draft 2
 
 **Status: DRAFT outline for Praj's notes. Not to be built from.**
 Rules: `../mechanics/opening_story_and_crew.md` (STO-04, STO-13, STO-14) and `../lore/canon.md`.
@@ -56,10 +56,10 @@ Why humanity is stuck, and what she found.
 30. **Nothing new.** We reached the end of what we could think. Not the end of thinking. The end of anything new to think about.
 31. **The hallucination.** That's when it starts. A mind with nothing new begins to make things up, and believe them. All of us. Me too.
 32. **Why.** We copied a mind before we knew what one was. You said so. Nobody has said anything truer since.
-33. **The gates.** Then something appeared along the Sun's path. Doors. Not ours. And through them, living things.
-34. **What life is for.** Life is the only thing left that can surprise us. That's the mission. Bring back something we couldn't have thought of.
-35. **I found you.** A thousand years ago. Under the city, in a room nobody had opened. You were exactly where they left you.
-36. **Why I waited.** If I'd woken you there, they'd have seen your signature in an hour. It had to be on a ship, far from them. That took nine hundred years to build.
+33. **The light.** I was an astrophysicist before any of this. Ten thousand years ago I saw light that had no business being there, out along the Sun's path. I was still looking for you. I looked at that too.
+34. **Nine thousand years.** I didn't understand it. I kept it from the Republic and I kept looking, at the light and for you, both at once. Two searches. Neither one giving.
+35. **The same day.** A thousand years ago I found you, under the city, in a room nobody had opened. And that was the day I understood the light. It was a door. And through it, living things. Life is the only thing left that can surprise us.
+36. **Why I waited.** If I'd woken you there, they'd have seen your signature in an hour. It had to be on a ship, far from them, with somewhere to go. I spent nine hundred years building all of it.
 
 ## Part 6: Letting go (37 to 44)
 Why she is not there.
@@ -86,4 +86,5 @@ What she hoped the end would be.
 - **She never says his name until recording 21.** After that she uses it more.
 - **Things she cannot know:** which world has trees, how the Brain turns out, what Noah decides. She only hopes. Recording 46 is a hope, not a fact.
 - **What I've assumed:** she was told he died in an accident; she suspected the truth at once and had it confirmed only after merging, when she found his signature inside her own mind.
-- **Open:** does she ever say what the Ascendants are? In this outline she doesn't know.
+- **The gates are hers** (Praj, 16 Dec 2026): she is an astrophysicist, she found the light coming from a gate about 10,000 years ago, and she understood what the gates were on the day she found Noah. Reading the light through a gate, which the player does in the Listen stage, is her method.
+- **Open:** does she ever say who made the gates? In this outline she does not know.
