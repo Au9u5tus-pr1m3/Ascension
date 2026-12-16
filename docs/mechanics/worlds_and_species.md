@@ -30,6 +30,9 @@ For systems with intelligent life below Type II. Canon: life on the far side is 
 - **SPE-07 Life pieces.** Each species carries specific life pieces, fixed by the seed (HOM-33).
 - **SPE-08 Deterministic.** The same seed gives the same species.
 
+## Non-intelligent life
+- **PLN-09** Creatures are shown as **silhouettes** only, and **Atlas describes them** in a line or two (decided 16 Dec 2026). The silhouette and the description are generated from the creature's traits, which follow from its planet in the same way a species' biology does (SPE-02). No detailed creature models.
+
 ## How their people appear
 - **SPE-20 Glimpsed, never clear.** The player meets a species through signals and at a distance: sound, their buildings, machines and lights seen from orbit, and at most silhouettes or far-off figures. **Nothing relies on filmed or hand-made footage**, since that cannot be generated for a generated species. Never a clear, close view of a face or body, at any point in the game, including contact.
 - **SPE-21** What is glimpsed agrees with the species' biology (SPE-01): their size, their outline, how they move.
@@ -40,4 +43,4 @@ For systems with intelligent life below Type II. Canon: life on the far side is 
 - The full option lists and link tables for SPE-01 and SPE-02 (the groups are decided; the lists are not).
 - The code-breaking mini-game in detail (UND-20): what the player sees, hears and does, step by step.
 - How a contact conversation is assembled from traits (UND-50).
-- Whether non-intelligent life is also shown (creatures on scan imagery) or only as vegetation and sample results.
+- How a contact conversation is generated from traits (UND-49).

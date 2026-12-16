@@ -5,7 +5,7 @@ The rules the game must not contradict. This is the build's working copy: a cond
 ## Words
 - Say **"Entropy Gate"** or **"gate"**. Never "wormhole". "Janus" is retired.
 - **Our Ascendants:** humanity's far-future descendants, who built the gates.
-- **Synth:** working name (Praj, 16 Dec 2026, "maybe Synths") for a synthetic human: a human mind in a machine body. Everyone alive is one, the player included. The ship's language experts are Synths.
+- **Thinkers:** the millions of bodiless human minds running in the Ark's mind core. The ship's language experts are thinkers. (Praj, 16 Dec 2026: use "thinkers"; the name "Synths" was considered and dropped.)
 - **Sleeve:** a machine body. Classes: humanoid, specialist, vessel (a person who is a ship), structure.
 
 ## Gates
