@@ -211,6 +211,7 @@ Each stage ends when the player has done something, not when a clock runs out.
 - Rules: `docs/mechanics/worlds_and_species.md`, `docs/mechanics/understand_and_contact.md`.
 - **Voices are typed text to speech** (ElevenLabs), not Praj's own voice dubbed.
 - **Atlas and generated worlds:** asked how Atlas can speak about procedural content, Praj chose **whole lines per trait**. Each trait option has two or three recorded full sentences; names, numbers and alien words are shown on screen, never spoken. About 200 extra lines.
+- **Changed two hours later:** Praj asked for a knowledge graph of words with connecting phrases that can be combined. Chosen: **phrases, joined at pauses**, not single words. About 300 pieces giving thousands of combinations.
 
 ## 19. Working model (decided 16 Dec 2026)
 - **Astra builds everything** (code and visuals). Praj and Claude write the specs, phase files and review notes.

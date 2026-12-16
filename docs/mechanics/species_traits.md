@@ -2,7 +2,7 @@
 
 **All of this is a proposal** (Claude). Praj decided the trait groups and that traits must be linked (`worlds_and_species.md`, SPE-01, SPE-02); these are starting options and links so Astra has something concrete to generate from. They live in `game/config/` as data and will grow. Praj confirms or changes them at the phase 11 review. Astra may propose additions in `tracking/DECISIONS.md`, but may not change the groups.
 
-**Every option needs Atlas's lines** (STO-18): two or three whole sentences he can say about it. Keep the lists short enough to write and record: about 80 options in all.
+**Every option needs Atlas's phrases** (STO-18): two or three phrases he can say about it, and every link below needs a connecting phrase. Keep the lists short enough to write and record: about 80 options in all.
 
 ## The groups and their options
 **Biology** (anything upright, SPE-09; follows the planet)
