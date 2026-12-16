@@ -1,0 +1,52 @@
+# Canon for the build
+
+The rules the game must not contradict. This is the build's working copy: a condensed form of the full canon, plus the changes Praj made on 16 Dec 2026. The complete lore (28 numbered rules, the dated history of humanity, the gate physics papers and the fleet design) is kept in Praj's Ascension project on claude.ai and has **not** all been copied here. If you need something that is not in this file, ask Praj; do not invent it.
+
+## Words
+- Say **"Entropy Gate"** or **"gate"**. Never "wormhole". "Janus" is retired.
+- **Our Ascendants:** humanity's far-future descendants, who built the gates.
+- **Sleeve:** a machine body. Classes: humanoid, specialist, vessel (a person who is a ship), structure.
+
+## Gates
+- Gates are at least 1,000 km wide, built as open frames. Ships cross one at a time, slowly.
+- Gates lie **along the Sun's path** around the galaxy, ahead of the Solar System and a little to its side. They are fixed in the galaxy, so the Solar System reaches each one at a predictable time. **Never near Earth.**
+- Once the Solar System has passed a gate, the Ascendants close it for good. A closed gate never reopens. **There is always at least one gate ahead.**
+- A gate leads to a system in an inverted twin universe. Leaving the Milky Way, it leads only to a real, catalogued galaxy.
+- **Light comes through a gate.** Looking through shows the sky from the far-side system; matching it to the star catalogue identifies where that system is. (This is the Listen stage.)
+- A gate inverts everything that crosses it. No time passes inside.
+- The Ascendants close a gate cleanly if a fleet meets a Type II civilization. That world's piece of life is then lost for good.
+- **The Ascendants do not want humanity to interact with Type II civilizations.** (16 Dec 2026)
+- A fleet on the far side when a gate's window ends gets a final warning and a forced recall.
+
+## Time
+- Time spent on the far side also passes at home. (16 Dec 2026: far-side years count when the fleet returns.)
+
+## Life
+- **Earth is lifeless**: one city covering the planet. No life exists anywhere humanity can reach in our universe; only archived DNA data.
+- Anything that looks alive aboard is a **hologram** until real life is brought home.
+- Far-side life is **not human but close to human**, with an independent origin.
+- **Life comes in pieces, one world at a time.** No world gives everything.
+- Type II civilizations met through gates have no Ascendants and no gate network. They are recorded on the map.
+
+## People
+- **No AI exists now.** Every mind is a human mind in a machine body.
+- **The player (The First):** see `../game_bible.md`, section 2. They remember Earth as it really was. Only the player and Elias Varo know who they are.
+- **Atlas:** the Ark's ship-mind and narrator; a copy whose memories were replaced by the official history. He believes old Earth was good. Loyal to Lumen. If the fleet is lost he is restored from the escape data and remembers only up to that point. The player tells him the truth at the end, and he simply chooses to trust them.
+- **The Republic of Sol:** the old elite, a council of their own copies, fighting among themselves. They do not know about the gates. **They never notice the fleet is gone**: Lumen leaves a cloned digital signature in place, and their civil war will run for a millennium or more. (16 Dec 2026)
+- **Lumen:** a secret group of woken sleepers, founded by Elias Varo. Its fleets are full expedition fleets, disguised as mining fleets only in their digital signature and comms.
+- **Elias Varo:** the player's old colleague. Hidden from the player until mid-game.
+- **One player per universe pair.** Other players live in other pairs.
+
+## The fleet
+- One Ark (flagship, Atlas), 2 Forges (mining and manufacturing), 4 Harvesters (gas-giant fuel), 2 Cradles (quarantined biology labs), 6 Wardens (protection), 12 Seedrunners (scouts), 4 Lanterns (communications relays), 24 Descenders (planetary landers), 100+ Tenders (utility craft).
+- **Only the small craft (Descenders, Tenders) dock inside the Ark.** The rest travel as the fleet. (16 Dec 2026)
+- **The Ark is shorter and stockier** than first drawn, with an armoured wedge bow, and **the Great Grove is hidden inside its hull.** (16 Dec 2026)
+- Ships do not show weapons.
+- Aboard the Ark: about 10 to 20 machine-bodied crew (8 to 12 named), plus millions of bodiless thinkers in the mind core.
+
+## Changed on 16 Dec 2026 (these override older lore)
+- Type II encounters end automatically; there is no Type II diplomacy and no warning ladder the player controls.
+- On a Type II escape the player's own mind rides the escape pod.
+- Type I is no longer a simple diplomacy-or-war choice: study, then contact, infiltration or, last, war.
+- Research runs on in-world years, not real-time clocks.
+- The Grove is inside the hull, not a ring dome.

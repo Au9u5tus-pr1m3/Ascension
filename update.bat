@@ -11,16 +11,27 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo.
-echo Building...
-dotnet build Ascension.csproj -v q
-if errorlevel 1 (
+if not exist "game\project.godot" (
     echo.
-    echo Build failed. Check that the .NET 10 SDK is installed, then copy the errors above to Claude.
+    echo Up to date. The game has not been built yet: Astra starts with phase 1.
     pause
-    exit /b 1
+    exit /b 0
 )
 
 echo.
-echo Done. Open the project in Godot 4.8 and press Play.
+echo Building...
+pushd game
+dotnet build -v q
+if errorlevel 1 (
+    popd
+    echo.
+    echo Build failed. Check that the .NET 10 SDK is installed, then copy the errors above to Astra.
+    pause
+    exit /b 1
+)
+popd
+
+echo.
+echo Done. Open game\project.godot in Godot 4.8 and press Play.
+echo What to test is in tracking\STATE.md
 pause

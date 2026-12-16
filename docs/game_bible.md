@@ -1,0 +1,66 @@
+# Ascension: game bible
+
+The whole game in one place. Each section points to the mechanics file that holds the exact rules. If this file and a mechanics file disagree, the mechanics file wins.
+
+## 1. Premise
+
+Humanity reached Type II in machine bodies before it understood consciousness, and is stuck. It killed all life on Earth, now a planet-wide city. Entropy Gates, placed by Our Ascendants (humanity's far-future descendants), lie along the Sun's path near the Solar System and lead to an inverted twin universe. A secret group, Lumen, sends a fleet through to collect the pieces of life needed to rebuild a mind. Canon: `lore/canon.md`.
+
+## 2. Who you are
+
+- **The player (The First):** a neuroscientist uploaded by force in the 2050s, used as the template for every synthetic brain, then shelved for about 200,000 years. The original mind, not a copy. Nobody aboard knows who they are.
+- You wake in a **humanoid body** because you are from that era, and any other sleeve would have been wrong for you. You are the only humanoid aboard.
+- You **need sleep**. You are adjusting to synthetic life, and your brain was left in its original state because it is the model for the Brain you are building.
+- **Atlas:** the Ark's ship-mind and narrator. A copy who believes the official history. Loyal to Lumen.
+- **The crew:** woken sleepers in assigned machine bodies, plus millions of bodiless "thinkers" in the mind core.
+
+## 3. The goal
+
+Build **the Brain**: ten nodes, each assembled by hand from pieces of life found on far-side worlds, with research unlocking the slots. The final node also needs 35 hours with the game open. `mechanics/home_research_brain.md`.
+
+## 4. The loop
+
+Home (the Ark, near the Sun) → pick a gate → a **run** on the far side → home with life and knowledge → research, build the Brain → next gate.
+
+A run has seven stages. A stage ends when the player has done something, never when a clock runs out. `mechanics/run.md`.
+
+1. **Listen.** Read the light coming through the gate to learn what is on the other side. `mechanics/listen.md`
+2. **Commit.** Plot the approach, confirm, boosters, jump. `mechanics/space_and_map.md`, `mechanics/gates.md`
+3. **Arrive.** The reveal: a living system, a dead end, or a Type II civilization and the automatic escape. `mechanics/arrival_and_type_ii.md`
+4. **Survey.** Scan planets in layers, send Descenders, analyse samples, keep the fleet running. `mechanics/survey.md`
+5. **Understand.** Only with intelligent life: stay hidden, decode their language, then choose contact, infiltration or, last, war. `mechanics/understand_and_contact.md`
+6. **Leave.** The player decides when.
+7. **Home.** Life to the Grove, knowledge to research.
+
+**Pressures, in place of timers:** the gate's own countdown, far-side years passing at home, detection, supplies, and the player's need for sleep. `mechanics/time_and_sleep.md`
+
+## 5. The space view
+
+Space is full 3D. One continuous zoom runs from the Solar System map, where the fleet is an icon, down to the Ark as a 3D ship you can orbit, with the Sun in the distance. Motion follows real physics; distances are compressed for play. `mechanics/space_and_map.md`
+
+## 6. The Ark
+
+The flagship and your home: four decks, 22 rooms. The fleet's larger ships travel alongside; only small craft (Descenders, Tenders) dock inside. The Great Grove is hidden inside the hull. Every room has a job in the loop. `mechanics/ark.md`
+
+## 7. How it plays
+
+- Three ways to play a run, the player's choice: from the space view, from the bridge with hotkeys, or by walking the Ark. One set of station screens serves all three.
+- Information sits on the object itself (the planet, the ship), not in walls of text.
+- Pause and fast-forward.
+- Keyboard and mouse, and controller.
+
+`ui_ux.md`
+
+## 8. Look and feel
+
+Grounded, industrial, lived-in hard science fiction. Dramatic arrivals. The look is Astra's own design within the rules in `art_direction.md`.
+
+## 9. Later features
+
+- **Cosmetic ships** unlocked by level. `mechanics/cosmetics.md` (blocked on what a level is)
+- **Leaderboard** across players' universe pairs (not designed).
+- **Story campaign** beyond the opening: Elias Varo, the Republic, the ending where Atlas chooses to trust the player (not designed).
+
+## 10. What is in each version
+
+See `roadmap.md`. In short: **v1** is the loop from Listen to Home with non-intelligent life and the Type II escape, played from the space view. **v2** adds the walkable Ark, sleep, intelligent life, contact, infiltration, the Brain and the opening. **Later** is war, cosmetics and the wider story.

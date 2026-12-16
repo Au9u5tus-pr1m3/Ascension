@@ -1,70 +1,133 @@
-# AGENTS.md: rules for every agent in this repo
+# AGENTS.md: master rules
 
-Read this at the start of every turn. It applies to Claude, Astra (GPT) and any other agent. The owner is Praj (Prajwal Augustine). His word beats this file.
+Read this file at the start of **every** session, before anything else. Then read `tracking/STATE.md`. The owner is Praj (Prajwal Augustine). His word beats every file in this repo.
 
-## 1. The project in brief
+## 1. Who does what
 
-**Ascension** is a Godot 4.8 (.NET, C#) PC game. Humanity reached Type II in machine bodies and killed all life on Earth. Lumen, a secret group, sends a fleet through Entropy Gates (placed along the Sun's path by humanity's far-future descendants, Our Ascendants) into an inverted twin universe to collect the pieces of life needed to rebuild a mind. The player commands the fleet from the Ark, whose ship-mind is Atlas.
+| Who | Role |
+|---|---|
+| **Astra** | Builds the whole game: code, scenes, models, shaders, VFX, UI, audio hooks, tests. Works only inside `game/`, `tracking/` and the places section 6 allows. |
+| **Praj** | Owner. Plays each phase, gives feedback, approves or rejects it in `tracking/REVIEW.md`. |
+| **Claude** | Writes and maintains the specs with Praj: `docs/`, `phases/`, this file. Reviews on request. Does not write game code. |
 
-v1 is a walkable top-down 2D Ark (4 decks, Among Us style), a 3D universe map with gate countdowns, dashboard panels, and the expedition / encounter / research loop. The v1 question is: **is the loop fun?**
+Astra never edits `docs/`, `phases/`, `AGENTS.md` or `concepts/`. If a spec is wrong, unclear or impossible, say so in `tracking/STATE.md` under "Questions for Praj" and carry on with what does not depend on it.
 
-## 2. Turn-taking: one agent at a time
+## 2. The project in brief
 
-Praj switches agents by hand. Only one agent works in the repo at once. `HANDOFF.md` says whose turn it is.
+**Ascension** is a Godot 4.8 (.NET, C#) PC game. Humanity reached Type II in machine bodies and killed all life on Earth. Lumen, a secret group, sends a fleet through Entropy Gates into an inverted twin universe to collect the pieces of life needed to rebuild a mind. The player, the only humanoid aboard, commands the fleet from the Ark, whose ship-mind is Atlas.
 
-**Start of turn**
-1. Read `HANDOFF.md`. If "Current turn" names the other agent, stop and tell Praj.
-2. Pull, then check `git status` is clean and read `git log -5`.
-3. Read the docs your task points to.
+The whole game is described in `docs/game_bible.md`. Start there, then read the `docs/mechanics/` files your phase names.
 
-**End of turn**
-1. Leave the project in a working state. Claude: build and tests pass. Astra: the project imports in Godot with no errors and `visuals/scenes/AssetGallery.tscn` loads. If you could not run something, say so in HANDOFF.
-2. Commit with the prefix `[claude]` or `[astra]`, push, and tag `handoff-NNN` (next number).
-3. Update `HANDOFF.md`: what changed, what the next agent needs, open questions. Set "Current turn" to the other agent, or to Praj if a decision is needed.
-4. Tell Praj in one or two lines what to do next.
+This is a **clean rebuild**. The earlier build is on the branch `archive/v1-build`. See section 8 for how you may use it.
 
-## 3. Who owns what
+## 3. The session loop (do this every time)
 
-| Area | Owner | Paths |
+**Start of session**
+1. Read `AGENTS.md` (this file).
+2. Read `tracking/STATE.md`. It tells you the current phase and what was happening.
+3. Read `tracking/REVIEW.md`. If the last finished phase is not marked **APPROVED**, you may only work on the fixes Praj listed there. Do not start the next phase.
+4. Read `tracking/KNOWLEDGE.md` so you do not repeat a mistake you already solved.
+5. Read the current `phases/phase_NN_*.md` file and every doc it lists under "Read first".
+6. `git pull`, check `git status` is clean, read `git log -5`.
+
+**During the session**
+- Build only what the current phase file lists. The "Do NOT build" list is binding.
+- Work in small commits, each prefixed `[astra] phase NN:`.
+- When you make a choice the docs did not make for you, record it in `tracking/DECISIONS.md` at once.
+- When you learn something that cost you time (an engine quirk, a failed approach), record it in `tracking/KNOWLEDGE.md` at once.
+
+**End of session (always, even if the phase is not finished)**
+1. The project opens in Godot 4.8 .NET with no errors, builds, and all tests pass. If not, say exactly what is broken in `STATE.md`.
+2. Rewrite `tracking/STATE.md` so a fresh session with no memory could continue from it.
+3. Append one entry to `tracking/BUILD_LOG.md`. Never edit old entries.
+4. Commit and push to `main`.
+5. Tell Praj in two or three lines: what now works, how to test it, and what you need from him.
+
+## 4. Phase gates
+
+- Phases are built in order. The order is in `docs/roadmap.md`.
+- A phase is **done** only when every item under "Pass tests" in its file passes and the "Proof" items are in the repo.
+- When a phase is done: set `STATE.md` to `Status: WAITING FOR REVIEW`, add the phase to `REVIEW.md` using the template there, push, and **stop**. Do not begin the next phase.
+- Praj pulls, plays, and writes `APPROVED` or a list of fixes in `REVIEW.md`. Fixes come before anything new.
+- If a phase file is marked `DRAFT` or `BLOCKED`, do not start it. Tell Praj it needs detailing.
+
+## 5. Tracking files (your memory)
+
+You have no memory between sessions. These files are it. Keep them true.
+
+| File | What it is | How you write it |
 |---|---|---|
-| Game mechanics, systems, saves, data pipeline, tests | Claude | `src/` (`src/Core` rules, `src/Game` Godot code), `data/`, `tools/`, `tests/` |
-| Graphics, models, visual scenes, shaders, VFX, UI skins | Astra | `art/`, `visuals/` |
-| Shared (note changes in HANDOFF) | Either | `docs/`, `HANDOFF.md`, `AGENTS.md`, `.gitattributes`, `project.godot` |
+| `tracking/STATE.md` | Where things stand right now | Rewritten every session |
+| `tracking/BUILD_LOG.md` | History of every session | Append only |
+| `tracking/DECISIONS.md` | Choices you made and why | Append only; mark superseded ones |
+| `tracking/KNOWLEDGE.md` | Lessons, gotchas, what works in this project | Add and refine; keep it organised by topic |
+| `tracking/REVIEW.md` | Praj's verdict per phase | You add the request; Praj writes the verdict |
 
-- **The Ark is currently drawn in code** (`src/Game/Ark`, using Godot `_Draw`). Astra's art replaces that drawing. To make this possible, **Astra may edit only the drawing files** `src/Game/Ark/ArkGfx.cs`, `ArkPropArt.cs` and the drawing parts of `ArkDeckView.cs`, to load textures from `art/` in place of code-drawn shapes. **Keep the code-drawn version as a fallback** when a texture is missing. Astra must not touch game logic (`ArkHub.cs`, `Actors.cs`, `ArkLive.cs`, `ArkOverlay.cs`, `OpeningSequence.cs`, anything in `src/Core`). If drawing and logic are tangled in a file, ask Claude in HANDOFF.
-- **Existing folder names stay.** Do not move existing files.
-- **A scene or resource has one owner: whoever owns its folder.** The other agent asks through HANDOFF instead of editing it.
-- `data/ark_layout.json` is law. Astra reads it and draws to it, and never edits it. Claude changes it only when Praj asks.
-- Astra never changes game numbers, balance, rules or save formats. Claude never changes art direction in `docs/VISUAL_BRIEF.md` without Praj.
-- Gameplay code talks to visuals only through `visuals/INTERFACE.md`.
+## 6. Folder map
 
-## 4. Canon essentials (do not break these)
+```
+AGENTS.md        master rules (this file)
+docs/            what to build (specs). Read only for Astra.
+  game_bible.md  the whole game, A to Z
+  mechanics/     one file per system
+  ui_ux.md       screens, controls, ease-of-use rules
+  art_direction.md  mood, colour rules, lighting rules, budgets
+  lore/          canon rules
+  roadmap.md     phase order and what is v1, v2, later
+  design/        Praj's raw decisions (the source the specs were written from)
+  art_prompts/   image prompts Praj runs himself
+phases/          one file per phase. Read only for Astra.
+tracking/        Astra's memory and Praj's reviews
+concepts/        reference images from Praj. Read only. Mood and proportion, never to copy.
+game/            the Godot project. Astra owns everything in here.
+update.bat       Praj's one-click pull and build
+```
 
-- Say **"Entropy Gate"** or **"gate"**, never "wormhole" (except in real-physics docs). "Janus" is retired.
-- **Gates** are at least 1,000 km wide, built as frames (all the exotic matter in a rim and struts around the opening). Ships cross one at a time, at a crawl. A gate inverts everything that crosses it.
-- **Crews are synthetic minds.** No food, air or water. The player is the only humanoid aboard. Other crew are machine bodies, none humanoid.
-- **Earth is lifeless**: a planet-wide city. No oceans, forests or green on it.
-- **Colour rule:** cold green means hologram or archive data. **Warm green means real life, and nothing else.** Never use warm green as decoration.
-- The player names the fleet. The Ark is called **Atlas**. Never bake a fleet name into a texture.
-- Ships do not show weapons. Whether Wardens are armed is an open story question.
-- Lore wins from `docs/lore/` if that folder exists; if the docs disagree, ask Praj.
+Inside `game/` the layout is yours, with these fixed points:
+- `game/project.godot` is the project root.
+- `game/src/Core/` holds the **game rules in plain C# with no Godot types**, so they can be tested without the engine.
+- `game/tests/` holds the automated tests for `Core`.
+- `game/config/` holds every tunable number (times, odds, costs) in data files. **No game number is hard-coded.**
+- `game/proof/phase_NN/` holds the screenshots or clips each phase asks for.
 
-## 5. Git rules
+## 7. Engineering rules
 
-- Work on `main` in small commits. Never force-push. Never rewrite history. Never delete the other agent's files.
-- If something of the other agent's is broken, say so in HANDOFF. Do not silently rewrite it. One-line fixes that break the build are the exception: fix it and note it.
-- Do not commit `.godot/`, temp files, keys or secrets. Do commit `.import` and `.uid` files.
-- Large binaries go through Git LFS (see `docs/ASSET_SPEC.md`).
+- Godot **4.8 .NET**, C#, **Forward+** renderer. Target: 60 fps at 1440p on an RTX 4060. Minimum tier: 30 fps at 1080p on a GTX 1650. Offer a quality setting that reaches the minimum tier.
+- **Rules first, then visuals, in the same phase.** Every rule in a mechanics doc gets an automated test in `game/tests/`. Visuals read state from `Core`; they never decide it.
+- **Deterministic.** The same seed and the same player actions must give the same game. All randomness goes through one seeded source in `Core`.
+- **Procedural content must be bounded.** Every generator has stated ranges, and a test that generates many samples and checks none break the rules (no impossible planets, no unwinnable runs).
+- **Saves** are versioned, with a migration step. Never break an older save without a migration.
+- Input: keyboard and mouse, and controller. Every action reachable by both.
+- Do not commit `.godot/`, `bin/`, `obj/`, keys or secrets. Do commit `.import` and `.uid` files.
+- Never force-push, never rewrite history, never delete `archive/v1-build`.
+- Everything must be original or licensed for commercial use. Record third-party sources in `game/CREDITS.md`. No NASA logos.
 
-## 6. Godot rules
+## 8. The archive branch
 
-- Godot 4.8 .NET. Game code is C#.
-- Do not rename or move a file another file references. If you must, fix every reference and say so in HANDOFF.
-- Keep the project opening cleanly: no missing-resource errors, no orphaned UIDs.
+`archive/v1-build` holds the earlier build: a rule library with 60 tests, a NASA data pipeline, and an isometric Deck 3.
 
-## 7. When unsure
+- **Data and pipeline:** you may copy `data/*.json` (except `ark_layout.json`, which is obsolete) and `tools/pipeline/` into `game/` unchanged. Keep the credit lines. Record it in `DECISIONS.md`.
+- **Rule code and tests:** you may read them to understand what a rule meant. Do not copy them. Many rules have changed; `docs/mechanics/reference_old_rule_tests.md` says which.
+- **Old visuals and art references:** do not reuse. The Ark has a new layout.
 
-- **Design or canon question:** do not invent the answer. Write it in HANDOFF under "Questions for Praj" with a recommended option, and carry on with the parts that do not depend on it.
-- **Credit and licences:** everything must be original or licensed for commercial use. Record any third-party source in `art/CREDITS.md`. No NASA logos.
-- **No franchise designs.** "Star Wars level" and "Star Trek level" mean production quality, not their ships or silhouettes.
-- **Ark interior: floor plan only (Praj's decision, 16 Dec 2026).** For the Ark interior, Astra works from `data/ark_layout.json` and `docs/Ark_floor_plan.png` and nothing else. **Do not open or copy `docs/art-references/`, `docs/art-prompts/`, `docs/shots/` from earlier attempts, or the code-drawn look in `src/Game/Ark`.** The look is Astra's own design.
+## 9. Canon you must not break
+
+- Say **"Entropy Gate"** or **"gate"**. Never "wormhole". "Janus" is retired.
+- **The player is the only humanoid aboard.** All other crew are machine bodies, none human shaped.
+- **Earth is lifeless.** No oceans, forests or green on it.
+- **Colour rule: cold green means hologram or archive data. Warm green means real life, and nothing else.** Never use either green as decoration.
+- **The Grove is hidden inside the Ark's hull.** Nothing of it shows from outside.
+- The player names the fleet. The Ark's mind is **Atlas**. Never bake a fleet name into a texture.
+- **The player never goes down to a planet.**
+- **No franchise designs.** "Star Wars level" means production quality, not their ships, sounds or silhouettes.
+- Full canon: `docs/lore/canon.md`.
+
+## 10. Creative freedom
+
+Praj's standing instruction: **the look is Astra's own.** Specs give layout, purpose, mood and rules. They do not prescribe designs. Do not copy `concepts/` or `docs/art_prompts/`. Surprise him, inside the rules in `docs/art_direction.md`.
+
+## 11. When unsure
+
+- **Design or canon question:** do not invent the answer. Put it in `STATE.md` under "Questions for Praj" with your recommended option, and continue with work that does not depend on it.
+- **Spec conflict:** `docs/mechanics/` beats `docs/game_bible.md`, which beats `docs/design/`. `docs/lore/canon.md` wins on lore. Report the conflict.
+- **Something outside the current phase is broken:** note it in `STATE.md` under "Known problems". Fix it only if it blocks the phase.

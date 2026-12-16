@@ -1,8 +1,6 @@
 # Ark layout v2 (approved by Praj, 16 Dec 2026)
 
-**Status: approved.** This replaces the v1 plan in `docs/Ark_floor_plan.png`. Rendered plan: `docs/Ark_floor_plan_v2.png`.
-
-**Not yet applied:** `data/ark_layout.json` still holds the v1 layout. It will be rewritten to match this when the clean rebuild starts.
+**Status: approved.** Rendered plan: `docs/ark_floor_plan_v2.png`. The rules drawn from this are in `docs/mechanics/ark.md`. The earlier v1 plan is on the branch `archive/v1-build`.
 
 ## Why it changed
 - The Ark exterior was redesigned: shorter and stockier (about four to five times as long as wide), armoured wedge bow, heavy engine block at the stern, open hangar bays in the flanks.

@@ -1,6 +1,6 @@
 # Vision notes: space view, gate jump and contact (Praj, 16 Dec 2026)
 
-Status: **design decisions from Praj, 16 Dec 2026. Not yet turned into build rules or phase files.** Where this conflicts with the v1 blueprint or the current code, this is newer. Copy of `design/vision-space-view-and-contact.md` in the Ascension project.
+Status: **Praj's raw design decisions, 16 Dec 2026.** This is the source the specs were written from. The binding rules are in `docs/mechanics/`, `docs/game_bible.md` and `docs/ui_ux.md`; where they differ from this file, they win. A fuller copy with the discussion history is in the Ascension project on claude.ai.
 
 ## 1. Map and space view (one continuous zoom)
 - The ship appears on the Solar System map as a dot or icon.
@@ -144,7 +144,7 @@ Each stage ends when the player has done something, not when a clock runs out.
 ## 16. Ark exterior and layout
 - The first exterior image was **too long**. The Ark is shorter and stockier. Concept images: `concepts/ships/`.
 - **The Grove is hidden inside the hull.** No external glass dome.
-- New floor plan: `docs/design/ark-layout-v2.md` and `docs/Ark_floor_plan_v2.png` (approved 16 Dec 2026).
+- New floor plan: `docs/design/ark-layout-v2.md` and `docs/ark_floor_plan_v2.png` (approved 16 Dec 2026).
 
 ## 17. Cosmetic ships
 - Other ship designs become **available on reaching a level, as cosmetic upgrades** (unlocked by level, not bought with money).
@@ -159,4 +159,4 @@ Each stage ends when the player has done something, not when a clock runs out.
 - **Astra builds everything** (code and visuals). Praj and Claude write the specs, phase files and review notes.
 - **Start clean:** the current build is to be archived to a branch and rebuilt from the new docs. The existing rule tests are the reference list for the new rules.
 - **Full game documented, phased.** Astra stops after every phase for Praj's test.
-- Not yet done: the new folder structure (`phases/`, `tracking/`), the rewritten `AGENTS.md`, and the archive branch. Until then the current `AGENTS.md` stands.
+- Done 16 Dec 2026: the new structure, the rewritten `AGENTS.md`, and the archive branch `archive/v1-build`.

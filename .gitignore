@@ -3,4 +3,4 @@ bin/
 obj/
 *.user
 .vs/
-data/raw/
+game/data/raw/
