@@ -23,4 +23,4 @@ These replace timers. Each is always visible to the player.
 ## What comes home
 - **RUN-30** Resources: **knowledge**, **life pieces**, **materials**, **fuel**.
 - **RUN-31** Life pieces go through a Cradle before the Grove (`survey.md`, `home_research_brain.md`).
-- **RUN-32** After a lost fleet or a Type II escape, Lumen commissions a new fleet. Knowledge, life pieces already home, research and upgrades carry over. Anything not yet home is lost, except what the escape pod carried (`arrival_and_type_ii.md`).
+- **RUN-32** After a lost fleet or a Type II escape, Lumen commissions a new fleet. Knowledge, life pieces already home, research and upgrades carry over. Anything not yet home is lost, except what the escape pod carried (`arrival_and_type_ii.md`). Two in-world years pass before play resumes in the new fleet, while the minds are moved (THK-11).

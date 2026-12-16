@@ -39,7 +39,7 @@ The person the player controls lived the truth and remembers it. The player at t
   - They are recordings. He can answer aloud, and she cannot hear him.
   - Any recording already heard can be played again.
 - **STO-08** She is a voice only, never shown clearly (STO-02).
-- **STO-13 Mira's story, told across the recordings** (set out by Praj, 16 Dec 2026; full version in `../lore/canon.md`): she uploaded hoping to save Noah; as a thinker she searched every shelved mind in human history for his, each carrying his signature, for 100,000 years, while infiltrating the Republic; his mind was recovered 1,000 years ago from the city Earth has become; the search wore her down and the Republic drew close, so she shelved herself 100 years ago, having made sure Atlas knew what to do.
+- **STO-13 Mira's story, told across the recordings** (set out by Praj, 16 Dec 2026; full version in `../lore/canon.md`): she uploaded to save Noah from his simulation, knowing what had been done to him but not how to reach him in the real world; as a thinker she searched every shelved mind in human history for his, each carrying his signature, for 100,000 years, while infiltrating the Republic; his mind was recovered 1,000 years ago from the city Earth has become; she spent 900 years setting up the mission so that he could be woken with his digital signature only inside the ship, out of the Republic's reach; after 100,000 years on one task she was hallucinating, and the Republic was close, so she shelved herself 100 years ago, having made sure Atlas knew what to do.
 - **STO-14 Atlas is their son.** He does not know. His memory was severed: he remembers only being a common man, not that he and many others were forced to upload as thinkers. He will never remember. Mira knew, and never told him. **Atlas never learns it, at any point in the game.** Noah and the player learn it from **Mira's last recording**, the one that unlocks when Self is complete, and Noah does not tell him. Nothing before that recording may state it, and nothing Atlas says may show that he senses it. The most earlier lines may carry is an echo for a second listening, such as "I chose this".
 - **STO-09 What we come to understand.** She ran Lumen for a very long time and stopped 100 years ago. Toward the end, in the last recordings, it becomes clear that she **shelved herself** to wait until he woke. **She is not woken.** He decides that: they want to wake up as human. He and she set out for the new planet together, she still asleep (`ending.md`).
 - **STO-07 The player character speaks aloud.** Every line of dialogue in the game is written out. Voices will be recorded later, once the game is polished; until then, text with subtitles.
@@ -73,7 +73,6 @@ The person the player controls lived the truth and remembers it. The player at t
 - Which memories return, in what order, and what sets each off.
 - The steps of each crew thread.
 - Mira's 48 recordings: what each says. They should be short.
-- Why Noah was not woken for 1,000 years after his mind was recovered.
 - When Atlas was born, and whether Noah ever knew he had a son.
 - How the last scenes play between Noah and Atlas, given that Noah knows and says nothing.
 - Voices: how the spoken lines will be recorded (`docs/story/README.md`).

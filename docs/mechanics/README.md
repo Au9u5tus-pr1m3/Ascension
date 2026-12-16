@@ -21,6 +21,7 @@ Words used the same way everywhere:
 | `home_research_brain.md` | Home: research, the Grove, sleepers, the Brain |
 | `opening_story_and_crew.md` | The opening, how the truth is revealed, Atlas, the named crew |
 | `ending.md` | The ending: Atlas, the brain grown from the player's DNA, the long way |
+| `thinkers.md` | Thinkers: hallucination from sameness, and the two-year transfer |
 | `time_and_sleep.md` | In-world time, far-side years, sleep |
 | `ark.md` | The Ark's decks, rooms and stations |
 | `save.md` | Saving and loading |

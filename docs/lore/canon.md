@@ -5,7 +5,7 @@ The rules the game must not contradict. This is the build's working copy: a cond
 ## Words
 - Say **"Entropy Gate"** or **"gate"**. Never "wormhole". "Janus" is retired.
 - **Our Ascendants:** humanity's far-future descendants, who built the gates.
-- **Thinkers:** the millions of bodiless human minds running in the Ark's mind core. The ship's language experts are thinkers. (Praj, 16 Dec 2026: use "thinkers"; the name "Synths" was considered and dropped.)
+- **Thinkers:** the millions of bodiless human minds running in the Ark's mind core. They never tire. Kept on the same task for too long, they hallucinate. Moving a mind from one chip to another puts it on the shelf for two years. (`../mechanics/thinkers.md`) The ship's language experts are thinkers. (Praj, 16 Dec 2026: use "thinkers"; the name "Synths" was considered and dropped.)
 - **Sleeve:** a machine body. Classes: humanoid, specialist, vessel (a person who is a ship), structure.
 
 ## Gates
@@ -52,11 +52,11 @@ The numbers 1 and 2 label universes, not solar systems.
 - **The Republic of Sol:** the old elite, a council of their own copies, fighting among themselves. They do not know about the gates. **They never notice the fleet is gone**: Lumen leaves a cloned digital signature in place, and their civil war will run for a millennium or more. (16 Dec 2026)
 - **Lumen:** a secret group of woken sleepers, founded by Mira, who ran it until 100 years ago. **Everyone aboard the fleet knows the truth about the Republic** (16 Dec 2026). Its fleets are full expedition fleets, disguised as mining fleets only in their digital signature and comms.
 - **Mira** (first name only; formerly "Elias Varo", changed by Praj on 16 Dec 2026): Noah's colleague and **the love of his life**. Her story, as Praj set it out on 16 Dec 2026:
-  - She became the public "first human to merge" in 2060. **She uploaded in the hope that she could save him.**
+  - She became the public "first human to merge" in 2060. **She uploaded to save him from his simulation.** She knew that was what had been done to him. She did not know how to reach him in the real world.
   - She was woken about 100,000 years before the game and became a **thinker**. She set herself to scan every shelved mind in human history to find his. Almost every mind was made from the AI refined by Noah's mind, so **every mind carries his signature**, and finding the original among them took her **100,000 years**.
   - All that time she was also learning about the Republic and infiltrating it. She founded Lumen and ran it.
-  - **Noah's mind was recovered about 1,000 years ago, from the city that Earth has become.**
-  - The 100,000 years took a toll on her: thinkers who do repetitive work for a very long time are damaged by it. The Republic was also getting close to her. So **100 years ago she shelved herself**, after making sure Atlas knew what to do.
+  - **Noah's mind was recovered about 1,000 years ago, from the city that Earth has become.** She did not wake him then. She wanted him woken only once the mission was ready, so that **his digital signature would exist only inside the ship**, never outside it where the Republic could find it. **Setting that up took her 900 years.**
+  - **Thinkers never tire, but they hallucinate** after a very long time on the same task, as early AI did. After 100,000 years of the same search she was hallucinating. The Republic was also getting close to her. So **100 years ago she shelved herself**, after making sure Atlas knew what to do. A mind moved between chips needs two years on the shelf; she has to stay shelved far longer than that.
   - **Noah never talks to her in person in the game's present.** He learns all this from **recordings she left in his quarters**, heard one by one; one unlocks each time a node of the Brain is complete.
   - **She is not woken.** Noah decides that: they want to wake up as human. They set out for the new planet together, she still asleep. She kept his DNA and her own, and at the end **their DNA together builds the flesh and the brain**: the Adam and Eve of the new world.
   - (Praj has asked to be reminded if a later idea contradicts these.)

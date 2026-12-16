@@ -6,7 +6,7 @@
 Sometimes the player jumps into the home of a civilization as powerful as humanity. There is nothing they can do but watch, record what they can, and escape. This closes v1.
 
 ## Read first
-`docs/mechanics/arrival_and_type_ii.md` (ARR-30 to ARR-37) · `docs/mechanics/run.md` (RUN-04, RUN-21, RUN-32) · `docs/mechanics/gates.md` (GAT-30) · `docs/art_direction.md` (Lighting that follows the game) · `docs/lore/canon.md`
+`docs/mechanics/arrival_and_type_ii.md` (ARR-30 to ARR-37) · `docs/mechanics/run.md` (RUN-04, RUN-21, RUN-32) · `docs/mechanics/gates.md` (GAT-30) · `docs/mechanics/thinkers.md` (THK-11) · `docs/art_direction.md` (Lighting that follows the game) · `docs/lore/canon.md`
 
 ## Build
 1. Type II systems: advanced structures around the planet, the star or both, visible the moment the fleet arrives (ARR-30). Your own design, clearly not human. Several variants, so two Type II worlds do not look alike.
@@ -14,7 +14,7 @@ Sometimes the player jumps into the home of a civilization as powerful as humani
 3. Detection (ARR-31): a level that only rises, shown clearly, reaching its threshold in a few minutes.
 4. What the player can do meanwhile (ARR-32): scan and record, each adding to the knowledge carried home.
 5. The escape (ARR-33, ARR-34): the pod launching with the data and the player's mind; the fleet's self-destruct; the pod coming through the gate into the Solar System as it closes; the new fleet arriving. One continuous sequence.
-6. The aftermath (ARR-35 to ARR-37, RUN-32, GAT-30): the gate closed and recorded with its reason; the civilization on the record map; what was kept and lost; Atlas restored, remembering only up to the escape, with lines for it.
+6. The aftermath (ARR-35 to ARR-37, RUN-32, GAT-30): the gate closed and recorded with its reason; the civilization on the record map; what was kept and lost; Atlas restored, remembering only up to the escape, with lines for it. Two in-world years pass before play resumes, while the minds are moved (THK-11), and the gate countdowns show it.
 7. Turn Type II destinations on in the seed (they were rerolled until now), honouring RUN-21.
 
 ## Do NOT build

@@ -11,7 +11,7 @@ The win condition takes shape: a tree of 47 nodes on nine limbs, leading to one,
 ## Build
 1. The tree in `Core` (HOM-30 to HOM-33, HOM-36): nine limbs, 47 nodes and the crown, their order and branches, what each needs, growing more demanding as it climbs.
 2. The Mind research projects that open nodes for study.
-3. Building a node (HOM-37): from its research, its samples and its findings, with the progress of each shown; worked by the thinkers over in-world time.
+3. Building a node (HOM-37): from its research, its samples and its findings, with the progress of each shown; worked by thinker groups over in-world time, subject to sameness and rotation (`docs/mechanics/thinkers.md`).
 4. The tree shown in the Brain chamber and on its station screen (HOM-38), growing as nodes complete. Unlock the chamber (ARK-22).
 5. Limb effects (HOM-39): each benefit, and each change in Atlas, with placeholder lines until the script exists. The hook that unlocks one of Mira's recordings per node (HOM-42, STO-04), playing placeholder audio and text until the recordings are written.
 6. The tree world (PLN-10, HOM-40): the one world with real trees, reachable only late, giving the last piece.

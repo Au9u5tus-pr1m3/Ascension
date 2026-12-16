@@ -6,7 +6,7 @@
 Some worlds are inhabited by people. The fleet stays hidden, picks up their transmissions, and the player decodes their language piece by piece, then hands over to the thinkers. By the end the player knows who these people are and can see their chances with each approach.
 
 ## Read first
-`docs/mechanics/worlds_and_species.md` (SPE-01 to SPE-23, PLN-04) · `docs/mechanics/species_traits.md` · `docs/mechanics/understand_and_contact.md` (UND-01 to UND-43) · `docs/mechanics/survey.md` (SUR-32) · `docs/mechanics/ark.md` (Stations, ARK-20) · `docs/ui_ux.md` (UI-10 to UI-14) · `docs/art_direction.md`
+`docs/mechanics/worlds_and_species.md` (SPE-01 to SPE-23, PLN-04) · `docs/mechanics/species_traits.md` · `docs/mechanics/thinkers.md` · `docs/mechanics/understand_and_contact.md` (UND-01 to UND-43) · `docs/mechanics/survey.md` (SUR-32) · `docs/mechanics/ark.md` (Stations, ARK-20) · `docs/ui_ux.md` (UI-10 to UI-14) · `docs/art_direction.md`
 
 ## Build
 1. The species generator in `Core` (SPE-01 to SPE-10), from the lists and links in `species_traits.md`, with its bulk tests.
@@ -14,7 +14,7 @@ Some worlds are inhabited by people. The fleet stays hidden, picks up their tran
 3. Signs of a civilization on the planet (PLN-04): night-side lights and structures from orbit that agree with their technology. Their people are never seen clearly (SPE-20 to SPE-22).
 4. Staying hidden (UND-01 to UND-04): the detection level, how orbit distance and probes change it, and each species' reaction when it reaches the threshold. Until phase 12 exists, a hail leads to a clean withdrawal; hiding and attack reactions work in full.
 5. Gathering signal (UND-10 to UND-12): radio from a distance for radio-age species; probes for vibration from those without.
-6. Decoding (UND-20 to UND-29, UND-34 to UND-39): transmissions, generated reports, picking keywords, tries, the snowball, tiers, ambiguous words, the handover to the thinkers and their questions. Station: Comms.
+6. Decoding (UND-20 to UND-29, UND-34 to UND-39): transmissions, generated reports, picking keywords, tries, the snowball, tiers, ambiguous words, the handover to the thinkers and their questions, including wrong meanings supplied by a group that has been on one language too long (THK-06). Station: Comms.
 7. The four studies (UND-30 to UND-33), each with its own sources and its own 0 to 100%.
 8. The approach screen (UND-40 to UND-43) in the Contact lab, showing odds with reasons. In this phase the player can view it and can choose to leave; contact, infiltration and war are shown as not yet available.
 9. Unlock the Contact lab on first meeting a species (ARK-20). Turn intelligent destinations on in the seed.
