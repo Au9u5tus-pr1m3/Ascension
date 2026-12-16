@@ -10,7 +10,7 @@ The part of the ship where people live, and the player's own room, where they sl
 
 ## Build
 1. Deck 2 to the floor plan: your quarters and the chapel in the bow, the communal hall, crew quarters (charging alcoves with keepsakes), the medical bay and sleeve workshop, the Archive Vault, and the canopy walk around the open Grove space at the stern. In this phase the Grove below is seen from the canopy walk as it stands (holograms, and any life already brought home).
-2. Sleep (SLP-01 to SLP-05): choose a length or "until the next thing that needs me"; time runs fast with a bar; every alert wakes the player at once. Startable from the quarters, the bridge and the space view.
+2. Sleep (SLP-01 to SLP-05): choose a length, from years up to hundreds of years, or "until the next thing that needs me"; the years run past on a bar; every alert wakes the player at once. Before a long sleep the game shows what it will cost: gates that will close, and the thinkers' hallucination level rising (THK-08). Startable from the quarters, the bridge and the space view.
 3. The Archive Vault station: waking sleepers (already built as a screen in phase 08), now opened from its console.
 4. The communal hall and crew quarters populated with machine-bodied crew. No conversations yet.
 5. Ship states on this deck, including the Sleep state in the quarters.

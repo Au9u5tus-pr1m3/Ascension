@@ -47,7 +47,8 @@ The person the player controls lived the truth and remembers it. The player at t
 - **STO-06** A memory, once seen, can be looked at again in the codex (UI-51).
 
 ## Atlas
-- **STO-10** Atlas is Noah's constant companion. By nature he is **chatty and joyful**, quick to joke. **Towards Noah he is strictly professional**: Noah is the commander he has been given, and Atlas is doing his job well and cheerfully. Over the game that becomes **something more like friendship**, slowly, and only towards the end (decided by Praj, 16 Dec 2026). He is never fond or familiar early on. His lines are rare on routine events, never repeat until a set is used up, and can be skipped (HOM-04).
+- **STO-10** Atlas is Noah's constant companion. By nature he is **chatty and joyful**, quick to joke. **Towards Noah he is strictly professional**: Noah is the commander he has been given, and Atlas is doing his job well and cheerfully. Over the game that becomes **something more like friendship**, slowly, and only towards the end (decided by Praj, 16 Dec 2026). He is never fond or familiar early on.
+- **STO-15 "Commander", then "Noah".** Atlas calls him Commander. After a few missions Noah asks Atlas to call him Noah, and from then on he does. It is the first marker of the change in STO-10. His lines are rare on routine events, never repeat until a set is used up, and can be skipped (HOM-04).
 - **STO-11** He changes as the Brain's tree grows (HOM-39), ending in doubt that the Republic was the whole of the problem (END-02).
 - **STO-12** His longer stories of humanity's history are told in the observatory crown, on request.
 
@@ -73,6 +74,6 @@ The person the player controls lived the truth and remembers it. The player at t
 - Which memories return, in what order, and what sets each off.
 - The steps of each crew thread.
 - Mira's 48 recordings: what each says. They should be short.
-- When Atlas was born, and whether Noah ever knew he had a son.
+- When Atlas was born. (Settled: Noah never knew he had a son until the last recording.)
 - How the last scenes play between Noah and Atlas, given that Noah knows and says nothing.
 - Voices: how the spoken lines will be recorded (`docs/story/README.md`).

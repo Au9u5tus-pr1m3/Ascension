@@ -15,14 +15,14 @@
   - Defence: staying hidden, surviving hazards, war.
   - Contact: decoding, contact options, unlocking infiltration.
   - Mind: opening the nodes of the Brain's tree for study.
-- **HOM-13** **Research runs on in-world time.** It advances whenever in-world time passes, including while the fleet is on the far side. It does not advance while the game is closed.
+- **HOM-13** **Research runs on in-world time**, over years and centuries (TIM-02). It advances whenever in-world time passes, including while the fleet is on the far side. It does not advance while the game is closed.
 - **HOM-14** The contents of each track (names, costs, effects) are data in `game/config/`. Start with five projects per track; a starting list is in `research_projects.md`.
 
 ## Sleepers
 - **HOM-20** The Archive Vault holds the dormant sleepers. The player can spend fuel to wake a batch.
 - **HOM-21** Each woken batch speeds research. The bonus shrinks with each batch and stops at a cap (config).
-- **HOM-22** Research speed depends on how many thinkers are active. Thinkers lost in war are shelved (UND-77), which lowers it; they return after two years (THK-11). Waking sleepers raises it again, two years after waking.
-- **HOM-23** Thinkers kept on the same task too long hallucinate, and rotating them costs two years. See `thinkers.md`.
+- **HOM-22** Research speed depends on how many thinkers are active. Thinkers lost in war are shelved (UND-77), which lowers it; they return after two years (THK-09). Waking sleepers raises it again, two years after waking.
+- **HOM-23** The ship's thinkers hallucinate when nothing new reaches them, and only new discoveries bring that down. See `thinkers.md`.
 
 ## The Brain
 Designed with Praj, 16 Dec 2026. The nodes are **understanding**, not parts. Each one is something humanity has worked out about how a living mind works, learned from the life the fleet brings home. When every node is understood, there is enough to grow a real biological brain (`ending.md`).

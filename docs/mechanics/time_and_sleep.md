@@ -2,7 +2,7 @@
 
 ## In-world time
 - **TIM-01** One in-world clock drives everything: travel, gate countdowns, research, far-side years and sleep. It advances only while the game is open and unpaused, at the chosen speed (SPC-30).
-- **TIM-02** The rate at 1x is config. (Proposal: start at 1 real second = 1 in-world hour while travelling or waiting.)
+- **TIM-02 The scale of time is vast** (decided by Praj, 16 Dec 2026). This is a civilization of minds that do not age. Journeys to a gate, research and waiting are counted in **years, decades and centuries**. A single sleep can be **hundreds of years** (SLP-01). Rates are config; they must make centuries pass in a way that feels like centuries without making the player wait.
 - **TIM-03** The clock is shown to the player at all times.
 - **TIM-04** Closing the game freezes the clock. Nothing advances while the game is closed.
 - **TIM-05** A separate counter records total real time with the game open, for HOM-34 only.
@@ -15,8 +15,8 @@
 
 ## Sleep
 Decided by Praj, 16 Dec 2026: **sleep is only a way to wait or skip time.** It is not a need and carries no penalty. In the story the player sleeps because theirs is the original, unaltered human mind, still adjusting to a synthetic body; in play it is how they pass time.
-- **SLP-01** The player can sleep in their quarters to skip in-world time. They choose how long, or "until the next thing that needs me" (an arrival, a team report, research finishing).
-- **SLP-02** While asleep, in-world time runs fast and a bar shows it passing. Everything continues: travel, gate countdowns, teams on a planet, research, detection.
+- **SLP-01** The player can sleep in their quarters to skip in-world time. They choose how long, or "until the next thing that needs me" (an arrival, a team report, research finishing). **Sleeps are long: years, and sometimes hundreds of years.** (This replaces the earlier "a couple of hours".)
+- **SLP-02** While asleep, in-world time runs very fast and a bar shows the years passing. Everything continues: travel, gate countdowns, teams on a planet, research, detection.
 - **SLP-03** **The player is always woken for anything important.** Every alert in `../ui_ux.md` (UI-20) wakes them, at once, at 1x speed.
 - **SLP-04** There is no tiredness, no sleep meter and no cost for never sleeping. Fast-forward (SPC-30) remains available everywhere; sleep is the in-world version of it.
 - **SLP-05** Sleep can be started without walking to the quarters, from the space view or the bridge (`../ui_ux.md`, UI-03).

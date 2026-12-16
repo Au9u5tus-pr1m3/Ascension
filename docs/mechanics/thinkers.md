@@ -1,36 +1,27 @@
-# Thinkers: hallucination and transfer
+# Thinkers: the limit of thought, and the two-year transfer
 
-Two facts about minds, set by Praj on 16 Dec 2026, and the mechanic built on them. The facts are his. **The way they play (THK-03 to THK-12) is Claude's design, a proposal for Praj to confirm.**
+The facts are Praj's (16 Dec 2026). **The way they play (THK-04 to THK-08) is Claude's design, a proposal for Praj to confirm.**
 
-## The two facts
-- **THK-01 Thinkers never get tired. They hallucinate.** A thinker kept on the same kind of task for a very long time starts to produce confident, wrong results, the way AI systems of the early 21st century did. It is not fatigue and rest does not cure it.
-- **THK-02 Moving a mind costs two years.** When a mind is transferred from one chip to another it must sit on the shelf for **two years** before it can run again. At the scale humanity now lives on, two years is nothing. It is still two years.
+## The facts
+- **THK-01 Thinkers never get tired.**
+- **THK-02 The limit of thought.** After all this time, humanity has reached the limit of what it can think. It cannot find anything new; it can only think about what it already has. That is where the **hallucination** begins, **for all of them**: confident, wrong results, the way the AI systems of the early 21st century hallucinated. It is not a fault in one mind or one task. It is the condition of the whole civilization, and it is why the mission exists.
+- **THK-03 Moving a mind costs two years.** A mind transferred from one chip to another must sit on the shelf for two years before it runs again. At humanity's scale that is nothing (`time_and_sleep.md`, TIM-02).
 
-## What thinkers do aboard
-- **THK-03** The ship's thinkers work in groups, each assigned to one task: a research track (HOM-10), decoding a language after the handover (UND-38), or building a node of the Brain (HOM-37).
-
-## Sameness
-- **THK-04** Each group has a **sameness** level that rises with the in-world time it has spent on the same task. It is always shown, with the group.
-- **THK-05** Below a first threshold there is no effect. Above it the group begins to hallucinate, more often as sameness climbs. Thresholds and rates are config.
-- **THK-06 What a hallucination is, by task:**
+## How it plays
+- **THK-04 One level for the whole ship.** The ship's thinkers share a single **hallucination level**, always shown. They do the long work: research (HOM-10), decoding after the handover (UND-38) and building the Brain's nodes (HOM-37).
+- **THK-05 It rises when nothing is new.** The level climbs with in-world time in which nothing new has reached the thinkers.
+- **THK-06 Only something new brings it down.** A world surveyed for the first time, a new life piece, a language decoded, a node of the Brain completed: each lowers it. Nothing else does. Rest does not, and neither does moving thinkers around. The run through the gates is what keeps the ship's minds true.
+- **THK-07 What a hallucination does**, more often as the level climbs:
   - Research: part of a project's progress turns out to be false and has to be redone.
-  - Decoding: the group supplies a wrong meaning for a word, with full confidence. It stands until evidence corrects it (UND-39), and can cause a misunderstanding in contact (UND-51).
+  - Decoding: the thinkers supply a wrong meaning for a word, with full confidence. It stands until evidence corrects it (UND-39) and can cause a misunderstanding in contact (UND-51).
   - Brain nodes: part of a node's progress has to be redone.
-- **THK-07 Never hidden.** The player can always see which groups are at risk. Work that came from a group above the threshold is marked as unverified until checked. No loss comes from a hallucination the player could not have seen coming (as SUR-40).
+- **THK-08 Never hidden.** The level is always visible, and work done while it is high is marked unverified until checked. No loss comes from a hallucination the player could not have seen coming (as SUR-40). A long sleep with nothing new raises the level, and the game says so before the player sleeps.
 
-## Rotation, and its price
-- **THK-08** Moving a group to a **different** task resets its sameness.
-- **THK-09** But moving minds between tasks means moving them between chips, so the group is **on the shelf for two in-world years** (THK-02) and does nothing in that time.
-- **THK-10** So the choice is always: leave a group where it is and accept growing risk, or rotate it and lose it for two years. Far-side years, sleep and fast-forward make two years pass quickly or slowly depending on what else is happening, which is where the decision lives.
-
-## The two years everywhere else
-- **THK-11** The same two years apply wherever a mind changes chips:
+## The two years
+- **THK-09** The transfer time applies wherever a mind changes chips. At this game's scale of time it is small, and it is there for truth more than for pressure:
   - Thinkers lost in war and restored from copies return after two years (UND-77, HOM-22).
   - Woken sleepers begin work two years after waking (HOM-20).
-  - After a lost fleet or a Type II escape, Noah's mind and Atlas's are moved into the new fleet. **Two years pass at home before play resumes**, and gate countdowns run during them (RUN-32, ARR-33).
-
-## Scale
-- **THK-12** In the story a single mind lasts about 100,000 years on one task before it hallucinates (Mira). Aboard, the time is set in config so that the choice comes up several times in a game.
+  - After a lost fleet or a Type II escape, Noah's mind and Atlas's are moved into the new fleet, and two years pass at home before play resumes (RUN-32, ARR-33).
 
 ## In the story
-- Mira searched for Noah's mind as a thinker for 100,000 years and began to hallucinate. That, and the Republic closing in, is why she shelved herself, and why she must stay shelved far longer than two years (`../lore/canon.md`).
+- **THK-10** Mira searched for Noah's mind as a thinker for 100,000 years and was hallucinating by the end, like everyone. That, and the Republic closing in, is why she shelved herself, and she must stay shelved far longer than two years (`../lore/canon.md`).

@@ -215,5 +215,5 @@ When your legs agree with you, come up to the bridge. There's a view I'm require
 1. **Who is the narrator?** Atlas, Mira, or Noah looking back? I'd pick Mira: she is the one who lived it.
 2. **Earth at the end of the time lapse.** Settled: it dries and burns, and by Noah's time it is one city covering the planet. The opening ends on sand and fire; the city is what he sees later.
 3. **Does Atlas know who Noah is?** In this draft he doesn't: he has only the requisition notes.
-5. **"Commander."** I've had Atlas call Noah that, to keep him professional. Is that the right title?
+5. **"Commander."** Settled: Atlas calls him Commander, and after a few missions Noah asks to be called Noah.
 4. **His forced upload** isn't in this opening. I've assumed it comes back later as a memory.

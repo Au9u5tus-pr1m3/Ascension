@@ -14,7 +14,7 @@ Some worlds are inhabited by people. The fleet stays hidden, picks up their tran
 3. Signs of a civilization on the planet (PLN-04): night-side lights and structures from orbit that agree with their technology. Their people are never seen clearly (SPE-20 to SPE-22).
 4. Staying hidden (UND-01 to UND-04): the detection level, how orbit distance and probes change it, and each species' reaction when it reaches the threshold. Until phase 12 exists, a hail leads to a clean withdrawal; hiding and attack reactions work in full.
 5. Gathering signal (UND-10 to UND-12): radio from a distance for radio-age species; probes for vibration from those without.
-6. Decoding (UND-20 to UND-29, UND-34 to UND-39): transmissions, generated reports, picking keywords, tries, the snowball, tiers, ambiguous words, the handover to the thinkers and their questions, including wrong meanings supplied by a group that has been on one language too long (THK-06). Station: Comms.
+6. Decoding (UND-20 to UND-29, UND-34 to UND-39): transmissions, generated reports, picking keywords, tries, the snowball, tiers, ambiguous words, the handover to the thinkers and their questions, including wrong meanings supplied when the thinkers' hallucination level is high (THK-07). Station: Comms.
 7. The four studies (UND-30 to UND-33), each with its own sources and its own 0 to 100%.
 8. The approach screen (UND-40 to UND-43) in the Contact lab, showing odds with reasons. In this phase the player can view it and can choose to leave; contact, infiltration and war are shown as not yet available.
 9. Unlock the Contact lab on first meeting a species (ARK-20). Turn intelligent destinations on in the seed.

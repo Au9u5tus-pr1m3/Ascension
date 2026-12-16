@@ -14,7 +14,7 @@ When talking has failed, the player can choose to take what they came for. It is
 3. Targets on the planet from orbit (UND-72), shown according to the technology study, including a weakness found by agents.
 4. The campaign step (UND-73, UND-74): choosing targets, odds with reasons, the strike, the species' answer according to its technology.
 5. The taking (UND-75): Descenders going down for the life pieces, with ground resistance.
-6. Retreat and losses (UND-76, UND-77, HOM-22): materials and thinkers lost, shelved thinkers slowing research, returning after two years (THK-11). Losing the whole fleet to a species near Type 1.5 (UND-80), followed by the restart (RUN-32).
+6. Retreat and losses (UND-76, UND-77, HOM-22): materials and thinkers lost, shelved thinkers slowing research, returning after two years (THK-09). Losing the whole fleet to a species near Type 1.5 (UND-80), followed by the restart (RUN-32).
 7. The look (UND-78): subtle, distant, nothing graphic.
 8. The record (UND-79): the map mark, Atlas's memory of it, contact closed with that species. Pieces taken by force count the same as any other (HOM-33).
 
