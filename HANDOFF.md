@@ -1,40 +1,29 @@
 # HANDOFF
 
-**Current turn: Astra**
+**Current turn: Praj**
 
-Updated 16 Dec 2026 by Claude (Praj's review of Deck 3, handoff-001)
+16 Dec 2026 · Astra · handoff-002
 
-## Redo Deck 3 (Praj's verdict: the first attempt was not good enough)
+## Test the isometric Deck 3
 
-Praj reviewed Deck 3 and rejected the look. The cause was the brief, which pointed Astra at his concept images as the style reference, so the result followed them too closely. **New rule: Astra gets only the floor plan** (`data/ark_layout.json` and `docs/Ark_floor_plan.png`) and may do whatever it wants with it. Start Deck 3 again **from scratch**:
-1. **Do not open or imitate** `docs/art-references/`, `docs/art-prompts/`, `docs/shots/` from the first attempt, the old Deck 3 art in `art/`, or the code-drawn look in `src/Game/Ark`. See `AGENTS.md` section 7 and `docs/VISUAL_BRIEF.md` section 5.
-2. **Read `docs/ISOMETRIC_BRIEF.md`. The Ark interior is now an isometric view with scaled-up rooms, not top-down 2D.** You decide what to build and how it looks. Only the short "binding rules" in that file apply.
-3. The old top-down renderer and gallery are not a constraint. Leave the code-drawn fallback untouched.
-4. Commit, push to `main`, tag `handoff-002`, set "Current turn" to Praj and stop.
+Pull main, open project.godot in Godot 4.8 .NET, build, then open `visuals/scenes/IsoDeckPreview.tscn` and press **F6**. F5 starts the existing game. The review scene starts in the Great Grove.
 
-## Repo state
+Walk with WASD or arrows, hold Shift to run, use F to reframe, the wheel to zoom and Q/E to browse. Keys 1–5 select daylight, night, red alert, damage and Grove life. H hides the panel. Home goes to the stern tram stop and T cycles stops from a platform.
 
-Deck 3 has eight original layers, an ArkDeck renderer and a labelled gallery. ArkDeckView uses the renderer on d3 and keeps the procedural fallback. The room signs, moving doors, tram cars, actors and gameplay overlays still use Claude's code. Layout and game rules are unchanged. Godot generated the project’s missing .uid and .import files during import, recorded separately.
+## Delivery and checks
 
-## Verification
+Original 3D cutaway geometry and materials for all 16 rooms and the spine, fixed orthographic projection and 1.25 metres per plan unit. See art/MANIFEST.md for the 17 4K shots. No changes to layout, gameplay or the previous renderer.
 
-The .NET build passed with an existing nullable warning in MapDebug.cs and a NuGet audit access warning. Godot 4.8 .NET imported without errors. Ran both scenes and checked all five modes and the playable Grove entrance on Compatibility. Full playthrough and performance benchmarking remain untested.
+Built and imported with Godot 4.8 .NET on Compatibility. Compiler warnings remain for the existing nullable access in MapDebug.cs and the restricted NuGet audit. Checked all lighting modes, a four-stop tram circuit and a metre-grid flood fill across the walkable floor, including Specimen Prep and the core. Performance on other hardware is unmeasured.
 
-## Next up for Claude
+## Next turn
 
-Nothing until Praj approves the new isometric Deck 3. Then rework the Ark hub for the isometric view (camera, movement, collision, doors, click-to-move, minimap) and update `data/ark_layout.json` to the scale in `docs/iso_scale.md`, using the contract in `visuals/INTERFACE.md`. Keep the old top-down code as the fallback.
+Praj reviews the look and figure scale first. Astra handles any requested fixes before another deck. No Deck 1 work until approved.
 
-## Next up for Astra
-
-Redo Deck 3 as described above. Deck 1 needs Praj's explicit approval of the new Deck 3 first.
-
-## Questions for Praj
-
-The question about ship rendering can wait for Phase 2. The brief recommends pre-rendered sprites.
+After approval Claude can integrate using visuals/INTERFACE.md, visuals/deck3_walk.json and docs/iso_scale.md. Avoid applying the scale twice. The review bypasses locks, jumps between tram stops and marks lift and hatch positions. Gameplay movement, access rules, travel, minimap and save-state bindings remain with Claude.
 
 ## Log
 
-- Turn 1.6, Claude · Direction changed to isometric with scaled-up rooms (`docs/ISOMETRIC_BRIEF.md`); Astra has full freedom over what to build.
-- Turn 1.5, Claude · Deck 3 rejected by Praj; brief and AGENTS changed to "floor plan only, free look".
-- Turn 1, Astra · Deck 3 art, fallback, gallery, interface and screenshots ready for review.
-- Turn 0, Claude · Agent kit, visual brief and asset spec.
+- Turn 2 · Astra delivered isometric Deck 3 for review.
+- Turn 1.6 · Claude recorded the floor-plan-only direction and isometric scale brief.
+- Turn 1 · Astra delivered the initial top-down pass.
