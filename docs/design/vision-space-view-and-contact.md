@@ -233,6 +233,8 @@ Each stage ends when the player has done something, not when a clock runs out.
 - "Can we choose not to sedate them to understand their language?" Yes: waking is a choice, and **they can refuse**. Faster language, heavier on the record. Seen as **voice and silhouette only**.
 - Taking is **not possible at Type 1.5 or above** (Praj's message said "can"; confirmed he meant can't).
 - "It's not easy to understand the language without context... so we need the mini games to build a minimum, the thinkers do the rest with the abductee."
+- "We strategically abduct someone who won't be missed."
+- Language: "it assumes it has a sound based language; if it's a sign based language the thinkers work it out; other, idk" (undecided).
 - Rules: UND-81 to UND-90.
 
 ## 19. Working model (decided 16 Dec 2026)

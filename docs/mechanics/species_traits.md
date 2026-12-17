@@ -59,13 +59,14 @@ Each line is a weighting, not a certainty, unless marked "never".
 - Fallen from a higher age → they live at steam and wire or below, among ruins of better machines. Some old weapons may still work, so war odds carry a wide unknown (UND-30).
 - The last few → **never** one world state, an empire or rival nations; few settlements.
 - One mind → **never** divided, and no rival groups to choose between (UND-44).
+- A signed language is rare, and **never** for a sound-only species.
 - Sound only → **never** large or many eyes. Sight or sees far more colours → **never** few or no eyes.
 - Nomads → **never** one world state.
 - Stone and story, fire and metal → **never** night-side city lights beyond scattered fires (PLN-04).
 - Atomic age or above → **never** fully unaware of the sky; they detect the fleet more easily (UND-03).
 
 ## What the new traits do in play (proposal)
-- **Main sense** changes what gives the fleet and its agents away. Heat-sensers notice hot machines and engine burns sooner (UND-03). An agent's sleeve must fool their main sense, not ours: smell and taste is the hardest to imitate (UND-61). Whatever their main sense, **every species also has a language of sound or vibration that can be recorded**, so decoding always works the same way (UND-20).
+- **Main sense** changes what gives the fleet and its agents away. Heat-sensers notice hot machines and engine burns sooner (UND-03). An agent's sleeve must fool their main sense, not ours: smell and taste is the hardest to imitate (UND-61). **Language** (decided by Praj, 17 Dec 2026): the game assumes a species has a language of sound, which can be recorded and decoded the usual way (UND-20). **If a species' language is signed, the thinkers work it out** from what probes see; the player does not decode it by hand, and it takes longer (proposal: config). Any other kind of language (smell, light, touch) is **undecided**; until Praj decides, no species is generated with one.
 - **Active by day or night** sets when lights and signals show, so the right scan at the wrong hour finds nothing.
 - **Lifespan** changes what a promise is worth and how they take the fleet's long absences: the very long-lived remember the last visit themselves.
 - **One mind** has no cover to hide behind: what one of them knows, all know. **Infiltration is not possible** (decided by Praj, UND-85). Proposal: a blown probe is known everywhere at once.

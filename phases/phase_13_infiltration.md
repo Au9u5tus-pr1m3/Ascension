@@ -24,7 +24,7 @@ War. Any footage or clear view of the people. The player going down.
 ## Pass tests
 - UND-59 to UND-69, each with a test.
 - UND-82: no sleeve below any minimum; quality rises with each need and lowers starting suspicion.
-- UND-83: taking a person is always written to the record; a noticed taking raises detection and fear.
+- UND-83: candidates offered are always people who will not be missed; taking a person is always written to the record; being seen in the act raises detection.
 - UND-88: taking is never offered at or above about Type 1.5.
 - UND-89: a woken person adds nothing to understanding before the handover (UND-38); after it, waking raises language understanding faster by an amount that follows the person's traits, including none; waking is written to the record as heavier than a taking alone; they can be sedated again.
 - UND-90: no camera position in the holding room gives a clear view of the person.
@@ -48,4 +48,4 @@ Screenshots: three settlements from different species; agents and suspicion leve
 5. He completes a clean operation and sees the species never knew.
 
 ## Open questions
-- UND-87 (what their absence does while the fleet stays) is Claude's proposal; build it as config so Praj can change it.
+- Languages that are neither spoken nor signed are undecided (`species_traits.md`); do not generate them.
