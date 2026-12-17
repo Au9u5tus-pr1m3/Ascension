@@ -45,4 +45,3 @@ Screenshots: three settlements from different species; agents and suspicion leve
 
 ## Open questions
 - What happens to the person who was taken (returned, kept, or lost): needs Praj. Until answered, build the taking and leave the aftermath as a single config outcome.
-None.
