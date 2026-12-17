@@ -229,6 +229,7 @@ Each stage ends when the player has done something, not when a clock runs out.
 - A minimum of each need to build, and more is better; "it can be more than just that 3, we can decide and improve".
 - Traits change how hard the sleeve is, **and some are impossible** (one mind; huge size).
 - "We take them, but never kill them. We return, with memory, we don't understand how we could wipe any memory. We keep them sedated throughout."
+- "We return them only once we leave."
 - Rules: UND-81 to UND-87.
 
 ## 19. Working model (decided 16 Dec 2026)

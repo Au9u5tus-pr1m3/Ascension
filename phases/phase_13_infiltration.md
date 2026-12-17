@@ -25,7 +25,7 @@ War. Any footage or clear view of the people. The player going down.
 - UND-59 to UND-69, each with a test.
 - UND-82: no sleeve below any minimum; quality rises with each need and lowers starting suspicion.
 - UND-83: taking a person is always written to the record; a noticed taking raises detection and fear.
-- UND-86: every taking ends with the person returned alive, sedated throughout; nothing in the game can harm or kill them.
+- UND-86: the person stays aboard, sedated, until the fleet leaves; leaving always returns them alive, including a forced or hurried leaving; nothing in the game can harm or kill them.
 - UND-85: over many generated species, sleeve cost follows biology, and one-mind and huge species are always refused.
 - UND-60: infiltration is never offered for a species that is not Earth-like and below Type I, or below the understanding thresholds.
 - UND-68: a cover test never needs a word or custom that the species does not have; replies offered are limited to what the player knows.
@@ -45,4 +45,4 @@ Screenshots: three settlements from different species; agents and suspicion leve
 5. He completes a clean operation and sees the species never knew.
 
 ## Open questions
-- UND-87 (what the returned person's story does) is Claude's proposal; build it as config so Praj can change it.
+- UND-87 (what their absence does while the fleet stays) is Claude's proposal; build it as config so Praj can change it.
