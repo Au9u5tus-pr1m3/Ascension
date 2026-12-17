@@ -26,7 +26,7 @@ War. Any footage or clear view of the people. The player going down.
 - UND-82: no sleeve below any minimum; quality rises with each need and lowers starting suspicion.
 - UND-83: taking a person is always written to the record; a noticed taking raises detection and fear.
 - UND-88: taking is never offered at or above about Type 1.5.
-- UND-89: waking raises language understanding faster by an amount that follows the person's traits, including none; waking is written to the record as heavier than a taking alone; they can be sedated again.
+- UND-89: a woken person adds nothing to understanding before the handover (UND-38); after it, waking raises language understanding faster by an amount that follows the person's traits, including none; waking is written to the record as heavier than a taking alone; they can be sedated again.
 - UND-90: no camera position in the holding room gives a clear view of the person.
 - UND-86: the person stays aboard until the fleet leaves, sedated unless woken; leaving always returns them alive, including a forced or hurried leaving; nothing in the game can harm or kill them.
 - UND-85: over many generated species, sleeve cost follows biology, and one-mind and huge species are always refused.
