@@ -223,6 +223,13 @@ Each stage ends when the player has done something, not when a clock runs out.
 - Not chosen: touch and ground tremor; electric sense; a people with nothing sacred; indifferent to strangers; grown technology.
 - Lists and links: `docs/mechanics/species_traits.md`.
 
+## 24. Sleeves (Praj, 17 Dec 2026)
+- "When we have to wear their sleeves, we need enough samples and tissue and knowledge about them before we can create the sleeve."
+- Tissue comes from **taking one of them**.
+- A minimum of each need to build, and more is better; "it can be more than just that 3, we can decide and improve".
+- Traits change how hard the sleeve is, **and some are impossible** (one mind; huge size).
+- Rules: UND-81 to UND-85.
+
 ## 19. Working model (decided 16 Dec 2026)
 - **Astra builds everything** (code and visuals). Praj and Claude write the specs, phase files and review notes.
 - **Start clean:** the current build is to be archived to a branch and rebuilt from the new docs. The existing rule tests are the reference list for the new rules.

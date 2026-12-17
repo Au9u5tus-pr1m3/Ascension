@@ -96,7 +96,12 @@ Designed with Praj, 16 Dec 2026. Crew go down in sleeves made to pass as the loc
 
 **When it is possible**
 - **UND-60** Available only for an Earth-like species below Type I, and only when language and culture understanding are both high (config; start at 80%, UND-34).
-- **UND-61** Agents wear imitation sleeves, which need biology understanding (UND-33) and the Contact research that unlocks them. A poor imitation raises suspicion from the start.
+- **UND-61** Agents wear imitation sleeves. A sleeve cannot be grown until the fleet has enough of the species to copy (UND-81 to UND-85), and the Contact research that unlocks sleeves is done. A poor imitation raises suspicion from the start.
+- **UND-81 What a sleeve needs** (decided by Praj, 17 Dec 2026). Before a sleeve can be made the fleet must have enough **samples**, enough **tissue**, and enough **knowledge** of the species. The list of needs can grow beyond these three; it is config, and Praj and Claude will add to it and tune it.
+- **UND-82 A minimum to build, and more is better.** Each need has a minimum (config). Below any minimum, no sleeve. Above them, more of each makes a better sleeve, and a better sleeve starts with less suspicion (UND-69). The sleeve screen shows each need as a level with its minimum marked, and the quality the sleeve would have now. Going down early in a poor sleeve is the player's choice.
+- **UND-83 Tissue comes from taking one of them.** The fleet takes a living person from the surface for study. It is the only source of tissue. The player chooses where and when from orbit; a lone person far from a settlement is safer than one in a crowd. If the taking is noticed, detection rises and the species' fear rises with it, by who they are (UND-04). **It is on the record for good** (END-02), noticed or not.
+- **UND-84 Samples and knowledge.** Samples are what the species leaves behind and lives among (traces, food, tools they have handled), gathered by Descenders and probes (SUR rules). Knowledge is the biology study (UND-33) together with language and culture (UND-60).
+- **UND-85 Traits change the cost, and some species cannot be imitated.** Each unusual trait in a species' biology raises what is needed (config): four arms, a glow, a tail, a size unlike ours, a main sense of smell and taste (`species_traits.md`). **A one-mind species and a huge species can never be imitated**; on those worlds infiltration is closed, and the game says so and says why. A test generates many species and proves that the cost follows the traits and that the impossible cases are always refused.
 
 **What agents can be sent to do**
 Each agent is given one objective at a time.

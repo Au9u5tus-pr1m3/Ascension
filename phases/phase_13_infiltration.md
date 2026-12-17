@@ -9,7 +9,8 @@ For a people the player understands well, there is a third way: send crew down a
 `docs/mechanics/understand_and_contact.md` (UND-59 to UND-69) · `docs/mechanics/worlds_and_species.md` (SPE-20 to SPE-24) · `docs/mechanics/species_traits.md` · `docs/mechanics/research_projects.md` (Contact) · `docs/ui_ux.md` (UI-10 to UI-14)
 
 ## Build
-1. Availability (UND-60, UND-61): the species and understanding conditions, the imitation sleeves research, and how imitation quality sets starting suspicion.
+1. Availability (UND-60, UND-61): the species and understanding conditions, the imitation sleeves research, and how imitation quality sets starting suspicion
+1a. Building the sleeve (UND-81 to UND-85): the sleeve screen with each need shown against its minimum; taking a person from the surface for tissue, chosen from orbit; cost raised by unusual biology; species that cannot be imitated refused with the reason shown.
 2. The settlement generator and its view from orbit (SPE-24, UND-67), with agent markers, suspicion levels and voice reports.
 3. The five objectives (UND-62 to UND-66) and what each brings back. Finding a weakness is rare.
 4. Cover tests (UND-68, UND-69): a local's words in their language with gaps, and replies chosen from known words and studied customs.
@@ -22,6 +23,9 @@ War. Any footage or clear view of the people. The player going down.
 
 ## Pass tests
 - UND-59 to UND-69, each with a test.
+- UND-82: no sleeve below any minimum; quality rises with each need and lowers starting suspicion.
+- UND-83: taking a person is always written to the record; a noticed taking raises detection and fear.
+- UND-85: over many generated species, sleeve cost follows biology, and one-mind and huge species are always refused.
 - UND-60: infiltration is never offered for a species that is not Earth-like and below Type I, or below the understanding thresholds.
 - UND-68: a cover test never needs a word or custom that the species does not have; replies offered are limited to what the player knows.
 - UND-66: over many simulated operations a weakness is found at the config rate.
@@ -40,4 +44,5 @@ Screenshots: three settlements from different species; agents and suspicion leve
 5. He completes a clean operation and sees the species never knew.
 
 ## Open questions
+- What happens to the person who was taken (returned, kept, or lost): needs Praj. Until answered, build the taking and leave the aftermath as a single config outcome.
 None.

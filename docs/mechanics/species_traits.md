@@ -68,7 +68,8 @@ Each line is a weighting, not a certainty, unless marked "never".
 - **Main sense** changes what gives the fleet and its agents away. Heat-sensers notice hot machines and engine burns sooner (UND-03). An agent's sleeve must fool their main sense, not ours: smell and taste is the hardest to imitate (UND-61). Whatever their main sense, **every species also has a language of sound or vibration that can be recorded**, so decoding always works the same way (UND-20).
 - **Active by day or night** sets when lights and signals show, so the right scan at the wrong hour finds nothing.
 - **Lifespan** changes what a promise is worth and how they take the fleet's long absences: the very long-lived remember the last visit themselves.
-- **One mind** has no cover to hide behind: what one of them knows, all know. Proposal: infiltration is not possible, and a blown probe is known everywhere at once.
+- **One mind** has no cover to hide behind: what one of them knows, all know. **Infiltration is not possible** (decided by Praj, UND-85). Proposal: a blown probe is known everywhere at once.
+- **Huge** species cannot be imitated either (UND-85). Other unusual biology raises what a sleeve needs.
 - **Worship you** makes contact easy and gifts cheap, and is on the record (END-02 looks at how you used it).
 - **The last few**: taking by war from a dying people is on the record more heavily than any other war.
 
