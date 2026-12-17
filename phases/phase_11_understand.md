@@ -6,10 +6,11 @@
 Some worlds are inhabited by people. The fleet stays hidden, picks up their transmissions, and the player decodes their language piece by piece, then hands over to the thinkers. By the end the player knows who these people are and can see their chances with each approach.
 
 ## Read first
-`docs/mechanics/worlds_and_species.md` (SPE-01 to SPE-23, PLN-04) · `docs/mechanics/species_traits.md` · `docs/mechanics/thinkers.md` · `docs/mechanics/understand_and_contact.md` (UND-01 to UND-43) · `docs/mechanics/survey.md` (SUR-32) · `docs/mechanics/ark.md` (Stations, ARK-20) · `docs/ui_ux.md` (UI-10 to UI-14) · `docs/art_direction.md`
+`docs/mechanics/worlds_and_species.md` (SPE-01 to SPE-28, PLN-04) · `docs/mechanics/species_traits.md` · `docs/mechanics/thinkers.md` · `docs/mechanics/understand_and_contact.md` (UND-01 to UND-43) · `docs/mechanics/survey.md` (SUR-32) · `docs/mechanics/ark.md` (Stations, ARK-20) · `docs/ui_ux.md` (UI-10 to UI-14) · `docs/art_direction.md`
 
 ## Build
 1. The species generator in `Core` (SPE-01 to SPE-10), from the lists and links in `species_traits.md`, with its bulk tests.
+1a. The pool (SPE-25 to SPE-27): a tool that uses the generator to make the pool of about 1,000 civilisation types as data, with each type's world requirements; placement of a type on a fitting generated planet; a name generated at placement; no type twice in one playthrough. Special civilisations (SPE-28) are not built in this phase.
 2. The language generator (SPE-06): each species' own original symbols and sounds, a vocabulary of about 60 ideas in three tiers, extra words where their traits point, and a few ambiguous pairs.
 3. Signs of a civilization on the planet (PLN-04): night-side lights and structures from orbit that agree with their technology. Their people are never seen clearly (SPE-20 to SPE-22).
 4. Staying hidden (UND-01 to UND-04): the detection level, how orbit distance and probes change it, and each species' reaction when it reaches the threshold. Until phase 12 exists, a hail leads to a clean withdrawal; hiding and attack reactions work in full.
@@ -25,6 +26,7 @@ Contact conversations, infiltration, war. Any filmed or hand-made footage. Any c
 
 ## Pass tests
 - SPE-01 to SPE-10: 10,000 generated species, none contradictory, every "never" link in `species_traits.md` respected, every trait option reachable.
+- SPE-25 to SPE-27: every type in the shipped pool passes the same checks; over many generated systems no type is placed on a planet that contradicts its traits; two placements of one type get different names; a playthrough never repeats a type.
 - SPE-06 and UND-37: for many generated languages, a scripted player reaches the handover point using only words from reports.
 - UND-01 to UND-04, UND-10 to UND-12, UND-20 to UND-29, UND-30 to UND-43, each with a test.
 - UND-24: a symbol translated once is shown translated in every earlier and later transmission.

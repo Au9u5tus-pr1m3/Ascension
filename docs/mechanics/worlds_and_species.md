@@ -31,6 +31,12 @@ For systems with intelligent life below Type II. Canon: life on the far side is 
 - **SPE-07 Life pieces.** Each species carries specific life pieces, fixed by the seed (HOM-33).
 - **SPE-08 Deterministic.** The same seed gives the same species.
 
+### The pool of civilisations (decided by Praj, 17 Dec 2026)
+- **SPE-25 About 1,000 civilisation types, made in advance.** Intelligent species are not invented while the game runs. Before release, the rules above (SPE-01 to SPE-03) are used to generate a pool of about 1,000 civilisation types (config), each a complete, fixed set of traits with its vocabulary and settlements. Every one is checked by tests, and broken or dull ones are thrown out. The pool ships with the game as data. The generator and its tests stay in the build so the pool can be made again.
+- **SPE-26 The world around them is procedural.** The star system, the planets and the planet itself are still generated (PLN-01 to PLN-03). Each civilisation type states what kind of world it can live on (gravity, star, climate, habitat), because its biology follows its planet (SPE-02). The game places a type only on a generated planet that fits. A test proves no type is ever placed on a planet that contradicts its traits.
+- **SPE-27 A different name and a different star each time.** A civilisation's name is generated when it is placed, from the sounds of its own language (SPE-06), and is shown, never spoken (STO-17). So the same type met by two players has a different name, star system and planet. Within one playthrough a type is never used twice.
+- **SPE-28 Special civilisations.** About 20 to 30 civilisations are written by hand (`docs/story/`), each with its own fixed, fully voiced Atlas dialogue. They are placed by the seed like the rest and are rare. For every other civilisation Atlas speaks from the shared clips (STO-16 to STO-19).
+
 ## Non-intelligent life
 - **PLN-09** Creatures are shown as **silhouettes** only, and **Atlas describes them** in a line or two (decided 16 Dec 2026). The silhouette and the description are generated from the creature's traits, which follow from its planet in the same way a species' biology does (SPE-02). No detailed creature models.
 

@@ -237,6 +237,12 @@ Each stage ends when the player has done something, not when a clock runs out.
 - Language: "it assumes it has a sound based language; if it's a sign based language the thinkers work it out; other, idk" (undecided).
 - Rules: UND-81 to UND-90.
 
+## 25. Worlds, civilisations and Atlas's voice (Praj, 17 Dec 2026)
+- Atlas's clips must be **full sentences**; the first draft was too short.
+- Praj proposed making worlds in advance with fixed dialogue instead of generating them in play. Chosen: **three layers**: a tested pool made in advance, shared full-sentence Atlas clips, and 20 to 30 hand-written special ones with unique voiced dialogue.
+- His change: **the pool is 1,000 types of civilisation; the world (planet, system) is procedural; the name given to the civilisation is different each time; different star systems.**
+- Rules: SPE-25 to SPE-28.
+
 ## 19. Working model (decided 16 Dec 2026)
 - **Astra builds everything** (code and visuals). Praj and Claude write the specs, phase files and review notes.
 - **Start clean:** the current build is to be archived to a branch and rebuilt from the new docs. The existing rule tests are the reference list for the new rules.
