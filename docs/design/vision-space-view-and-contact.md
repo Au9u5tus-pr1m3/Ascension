@@ -243,6 +243,14 @@ Each stage ends when the player has done something, not when a clock runs out.
 - His change: **the pool is 1,000 types of civilisation; the world (planet, system) is procedural; the name given to the civilisation is different each time; different star systems.**
 - Rules: SPE-25 to SPE-28.
 
+## 26. Calendar, gates and navigation (Praj, 17 Dec 2026, decided in another chat; clashes settled here)
+- Full text: `docs/lore/sol_calendar_and_gate_schedule.md`. Two clocks (Earth years and the Sol date); gates spaced and angled by the digits of pi; three gates always open; the Waking c. 202,060 with gates 4, 5 and 6 at 3, 43 and 163 years; fleet at 1% of light speed, parked at Neptune; point-and-plot navigation.
+- **Listen is done from home, before choosing a gate.**
+- **Noah: uploaded by force 2053 to 2055, shelved 2061. Both are true.**
+- **Gate 4 teaches the recall, safely**: its clock is real, the recall cannot be refused on run 1.
+- **Real numbers, compressed view.**
+- Rules: GAT-06 to GAT-09, GAT-12, GAT-22, TIM-06, TIM-07, TIM-14, SPC-06, SPC-21, SPC-24, SPC-43 to SPC-46, RUN-06.
+
 ## 19. Working model (decided 16 Dec 2026)
 - **Astra builds everything** (code and visuals). Praj and Claude write the specs, phase files and review notes.
 - **Start clean:** the current build is to be archived to a branch and rebuilt from the new docs. The existing rule tests are the reference list for the new rules.

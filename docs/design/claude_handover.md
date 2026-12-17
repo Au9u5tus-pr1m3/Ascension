@@ -34,17 +34,14 @@ Noah (fixed, voiced) and Mira, first names only. She said "I chose this" in 2052
 - **Sleeves (UND-81 to UND-90):** need samples, tissue and knowledge, each with a minimum, more is better, the list can grow. Tissue comes from taking one person who will not be missed. Never killed; sedated unless the player wakes them; a woken person can refuse and only helps after the player's decoding minimum; seen as voice and silhouette only; returned, with memory, only when the fleet leaves. Not possible at Type 1.5 or above. One-mind and huge species cannot be imitated.
 - **Worlds (SPE-25 to SPE-28):** about 1,000 civilisation types made and tested in advance; planets and star systems still procedural; a type is placed only on a planet that fits; a different generated name each time; 20 to 30 hand-written special civilisations with their own voiced dialogue.
 
-## Decided in another chat on 17 Dec 2026: calendar, gates and navigation
-Praj settled this in a different chat in the Ascension project. It is copied into the repo as `docs/lore/sol_calendar_and_gate_schedule.md` but **not yet folded into `docs/mechanics/`**.
-- Two clocks: Earth years and the Sol date (the Sun's angle on its galactic lap; 1 radian = 36,000,000 years).
-- Gates are spaced by the digits of pi (gaps of 10 to 120 years); the same digit sets each gate's side angle, 200 AU off the Sun's path.
-- Three gates are always observable and open. A gate closes when the Solar System passes it.
-- The Waking is c. 202,060. Gates 4, 5 and 6 are open with 3, 43 and 163 years left. Gate 4 is the guided first run (life only, no civilisation, no sleep).
-- The fleet travels at up to 1% of light speed and parks in orbit around Neptune.
-- Navigation is point and plot: point at a gate, the ship works out the course, confirm at the launch window.
-- **To do:** fold these into `gates.md`, `time_and_sleep.md`, `space_and_map.md` and `run.md`, and settle the clashes with Praj. Known clash: that file says Noah was shelved in 2061; `docs/lore/canon.md` says uploaded by force in 2053 to 2055.
-- The project's `lore/humanity-timeline.md` is stale: it still has the older story (Elias Varo, the player telling Atlas the truth). The 16 and 17 Dec rulings in the vision doc and `docs/lore/canon.md` override it.
-- That chat's stated next step: write the first expedition through Gate 4 (Praj had not said whether as a story beat sheet or a phase spec).
+## Calendar, gates and navigation (17 Dec 2026)
+Praj decided this in a different chat in the Ascension project. It is now in the repo and **folded into the rules**.
+- Worked numbers: `docs/lore/sol_calendar_and_gate_schedule.md`. Rules: GAT-06 to GAT-09, GAT-12, GAT-22, TIM-06, TIM-07, TIM-14, SPC-06, SPC-21, SPC-24, SPC-43 to SPC-46, RUN-06. Phases 03 and 04 updated.
+- Two clocks (Earth years, Sol date). Gates spaced and angled by the digits of pi. Three gates always open. The Waking is c. 202,060 with gates 4, 5 and 6 at 3, 43 and 163 years. Fleet at 1% of light speed, parked at Neptune. Point-and-plot navigation.
+- Settled with Praj: Listen is done from home before choosing a gate; Noah was uploaded by force 2053 to 2055 and shelved 2061; Gate 4 teaches the recall safely; real numbers, compressed view.
+- Not yet used: Mira noticing pi in the gate gaps and angles (for her recordings); the three "still open" items at the end of the lore file.
+- The project's `lore/humanity-timeline.md` is stale: it still has the older story (Elias Varo, the player telling Atlas the truth). The vision doc and `docs/lore/canon.md` override it.
+- Next named job from that chat: the first expedition through Gate 4 (the guided run). Praj has not said whether as a story beat sheet or a phase spec.
 
 **Other chats can decide things this repo does not have.** At the start of a session, read `claude/HANDOVER.md` and the newest docs in the claude.ai project as well as this file, and copy anything new into the repo.
 

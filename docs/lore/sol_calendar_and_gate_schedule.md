@@ -1,6 +1,6 @@
 # Sol calendar and gate schedule (v1, 17 Dec 2026)
 
-> **Copied into the repo on 17 Dec 2026 from the Ascension project on claude.ai** (`lore/sol-calendar-and-gate-schedule.md`), where Praj decided it in another chat. **It has not yet been folded into `docs/mechanics/`**, so Astra does not build from it yet. Where it disagrees with `gates.md`, `time_and_sleep.md`, `space_and_map.md` or `run.md`, Praj and Claude still have to settle which wins. One known clash: this file says Noah was shelved in 2061; `docs/lore/canon.md` says he was uploaded by force in 2053 to 2055.
+> **Copied into the repo on 17 Dec 2026 from the Ascension project on claude.ai** (`lore/sol-calendar-and-gate-schedule.md`), where Praj decided it in another chat. **Folded into `docs/mechanics/` on 17 Dec 2026** (`gates.md`, `time_and_sleep.md`, `space_and_map.md`, `run.md`, `listen.md`). The mechanics files are binding; this file holds the worked numbers their tests must reproduce. Settled with Praj the same day: Noah was uploaded by force in 2053 to 2055 and shelved in 2061 (both true); Listen is done from home before choosing a gate; Gate 4 teaches the recall safely; every figure shown is real and only the 3D view is compressed.
 
 **What this is.** The game's timekeeping and the rule that places every Entropy Gate in time. Decided with Praj on 17 Dec 2026. Where this doc and `humanity-timeline.md` disagree on gate dates, this doc wins.
 

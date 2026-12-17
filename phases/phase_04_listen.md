@@ -10,7 +10,7 @@ At a gate, the player reads the light coming through it in a two to three minute
 
 ## Build
 1. Destinations in `Core`: each gate's destination fixed by the seed (GAT-05, LIS-32), either a real catalogued system or a generated one, with its type (ARR-10 to ARR-14) and the facts Listen can reveal. Build the system generator and its bounds test now (ARR-20 to ARR-22).
-2. The Listen station screen, opened from the space view when the fleet is at a gate (UI-01, UI-02).
+2. The Listen station screen, opened from the space view while the fleet is at home in Neptune orbit, for any open gate (RUN-06, UI-01, UI-02).
 3. Step 1, Gather (LIS-01 to LIS-03).
 4. Step 2, Match (LIS-10 to LIS-12).
 5. Step 3, Identify (LIS-20 to LIS-23).

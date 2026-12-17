@@ -1,6 +1,6 @@
 # Stage 1: Listen
 
-At a gate, before jumping, the player reads the light coming through it to learn what is on the other side. In the story this is Mira's method: she is the astrophysicist who first found the light coming from a gate (`../lore/canon.md`). Station: the observatory crown. Target length: 2 to 3 minutes.
+From home, in orbit around Neptune, the player reads the light coming through a gate to learn what is on the other side, before choosing which gate to fly to (RUN-06; decided by Praj, 17 Dec 2026, replacing "at a gate, before jumping"). Any open gate can be listened to, and a gate can be listened to again. In the story this is Mira's method: she is the astrophysicist who first found the light coming from a gate (`../lore/canon.md`). Station: the observatory crown. Target length: 2 to 3 minutes.
 
 ## Step 1: Gather
 - **LIS-01** The player aims at a faint, drifting source and holds it in the reticle. Signal builds while it is held and stalls while it is not.

@@ -7,21 +7,21 @@ This is the second expedition, through Gate 5 (`docs/lore/sol_calendar_and_gate_
 ## 1. Home: before leaving
 Noah wakes in his quarters on the Ark. The Brain's tree shows the next node on the Feeling limb, and what it still needs: one more piece of life, and a finding about how another people grieve. The thinkers' hallucination level is high; nothing new has come in for sixty years.
 
-On the bridge, in orbit around Neptune, the gate map shows three gates open. Gate 5 closes in forty-three years. Noah points at its light, the readouts roll in, and the course is plotted: three years' flight, about forty for the far side.
-
-> **Atlas:** Forty years on the far side, Commander. Plenty, if we don't dawdle.
-
-He sleeps through the flight and is woken at the gate.
+The fleet is in orbit around Neptune. The gate map shows three gates open; Gate 5 closes in forty-three years.
 
 ## 2. Listen (about three minutes)
-At the gate, Noah holds the drifting point of light steady until enough has gathered. Then he slides element patterns across the spectrum until the dark lines meet. A dim orange star. Water in the light of one of its planets.
+In the observatory, still at Neptune, Noah turns to Gate 5 and holds the drifting point of light steady until enough has gathered. Then he slides element patterns across the spectrum until the dark lines meet. A dim orange star. Water in the light of one of its planets.
 
 The reading is run against the catalogue. It matches a known system: he will jump knowing the star and the layout.
 
 > **Atlas:** A known star, and water. I'd go.
 
 ## 3. Commit and arrive
-Noah confirms. The fleet lines up, boosters fire, the gate grows until it fills the glass, and they are through.
+Noah points at the gate's light. The readouts roll in and the course is plotted: three years' flight, about forty for the far side. He waits for the window and holds to confirm.
+
+> **Atlas:** Forty years on the far side, Commander. Plenty, if we don't dawdle.
+
+He sleeps through the flight and is woken at the gate. Boosters fire, the gate grows until it fills the glass, and they are through.
 
 A blue-grey world hangs close, half in shadow, its star low and orange behind it. On the night side, thin chains of light follow the coasts.
 

@@ -4,6 +4,7 @@ A run is one trip through a gate and back. Source: `../design/vision-space-view-
 
 ## Stages
 - **RUN-01** A run moves through seven stages in order: Listen, Commit, Arrive, Survey, Understand, Leave, Home. Understand is skipped when the system has no intelligent life.
+- **RUN-06 Listen is done from home, before choosing** (decided by Praj, 17 Dec 2026). At Neptune the player may Listen to any of the open gates from the observatory, and Listen is how they choose between them. Commit is then point and plot (SPC-43 to SPC-46) and the flight to the gate, which takes days to years.
 - **RUN-02** No stage ends on a timer. A stage ends on a player action (confirming the jump, choosing to leave) or on an event defined in its mechanics file (a Type II escape, a forced recall).
 - **RUN-03** The player may choose Leave at any point from Arrive onward. Leaving brings home everything collected so far.
 - **RUN-04** A run can end four ways: the player leaves (including a retreat from war, UND-76); a forced recall (gate window ending); a Type II escape; the fleet is lost (a refused recall, or defeat in war against a species near Type 1.5, UND-80).
@@ -17,7 +18,7 @@ These replace timers. Each is always visible to the player.
 - **RUN-13 Supplies.** Fuel and Descenders are limited within a run (`survey.md`).
 
 ## Difficulty ramp
-- **RUN-20** Mechanics are introduced over the first runs, not all at once. Run 1 (tutorial): Listen on a known system, one planet, one scan layer at a time, one Descender landing, guaranteed non-intelligent life, and the gate cannot close. Each later run may add one new mechanic until all are in. The order of introduction is config.
+- **RUN-20** Mechanics are introduced over the first runs, not all at once. Run 1 (tutorial) is **Gate 4**, which has three years left at the start: Listen on a known system, one planet, one scan layer at a time, one Descender landing, guaranteed non-intelligent life, no sleep, and the gate's clock teaching the recall safely (GAT-12). Each later run may add one new mechanic until all are in. The order of introduction is config.
 - **RUN-21** Type II cannot occur on run 1. Intelligent life cannot occur before the Understand stage is built and unlocked.
 
 ## What comes home

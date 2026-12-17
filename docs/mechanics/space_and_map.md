@@ -7,6 +7,7 @@ Full 3D. This is the main screen of the game.
 - **SPC-02** Zoom moves toward the point under the pointer (or the controller's focus), both in and out.
 - **SPC-03** At close zoom the camera orbits the Ark freely, from every angle. The system's star is visible in the distance and lights the hull from the right direction.
 - **SPC-04** In the Solar System the Sun shows the faint lattice of a Dyson sphere. Earth, if shown, is a lifeless city world with no green or blue.
+- **SPC-06 Home is Neptune.** In the Solar System the fleet parks in orbit around Neptune (decided by Praj, 17 Dec 2026), and every run starts and ends there. The open gates all lie in one patch of sky, along the Sun's direction of travel.
 - **SPC-05** The larger fleet ships (Forges, Harvesters, Cradles, Wardens, Seedrunners, Lanterns) are visible near the Ark in formation. Descenders and Tenders launch from the Ark's hangar bays.
 
 ## The map
@@ -17,7 +18,8 @@ Full 3D. This is the main screen of the game.
 
 ## Movement
 - **SPC-20** Ships move with real physics: thrust, acceleration, coasting and braking. They do not stop instantly or turn on the spot.
-- **SPC-21** Distances are compressed for play. The compression factor is config. Travel inside a system should take minutes of real time at normal speed, not hours.
+- **SPC-21 Real numbers, compressed view** (decided by Praj, 17 Dec 2026). Every distance, speed and time shown to the player is the real figure (AU, days, years). Only the 3D picture is squeezed so that ships, planets and gates fit on screen; the squeeze is config. The years of a long flight are covered by fast-forward (SPC-30) or sleep (SLP-01), never by waiting.
+- **SPC-24 Speed.** The fleet travels at up to 1% of the speed of light, about 632 AU a year (config). A gate drifts toward the fleet's side as the Solar System moves, so a course aims at where the gate will be. Travel time to a gate is worked out from GAT-07.
 - **SPC-22** Selecting a destination (a gate, a planet) plots a course automatically and shows it. The player confirms; the fleet flies it.
 - **SPC-23** Travel time for a plotted course is shown before the player confirms.
 
@@ -25,6 +27,13 @@ Full 3D. This is the main screen of the game.
 - **SPC-30** The player can pause and can fast-forward. Speeds are config; start at 1x, 4x, 16x.
 - **SPC-31** Fast-forward drops to 1x automatically when something needs the player (an alert, an arrival). Mini-games and scripted moments always run at 1x.
 - **SPC-32** All in-world clocks (gate countdowns, far-side years, sleep) advance with the chosen speed. Pause stops all of them.
+
+## Choosing a gate: point and plot
+The Commit stage. A small, calm interaction with no way to fail: the ship does the maths, the player points and confirms. Decided by Praj, 17 Dec 2026.
+- **SPC-43 Point and lock.** From Neptune the player turns a reticle onto a gate's light, or picks the gate on the map. The reticle snaps on and the readouts arrive one at a time with the thinkers' beep: bearing, elevation, range, approach angle, travel time, closes in, far-side budget (GAT-22).
+- **SPC-44 Plot.** A course line is drawn from Neptune to the intercept point, a little ahead of where the gate appears.
+- **SPC-45 Window.** Bearing counts down to 0° as the ship comes round Neptune; that is the launch window. Time can be sped up.
+- **SPC-46 Commit.** At 0° the player holds to confirm. Boosters fire and the flight begins. Until then nothing is spent and the player may pick another gate.
 
 ## Approaching a gate
 - **SPC-40** When the fleet nears a gate the map highlights it and offers a course to it.
