@@ -69,5 +69,5 @@ The person the player controls lived the truth and remembers it. The player at t
 - Mira's 48 recordings: what each says. They should be short.
 - When Atlas was born. (Settled: Noah never knew he had a son until the last recording.)
 - How the last scenes play between Noah and Atlas, given that Noah knows and says nothing.
-- Atlas's phrases for every trait option and planet feature, and which may follow which (STO-18): to be written in `../story/03_atlas_phrases.md` once the trait lists are confirmed. About 300 pieces.
+- Atlas's phrases for every trait option and planet feature, and which may follow which (STO-18): draft 1 is in `../story/03_atlas_phrases.md` (287 clips), awaiting Praj. Planet features and the sleeve clips are still to write.
 - Voices: how the spoken lines will be recorded (`docs/story/README.md`).
