@@ -4,7 +4,8 @@ Scripts for the scenes and spoken lines. Written by Praj and Claude. **Astra doe
 
 | File | What | Status |
 |---|---|---|
-| `01_opening_draft.md` | The opening: Earth, the two voices, the news, the narration, waking | DRAFT 2.5, from Praj's outline |
+| `00_prologue.md` | The prologue: Earth, the two voices, the news, the narration (replaces sections 1 to 4 of `01_opening_draft.md`) | DRAFT 3, edited by Praj 17 Dec 2026 |
+| `01_opening_draft.md` | The opening: waking (section 5). Sections 1 to 4 are the older prologue, replaced by `00_prologue.md` | DRAFT 2.5, from Praj's outline |
 | `02_mira_recordings_outline.md` | What each of Mira's 48 recordings covers | DRAFT outline 2, for Praj's notes |
 | `03_atlas_phrases.md` | Atlas's clips for every trait option, the reasons that link them, openers, reactions; and how a report is put together (STO-16 to STO-19) | DRAFT 2 (full sentences), for Praj's read |
 | `04_special_civilisations.md` | The 20 to 30 hand-written civilisations with their own fixed, voiced Atlas dialogue (SPE-28) | NOT STARTED |

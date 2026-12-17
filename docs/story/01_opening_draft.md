@@ -4,6 +4,8 @@
 2.5: Mira's choice is now what sends Noah to protest, and the news says he died in an accident. 2.4: no named crew; the news now carries the elite's story that Mira volunteered in memory of the man she loved. 2.3: Atlas rewritten. He is chatty and joyful by nature but strictly professional towards Noah (STO-10); the earlier draft made him too fond too soon. Names are Noah and Mira; her recordings are locked in his quarters (STO-04).
 Covers OPN-01 to OPN-08 in `../mechanics/opening_story_and_crew.md`.
 
+**17 Dec 2026: sections 1 to 4 below are replaced by `00_prologue.md` (the prologue, draft 3). They are kept here for reference only. Section 5, Waking, is still current.**
+
 **Names** (decided by Praj, 16 Dec 2026; first names only): the man we play is **NOAH**. The woman he loves, formerly "Elias", is **MIRA**.
 
 **Years:** the two voices are in **2052**, the year of Noah's warning in the timeline, before he is uploaded by force (2053 to 2055). The news is **2060**, the year Mira becomes the public first.
