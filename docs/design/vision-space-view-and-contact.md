@@ -213,6 +213,16 @@ Each stage ends when the player has done something, not when a clock runs out.
 - **Atlas and generated worlds:** asked how Atlas can speak about procedural content, Praj chose **whole lines per trait**. Each trait option has two or three recorded full sentences; names, numbers and alien words are shown on screen, never spoken. About 200 extra lines.
 - **Changed two hours later:** Praj asked for a knowledge graph of words with connecting phrases that can be combined. Chosen: **phrases, joined at pauses**, not single words. About 300 pieces giving thousands of combinations.
 
+## 23. Species trait lists (confirmed by Praj, 17 Dec 2026)
+- Biology kept, plus: **tail or no tail; glows in the dark; size** (small, our size, huge); **main sense** ("how they see, like infrared, heat signature, only with sound, smell... we need more"): sight, heat, sound only, smell, sees far more colours; **lifespan; how they move; active by day or night; what they eat**.
+- Organise kept, plus: ruled by priests; no leaders at all; an empire and its subjects; **one mind civilisation, rare**.
+- Sacred kept, plus: their makers; the dead and the afterlife.
+- Strangers kept, plus: worship you; divided.
+- History kept, plus: in decline; the last few; just beginning.
+- Technology kept, plus: stone and story; fallen from a higher age.
+- Not chosen: touch and ground tremor; electric sense; a people with nothing sacred; indifferent to strangers; grown technology.
+- Lists and links: `docs/mechanics/species_traits.md`.
+
 ## 19. Working model (decided 16 Dec 2026)
 - **Astra builds everything** (code and visuals). Praj and Claude write the specs, phase files and review notes.
 - **Start clean:** the current build is to be archived to a branch and rebuilt from the new docs. The existing rule tests are the reference list for the new rules.
