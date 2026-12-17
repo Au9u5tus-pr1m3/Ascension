@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Read `AGENTS.md` first, then `tracking/STATE.md` and `tracking/REVIEW.md`.
+Read `docs/design/claude_handover.md` first (where the last session left off), then `AGENTS.md`, `tracking/STATE.md` and `tracking/REVIEW.md`. Update the handover before a session ends.
 
 ## Your role: specs and review
 
