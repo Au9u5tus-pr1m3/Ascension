@@ -8,11 +8,11 @@
 **Biology** (anything upright, SPE-09; follows the planet)
 - Build: slight · sturdy · tall and thin · broad and low. *From gravity.*
 - Size: small · about our size · huge. *From gravity and how rich the world is.*
-- Eyes: large (dim star) · small or shielded (bright star) · many (dense forest or sea) · few or none (dark or buried habitat).
+- Eyes: large (dim star) · small or shielded (bright star) · many (dense growth or sea) · few or none (dark or buried habitat).
 - Main sense (how they perceive the world): sight · heat (infrared) · sound only (echo) · smell and taste · sees far more colours (ultraviolet and beyond). *From the star and the habitat.*
 - Covering: bare · furred · scaled · plated · feathered. *From temperature and climate.*
 - Glow: glows in the dark · does not. *From dim or dark worlds.*
-- Limbs: two arms · four arms · long reach · short reach. *From habitat: trees, open land, water's edge.*
+- Limbs: two arms · four arms · long reach · short reach. *From habitat: tall growth, open land, water's edge.* (Never "trees": only the tree world has those, HOM-40.)
 - Tail: tail · no tail.
 - How they move: walkers · climbers · swimmers · gliders. *From habitat and air density.*
 - Voice: low and slow · high and fast · clicks · hums. *From atmosphere density.* This sets the sound of their language (SPE-06).
@@ -38,7 +38,7 @@
 ## Links (what depends on what)
 Each line is a weighting, not a certainty, unless marked "never".
 - Ocean world → the sea likelier sacred; city states or nations along coasts; swimmers.
-- Dim red star → large eyes or heat sense; glow likelier; their star likelier sacred; wary.
+- Dim red star → large eyes or heat sense (a heat-senser notices the fleet's engines sooner: confirmed by Praj, 17 Dec 2026); glow likelier; their star likelier sacred; wary.
 - Bright star → small or shielded eyes; sees far more colours likelier; active by night on hot worlds.
 - Dark or buried habitat → few or no eyes; sound only or smell and taste; glow likelier.
 - Thick air → gliders possible; low, slow voices. Thin air → **never** gliders.
@@ -56,7 +56,7 @@ Each line is a weighting, not a certainty, unless marked "never".
 - Silence sacred → radio use is sparse even in the radio age, so signals are scarcer (UND-10).
 - Just beginning → stone and story or fire and metal only; **never** radio age or above.
 - Stone and story → no writing and no signals; language can only be gathered by hidden probes (UND-11).
-- Fallen from a higher age → they live at steam and wire or below, among ruins of better machines. Some old weapons may still work, so war odds carry a wide unknown (UND-30).
+- Fallen from a higher age → they live at steam and wire or below, among ruins of better machines. Some old weapons may still work, so war odds carry a wide unknown (UND-30). Confirmed by Praj, 17 Dec 2026.
 - The last few → **never** one world state, an empire or rival nations; few settlements.
 - One mind → **never** divided, and no rival groups to choose between (UND-44).
 - A signed language is rare, and **never** for a sound-only species.
