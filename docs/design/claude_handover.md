@@ -15,8 +15,8 @@ Read this first, then `CLAUDE.md`, `AGENTS.md`, `tracking/STATE.md` and `trackin
 ## Prologue (17 Dec 2026, later session)
 Praj reworked the scenes before waking and calls them the **prologue**: `docs/story/00_prologue.md` (draft 3). It replaces sections 1 to 4 of `01_opening_draft.md`; section 5 (Waking) is still current.
 - Two voices: only the core lines, with muffled stretches between them (a damaged memory). Praj will expand the dialogue himself. The cut lines were deleted, not saved.
-- Narration: an unnamed voice, over AI and data centres, no time lapse, ending on a cut to a destroyed, molten Earth from the opening angle.
-- **Clash to settle:** molten Earth against canon's Earth as one city, where Noah's mind was recovered. Praj noted both open questions as "later recordings".
+- Narration: an unnamed voice, over AI and data centres, no time lapse, ending on a cut to a desert Earth from the opening angle (Praj replaced the molten Earth, which clashed with canon's city).
+- Noah's forced upload is not in the prologue; Praj noted it for a later recording.
 - **Not yet folded into the rules:** OPN-03 and OPN-06 in `docs/mechanics/opening_story_and_crew.md` still describe the older prologue.
 - Working copy for Praj's edits: the claude.ai doc "Ascension opening script (draft 2.5)", which now holds only the prologue.
 - The beat sheet below is still to do.

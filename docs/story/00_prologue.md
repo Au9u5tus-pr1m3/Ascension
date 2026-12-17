@@ -4,7 +4,7 @@
 
 The four scenes before Noah wakes are the prologue. The game itself opens with the waking scene, in `01_opening_draft.md` (section 5). This file replaces sections 1 to 4 of that draft.
 
-Draft 3 (Praj, 17 Dec 2026): the two voices are cut to the core lines, with muffled stretches between them; the narration plays over AI and data centres, with no time lapse; it ends on a destroyed Earth from the opening angle; the narrator is an unnamed voice.
+Draft 3 (Praj, 17 Dec 2026): the two voices are cut to the core lines, with muffled stretches between them; the narration plays over AI and data centres, with no time lapse; it ends on a desert Earth from the opening angle; the narrator is an unnamed voice.
 
 ## How to read it
 
@@ -114,7 +114,7 @@ The first step of the next evolution.
 **NARRATOR** *(a beat; then quieter)*
 At least, that's what we thought.
 
-`[Hard cut. Earth, from the same angle as the opening shot. It is destroyed: molten and burning, no blue, no green, no cloud. Hold on it as long as we held on the living one.]`
+`[Hard cut. Earth, from the same angle as the opening shot. It is a desert: the seas shrunk to dark stains, no green, no cloud, the land the colour of sand and rust. Hold on it as long as we held on the living one.]`
 
 `[The chirp, once. The date types itself and keeps typing, the years spinning up too fast to read, a blur of digits, the chirps becoming a single rising tone.]`
 
@@ -124,9 +124,8 @@ At least, that's what we thought.
 
 ## Open questions (both later recordings)
 
-- **Molten Earth against the city.** The prologue ends on a molten Earth. Canon has Earth as one city covering the planet by Noah's time, and his mind was recovered from that city 1,000 years ago. One of the two has to change.
 - **Noah's forced upload** is not in the prologue. The draft assumes it returns later as a memory.
 
 ## Not yet folded into the rules
 
-`docs/mechanics/opening_story_and_crew.md` still describes the older prologue. OPN-06 has the narration over a time lapse of Earth losing its green and blue; this draft has data centres and a single cut to the destroyed Earth. The muffled sound in the two-voices scene (OPN-03) is also new. The rules change only when Praj approves this draft.
+`docs/mechanics/opening_story_and_crew.md` still describes the older prologue. OPN-06 has the narration over a time lapse of Earth losing its green and blue; this draft has data centres and a single cut to the desert Earth. The muffled sound in the two-voices scene (OPN-03) is also new. The rules change only when Praj approves this draft.
