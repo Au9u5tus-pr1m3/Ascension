@@ -2,14 +2,16 @@
 
 **This is not a spec.** It is a story of one run, written by Claude on 17 Dec 2026 so Praj can see how the rules feel when played together. Astra builds from `docs/mechanics/` and the phase files, never from this. Where this file and the rules differ, the rules win. Lines Atlas speaks from the shared clips are in *italics*; everything else he says is a draft whole line.
 
-The civilisation here is one type from the pool: an ocean world under a dim orange star; a tall, scaled, large-eyed people who swim more than they walk and speak in hums; city states along the coasts; the sea sacred; wary of strangers; rising fast; radio age. The game shows their generated name on screen. Atlas never says it.
+This is the second expedition, through Gate 5 (`docs/lore/sol_calendar_and_gate_schedule.md`); the first, through Gate 4, is the guided life-only run. The civilisation here is one type from the pool: an ocean world under a dim orange star; a tall, scaled, large-eyed people who swim more than they walk and speak in hums; city states along the coasts; the sea sacred; wary of strangers; rising fast; radio age. The game shows their generated name on screen. Atlas never says it.
 
 ## 1. Home: before leaving
 Noah wakes in his quarters on the Ark. The Brain's tree shows the next node on the Feeling limb, and what it still needs: one more piece of life, and a finding about how another people grieve. The thinkers' hallucination level is high; nothing new has come in for sixty years.
 
-On the bridge the gate map shows three gates open. One has eleven years left on its countdown. Noah picks it.
+On the bridge, in orbit around Neptune, the gate map shows three gates open. Gate 5 closes in forty-three years. Noah points at its light, the readouts roll in, and the course is plotted: three years' flight, about forty for the far side.
 
-> **Atlas:** Eleven years on that one, Commander. Plenty, if we don't dawdle.
+> **Atlas:** Forty years on the far side, Commander. Plenty, if we don't dawdle.
+
+He sleeps through the flight and is woken at the gate.
 
 ## 2. Listen (about three minutes)
 At the gate, Noah holds the drifting point of light steady until enough has gathered. Then he slides element patterns across the spectrum until the dark lines meet. A dim orange star. Water in the light of one of its planets.
@@ -81,7 +83,7 @@ Their mood shifts, visibly, round by round. On the last round they give somethin
 > **Atlas:** They gave it freely, Commander. I didn't think they would.
 
 ## 9. Leaving
-Four years remain on the gate. Before the fleet can go, the keeper of the light is returned to the rock, unharmed, with every memory of the room and the voice behind the glass.
+Twenty-six years remain on the gate. Before the fleet can go, the keeper of the light is returned to the rock, unharmed, with every memory of the room and the voice behind the glass.
 
 > **Noah:** What will they tell the others?
 >
@@ -90,10 +92,10 @@ Four years remain on the gate. Before the fleet can go, the keeper of the light 
 The fleet jumps.
 
 ## 10. Home
-Seven years have passed on the far side, and at home too. Two of the gates Noah passed over have closed. Research he queued before leaving is finished.
+Fourteen years have passed on the far side, and at home too; with the flight out and back, twenty. Gate 4 closed long ago and a new gate has appeared in its place. Research he queued before leaving is finished.
 
 The living thing goes to the Grove. The finding goes to the thinkers. The node on the Feeling limb is built: the ship's lights soften, and Atlas is quiet for a moment in a way he has not been before.
 
 In Noah's quarters, one more of Mira's recordings has unlocked.
 
-He listens to it. Then he sleeps, to pass the forty years until the next gate opens, and in the sleep a memory comes back: no faces, only a voice, and light dragging like a slow shutter.
+He listens to it. Then he plots the next gate and sleeps through the years of flight, and in the sleep a memory comes back: no faces, only a voice, and light dragging like a slow shutter.
