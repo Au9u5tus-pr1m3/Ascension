@@ -43,6 +43,7 @@ Praj settled this in a different chat in the Ascension project. It is copied int
 - The fleet travels at up to 1% of light speed and parks in orbit around Neptune.
 - Navigation is point and plot: point at a gate, the ship works out the course, confirm at the launch window.
 - **To do:** fold these into `gates.md`, `time_and_sleep.md`, `space_and_map.md` and `run.md`, and settle the clashes with Praj. Known clash: that file says Noah was shelved in 2061; `docs/lore/canon.md` says uploaded by force in 2053 to 2055.
+- The project's `lore/humanity-timeline.md` is stale: it still has the older story (Elias Varo, the player telling Atlas the truth). The 16 and 17 Dec rulings in the vision doc and `docs/lore/canon.md` override it.
 - That chat's stated next step: write the first expedition through Gate 4 (Praj had not said whether as a story beat sheet or a phase spec).
 
 **Other chats can decide things this repo does not have.** At the start of a session, read `claude/HANDOVER.md` and the newest docs in the claude.ai project as well as this file, and copy anything new into the repo.
