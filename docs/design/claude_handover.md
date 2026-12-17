@@ -2,6 +2,16 @@
 
 Read this first, then `CLAUDE.md`, `AGENTS.md`, `tracking/STATE.md` and `tracking/REVIEW.md`. A copy of this file is in the Ascension project on claude.ai as `claude/HANDOVER.md`.
 
+## The next job (asked for by Praj, 17 Dec 2026)
+**Write a story beat sheet for the start of the game, from the very beginning through the first expedition (Gate 4).** Praj wants to do this in a new chat.
+
+- **What a beat sheet is:** the game written moment by moment for Praj to read and change: what Noah sees, what Atlas says, what the player does, what each moment teaches. It is not a spec; Astra builds nothing from it. The tutorial phase spec (`phases/phase_15_opening_tutorial_atlas_crew.md`, DRAFT) is written from it afterwards.
+- **Start from the beginning:** the opening (Earth, Studio 95, the 2052 voices, the 2060 news, the narration, waking), then the first hour on the Ark, then Gate 4.
+- **Read before writing:** `docs/story/01_opening_draft.md` (opening script, draft 2.5), `docs/mechanics/opening_story_and_crew.md` (OPN, STO, CRW rules), `docs/mechanics/run.md` (RUN-20: what run 1 contains), `docs/mechanics/gates.md` (GAT-12: Gate 4 teaches the recall safely), `docs/lore/sol_calendar_and_gate_schedule.md` (section 8: Gate 4 has 3 years left, 136 days' flight, about 2.6 years on the far side, a life-only world, no sleep), `docs/design/example_expedition.md` (the style to follow; that one is the second expedition, through Gate 5).
+- **Facts the beat sheet must respect:** the fleet is parked at Neptune; Listen is done from home before choosing a gate; then point and plot; Atlas calls Noah "Commander" and is cheerful but strictly professional; Atlas does not know he is their son; Noah never speaks to Mira, and her first recording is in his quarters; everyone aboard knows the truth about the Republic; there are no named crew; the first run ends with the first life in the Grove; the recall on Gate 4 cannot be refused.
+- **Where to save it:** `docs/story/05_first_hour_beat_sheet.md`, marked DRAFT, and add it to `docs/story/README.md`.
+- **How to work:** ask Praj the open questions in the question box before writing the parts they affect (who narrates the opening; whether Atlas knows who Noah is; what the first recording says). Send him the draft as a file.
+
 ## What this is
 **Ascension**: Praj's game (Godot 4.8 .NET, C#, PC). Repo: `github.com/Au9u5tus-pr1m3/Ascension`, branch `main`. The old build is on `archive/v1-build`.
 
@@ -41,7 +51,6 @@ Praj decided this in a different chat in the Ascension project. It is now in the
 - Settled with Praj: Listen is done from home before choosing a gate; Noah was uploaded by force 2053 to 2055 and shelved 2061; Gate 4 teaches the recall safely; real numbers, compressed view.
 - Not yet used: Mira noticing pi in the gate gaps and angles (for her recordings); the three "still open" items at the end of the lore file.
 - The project's `lore/humanity-timeline.md` is stale: it still has the older story (Elias Varo, the player telling Atlas the truth). The vision doc and `docs/lore/canon.md` override it.
-- Next named job from that chat: the first expedition through Gate 4 (the guided run). Praj has not said whether as a story beat sheet or a phase spec.
 
 **Other chats can decide things this repo does not have.** At the start of a session, read `claude/HANDOVER.md` and the newest docs in the claude.ai project as well as this file, and copy anything new into the repo.
 
