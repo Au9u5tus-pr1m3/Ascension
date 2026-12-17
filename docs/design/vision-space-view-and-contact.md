@@ -228,7 +228,8 @@ Each stage ends when the player has done something, not when a clock runs out.
 - Tissue comes from **taking one of them**.
 - A minimum of each need to build, and more is better; "it can be more than just that 3, we can decide and improve".
 - Traits change how hard the sleeve is, **and some are impossible** (one mind; huge size).
-- Rules: UND-81 to UND-85.
+- "We take them, but never kill them. We return, with memory, we don't understand how we could wipe any memory. We keep them sedated throughout."
+- Rules: UND-81 to UND-87.
 
 ## 19. Working model (decided 16 Dec 2026)
 - **Astra builds everything** (code and visuals). Praj and Claude write the specs, phase files and review notes.
