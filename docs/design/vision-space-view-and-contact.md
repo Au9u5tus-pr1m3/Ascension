@@ -230,7 +230,9 @@ Each stage ends when the player has done something, not when a clock runs out.
 - Traits change how hard the sleeve is, **and some are impossible** (one mind; huge size).
 - "We take them, but never kill them. We return, with memory, we don't understand how we could wipe any memory. We keep them sedated throughout."
 - "We return them only once we leave."
-- Rules: UND-81 to UND-87.
+- "Can we choose not to sedate them to understand their language?" Yes: waking is a choice, and **they can refuse**. Faster language, heavier on the record. Seen as **voice and silhouette only**.
+- Taking is **not possible at Type 1.5 or above** (Praj's message said "can"; confirmed he meant can't).
+- Rules: UND-81 to UND-90.
 
 ## 19. Working model (decided 16 Dec 2026)
 - **Astra builds everything** (code and visuals). Praj and Claude write the specs, phase files and review notes.

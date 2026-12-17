@@ -10,7 +10,7 @@ For a people the player understands well, there is a third way: send crew down a
 
 ## Build
 1. Availability (UND-60, UND-61): the species and understanding conditions, the imitation sleeves research, and how imitation quality sets starting suspicion
-1a. Building the sleeve (UND-81 to UND-87): the sleeve screen with each need shown against its minimum; taking a person from the surface for tissue, chosen from orbit; cost raised by unusual biology; species that cannot be imitated refused with the reason shown.
+1a. Building the sleeve (UND-81 to UND-90): the sleeve screen with each need shown against its minimum; taking a person from the surface for tissue, chosen from orbit; cost raised by unusual biology; species that cannot be imitated refused with the reason shown.
 2. The settlement generator and its view from orbit (SPE-24, UND-67), with agent markers, suspicion levels and voice reports.
 3. The five objectives (UND-62 to UND-66) and what each brings back. Finding a weakness is rare.
 4. Cover tests (UND-68, UND-69): a local's words in their language with gaps, and replies chosen from known words and studied customs.
@@ -25,7 +25,10 @@ War. Any footage or clear view of the people. The player going down.
 - UND-59 to UND-69, each with a test.
 - UND-82: no sleeve below any minimum; quality rises with each need and lowers starting suspicion.
 - UND-83: taking a person is always written to the record; a noticed taking raises detection and fear.
-- UND-86: the person stays aboard, sedated, until the fleet leaves; leaving always returns them alive, including a forced or hurried leaving; nothing in the game can harm or kill them.
+- UND-88: taking is never offered at or above about Type 1.5.
+- UND-89: waking raises language understanding faster by an amount that follows the person's traits, including none; waking is written to the record as heavier than a taking alone; they can be sedated again.
+- UND-90: no camera position in the holding room gives a clear view of the person.
+- UND-86: the person stays aboard until the fleet leaves, sedated unless woken; leaving always returns them alive, including a forced or hurried leaving; nothing in the game can harm or kill them.
 - UND-85: over many generated species, sleeve cost follows biology, and one-mind and huge species are always refused.
 - UND-60: infiltration is never offered for a species that is not Earth-like and below Type I, or below the understanding thresholds.
 - UND-68: a cover test never needs a word or custom that the species does not have; replies offered are limited to what the player knows.
