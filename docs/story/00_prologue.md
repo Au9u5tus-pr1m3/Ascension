@@ -100,14 +100,14 @@ At least, we thought they were thinking.
 
 They never thought. They found things for us. Faster than we could look. Then faster than we could ask.
 
-It was never enough.
+And still, it was never enough.
 
 `[The halls multiply. A data centre the size of a town, seen from the air. Cooling towers venting steam. Power lines marching across a dry plain to feed it. Each shot is bigger than the last.]`
 
 **NARRATOR**
-So we found a way in. A way to join them.
+So we found a way in. A way to join them. To think as fast as they could find.
 
-The first step of the next evolution.
+We called it the first step of the next evolution.
 
 `[A linking centre. A queue around the block. Inside, rows of chairs, a still shape in each, light trails where the faces should be. Then the server halls again, and now there is no end to them.]`
 
