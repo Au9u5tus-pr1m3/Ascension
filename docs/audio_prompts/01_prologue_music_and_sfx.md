@@ -142,7 +142,7 @@ An old television being switched off: the sound collapses with a falling electro
 - **Length:** 70 seconds
 
 ```
-Instrumental, cold and mechanical cinematic underscore for a narrator describing how machines took over the world. Begins almost empty: a deep, dark drone and a slow, steady electronic pulse like a heartbeat made by a machine. Over the piece it grows in size, not speed: more layers of low synth, a patient repeating arpeggio, and wide, heavy sub-bass, until it feels vast and endless. Ominous and inevitable, never aggressive. No drums, no vocals. It must leave room for a calm speaking voice. Ends by cutting off suddenly into silence.
+Epic, dark science-fiction film score in the style of a modern desert-planet epic. Monumental, ancient and ominous. Begins with a single enormous, growling low synth-brass note that swells slowly out of silence and decays, then returns, heavier each time. Underneath, a deep guttural throat-singing drone and a rumbling distorted sub-bass. Sparse, colossal war-drum hits with long reverb tails, far apart, like something vast taking slow steps. Over time add a harsh metallic drone, grinding bowed textures and a distant wordless female voice wailing a slow, mournful, Middle-Eastern-tinged line far in the background. Slow, heavy and inevitable, building to a towering wall of sound. No melody you could hum, no orchestra strings playing tunes, no electronic dance beat, no sung words. Leaves space in the middle for a calm speaking voice. Ends by cutting off suddenly into silence.
 ```
 
 ### Sound effects
