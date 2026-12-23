@@ -18,6 +18,8 @@ public partial class MagneticSpine : ArkModule
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
         for (int i = 1; Part($"mv_rod_{i:00}") is { } n; i++) _rods.Add((n, n.Position, n.Basis.Y, Part($"mv_spring_{i:00}a"), Part($"mv_spring_{i:00}b"), (i - 1) / 2 * 0.55f + (i % 2) * 0.2f));
         for (int i = 1; i <= 2; i++) if (Part($"mv_head_{i}") is { } h) { float a = Mark($"head_{i}")?.F("a", 90) ?? 90; _heads.Add((h, h.Basis, Part($"glow_head_{i}") as GeometryInstance3D, a)); _pos[i - 1] = _to[i - 1] = a; }
+        foreach (var n in Parts("mv_")) SpineGlow.Quiet(n);
+        SpineGlow.Relays(this);
         foreach (var c in GetChildren()) if (c is SpotLight3D s && s.Name.ToString().StartsWith("spot_")) _spots.Add((s, s.LightEnergy));
     }
 

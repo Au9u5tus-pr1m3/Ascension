@@ -121,7 +121,7 @@ void march_air(Air a, vec3 closest, vec3 rd, float r0, float x0, float x1, vec3 
 		vec3 p = closest + rd * x; float r = length(p), h = max(r - 1.0, 0.0);
 		float dr = exp(-h / a.height), dm = exp(-h / (a.height * a.haze_h)), c = dot(p, sun) / r;
 		float path = air_path(r / a.height, c) * a.height, pathm = air_path(r / (a.height * a.haze_h), c) * a.height * a.haze_h;
-		vec3 local = (br + ba) * dr + a.haze_tint * 0.0 + bm * dm;
+		vec3 local = (br + ba) * dr + bm * dm;
 		vec3 ts = (br + ba) * dr * path + bm * dm * pathm;
 		vec3 tv = exp(-(od + local * dx * 0.5));
 		vec3 sc = br * dr, sm = a.haze_tint * (bm * dm);

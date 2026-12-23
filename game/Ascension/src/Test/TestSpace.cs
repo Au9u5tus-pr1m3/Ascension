@@ -5,12 +5,13 @@ namespace Ascension;
 
 /// <summary>
 /// Review scene for everything outside the hull. -- --space neptune|depart|cruise|gate|cross|living|ice|ember|giant|trip [--v 0..1] [--scan heat] [--amount 1]
-/// Other options: --yaw, --pitch, --fov, --at x,y,z, --hull 1 (a few dark frames to judge scale), --craft lat,lon, --craft-time s, --back 1 (homeward), --wait s.
+/// Other options: --yaw, --pitch, --fov, --at x,y,z, --hull 1 (a few dark frames to judge scale), --craft lat,lon, --craft-time s, --back 1 (homeward), --wait s, --mark lat,lon;lat,lon (rings laid on the ground), --bare 1 (no space at all: what is left is the cost of everything else).
 /// Many pictures in one go: --tour res://tour.txt, one per line: name space=gate v=0.5 pitch=-10. Saved to res://captures/name.jpg, with the graphics card's own timing.
 /// </summary>
 public partial class TestSpace : Node3D
 {
     SpaceView _v = null!; Camera3D _cam = null!; Node3D? _frames; Dictionary<string, string> _a = new(); readonly List<string> _tour = new(); int _at = -1; float _t, _gpu, _peak; int _n; string _name = "";
+    readonly List<Node3D> _marks = new();
     float Num(string k, float d) => _a.TryGetValue(k, out var s) ? float.Parse(s, CultureInfo.InvariantCulture) : d;
     string Str(string k, string d) => _a.TryGetValue(k, out var s) ? s : d;
 
@@ -23,7 +24,7 @@ public partial class TestSpace : Node3D
         if (_a.TryGetValue("tour", out var f))
         {
             foreach (var l in Godot.FileAccess.GetFileAsString(f).Split('\n')) if (l.Trim() != "" && l[0] != '#') _tour.Add(l.Trim());
-            _v.Warm(); Hud.I.FadeNow(0); return;
+            Hud.I.FadeNow(0); return;
         }
         Set();
     }
@@ -33,7 +34,7 @@ public partial class TestSpace : Node3D
         _cam.Fov = Num("fov", 62); _cam.RotationDegrees = new Vector3(Num("pitch", 0), Num("yaw", 0), 0);
         var at = Str("at", "0,1.45,-26").Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray(); _cam.Position = new Vector3(at[0], at[1], at[2]);
         if (_a.ContainsKey("hull") && _frames == null) Frames(); if (_frames != null) _frames.Visible = _a.ContainsKey("hull");
-        _v.Thrust = Num("thrust", 0); _v.Brake = Num("brake", 0); _v.Departure = 0; _v.Approach = 0; _v.Cross = 0; _v.Homeward = false; _v.GateGlint = Num("glint", 0); _v.FarSide = _a.ContainsKey("back"); _v.ShowScan("", 0); float v = Num("v", 0);
+        _v.Visible = !_a.ContainsKey("bare"); _v.Thrust = Num("thrust", 0); _v.Brake = Num("brake", 0); _v.Departure = 0; _v.Approach = 0; _v.Cross = 0; _v.Homeward = false; _v.GateGlint = Num("glint", 0); _v.FarSide = _a.ContainsKey("back"); _v.ShowScan("", 0); float v = Num("v", 0);
         switch (Str("space", "neptune"))
         {
             case "neptune": _v.SetMode(SpaceView.Mode.Neptune); break;
@@ -45,6 +46,13 @@ public partial class TestSpace : Node3D
             case "trip": Far((int)Num("from", 0)); _ = _v.GoToWorld((int)Num("to", 1), 1000); _v._Process(v * 1000); break;
         }
         if (_a.TryGetValue("craft", out var c)) { var p = c.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray(); _v.FlyCraft(p[0], p[1], Num("up", 0) < 0.5f, Num("craft-time", 3)); }
+        foreach (var x in _marks) x.QueueFree(); _marks.Clear();
+        if (_a.TryGetValue("mark", out var mk)) foreach (var part in mk.Split(';'))
+        {
+            var q = part.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray(); if (_v.SurfacePoint(q[0], q[1]) is not { } at0) continue;
+            float size = _v.GlobeRadius * 0.012f; var ring = new MeshInstance3D { Mesh = new TorusMesh { InnerRadius = size * 0.9f, OuterRadius = size, Rings = 48 }, MaterialOverride = Mats.Get("glow_amber") }; AddChild(ring); _marks.Add(ring);
+            ring.Position = at0; var up = _v.SurfaceNormal(q[0], q[1]); var side = up.Cross(Mathf.Abs(up.Y) > 0.9f ? Vector3.Right : Vector3.Up).Normalized(); ring.Basis = new Basis(side, up, side.Cross(up));
+        }
         if (_a.ContainsKey("scan")) _v.ShowScan(Str("scan", "heat"), Num("amount", 1));
     }
 

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 #include "res://shaders/prologue/card.gdshaderinc"
 // INSTANCE_CUSTOM: phase, seed, -, size
 uniform float height = 3.0; uniform float width = 1.6; uniform float spread = 1.4; uniform float speed = 0.9; uniform float energy = 6.0;
@@ -11,6 +11,6 @@ void vertex() {
 }
 void fragment() {
 	vec2 u = UV * 2.0 - 1.0; vec2 w = texture(noise, UV * vec2(0.5, 0.35) + vec2(sd * 5.0, clock * 0.55 + sd)).rg - 0.5; float n = texture(noise, UV * vec2(0.7, 0.4) + w * 0.18 + vec2(sd * 3.0, clock * 0.8)).b; float sh = 1.0 - length(vec2(u.x * (1.15 + 0.6 * (1.0 - UV.y)), u.y * 0.95) + w * 0.65); float d = smoothstep(0.0, 0.62, sh * 1.35 - (1.0 - n) * 1.25);
-	float heat = clamp(d * (1.15 - life * 0.9), 0.0, 1.0); vec3 c = mix(vec3(0.75, 0.07, 0.01), vec3(1.0, 0.38, 0.05), smoothstep(0.05, 0.45, heat)); c = mix(c, vec3(1.0, 0.80, 0.42), smoothstep(0.45, 1.0, heat));
-	ALBEDO = c * energy * heat * heat; ALPHA = clamp(heat * smoothstep(1.0, 0.75, life) * soften(SCREEN_UV, VERTEX.z, 0.4, INV_PROJECTION_MATRIX), 0.0, 1.0);
+	d *= smoothstep(0.0, 0.30, UV.y) * smoothstep(1.0, 0.80, UV.y) * smoothstep(0.0, 0.20, UV.x) * smoothstep(1.0, 0.80, UV.x); float heat = clamp(d * (1.15 - life * 0.9), 0.0, 1.0); vec3 c = mix(vec3(0.42, 0.028, 0.003), vec3(1.0, 0.24, 0.022), smoothstep(0.05, 0.50, heat)); c = mix(c, vec3(1.0, 0.56, 0.16), smoothstep(0.55, 1.0, heat));
+	ALBEDO = c * energy * (0.35 + 0.9 * heat); ALPHA = clamp(smoothstep(0.06, 0.70, heat) * 0.72 * smoothstep(1.0, 0.70, life) * soften(SCREEN_UV, VERTEX.z, 0.4, INV_PROJECTION_MATRIX), 0.0, 1.0);
 }

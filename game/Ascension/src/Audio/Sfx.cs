@@ -100,18 +100,20 @@ public partial class Sfx : Node
         else if (s is AudioStreamWav w) { w.LoopMode = AudioStreamWav.LoopModeEnum.Forward; w.LoopEnd = (int)(w.GetLength() * w.MixRate); }
     }
 
-    /// <summary>Cross-fade the music. An empty name fades to silence.</summary>
+    /// <summary>Cross-fade the music. An empty name fades to silence. A looping piece rests for a while, then plays another of its takes.</summary>
     public void Music(string cue, float seconds = 3f, float db = 0f, bool loop = false)
     {
         if (cue == _music) return;
-        _music = cue;
+        _music = cue; _musicDb = db; _musicLoop = loop; _musicRest = -1;
         (_musicA, _musicB) = (_musicB, _musicA);
-        var t = CreateTween().SetParallel();
-        t.TweenProperty(_musicB, "volume_db", -60f, seconds).SetEase(Tween.EaseType.In);
-        var old = _musicB; t.Chain().TweenCallback(Callable.From(() => { if (_musicA != old) old.Stop(); }));
-        if (cue == "" || Find(cue) is not { } s) return;
-        if (loop) SetLoop(s);
-        _musicA.Stream = s; _musicA.VolumeDb = -40; _musicA.Play();
-        CreateTween().TweenProperty(_musicA, "volume_db", db, seconds).SetEase(Tween.EaseType.Out);
+        var old = _musicB; var t = CreateTween(); t.TweenProperty(old, "volume_db", -60f, seconds).SetEase(Tween.EaseType.In); t.TweenCallback(Callable.From(() => { if (_musicA != old) old.Stop(); }));
+        if (cue != "") Start(seconds);
+    }
+    float _musicDb; bool _musicLoop; double _musicRest = -1; Tween? _rise;
+    void Start(float seconds) { if (Find(_music) is not { } s) return; _musicA.Stop(); _rise?.Kill(); _musicA.Stream = s; _musicA.VolumeDb = -40; _musicA.Play(); _rise = CreateTween(); _rise.TweenProperty(_musicA, "volume_db", _musicDb, seconds).SetEase(Tween.EaseType.Out); }
+    public override void _Process(double delta)
+    {
+        if (!_musicLoop || _music == "") return; if (_musicA.Playing) { _musicRest = -1; return; }
+        if (_musicRest < 0) _musicRest = _r.Next(6, 22); _musicRest -= delta; if (_musicRest <= 0) { _musicRest = -1; Start(2f); }
     }
 }

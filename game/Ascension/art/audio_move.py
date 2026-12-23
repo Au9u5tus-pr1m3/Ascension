@@ -14,7 +14,7 @@ def _joint(r, dur=.2, top_=62, g=1.):
     n = ns(dur); s = ramp(n, (0, 4), (dur * .3, top_), (dur * .55, top_ * .8), (dur, 6)); b = bank(r.uniform(600, 4200, 14), r.uniform(.01, .03, 14), r.standard_normal(14), .04)
     y = motor(n, s, r, (1, 9, 23), (.2, 1, .35), .04, 3, b); return g * top(hp(y, 420)) * np.sin(np.pi * np.arange(n) / n) ** .7
 
-@cue("step_metal", "step", -18.5, takes=6, win=.1, db=-6, note="Solid deck plate on a frame.")
+@cue("step_metal", "step", -18.5, takes=6, win=.1, db=-9, note="Solid deck plate on a frame.")
 def step_metal(c):
     r = rng(c["name"]); n = ns(.95); y = np.zeros(n); gap = r.uniform(.072, .104); at = r.uniform(.25, .75, 2); mic = r.uniform(.2, .8, 2)
     for k, (t0, g) in enumerate(((.004, 1.), (.004 + gap, r.uniform(.42, .62)))):
@@ -31,7 +31,7 @@ def step_metal(c):
     y = inroom(weight(sat(y * 2.2, 1.1), 110, 2.5, .35), "tube", -12, tail=.45)
     return tone(y, [(30, -13), (55, -4), (95, 0), (200, -3), (450, -6), (1000, -9), (2000, -12), (4000, -17), (8000, -24), (15000, -36)], .75)
 
-@cue("step_grate", "step", -19, takes=6, win=.1, db=-6, note="Grating over deep machinery: bars, rattle, a drop below.")
+@cue("step_grate", "step", -19, takes=6, win=.1, db=-9, note="Grating over deep machinery: bars, rattle, a drop below.")
 def step_grate(c):
     r = rng(c["name"]); n = ns(1.0); y = np.zeros(n); gap = r.uniform(.07, .1)
     frame = [beam(q * r.uniform(.94, 1.06), r, 7, r.uniform(.14, .26), .35) for q in (92, 137, 171, 218, 263, 317, 405)]
@@ -49,7 +49,7 @@ def step_grate(c):
     y = inroom(weight(sat(y * 2.2, 1.1), 110, 2.4, .3), "deep", -12.5, seed=c["take"] % 3, tail=1.2)
     return tone(y, [(30, -16), (60, -6), (110, -1), (250, 0), (600, -3), (1200, -5), (2400, -9), (4500, -15), (8000, -22), (15000, -34)], .75)
 
-@cue("step_glass", "step", -21, takes=6, win=.1, db=-6, note="Thick laminated glass over open space. Clean, exposed, a little frightening.")
+@cue("step_glass", "step", -21, takes=6, win=.1, db=-9, note="Thick laminated glass over open space. Clean, exposed, a little frightening.")
 def step_glass(c):
     r = rng(c["name"]); n = ns(.9); y = np.zeros(n); gap = r.uniform(.08, .112); at = r.uniform(.25, .75, 2)
     for k, (t0, g) in enumerate(((.004, 1.), (.004 + gap, r.uniform(.38, .55)))):
@@ -62,7 +62,7 @@ def step_glass(c):
     y = inroom(weight(y * 1.6, 120, 2, .25), "glass", -14, seed=c["take"] % 3, tail=1.4)
     return tone(y, [(30, -18), (65, -6), (110, 0), (250, -4), (600, -7), (1300, -9), (2600, -12), (4500, -16), (8000, -23), (15000, -34)], .7)
 
-@cue("step_soft", "step", -23, takes=5, win=.1, db=-3, note="Cabin floor and padding: weight without ring.")
+@cue("step_soft", "step", -23, takes=5, win=.1, db=-6, note="Cabin floor and padding: weight without ring.")
 def step_soft(c):
     r = rng(c["name"]); n = ns(.6); y = np.zeros(n); gap = r.uniform(.085, .12)
     for k, (t0, g) in enumerate(((.006, 1.), (.006 + gap, r.uniform(.45, .6)))):

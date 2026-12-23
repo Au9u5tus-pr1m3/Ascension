@@ -4,10 +4,10 @@ L = 22; m = Mod('mind_archive', L, 21); g = m.rng
 def ss(a): a = np.clip(a, 0, 1); return a * a * (3 - 2 * a)
 r = Route(m, [(-1.2 * math.sin(tau * z / L) * ss(z / 4.5) * ss((L - z) / 4.5), z) for z in np.linspace(0, L, 45)])
 r.floor('rib'); r.skirt(1); r.skirt(-1); shell(m, L); portal(m, 0, 1); portal(m, L, -1)
-r.lamps([(1, 2.0), (-1, 5.0), (1, 9.4), (-1, 13.2), (1, 18.2)])
+r.lamps([(-1, 1.7), (1, 5.4), (-1, 8.6), (1, 12.6), (-1, 17.6)])
 
 OFF, NB = .725 + .15, 22; qe = np.linspace(.30, r.L - .30, NB + 1); LV = [.42, 1.135, 1.85, 2.565, 3.28]; MH, ROWS = .64, 14; PT = MH / ROWS; SH = [.385] + [y - .0375 for y in LV[1:]] + [3.9575]
-ZONE = {1: (3, 7), -1: (13, 17)}; BACK = .44; RAILOFF = .97
+ZONE = {1: (1, 5), -1: (12, 16)}; BACK = .44; RAILOFF = .97
 def inzone(s, k): return ZONE[s][0] <= k < ZONE[s][1]
 def frame_at(s, a, b):
     """A frame facing the path, standing on the chord from a to b."""
@@ -20,12 +20,13 @@ def ribbed(hw, fl, lo=.33, hi=4.06, jog=0):
 stud = lathe([(.0085, 0), (.0085, .004), (.0066, .0062), (0, .0062)], 10, 0)
 def shelf(w): h = .027; e = .052; return [(-w / 2, -e), (-w / 2 + .085, -e), (-w / 2 + .125, -h), (w / 2 - .125, -h), (w / 2 - .085, -e), (w / 2, -e), (w / 2, e), (w / 2 - .06, e), (w / 2 - .10, h), (-w / 2 + .10, h), (-w / 2 + .06, e), (-w / 2, e)]
 
+PIP = lathe([(.0019, 0), (.0019, .0006), (0, .0011)], 7, 0)
 trays, count, FR = {}, 0, {}
-PICKS = {1: [(3, 1, 9, 1), (4, 0, 8, -1), (4, 2, 5, 1), (5, 1, 4, 1), (6, 2, 9, -1), (6, 0, 11, 1)], -1: [(13, 1, 8, -1), (14, 2, 4, 1), (14, 0, 10, -1), (15, 1, 5, 1), (16, 2, 7, 1), (16, 1, 11, -1)]}
+PICKS = {1: [(1, 1, 9, 1), (2, 1, 3, 1), (2, 2, 5, -1), (3, 1, 6, 1), (4, 2, 3, -1), (3, 0, 11, 1)], -1: [(12, 1, 8, -1), (13, 2, 4, 1), (13, 0, 10, -1), (14, 1, 5, 1), (15, 2, 3, 1), (15, 1, 11, -1)]}
 for s in (1, -1):
     for k in range(NB):
         off = OFF + (BACK if inzone(s, k) else 0); F, w = frame_at(s, r.at(qe[k], s * off), r.at(qe[k + 1], s * off)); FR[s, k] = F, w; cw = round((w - .095) / 2 - .008, 3)
-        F.add(rbox(round(w, 2) + .06, 3.72, .03, .002, 1), 'black', (0, 2.2, -.125)); mt = 'steel' if g.random() < .3 else 'graphite'
+        F.add(rbox(round(w, 2) + .06, 3.72, .03, .002, 1), 'black', (0, 2.2, -.125)); mt = 'gun' if g.random() < .12 else 'graphite'
         for y in SH:
             F.add(prism(shelf(round(w - .03, 2)), .10, .005, 1), mt, (0, y, -.028)); [F.add(stud, 'steel', (c * (w / 2 - .07), y, .022), rot=(90, 0, 0)) for c in (-1, 1)]
             if g.random() < .16: F.add(flat([(-.022, -.011), (.022, -.011), (.022, .011), (-.022, .011)], .003), 'amber', (g.choice([-1, 1]) * w * g.uniform(.12, .3), y, .0225))
@@ -39,14 +40,14 @@ for s in (1, -1):
                     q = g.random(); F.add(slab(cw, .0325, .09, .0032, u < .034), 'dark' if q < .66 else 'graphite', (x, y, zz), rnd=q); count += 1; lx = x + c * (cw / 2 - .040)
                     F.add(slab(.050, .0245, .024, .0035), 'pale', (lx, y, zz + .0215), wear=.8); F.add(dot(.010, .010), 'black', (lx + .010, y, zz + .0219))
                     if iv < 3: F.add(slab(.013, .013, .010, .002), 'steel', (lx - .012, y, zz + .027))
-                    if u > .80 and iv < 4: m.part('glow_pips'); p = dot(.0042, .0042).moved(F.p((x - c * (cw / 2 - .02), y, zz + .0012)), F.R); p.U[:] = (0, qe[k] + g.uniform(0, .5)); m.add(p, 'glow_archive', rnd=g.random()); m.body()
+                    if u > .80 and iv < 4: m.part('glow_pips'); p = PIP.moved(F.p((x - c * (cw / 2 - .018), y, zz + .0002)), F.R @ rotm(90, 0, 0)); p.U[:] = (0, qe[k] + g.uniform(0, .5)); m.add(p, 'glow_archive', rnd=g.random()); m.body()
     # uprights, with a heavier pale one every few bays
     for k in range(NB + 1):
         zn = inzone(s, k) and inzone(s, k - 1); edge = (inzone(s, k) or inzone(s, k - 1)) and not zn; off = OFF + (BACK if zn else 0); F = Frame(m, r.at(qe[k], s * off), r.yaw(qe[k]) - 90 * s)
         if edge:   # where the rack steps back for a picker
             F.add(prism(ribbed(.075, .10), .20, .012, 3), 'pale', (0, 0, -.03)); F.add(rbox(.12, 3.72, BACK + .1, .012), 'graphite', (0, 2.2, -.13 - BACK / 2)); F.pipe([(.0, .4, .095), (.0, 1.5, .095), (.03, 1.6, .095), (.03, 2.6, .095), (0, 2.7, .095), (0, 3.9, .095)], .011, 'brass', bend=.05, clamps=5)
             F.panel(.11, .42, (0, .72, .07), mat='graphite', c=.02); F.panel(.12, .34, (0, 2.06, .07), mat='pale', c=.025, amber=.4); F.socks([(0, y, .07) for y in SH[1:5]], r=.013); continue
-        if k % 4 == (1 if s > 0 else 3) and not zn:
+        if k % 4 == (3 if s > 0 else 2) and not zn:
             F.add(prism(ribbed(.082, .115), .17, .012, 3), 'pale', (0, 0, -.01)); F.add(rbox(.05, 3.5, .06, .008), 'dark', (0, 2.2, .075)); [F.add(tube([(x, .40, .108), (x, 1.02, .108), (x * 2.6, 1.12, .108), (x * 2.6, 1.68, .108), (x, 1.78, .108), (x, 3.95, .108)], .0095, 12, .05), 'brass') for x in (-.013, .013)]
             for y in (.7, 1.40, 2.3, 3.1): F.add(rbox(.10, .036, .034, .007), 'gun', (0, y, .105)); F.bolts([(-.038, y, .122), (.038, y, .122)], r=.007, h=.005)
             F.add(prism(octo(.17, .34, .045), .05, .012, 3), 'pale', (0, 2.72, .125)); F.socks([(0, 2.60, .15), (0, 2.84, .15)], r=.012); F.add(stripe(.17, .034, .9), 'amber', (0, 2.72, .1515))
@@ -64,7 +65,7 @@ def picker(tag, s):
     # mast: a jogged pale plate, a dark channel with guide rails and a lifting chain, and a steel back strip
     F.add(prism([(-.058, .43), (-.058, 3.93), (-.146, 3.93), (-.146, 2.44), (-.184, 2.37), (-.184, 1.66), (-.146, 1.59), (-.146, 1.00), (-.20, .90), (-.20, .43)], .15, .011, 3), 'pale', (0, 0, .015)); F.add(rbox(.20, 3.52, .035, .006), 'dark', (.035, 2.18, -.055))
     for x in (-.040, .088): F.add(rbox(.020, 3.46, .040, .004), 'steel', (x, 2.18, -.018))
-    chain(F, .024, .50, 3.86, -.016); F.add(rbox(.046, 3.52, .105, .009), 'graphite', (.134, 2.18, -.010)); F.add(rbox(.012, 3.40, .012, .003), 'brass', (.134, 2.18, .046)); F.add(stripe(.085, .036, .9), 'amber', (-.103, 2.18, .0915))
+    chain(F, .024, .50, 3.86, -.016); F.add(rbox(.046, 3.52, .105, .009), 'graphite', (.134, 2.18, -.010)); F.add(rbox(.012, 3.40, .012, .003), 'brass', (.134, 2.18, .046)); F.add(stripe(.074, .036, .6), 'amber', (-.121, 2.02, .0915))
     F.socks([(-.103, y, .09) for y in (.58, 1.25, 2.62, 3.2, 3.8)], r=.012); F.panel(.085, .46, (-.147, .68, .09), mat='graphite', c=.018); F.bolts([(.134, y, .043) for y in np.arange(.55, 3.9, .42)], r=.008)
     for y, sg in ((.40, 1), (3.99, -1)):
         F.add(prism([(-.30, -.07), (.28, -.07), (.28, .02), (.20, .10), (-.22, .10), (-.30, .02)], .15, .014, 3), 'graphite', (0, y, -.0), rot=(0, 0, 0 if sg > 0 else 180))
@@ -113,8 +114,8 @@ for i in range(9): a = g.uniform(.6, r.L - 3.2); m.add(tube(hang(r.at(a, g.unifo
 # ---------------------------------------------------------------- lights, markers
 def lit(n, q, x, y, tq, tx, ty, **k):
     a, b = r.at(q, x, y), r.at(tq, tx, ty); d = unit(b - a); m.add(lathe([(0, 0), (.05, 0), (.06, .02), (.06, .10), (.045, .13), (0, .13)], 24, .006), 'graphite', a - d * .14, R=look(d)); m.add(band(.052, .010, .012, 24, .003), 'brass', a - d * .01, R=look(d)); m.part('glow_' + n, a); m.add(lathe([(0, 0), (.036, 0), (.036, .004), (0, .004)], 20, 0), 'glow_lamp', a - d * .012, R=look(d)); m.body(); aim(m, n, a, b, **k)
-lit('spot_a', 3.6, -.62, 3.05, 5.3, 1.25, 1.35, energy=4.2, range=6.5, angle=42, color='#ffe2c2'); lit('spot_b', 13.6, .60, 3.05, 15.4, -1.25, 1.35, energy=4.2, range=6.5, angle=42, color='#ffe2c2'); lit('spot_c', 9.0, .55, 3.35, 10.2, -1.0, 1.7, energy=2.4, range=6, angle=46, color='#ffd6a8')
+lit('spot_a', 1.7, -.62, 3.10, 3.3, 1.2, 1.55, energy=4.0, range=6.5, angle=46, color='#ffe2c2'); lit('spot_b', 12.4, .60, 3.10, 14.2, -1.2, 1.45, energy=4.6, range=6.5, angle=44, color='#ffe2c2'); lit('spot_c', 7.6, .45, 4.30, 8.6, -.80, .9, energy=3.4, range=6.5, angle=48, color='#ffd2a0'); lit('spot_d', 18.6, -.45, 4.30, 19.4, .80, .9, energy=3.0, range=6.5, angle=48, color='#ffd2a0')
 m.mark('probe_a', r.at(5.5, 0, 1.9), size=[9, 7, 13]); m.mark('probe_b', r.at(r.L - 5.5, 0, 1.9), size=[9, 7, 13])
-m.mark('use_archive', r.at(5.2, .1), (0, r.yaw(5.2) - 90, 0), label='Look at a mind'); m.mark('hand_archive', r.at(5.2, .80, 1.25), (0, r.yaw(5.2) - 90, 0)); m.mark('view_archive', r.at(4.3, -.45, 1.62), (-3, r.yaw(4.3) - 128, 0))
-ways(m, 'a', [r.at(q, .70, .36) + [0, 0, 0] for q in np.arange(.8, r.L - .5, 2.2)], 'floor'); ways(m, 'b', [r.at(q, -.70, .36) for q in np.arange(1.6, r.L - .5, 2.4)], 'floor'); ways(m, 'c', [r.at(q, .1 * math.sin(q), 2.76) for q in np.arange(1.5, r.L - 1, 3)], 'ceiling', (0, -1, 0))
+m.mark('use_archive', r.at(3.1, .1), (0, r.yaw(3.1) - 90, 0)); m.mark('hand_archive', r.at(3.1, .80, 1.25), (0, r.yaw(3.1) - 90, 0)); m.mark('view_archive', r.at(1.9, -.35, 1.62), (-3, r.yaw(1.9) - 138, 0))
+[m.mark(f'fx_dust_{i + 1}', r.at(q, 0, 2.1), kind='dust') for i, q in enumerate((4, 11, 18))]; ways(m, 'a', [r.at(q, .70, .36) + [0, 0, 0] for q in np.arange(.8, r.L - .5, 2.2)], 'floor'); ways(m, 'b', [r.at(q, -.70, .36) for q in np.arange(1.6, r.L - .5, 2.4)], 'floor'); ways(m, 'c', [r.at(q, .1 * math.sin(q), 2.76) for q in np.arange(1.5, r.L - 1, 3)], 'ceiling', (0, -1, 0))
 print('cartridges', count); finish(m)

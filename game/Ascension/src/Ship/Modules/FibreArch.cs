@@ -22,8 +22,8 @@ public partial class FibreArch : ArkModule
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
         if (GD.Load<Shader>("res://shaders/ship/fibre.gdshader") is { } sh)
         {
-            _glass = new ShaderMaterial { Shader = sh }; _near = new ShaderMaterial { Shader = sh };
-            _near.SetShaderParameter("radius", 0.0034f); _near.SetShaderParameter("spacing", 1.1f); _near.SetShaderParameter("speed", 0.75f); _near.SetShaderParameter("busy", 0.95f); _near.SetShaderParameter("tail", 5.5f); _near.SetShaderParameter("energy", 8f); _near.SetShaderParameter("sway", 0.004f);
+            _glass = new ShaderMaterial { Shader = sh }; _near = new ShaderMaterial { Shader = new Shader { Code = sh.Code.Replace("#define SWAY", "") } };   // the twelve near ones hold still, so their shadows can be kept
+            _near.SetShaderParameter("radius", 0.0034f); _near.SetShaderParameter("spacing", 1.1f); _near.SetShaderParameter("speed", 0.75f); _near.SetShaderParameter("busy", 0.95f); _near.SetShaderParameter("tail", 5.5f); _near.SetShaderParameter("energy", 8f);
         }
         if (Part("glass_fibres") is MeshInstance3D f && _glass != null) for (int i = 0; i < f.Mesh.GetSurfaceCount(); i++) f.SetSurfaceOverrideMaterial(i, _glass);
         for (int i = 1; i <= Strands; i++)
@@ -34,6 +34,8 @@ public partial class FibreArch : ArkModule
             _live[i] = _want[i] = 1; _seat[i] = 1; Push(i);
         }
         for (int i = 1; Part($"mv_ring_{i}") is { } n; i++) _rings.Add((n, n.Basis, i % 2 == 0 ? 0.021f : -0.027f, i * 1.7f));
+        foreach (var (n, _, _, _) in _rings) SpineGlow.Quiet(n);
+        SpineGlow.Quiet(Part("mv_head")); SpineGlow.Quiet(Part("mv_head_arm")); SpineGlow.Relays(this);
         _head = Part("mv_head"); _arm = Part("mv_head_arm"); if (_arm != null) _armHome = _arm.Basis;
         if (Mark("rail_head") is { } rail && rail.Props.TryGetValue("pts", out var pts))
         {

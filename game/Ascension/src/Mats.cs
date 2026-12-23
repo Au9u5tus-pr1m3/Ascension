@@ -17,6 +17,7 @@ public static class Mats
         ["pale"] = new("#9d978b", 0.0f, 0.50f, 0.70f, 0.70f, 0.95f, "#5e5a54", 0.9f, 0.38f, 1.0f, 0.6f, 6, 9.0f, 0.045f, 0.16f),
         ["graphite"] = new("#343335", 0.30f, 0.44f, 0.65f, 0.55f, 1.0f, "#8f887f", 1f, 0.30f, 1.0f, 0.6f, 6, 9.0f, 0.05f, 0.18f),
         ["steel"] = new("#77736e", 1f, 0.33f, 0.8f, 0.45f, 0.7f, "#bdb7ad", 1f, 0.22f, 1.2f, 0.5f, 1, 1.0f, 0.5f),
+        ["chrome"] = new("#a7a29a", 1f, 0.13f, 0.35f, 0.12f, 0.5f, "#d6d0c6", 1f, 0.10f, 1.2f, 0.25f, 1, 0.6f, 0.12f, 0.06f),
         ["dark"] = new("#1b1b1c", 0.45f, 0.50f, 0.45f, 0.5f, 0.8f, "#645f58", 1f, 0.36f, 1.1f, 0.6f, 6, 5.0f, 0.08f),
         ["brass"] = new("#86643a", 1f, 0.31f, 0.6f, 0.6f, 0.7f, "#c9a467", 1f, 0.2f, 1.4f, 0.4f, 1, 1.4f, 0.3f),
         ["copper"]   = new("#a0572f", 1f, 0.27f, 0.7f, 0.5f, 0.55f, "#e08e58", 1f, 0.2f, 1.2f, 0.4f, 1, 1.2f, 0.45f),
@@ -61,7 +62,7 @@ public static class Mats
         }
         switch (name)
         {
-            case "glass_floor": return Glass(new Color(0.72f, 0.82f, 0.88f), 0.04f, 0.10f);
+            case "glass_floor": return Glass(new Color(0.55f, 0.66f, 0.74f), 0.03f, 0.22f, 1.6f);
             case "glass": return Glass(new Color(0.80f, 0.90f, 0.94f), 0.05f, 0.03f);
             case "glass_warm": return Glass(new Color(1f, 0.88f, 0.70f), 0.10f, 0.05f);
             case "glass_frost": return Glass(new Color(0.86f, 0.92f, 0.95f), 0.32f, 0.55f);
@@ -109,10 +110,10 @@ public static class Mats
         return s;
     }
 
-    static Material Glass(Color tint, float rough, float haze)
+    static Material Glass(Color tint, float rough, float haze, float shine = 1f)
     {
         var s = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/glass.gdshader") };
-        s.SetShaderParameter("tint", tint); s.SetShaderParameter("rough", rough); s.SetShaderParameter("haze", haze);
+        s.SetShaderParameter("tint", tint); s.SetShaderParameter("rough", rough); s.SetShaderParameter("haze", haze); s.SetShaderParameter("shine", shine);
         if (ResourceLoader.Exists("res://assets/textures/tex_masks.png")) s.SetShaderParameter("tex_masks", GD.Load<Texture2D>("res://assets/textures/tex_masks.png"));
         return s;
     }

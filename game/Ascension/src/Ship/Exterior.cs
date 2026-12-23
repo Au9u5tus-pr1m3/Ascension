@@ -5,6 +5,7 @@ namespace Ascension;
 /// <summary>
 /// The Ark from outside: two armoured hulls, the lit trench between them, five engines and four forward jets.
 /// From inside the ship only the prows and the trench walls are drawn, because those are what the glass looks out on.
+/// Add it once, after SpaceView and Ark: AddChild(new Exterior()). It follows Outside.Shown and the thrust and brake in SpaceView by itself.
 /// </summary>
 public partial class Exterior : Node3D
 {
@@ -13,33 +14,48 @@ public partial class Exterior : Node3D
     public float Thrust;
     /// <summary>Forward jets on the prow tips, 0 to 1.</summary>
     public float Brake;
+    /// <summary>Take thrust and brake from SpaceView each frame. Turn off to drive them by hand.</summary>
+    public bool Auto = true;
+    /// <summary>Extra drawing layer for hulls, so the light thrown up by a planet falls on them and never inside the rooms.</summary>
+    public const uint Skin = 1u << 9;
     /// <summary>True when everything is drawn, for the outside camera.</summary>
-    public bool Outside { get; private set; }
+    public bool IsOutside { get; private set; }
+    static readonly string[] GlassRooms = { "glass_bridge", "crown", "bridge_p1", "bridge_s1", "bridge_p3" }; readonly List<ArkModule> _lent = new();
     /// <summary>Strength of the small windows, for a dimmed or sleeping ship.</summary>
     public float Windows { get => _windows; set { _windows = value; _win?.SetShaderParameter("energy", 4.2f * value); } }
 
-    float _windows = 1f, _thrust, _brake, _heat; ShaderMaterial? _win, _hot, _jet, _engine; readonly List<Node3D> _always = new(), _outer = new();
+    float _windows = 1f, _thrust, _brake, _heat; static ShaderMaterial? _win, _hot, _jet, _engine; readonly List<Node3D> _always = new(), _outer = new();
     sealed class Plume { public MeshInstance3D[] Cones = []; public ShaderMaterial[] Mats = []; public MeshInstance3D Flare = null!; public ShaderMaterial FlareMat = null!; public OmniLight3D? Light; public float Size = 1; public bool Forward; public float Shine; }
-    readonly List<Plume> _plumes = new(); static readonly Dictionary<string, Material> Coarse = new(); float _sunFar = -1;
+    readonly List<Plume> _plumes = new(); static ShaderMaterial? _hull, _hullFar; float _sunFar = -1; Godot.Environment? _env; bool _fog; float _amb; DirectionalLight3D? _shine;
 
     // centre of each nozzle in ship space and its radius
     static readonly (Vector3 At, float R)[] Mains = { (new(-37, -2.6f, 248), 5f), (new(-23.6f, -2.4f, 248), 5f), (new(0, -2, 249), 8.2f), (new(23.6f, -2.4f, 248), 5f), (new(37, -2.6f, 248), 5f) };
     static readonly (Vector3 At, float R)[] Jets = { (new(-24.4f, -3.5f, -52.6f), 2.75f), (new(-17.9f, -3.3f, -52.6f), 2.75f), (new(17.9f, -3.3f, -52.6f), 2.75f), (new(24.4f, -3.5f, -52.6f), 2.75f) };
 
-    public override void _EnterTree() => I = this;
-    public override void _ExitTree() { if (I == this) I = null; }
+    public override void _EnterTree() { I = this; global::Ascension.Outside.Shown += ShowFor; }
+    public override void _ExitTree() { if (I == this) I = null; global::Ascension.Outside.Shown -= ShowFor; }
 
     public override void _Ready()
     {
-        _win = Glow("plume_window"); _win.SetShaderParameter("energy", 4.2f);
-        _hot = Glow("plume_glow"); _hot.SetShaderParameter("cold", new Color("#ff5a14")); _hot.SetShaderParameter("hot", new Color("#ff8a30")); _hot.SetShaderParameter("idle", 1.1f); _hot.SetShaderParameter("peak", 7f); _hot.SetShaderParameter("swim", 0.15f);
-        _jet = Glow("plume_glow"); _jet.SetShaderParameter("cold", new Color("#ff7a2a")); _jet.SetShaderParameter("idle", 0.55f); _jet.SetShaderParameter("peak", 15f);
-        _engine = Glow("plume_glow"); _engine.SetShaderParameter("cold", new Color("#2c5fae")); _engine.SetShaderParameter("idle", 0.45f); _engine.SetShaderParameter("peak", 17f);
-        Add("ark_prows", _always, _ => true); Add("ark_trench", _always, n => !n.StartsWith("roof") && !n.StartsWith("end")); Add("ark_hull", _outer, n => n.StartsWith("hull") || n.StartsWith("stern")); Add("ark_engines", _outer, _ => false);
+        Lights(); Add("ark_prows", _always, _ => true); Add("ark_trench", _always, n => !n.StartsWith("roof") && !n.StartsWith("end")); Add("ark_hull", _outer, n => n.StartsWith("hull") || n.StartsWith("stern")); Add("ark_engines", _outer, _ => false);
+        Lamps("ark_prows"); Lamps("ark_trench");
+        AddChild(_shine = new DirectionalLight3D { Name = "PlanetShine", LightCullMask = Skin, ShadowEnabled = false, LightSpecular = 0.3f, LightVolumetricFogEnergy = 0, LightEnergy = 0, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly });
         foreach (var (at, r) in Mains) _plumes.Add(MakePlume(at, r, r > 6 ? 150 : 112, false)); foreach (var (at, r) in Jets) _plumes.Add(MakePlume(at, r * 0.86f, 58, true));
-        ShowFor(false); Drive(0);
+        ShowFor(false); Drive(0); CallDeferred(nameof(Sync));
     }
 
+    /// <summary>The glowing surfaces, shared by the Ark and the ships that travel with it.</summary>
+    static void Lights()
+    {
+        if (_win != null) return;
+        static float Size(string n) => n.StartsWith("hull") ? 1.5f : 0.30f;
+        _hull = FineMats.Build("plume_hull", Size, 0.8f, 0.86f, 0.55f); _hullFar = FineMats.Build("plume_hull", n => Size(n) * 1.6f, 0.8f, 0.86f, 0.55f); _hullFar.SetShaderParameter("soot_aft", 0f);
+        _win = Glow("plume_window"); _win.SetShaderParameter("energy", 4.2f);
+        _hot = Glow("plume_glow"); _hot.SetShaderParameter("cold", new Color("#ff5a14")); _hot.SetShaderParameter("hot", new Color("#ff8a30")); _hot.SetShaderParameter("idle", 1.1f); _hot.SetShaderParameter("peak", 7f); _hot.SetShaderParameter("swim", 0.15f);
+        _jet = Glow("plume_glow"); _jet.SetShaderParameter("cold", new Color("#ff7a2a")); _jet.SetShaderParameter("idle", 0.24f); _jet.SetShaderParameter("peak", 3.6f);
+        _engine = Glow("plume_glow"); _engine.SetShaderParameter("cold", new Color("#2c5fae")); _engine.SetShaderParameter("idle", 0.35f); _engine.SetShaderParameter("peak", 3.0f);
+    }
+    void Sync() { ShowFor(global::Ascension.Outside.I is { On: true }); Snap(); }
     static ShaderMaterial Glow(string s) => new() { Shader = GD.Load<Shader>($"res://shaders/ship/{s}.gdshader") };
 
     /// <summary>Load one model. Parts the test accepts are drawn again in the mirror for the port side.</summary>
@@ -52,30 +68,43 @@ public partial class Exterior : Node3D
         if (n == 0) { to.Remove(b); b.QueueFree(); }
     }
 
-    void Dress(Node n)
+    /// <summary>Work lamps on the hull that wash the plates near the glass. Each has a fitting in the model; both sides get one.</summary>
+    void Lamps(string file)
+    {
+        var p = $"res://assets/models/ext/{file}.json"; if (!Godot.FileAccess.FileExists(p)) return; using var doc = System.Text.Json.JsonDocument.Parse(Godot.FileAccess.GetFileAsString(p));
+        foreach (var m in doc.RootElement.GetProperty("markers").EnumerateArray())
+        {
+            if (!m.GetProperty("name").GetString()!.StartsWith("lamp")) continue; var a = m.GetProperty("pos"); var at = new Vector3((float)a[0].GetDouble(), (float)a[1].GetDouble(), (float)a[2].GetDouble()); var q = m.GetProperty("props"); float F(string k, float d) => q.TryGetProperty(k, out var v) ? (float)v.GetDouble() : d;
+            foreach (int s in new[] { 1, -1 }) { var l = new OmniLight3D { Position = at * new Vector3(s, 1, 1), LightColor = new Color("#ffc58c"), LightEnergy = F("energy", 1.2f), OmniRange = F("range", 9), OmniAttenuation = 1.2f, ShadowEnabled = false, LightCullMask = Skin, LightVolumetricFogEnergy = 0, LightSpecular = 0.5f, DistanceFadeEnabled = true, DistanceFadeBegin = 120, DistanceFadeLength = 40 }; AddChild(l); _always.Add(l); }
+        }
+    }
+
+    static void Dress(Node n, bool ark = true)
     {
         if (n is MeshInstance3D mi && mi.Mesh != null)
         {
             bool glow = true;
             for (int i = 0; i < mi.Mesh.GetSurfaceCount(); i++)
             {
-                var name = mi.Mesh.SurfaceGetMaterial(i)?.ResourceName ?? ""; Material m = name switch { "glow_win" => _win!, "glow_heat" => _hot!, "glow_jet" => _jet!, "glow_engine" => _engine!, _ => Big(name) }; if (!name.StartsWith("glow_")) glow = false; mi.SetSurfaceOverrideMaterial(i, m);
+                var name = mi.Mesh.SurfaceGetMaterial(i)?.ResourceName ?? ""; Material m = name switch { "glow_win" => _win!, "glow_heat" => _hot!, "glow_jet" => _jet!, "glow_engine" => _engine!, _ when name.StartsWith("glow_") || name.StartsWith("glass") => Mats.Get(name), _ => ark ? _hull! : _hullFar! }; if (!name.StartsWith("glow_")) glow = false; mi.SetSurfaceOverrideMaterial(i, m);
             }
-            mi.GIMode = GeometryInstance3D.GIModeEnum.Disabled; mi.LodBias = 1.6f; if (glow) mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+            mi.GIMode = GeometryInstance3D.GIModeEnum.Disabled; mi.LodBias = 1.6f; mi.Layers = 1 | Skin; if (glow) mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         }
-        foreach (var c in n.GetChildren()) Dress(c);
+        foreach (var c in n.GetChildren()) Dress(c, ark);
     }
 
-    /// <summary>The ship's own materials with their wear drawn at the size of a hull, not a handrail.</summary>
-    static Material Big(string name)
+    /// <summary>Another ship of the fleet, dressed and burning gently: harvester, forge, cradle, seedrunner, lantern or warden. Null when the model is missing. Bow is -Z.</summary>
+    public static Node3D? Ship(string id, float burn = 0.35f)
     {
-        if (Coarse.TryGetValue(name, out var hit)) return hit; var m = Mats.Get(name == "" ? "hull" : name);
-        if (m is ShaderMaterial s && s.GetShaderParameter("scale").VariantType == Variant.Type.Float)
+        var p = $"res://assets/models/ext/{id}.glb"; if (!ResourceLoader.Exists(p) || GD.Load<PackedScene>(p) is not { } s) { GD.Print($"[exterior] no ship called {id}"); return null; }
+        Lights(); var n = s.Instantiate<Node3D>(); n.Name = id; Dress(n, false);
+        foreach (var c in n.GetChildren()) if (c is MeshInstance3D m && c.Name.ToString().StartsWith("glow_engine"))
         {
-            float k = name.StartsWith("hull") ? 1.5f : 0.26f; var d = (ShaderMaterial)s.Duplicate(); d.SetShaderParameter("scale", (float)s.GetShaderParameter("scale") * k); d.SetShaderParameter("pattern_scale", (float)s.GetShaderParameter("pattern_scale") * k);
-            if (name == "amber") { d.SetShaderParameter("scratch", 1.0f); d.SetShaderParameter("wear", 1.4f); } if (name == "copper") d.SetShaderParameter("rough", 0.38f); m = d;
+            m.SetInstanceShaderParameter("level", 0.15f + burn); if (burn <= 0) continue; float r = m.GetAabb().Size.X * 0.5f; var f = Glow("plume_flare"); f.SetShaderParameter("power", burn * 0.6f);
+            m.AddChild(new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One }, MaterialOverride = f, Scale = Vector3.One * r * 11, Position = new Vector3(0, 0, r * 1.4f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = r * 8 });
+            var q = Glow("plume"); foreach (var (k, v) in new (string, float)[] { ("power", 0.45f + burn * 0.5f), ("radius", r), ("reach", r * 16), ("core", 0.5f), ("seed", r * 7) }) q.SetShaderParameter(k, v); m.AddChild(new MeshInstance3D { Mesh = Cone(r * 0.8f, r * 0.9f, r * 1.3f, r * 16, 20, 14), MaterialOverride = q, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = 2 });
         }
-        Coarse[name] = m; return m;
+        return n;
     }
 
     // ------------------------------------------------ exhaust
@@ -87,7 +116,7 @@ public partial class Exterior : Node3D
             float t = i / (float)rows; t = t * t * 0.6f + t * 0.4f; float r = t < 0.12f ? Mathf.Lerp(r0, r1, Mathf.SmoothStep(0, 1, t / 0.12f)) : Mathf.Lerp(r1, r2, Mathf.Pow((t - 0.12f) / 0.88f, 0.8f)), a = j / (float)sides * Mathf.Tau;
             st.SetUV(new Vector2(j / (float)sides, t)); st.SetNormal(new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0.02f).Normalized()); st.AddVertex(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, t * len));
         }
-        int w = sides + 1; for (int i = 0; i < rows; i++) for (int j = 0; j < sides; j++) { int a = i * w + j; st.AddIndex(a); st.AddIndex(a + 1); st.AddIndex(a + w); st.AddIndex(a + 1); st.AddIndex(a + w + 1); st.AddIndex(a + w); }
+        int w = sides + 1; for (int i = 0; i < rows; i++) for (int j = 0; j < sides; j++) { int a = i * w + j; st.AddIndex(a); st.AddIndex(a + w); st.AddIndex(a + 1); st.AddIndex(a + 1); st.AddIndex(a + w); st.AddIndex(a + w + 1); }
         return st.Commit();
     }
 
@@ -106,7 +135,11 @@ public partial class Exterior : Node3D
     /// <summary>From inside, draw only what the glass looks out on. From outside, draw the whole ship and let its shadows reach.</summary>
     public void ShowFor(bool outside)
     {
-        Outside = outside; foreach (var n in _outer) n.Visible = outside;
+        IsOutside = outside; foreach (var n in _outer) n.Visible = outside;
+        // the glass rooms are part of the silhouette, wherever Noah happens to be
+        if (Ark.I is { } ark) { if (outside) { foreach (var k in GlassRooms) if (ark.Places.TryGetValue(k, out var m) && !m.Visible) { m.Visible = true; _lent.Add(m); } } else { foreach (var m in _lent) if (IsInstanceValid(m)) m.Visible = false; _lent.Clear(); } }
+        // no air outside, so no haze: the rooms get theirs back on return
+        if (outside && _env == null && GetWorld3D()?.Environment is { } e) { _env = e; _fog = e.VolumetricFogEnabled; _amb = e.AmbientLightEnergy; e.VolumetricFogEnabled = false; e.AmbientLightEnergy = Mathf.Max(_amb, 0.17f); } else if (!outside && _env != null) { _env.VolumetricFogEnabled = _fog; _env.AmbientLightEnergy = _amb; _env = null; }
         if (SpaceView.I is { } v && v.Sun != null) { if (_sunFar < 0) _sunFar = v.Sun.DirectionalShadowMaxDistance; v.Sun.DirectionalShadowMaxDistance = outside ? 620 : _sunFar; }
     }
 
@@ -114,18 +147,20 @@ public partial class Exterior : Node3D
 
     void Drive(float d)
     {
+        if (Auto && SpaceView.I is { } v) { Thrust = v.Thrust; Brake = v.Brake; }
         float step(float now, float want, float up, float down) => Mathf.MoveToward(now, Mathf.Clamp(want, 0, 1), d * (want > now ? up : down));
         _thrust = step(_thrust, Thrust, 0.45f, 0.7f); _brake = step(_brake, Brake, 0.6f, 0.9f); _heat = Mathf.Lerp(_heat, Mathf.Max(_thrust, _brake * 0.6f), 1 - Mathf.Exp(-d * 0.15f));
         _engine?.SetShaderParameter("level", _thrust); _jet?.SetShaderParameter("level", _brake); _hot?.SetShaderParameter("level", _heat);
+        if (_shine != null && SpaceView.I is { } sv) { var c = sv.WorldShine; float e = Mathf.Max(c.R, Mathf.Max(c.G, c.B)); _shine.Visible = e > 0.01f; if (e > 0.01f) { _shine.LightColor = new Color(c.R / e, c.G / e, c.B / e).Lerp(new Color(0.80f, 0.90f, 1f), 0.55f); _shine.LightEnergy = e * 0.62f; var to = -sv.WorldDirection; if (to.LengthSquared() > 0.1f) _shine.Basis = Basis.LookingAt(to, Mathf.Abs(to.Normalized().Y) > 0.98f ? Vector3.Right : Vector3.Up); } }
         float t = (float)Time.GetTicksMsec() * 0.001f;
         foreach (var p in _plumes)
         {
-            float k = p.Forward ? _brake : _thrust, f = k * (1 + 0.03f * Mathf.Sin(t * 31 + p.Size) + 0.02f * Mathf.Sin(t * 47)); bool on = k > 0.004f && (p.Forward || Outside);
+            float k = p.Forward ? _brake : _thrust, f = k * (1 + 0.03f * Mathf.Sin(t * 31 + p.Size) + 0.02f * Mathf.Sin(t * 47)); bool on = k > 0.004f && (p.Forward || IsOutside);
             foreach (var c in p.Cones) c.Visible = on; p.Flare.Visible = on; if (p.Light != null) { p.Light.Visible = on; p.Light.LightEnergy = p.Shine * f; } if (!on) continue;
-            foreach (var m in p.Mats) m.SetShaderParameter("power", f); p.FlareMat.SetShaderParameter("power", f * 0.9f);
+            foreach (var m in p.Mats) m.SetShaderParameter("power", f); p.FlareMat.SetShaderParameter("power", f * 0.22f);
         }
     }
 
     /// <summary>Jump straight to the set thrust and brake, for a cut.</summary>
-    public void Snap() { _thrust = Mathf.Clamp(Thrust, 0, 1); _brake = Mathf.Clamp(Brake, 0, 1); _heat = Mathf.Max(_thrust, _brake * 0.6f); Drive(0); }
+    public void Snap() { if (Auto && SpaceView.I is { } v) { Thrust = v.Thrust; Brake = v.Brake; } _thrust = Mathf.Clamp(Thrust, 0, 1); _brake = Mathf.Clamp(Brake, 0, 1); _heat = Mathf.Max(_thrust, _brake * 0.6f); Drive(0); }
 }

@@ -78,7 +78,7 @@ def crawler():
         eye.put(lathe([(r * .69, d * .70)] + [(r * .69 * math.cos(t), d * .70 + r * .20 * math.sin(t)) for t in np.linspace(.2, 1.35, 5)] + [(0, d * .70 + r * .20)], 24, 0), 'screen', (x, y, z), FW)
     for i in range(16): q = i / 16 * tau; eye.put(rbox(2.4, 2.4, 9, .7, 1), 'dark', (-19 + math.cos(q) * 27.6, 2 + math.sin(q) * 27.6, -46), rotm(0, 0, math.degrees(q)))
     m.part('glow_eye', eye.o * .001, (0, 0, 0), 'mv_eye')
-    for x, y, z, r, d in ((-19, 2, -26, 27, 34), (22, 17, -26, 13.5, 24), (27, -11, -25, 12, 22)): m.add(lathe([(r * .50, d * .44), (r * .60, d * .52), (r * .57, d * .54), (r * .47, d * .46)], 26, 0), 'glow_amber', (eye.o + np.array([x, y, z])) * .001, R=FW, scale=.001, part='glow_eye')
+    for x, y, z, r, d in ((-19, 2, -26, 27, 34), (22, 17, -26, 13.5, 24), (27, -11, -25, 12, 22)): m.add(lathe([(r * .795, d * .805), (r * .725, d * .775)], 30, 0), 'glow_amber', (eye.o + np.array([x, y, z])) * .001, R=FW, scale=.001, part='glow_eye')
     m.body(); body.put(lathe([(0, 0), (30, 0), (34, 4), (34, 12), (28, 18), (28, 26), (0, 26)], 28, 1.4, n=1), 'rubber', (0, -4, -178), FW)
     body.put(limb(84, [(0, 150), (50, 122), (84, 98)], [(0, 92), (50, 74), (84, 50)], osec, y=[(0, 6), (84, 3)], b0=4, b1=7, nz=6, seg=3, z0=-112, ct=.42, cb=.36), 'dark')
     for sx in (-1, 1): body.put(tube([(sx * 34, 12, -170), (sx * 40, 16, -196), (sx * 30, 14, -206)], 4.5, 8, 10, 4), 'rubber')
@@ -118,7 +118,7 @@ def carrier():
     m.cur = old; b.put(lathe([(0, 0), (15, 0), (17, 3), (17, 10), (0, 10)], 24, 1, n=1), 'rubber', (0, 10, -160), FW)
     e = Joint(m, 'mv_eye', b.o + np.array([0, 10, -176]), None, b); e.put(limb(26, [(0, 40), (26, 34)], [(0, 26), (26, 22)], osec, b0=3, b1=3, nz=2, seg=2, z0=6, ct=.34, cb=.34), 'graphite')
     for x, r in ((-7, 11), (12, 6)): e.put(lathe([(r, 0), (r, 9), (r * .9, 12), (r * .78, 12), (r * .7, 8), (r * .5, 5), (0, 5)], 24, 0), 'gun', (x, 0, -18), FW); e.put(lathe([(r * .72, 9)] + [(r * .72 * math.cos(q), 9 + r * .22 * math.sin(q)) for q in np.linspace(.2, 1.3, 4)] + [(0, 9 + r * .22)], 20, 0), 'screen', (x, 0, -18), FW)
-    m.part('glow_eye', e.o * .001, (0, 0, 0), 'mv_eye'); m.add(lathe([(6.0, 5.2), (7.2, 6.4), (6.7, 6.8), (5.5, 5.6)], 22, 0), 'glow_amber', (e.o + np.array([-7, 0, -18])) * .001, R=FW, scale=.001, part='glow_eye')
+    m.part('glow_eye', e.o * .001, (0, 0, 0), 'mv_eye'); m.add(lathe([(8.55, 11.6), (7.9, 8.6)], 22, 0), 'glow_amber', (e.o + np.array([-7, 0, -18])) * .001, R=FW, scale=.001, part='glow_eye')
     m.save()
 
 if __name__ == '__main__':

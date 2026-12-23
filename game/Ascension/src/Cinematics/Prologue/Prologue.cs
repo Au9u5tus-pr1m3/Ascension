@@ -12,22 +12,24 @@ public partial class Prologue : Node3D
 {
     public const double Black = 0.8, Dry = 120.4, End = 132.4, Total = 133.0;
     internal static float SkipHold; internal static bool PausedNow;
-    readonly Frame _f = new(); Film _film = null!; AudioStreamPlayer _sound = null!; List<Shot3> _shots = null!; readonly List<(double a, double b, string s)> _cues = new();
+    readonly ProFrame _f = new(); ProFilm _film = null!; AudioStreamPlayer _sound = null!; List<ProShot3> _shots = null!; readonly List<(double a, double b, string s)> _cues = new();
     double _t; int _shot = -2; string _cap = ""; bool _run, _paused, _done, _subs = true; double[]? _sheet; int _sheetAt, _sheetWait; string _sheetPath = "";
 
-    internal sealed record Shot3(double In, double Out, FilmSet Set, Action<Frame, float, double> Do);
+    internal sealed record ProShot3(double In, double Out, ProFilmSet Set, Action<ProFrame, float, double> Do);
 
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always; SkipHold = 0; PausedNow = false; Game.I.HoldClock = true; Hud.I.Clean = true; Hud.I.Bars(1); if (!Test) Input.MouseMode = Input.MouseModeEnum.Hidden;
-        PKit.Reset(); People.Reset(); _film = new Film(); AddChild(_film); _shots = ShotList.Make(_film);
+        PKit.Reset(); ProPeople.Reset(); _film = new ProFilm(); AddChild(_film); _shots = ProShotList.Make(_film);
         _sound = new AudioStreamPlayer { Bus = "Master" }; AddChild(_sound); if (ResourceLoader.Exists("res://assets/audio/prologue/prologue.ogg")) _sound.Stream = GD.Load<AudioStream>("res://assets/audio/prologue/prologue.ogg");
         try { foreach (var c in JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://assets/audio/prologue/captions.json")).RootElement.EnumerateArray()) _cues.Add((c[0].GetDouble(), c[1].GetDouble(), c[2].GetString() ?? "")); } catch (Exception e) { GD.PushWarning($"[prologue] captions: {e.Message}"); }
         if (Shot.I.Args.TryGetValue("at", out var at)) _t = Shot.F(at);
         if (Shot.I.Args.TryGetValue("sheet", out var sh)) { _sheet = sh.Split(',').Select(Shot.F).ToArray(); _sheetPath = Shot.I.Arg("into", "/tmp/prologue"); _t = _sheet[0]; }
-        _f.Look = _shots[0].Set.Look; _f.Fade = 0; Load();
+        if (Shot.I.Args.TryGetValue("cost", out var co)) { _cost = co.Split(',').Select(Shot.F).ToArray(); _t = _cost[0]; }
+        _f.ProLook = _shots[0].Set.ProLook; _f.Fade = 0; Load();
     }
-    static bool Test => Shot.I.Active || Shot.I.Args.ContainsKey("sheet");
+    static bool Probe => Shot.I.Args.ContainsKey("probe");
+    static bool Test => Shot.I.Active || Shot.I.Args.ContainsKey("sheet") || Shot.I.Args.ContainsKey("cost");
 
     /// <summary>Build every place behind black, let the graphics card see each one once, then roll.</summary>
     async void Load()
@@ -40,10 +42,10 @@ public partial class Prologue : Node3D
         foreach (var s in _shots.Select(s => s.Set).Distinct()) { if (!IsInsideTree()) return; Ensure(s); s.Visible = false; await Frames(1); }
         foreach (var s in _shots) { if (!IsInsideTree()) return; if (_shot >= 0) _shots[_shot].Set.Visible = false; _shot = _shots.IndexOf(s); s.Set.Visible = true; double t = (s.In + s.Out) / 2; Fill(s, t); _f.Fade = 0; _film.Show(_f, t, 0.016, s.Set.Env); await Frames(1); }
         _shots[_shot].Set.Visible = false; _shot = -2; await Frames(2); if (!IsInsideTree()) return;
-        GD.Print($"[prologue] ready in {(Time.GetTicksMsec() - t0) / 1000.0:0.0}s"); _run = true; _sound.Play((float)_t);
+        GD.Print($"[prologue] ready in {(Time.GetTicksMsec() - t0) / 1000.0:0.0}s"); _run = true; if (Probe) AudioServer.SetBusMute(0, true); _sound.Play((float)_t);
     }
     async Task Frames(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
-    void Ensure(FilmSet s) { if (s.Ready_) return; s.Ready_ = true; _film.Stage.AddChild(s); s.Build(); }
+    void Ensure(ProFilmSet s) { if (s.Ready_) return; s.Ready_ = true; _film.Stage.AddChild(s); s.Build(); }
 
     double AudioTime() => _sound.GetPlaybackPosition() + AudioServer.GetTimeSinceLastMix() - AudioServer.GetOutputLatency();
 
@@ -56,14 +58,27 @@ public partial class Prologue : Node3D
             if (SkipHold >= 1) { Finish(); return; }
         }
         double d = Math.Min(delta, 0.1);
+        if (_cost != null) { Cost(); return; }
         if (_sheet != null) { Sheet(); return; }
         if (!_paused)
         {
             _t += d;
             if (!Test && _sound.Playing) { double a = AudioTime(), e = a - _t; _t = Math.Abs(e) > 0.12 ? a : _t + e * Math.Min(1, delta * 5); }
         }
-        if (_t >= Total) { Finish(); return; }
-        Draw(_t, _paused ? 0.0001 : d); Captions();
+        if (_t >= Total || (Probe && _t >= Shot.F(Shot.I.Arg("until", "999")))) { Finish(); return; }
+        Draw(_t, _paused ? 0.0001 : d); Captions(); if (Probe) Note(delta);
+    }
+
+    double[]? _cost; int _costAt, _costMode, _costWait; double _costSum; readonly System.Text.StringBuilder _costLog = new(); static readonly string[] CostModes = { "all", "-ssao", "-volfog", "-ssr", "-glow", "-dof", "-msaa", "-shadow", "-cards", "scale.77" };
+    /// <summary>"--cost 89,110" measures what each part of the picture costs on this card.</summary>
+    void Cost()
+    {
+        double t = _cost![_costAt]; if (_costAt == 0 && _costMode == 0 && _costWait == 0) _costLog.AppendLine("   time " + string.Join(" ", CostModes.Select(m => m.PadLeft(8)))); Draw(t, 1 / 60.0); var st = _film.Stage; var s = _shots[_shot].Set; var e = (Godot.Environment)s.Env.Duplicate(); var m = CostModes[_costMode];
+        if (m == "-ssao") e.SsaoEnabled = false; if (m == "-volfog") e.VolumetricFogEnabled = false; if (m == "-ssr") e.SsrEnabled = false; if (m == "-glow") e.GlowEnabled = false; if (m == "-dof") ((CameraAttributesPractical)_film.Eye.Attributes).DofBlurFarEnabled = ((CameraAttributesPractical)_film.Eye.Attributes).DofBlurNearEnabled = false;
+        _film.Eye.Environment = e; st.Msaa3D = m == "-msaa" ? Viewport.Msaa.Disabled : Viewport.Msaa.Msaa2X; st.Scaling3DScale = m == "scale.77" ? 0.77f : 1f; if (_costWait == 0) { RenderingServer.ViewportSetMeasureRenderTime(st.GetViewportRid(), true); foreach (var l in s.FindChildren("*", "Light3D", true, false).OfType<Light3D>()) { if (!l.HasMeta("sh")) l.SetMeta("sh", l.ShadowEnabled); l.ShadowEnabled = m != "-shadow" && l.GetMeta("sh").AsBool(); } foreach (var c in s.FindChildren("*", "MultiMeshInstance3D", true, false).OfType<MultiMeshInstance3D>()) if (c.Multimesh.Mesh is QuadMesh) { if (!c.HasMeta("v")) c.SetMeta("v", c.Visible); c.Visible = m != "-cards" && c.GetMeta("v").AsBool(); } }
+        _costWait++; if (_costWait > 10) _costSum += RenderingServer.ViewportGetMeasuredRenderTimeGpu(st.GetViewportRid()); if (_costWait < 26) return;
+        if (_costMode == 0) _costLog.Append($"{t,7:0.0} "); _costLog.Append($"{_costSum / 16,8:0.0} "); _costSum = 0; _costWait = 0; if (++_costMode < CostModes.Length) return; _costMode = 0; _costLog.AppendLine(); if (++_costAt < _cost.Length) return;
+        var dir = ProjectSettings.GlobalizePath("res://captures"); File.WriteAllText($"{dir}/cost.log", _costLog.ToString()); _done = true; GetTree().Quit();
     }
 
     /// <summary>Review pictures: "--sheet 2,14,40 --into res://captures --name pro" photographs those moments in one run and logs what each one costs.</summary>
@@ -80,7 +95,7 @@ public partial class Prologue : Node3D
             if (_sheetAt >= _sheet.Length) { File.WriteAllText($"{dir}/{name}.log", _sheetLog.ToString()); GD.Print(_sheetLog.ToString()); _done = true; GetTree().Quit(); return; }
             t = _sheet[_sheetAt]; foreach (var q in _shots) if (q.Set.Ready_) q.Set.Visible = false;
         }
-        Draw(Math.Max(0, t - (warm - _sheetWait) / 60.0), 1 / 60.0); _sheetWait++;
+        Draw(Math.Max(0, t - (warm - _sheetWait) / 60.0), 1 / 60.0); _sheetWait++; if (Shot.I.Args.ContainsKey("caps")) { _t = t; Captions(); }
     }
     readonly System.Text.StringBuilder _sheetLog = new(); ulong _sheetFrom;
 
@@ -92,10 +107,23 @@ public partial class Prologue : Node3D
         var s = _shots[i]; Fill(s, t); _film.Titles.Tick(t); _film.Show(_f, t, delta, s.Set.Env);
     }
 
-    void Fill(Shot3 s, double t)
+    void Fill(ProShot3 s, double t)
     {
-        var f = _f; f.Up = Vector3.Up; f.Roll = 0; f.Lens = 35; f.Focus = 4; f.Blur = 0.05f; f.Shake = 0.25f; f.Near = 0.05f; f.Far = 3000; f.Shutter = 0.022f; f.Ghost = f.SmearZoom = f.SmearRot = f.Flash = f.Damage = f.Loss = f.Collapse = 0; f.Fade = f.Breathe = f.Gain = 1; f.Smear = Vector2.Zero; f.Look = s.Set.Look;
+        var f = _f; f.Up = Vector3.Up; f.Roll = 0; f.Lens = 35; f.Focus = 4; f.Blur = 0.05f; f.Shake = 0.25f; f.Near = 0.05f; f.Far = 3000; f.Shutter = 0.022f; f.Ghost = f.SmearZoom = f.SmearRot = f.Flash = f.Damage = f.Loss = f.Collapse = 0; f.Fade = f.Breathe = f.Gain = 1; f.Smear = Vector2.Zero; f.ProLook = s.Set.ProLook;
         PKit.Clock(t); s.Set.Tick(t); s.Do(f, (float)((t - s.In) / (s.Out - s.In)), t);
+    }
+
+    // "--probe name" plays the film with the sound muted and writes down how smoothly each shot ran and how far picture and sound drifted
+    readonly Dictionary<int, (int n, double sum, double max, double gpu)> _note = new(); double _drift; int _was = -9;
+    void Note(double delta)
+    {
+        if (_was != _shot) { _was = _shot; RenderingServer.ViewportSetMeasureRenderTime(_film.Stage.GetViewportRid(), true); }
+        _note.TryGetValue(_shot, out var q); _note[_shot] = (q.n + 1, q.sum + delta, Math.Max(q.max, delta), Math.Max(q.gpu, RenderingServer.ViewportGetMeasuredRenderTimeGpu(_film.Stage.GetViewportRid()))); if (_sound.Playing && _t > 1) _drift = Math.Max(_drift, Math.Abs(AudioTime() - _t));
+    }
+    void SaveNote()
+    {
+        var b = new System.Text.StringBuilder(); foreach (var (k, q) in _note.OrderBy(x => x.Key)) b.AppendLine($"{(k < 0 ? 0 : _shots[k].In),7:0.00} {(k < 0 ? "black" : _shots[k].Set.GetType().Name),-12} frames {q.n,4}  mean {q.sum / q.n * 1000,5:0.0} ms  worst {q.max * 1000,5:0.0} ms  gpu worst {q.gpu,5:0.0} ms");
+        b.AppendLine($"greatest drift between sound and picture {_drift * 1000:0} ms, window {GetWindow().Size}, stage {_film.Stage.Size} x {_film.Stage.Scaling3DScale:0.00}"); var dir = ProjectSettings.GlobalizePath("res://captures"); Directory.CreateDirectory(dir); File.WriteAllText($"{dir}/{Shot.I.Arg("probe")}.log", b.ToString());
     }
 
     void Captions()
@@ -120,8 +148,9 @@ public partial class Prologue : Node3D
     void Finish()
     {
         if (_done) return; _done = true; _sound.Stop(); Hud.I.Caption("", ""); Hud.I.Clean = false; Hud.I.Bars(0); Hud.I.FadeNow(1); Game.I.HoldClock = false; SkipHold = 0; PausedNow = false; Input.MouseMode = Input.MouseModeEnum.Captured;
-        if (Test) { GetTree().Quit(); return; }
+        if (Probe) SaveNote();
+        if (Test || Probe) { GetTree().Quit(); return; }
         Director.I.AfterPrologue();
     }
-    public override void _ExitTree() { Game.I.HoldClock = false; Hud.I.Clean = false; PKit.Reset(); People.Reset(); }
+    public override void _ExitTree() { Game.I.HoldClock = false; Hud.I.Clean = false; PKit.Reset(); ProPeople.Reset(); }
 }

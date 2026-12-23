@@ -26,22 +26,30 @@ public static class FineMats
         }
         foreach (var c in root.GetChildren()) Dress(c, fine, bump, tone);
     }
+    /// <summary>How much dust lies on machines dressed with these settings.</summary>
+    public static void Dust(float fine, float bump, float tone, float dust) => Multi(fine, bump, tone).SetShaderParameter("dust", dust);
     static ShaderMaterial Multi(float fine, float bump, float tone)
     {
         if (Cache.TryGetValue((fine, bump, tone), out var hit)) return hit;
-        int k = Order.Length; Vector4[] a = new Vector4[k], b = new Vector4[k], c = new Vector4[k], d = new Vector4[k], e = new Vector4[k]; var m = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ship/weld_robot.gdshader") };
+        return Cache[(fine, bump, tone)] = Build("weld_robot", _ => fine, bump, tone, 1.5f);
+    }
+    /// <summary>A material holding every surface in the table. fine gives the detail size for each surface name.</summary>
+    public static ShaderMaterial Build(string shader, Func<string, float> size, float bump, float tone, float paintWear)
+    {
+        int k = Order.Length; Vector4[] a = new Vector4[k], b = new Vector4[k], c = new Vector4[k], d = new Vector4[k], e = new Vector4[k]; var m = new ShaderMaterial { Shader = GD.Load<Shader>($"res://shaders/ship/{shader}.gdshader") };
         for (int i = 0; i < k; i++)
         {
+            float fine = size(Order[i]);
             if (Mats.Get(Order[i]) is not ShaderMaterial s) continue;
             float F(string n, float x = 0) { var v = s.GetShaderParameter(n); return v.VariantType is Variant.Type.Float or Variant.Type.Int ? (float)v.AsDouble() : x; }
             Color C(string n) { var v = s.GetShaderParameter(n); return (v.VariantType == Variant.Type.Color ? v.AsColor() : Colors.Gray).SrgbToLinear(); }
             Color q = C("base"), w = C("wear_color"); bool paint = Order[i] == "amber";
-            a[i] = new(q.R * tone, q.G * tone, q.B * tone, F("metal")); b[i] = new(F("rough", 0.5f), F("scratch", 0.5f) * (paint ? 1.3f : 1f), F("grime", 0.5f), F("wear", 1) * (paint ? 1.5f : 1f)); c[i] = new(w.R * tone, w.G * tone, w.B * tone, F("wear_metal", 1));
+            a[i] = new(q.R * tone, q.G * tone, q.B * tone, F("metal")); b[i] = new(F("rough", 0.5f), F("scratch", 0.5f) * (paint ? paintWear : 1f), F("grime", 0.5f), F("wear", 1) * (paint ? paintWear : 1f)); c[i] = new(w.R * tone, w.G * tone, w.B * tone, F("wear_metal", 1));
             d[i] = new(F("wear_rough", 0.3f), F("scale", 1) * fine, F("bump", 0.6f) * bump, F("vary", 0.1f)); e[i] = new(F("pattern"), F("pattern_scale", 1) * fine, F("pattern_strength") * bump, F("clear"));
         }
         m.SetShaderParameter("m_base", a); m.SetShaderParameter("m_surf", b); m.SetShaderParameter("m_worn", c); m.SetShaderParameter("m_more", d); m.SetShaderParameter("m_pat", e);
         foreach (var (slot, file) in new[] { ("tex_masks", "tex_masks"), ("tex_scratch_n", "tex_scratch_n"), ("tex_pattern_n", "pat_cast_n") }) { var f = $"res://assets/textures/{file}.png"; if (ResourceLoader.Exists(f)) m.SetShaderParameter(slot, GD.Load<Texture2D>(f)); }
-        Cache[(fine, bump, tone)] = m; return m;
+        return m;
     }
 }
 

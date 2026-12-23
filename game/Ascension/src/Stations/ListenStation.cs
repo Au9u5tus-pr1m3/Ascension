@@ -20,7 +20,10 @@ public partial class ListenStation : Station
     public float Near { get; private set; }
 
     readonly Crown _crown; ListenSheet _sheet = null!; CanvasLayer _layer = null!;
-    Vector2 _aim, _drift; float _t; AudioStreamPlayer? _tone; bool _taught;
+    Vector2 _aim, _drift; float _t, _lens; bool _inside; Transform3D _behind;
+    /// <summary>0 outside, 1 with his eye to the glass.</summary>
+    public float Lens => _lens;
+    AudioStreamPlayer? _tone; bool _taught;
     public Vector2? GateOnScreen { get; private set; }
 
     // the lines, in nanometres, with depth and width: real ones
@@ -50,24 +53,29 @@ public partial class ListenStation : Station
 
     public void Begin()
     {
-        if (Active) return; var v = _crown.At("view_ear"); var to = GateDir(); _aim = new Vector2(0.16f, -0.10f); _t = 0; Signal = 0; Element = 0; Array.Clear(Found); NameT = 0; Now = Step.Gather;
-        Open(new Transform3D(Basis.LookingAt(to, Vector3.Up), v.Origin), 34, 1.6f); Input.MouseMode = Input.MouseModeEnum.Captured; Game.I.HoldClock = true;
+        if (Active) return; var to = GateDir(); var ear = _crown.Ear?.GlobalPosition ?? _crown.GlobalPosition + new Vector3(0, 1.6f, 0); _inside = false; _lens = 0; _eyeIn = ear + to * 4.4f; var v = new Transform3D(Basis.Identity, ear - to * 0.86f + Vector3.Up * 0.03f); _aim = new Vector2(0.16f, -0.10f); _t = 0; Signal = 0; Element = 0; Array.Clear(Found); NameT = 0; Now = Step.Gather;
+        Open(new Transform3D(Basis.LookingAt(to, Vector3.Up), v.Origin), 40, 1.7f); Input.MouseMode = Input.MouseModeEnum.Captured; Game.I.HoldClock = true;
     }
+    Vector3 _eyeIn;
     static Vector3 GateDir() => SpaceView.I?.GateDirection ?? new Vector3(0.5f, 0.2f, -0.8f).Normalized();
 
     protected override void Opened() { Hud.I.Clean = true; if (!_taught) { _taught = true; Say.I.Queue("ls_2"); } }
-    protected override void Closing() { _layer.Visible = false; Hud.I.Clean = false; _tone?.QueueFree(); _tone = null; Game.I.HoldClock = false; Hud.I.Hint(""); if (Now != Step.Off && Now != Step.Name) Now = Step.Off; }
+    protected override void Closing() { _inside = false; HideSoon(); Hud.I.Clean = false; _tone?.QueueFree(); _tone = null; Game.I.HoldClock = false; Hud.I.Hint(""); if (Now != Step.Off && Now != Step.Name) Now = Step.Off; }
+
+    async void HideSoon() { await ToSignal(GetTree().CreateTimer(0.5), SceneTreeTimer.SignalName.Timeout); _layer.Visible = false; }
 
     public override void _Input(InputEvent e)
     {
-        if (!Active || e is not InputEventMouseMotion m) return;
+        if (!Active || !_inside || e is not InputEventMouseMotion m) return;
         if (Now == Step.Gather) _aim += new Vector2(-m.Relative.X, -m.Relative.Y) * 0.00065f;
         else if (Now == Step.Match) Slide += m.Relative.X * 0.045f;
     }
 
     public override void _Process(double delta)
     {
-        if (Active && Now == Step.Gather)
+        if (Active && !Leaving && _inside) { ViewAt = ViewAt with { Origin = _eyeIn }; ViewFov = 30; }
+        _lens = Mathf.MoveToward(_lens, _inside && !Leaving ? 1 : 0, (float)delta * (float)Say.Pace * 2.2f);
+        if (Active && _inside && Now == Step.Gather)
         {
             // the sight wanders by itself, and Noah steers it back
             float d = (float)delta; _t += d; var s = Stick; _aim += new Vector2(-s.X, -s.Y) * d * 0.16f; _aim = _aim.Clamp(new Vector2(-0.45f, -0.35f), new Vector2(0.45f, 0.35f));
@@ -85,23 +93,23 @@ public partial class ListenStation : Station
 
     protected override void Work(float d)
     {
-        if (!_layer.Visible) { _layer.Visible = true; Sfx.I.Play("ui_lock", -12, 1, "Ui"); _tone = Sfx.I.Bed("ui_scan_loop", -60, "Ui"); }
+        if (!_inside) { _inside = true; _layer.Visible = true; Sfx.I.Play("ui_lock", -12, 1, "Ui"); _tone = Sfx.I.Bed("ui_scan_loop", -60, "Ui"); }
         if (Cam != null) { var p = Cam.GlobalPosition + GateDir() * 1000; GateOnScreen = Cam.IsPositionBehind(p) ? null : Cam.UnprojectPosition(p); }
         bool use = Input.IsActionJustPressed("use") || Input.IsActionJustPressed("grab") || Input.IsActionJustPressed("confirm") || _auto; _auto = false;
         switch (Now)
         {
             case Step.Gather:
                 float off = Mathf.RadToDeg(Mathf.Acos(Mathf.Clamp(-(Cam!.GlobalBasis.Z).Dot(GateDir()), -1, 1))); Near = Mathf.Clamp(1 - off / 2.6f, 0, 1);
-                Signal = Mathf.Min(1, Signal + (Near > 0 ? (0.25f + 0.75f * Near) : 0) * d / 17f * (float)Say.Haste); if (_tone != null) { _tone.VolumeDb = Mathf.Lerp(-44, -12, Near); _tone.PitchScale = 0.7f + 0.5f * Near + 0.25f * Signal; }
+                Signal = Mathf.Min(1, Signal + (Near > 0 ? (0.25f + 0.75f * Near) : 0) * d / 17f * (float)Say.Pace); if (_tone != null) { _tone.VolumeDb = Mathf.Lerp(-44, -12, Near); _tone.PitchScale = 0.7f + 0.5f * Near + 0.25f * Signal; }
                 Hud.I.Hint("");
                 if (Signal >= 1 || (use && Signal >= 0.30f)) ToMatch(); break;
             case Step.Match: Match(d, use); break;
-            case Step.Name: NameT += d * (float)Say.Haste; if (NameT > 5.5f && (use || NameT > 16)) { Now = Step.Off; Allowed = false; Close(); Done?.Invoke(); } break;
+            case Step.Name: NameT += d * (float)Say.Pace; if (NameT > 5.5f && (use || NameT > 16)) { Now = Step.Off; Allowed = false; Close(); Done?.Invoke(); } break;
         }
     }
     bool _auto; public void UseNow() => _auto = true;
     /// <summary>Scripted play: steer straight at the answer.</summary>
-    public void Help(float d) { if (Now == Step.Gather) _aim = _aim.Lerp(-_drift, 1 - Mathf.Exp(-d * 6)); else if (Now == Step.Match && Element < Count) Slide = Mathf.MoveToward(Slide, Shift, d * 30 * (float)Say.Haste); }
+    public void Help(float d) { if (Now == Step.Gather) _aim = _aim.Lerp(-_drift, 1 - Mathf.Exp(-d * 6)); else if (Now == Step.Match && Element < Count) Slide = Mathf.MoveToward(Slide, Shift, d * 30 * (float)Say.Pace); }
 
     void ToMatch()
     {
@@ -118,7 +126,7 @@ public partial class ListenStation : Station
     void Match(float d, bool use)
     {
         if (Element >= Count) return; Slide += Stick.X * d * 16; Slide = Mathf.Clamp(Slide, Shift - 46, Shift + 46);
-        float off = Mathf.Abs(Slide - Shift); if (off < 1.5f) { Slide = Mathf.Lerp(Slide, Shift, 1 - Mathf.Exp(-d * 4)); Hold += d * (float)Say.Haste; } else Hold = Mathf.Max(0, Hold - d * 2);
+        float off = Mathf.Abs(Slide - Shift); if (off < 1.5f) { Slide = Mathf.Lerp(Slide, Shift, 1 - Mathf.Exp(-d * 4)); Hold += d * (float)Say.Pace; } else Hold = Mathf.Max(0, Hold - d * 2);
         if (_tone != null) { _tone.VolumeDb = Mathf.Lerp(-60, -16, Mathf.Clamp(1 - off / 20, 0, 1)); _tone.PitchScale = 0.8f + 0.5f * Mathf.Clamp(1 - off / 20, 0, 1); }
         if (Hold < 0.85f) return;
         Found[Element] = 1; Slide = Shift; Sfx.I.Play("ui_complete", -6, 0.9f + Element * 0.12f, "Ui"); Say.I.Queue(new[] { "ls_star", "ls_water", "ls_oxygen" }[Element]); Next();
@@ -133,8 +141,8 @@ public sealed partial class ListenSheet : Control
     public ListenSheet() { } public ListenSheet(ListenStation s) => _s = s;
     public override void _Ready()
     {
-        SetAnchorsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; _mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ui/spectrum.gdshader") };
-        _band = new ColorRect { Material = _mat, MouseFilter = MouseFilterEnum.Ignore }; AddChild(_band);
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; _mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ui/spectrum.gdshader") };
+        AddChild(new ListenDark(this) { ShowBehindParent = true, MouseFilter = MouseFilterEnum.Ignore }); _band = new ColorRect { Material = _mat, MouseFilter = MouseFilterEnum.Ignore, ShowBehindParent = true }; AddChild(_band);
     }
     Rect2 Band() { float w = Size.X * 0.66f, h = Size.Y * 0.13f; return new Rect2((Size.X - w) / 2, Size.Y * 0.60f, w, h); }
     float X(Rect2 b, float nm) => b.Position.X + (nm - 380) / 400f * b.Size.X;
@@ -154,7 +162,7 @@ public sealed partial class ListenSheet : Control
 
     public override void _Draw()
     {
-        var c = Size / 2; float u = Size.Y / 1080f;
+        var c = Size / 2; float u = Size.Y / 1080f; if (_s.Lens < 0.6f) return;
         if (_s.Now == ListenStation.Step.Gather)
         {
             float R = 150 * u, near = _s.Near; var ring = Amber with { A = 0.35f + 0.5f * near };
@@ -178,6 +186,7 @@ public sealed partial class ListenSheet : Control
         }
         if (_name > 0.01f) Page(c, u);
     }
+    public float LensNow => _s.Lens; public float Page_ => _open;
     // the star's page: a drawing of the system beside what was read
     void Page(Vector2 c, float u)
     {
@@ -193,5 +202,20 @@ public sealed partial class ListenSheet : Control
         T(_s.Known ? Gate4System.StarName : "No match", new Vector2(x, y + 20 * u), (int)(40 * u), _s.Known ? P() : A(), HorizontalAlignment.Left, Hud.SansBold);
         Row("Star", _s.Found[0] == 1 ? $"orange dwarf, {Gate4System.StarType}" : "?", _s.Found[0] == 1); Row("Distance from Sol", _s.Known ? $"{Gate4System.DistanceLy} light-years" : "?", _s.Known); Row("Worlds", _s.Known ? "6 in the catalogue" : "?", _s.Known); Row("Water", _s.Found[1] == 1 ? "present, in air" : "?", _s.Found[1] == 1); Row("Oxygen", _s.Found[2] == 1 ? "present" : "?", _s.Found[2] == 1); Row("Light gathered", $"{_s.Signal * 100:0}%", true);
         if (t > 5.5f) Key("E", "Close the book", new Vector2(x + 90 * u, y + 360 * u));
+    }
+}
+
+/// <summary>What is round the picture in the eyepiece.</summary>
+sealed partial class ListenDark : Control
+{
+    readonly ListenSheet _s = null!; public ListenDark() { } public ListenDark(ListenSheet s) => _s = s;
+    public override void _Ready() => SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+    // the dark of the eyepiece round a disc of sky; it opens as his eye comes to it, and dims when there is something to read
+    public override void _Process(double d) => QueueRedraw();
+    public override void _Draw()
+    {
+        var c = Size / 2; float u = Size.Y / 1080f, l = _s.LensNow, open = Mathf.Lerp(0f, 470f, l * l * (3 - 2 * l)) * u, far = Size.Length(); var black = new Color(0.004f, 0.0035f, 0.003f, 1); const int N = 72; for (int i = 0; i < N; i++) { float a0 = i / (float)N * Mathf.Tau, a1 = (i + 1.02f) / N * Mathf.Tau; var d0 = new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)); var d1 = new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)); DrawColoredPolygon(new[] { c + d0 * open, c + d1 * open, c + d1 * far, c + d0 * far }, black); }
+        for (int i = 0; i < 26; i++) DrawArc(c, open - i * 3.2f * u, 0, Mathf.Tau, 96, black with { A = 0.22f * (1 - i / 26f) }, 3.6f * u, true); DrawArc(c, open + 1, 0, Mathf.Tau, 160, Hud.Amber with { A = 0.22f * l }, 1.6f * u, true); DrawArc(c, open + 16 * u, 0, Mathf.Tau, 160, Hud.Pale with { A = 0.07f * l }, 5 * u, true);
+        if (_s.Page_ > 0.01f) DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.006f, 0.005f, 0.0045f, 0.80f * _s.Page_));
     }
 }

@@ -15,7 +15,7 @@ public partial class SeedVault : ArkModule
 
     protected override void Built()
     {
-        PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
+        PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; if (Model != null) PortSide.Reskin(Model, PortSide.Pane);
         for (int i = 1; i <= 3; i++)
         {
             if (Part($"mv_drawer_{i}") is not { } n || Mark($"drawer_{i}") is not { } m) continue;

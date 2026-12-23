@@ -27,6 +27,7 @@ def grounds(i,b,star):
         d=look('living_data',3); c=look('living',4); sea=d[...,1]>.6; h,life=d[...,0],d[...,2]; ds,dl=far(sea),far(~sea); snow=c.mean(-1)>.62; coast=near(ds,.7,.6)*~sea; teal=np.clip((c[...,1]-c[...,0])*6,0,1)*sea; steep=cv2.dilate(h,np.ones((5,5)))-h; snowless=1-snow
         ps=[(p['lat'],p['lon']) for p in json.load(open(T+'living_places.json')) if p['kind']=='delta']; delta=np.zeros_like(h)
         for la,lo in ps: delta=np.maximum(delta,near(np.hypot(LAT-la,(LON-lo)*np.cos(np.radians(la))),0,.6))
+        river=look('living_data',1.5)[...,1]; delta=np.maximum(delta,np.clip(river*2.2,0,1)*(~sea)*near(ds,.9,.6)*(cv2.erode(river,np.ones((3,3)))<.5)*.8)
         return {'tidal_flat':coast*(.4+life)*(1-h)*snowless,'reef_shelf':near(dl,1.0,.7)*sea*(.25+teal),'black_coast':coast*(1.1-life)*snowless,'reed_marsh':np.clip(life*1.4,0,1)*(1-h)*(ds>1.4)*~sea,'river_mouth':delta*1.2,'warm_shallows':teal*near(dl,1.6,1.2)*near(LAT,8,26),'high_moor':np.clip(h*1.3,0,1)*~sea*(ds>2)*snowless,'drifting_mat':(dl>3.4)*sea*near(dl,6,4),'sea_cave':coast*np.clip(steep*5,0,1)*snowless}
     if i==1:
         c=look('ice',3); h=look('ice_height',5)[...,0]; blue=c[...,2]-c[...,0]; brown=c[...,0]-c[...,2]; rough=np.abs(look('ice_height')[...,0]-h); lim=np.sort(blue.ravel())[-int(blue.size*.04)]; b2=np.sort(brown.ravel())[-int(brown.size*.05)]; wide=cv2.GaussianBlur((brown>b2*.75).astype(np.float32),(0,0),4)
@@ -40,7 +41,7 @@ def main():
     for i,(to,star,pole,lon) in enumerate(vantages()):
         b=globe(pole,-to,lon); q=b.T@-to; faces.append([round(math.degrees(math.asin(q[1])),1),round(math.degrees(math.atan2(q[0],q[2])),1)]); right=unit(np.cross(to,[0,1,0])); up=np.cross(right,to); P=to*ORBIT+N@b.T; dep=P@to; x,y=P@right/dep*F,P@up/dep*F; facing=((-P*(N@b.T)).sum(-1)/np.linalg.norm(P,axis=-1)); ok=(facing>.46)&(np.abs(x)<W2)&(y<TOP)&(y>-LOW); score=grounds(i,b,star); got=[]; rng=np.random.default_rng(5+i)
         for turn in range(3):          # each kind of ground gets its best place first, then a second and a third
-            for g in sorted(need[i],key=lambda g:np.where(ok,score[g],0).max()):
+            for g in sorted(need[i],key=lambda g:np.where(ok,score[g]>.3,0).sum()):      # the rarest first
                 s=np.where(ok,score[g],0)*(.94+.06*rng.random(LAT.shape))
                 for (_,_,px,py,_) in got: s=s*((x-px)**2+(y-py)**2>GAP**2)
                 k=np.unravel_index(s.argmax(),s.shape)

@@ -21,6 +21,7 @@ public partial class ReactorShield : ArkModule
         _tag = Part("mv_tag"); if (_tag != null) _tagHome = _tag.Basis;
         _core = Part("glow_core") as GeometryInstance3D;
         _beam = GetNodeOrNull<Light3D>("spot_core"); _glow = GetNodeOrNull<Light3D>("omni_core"); _beam0 = _beam?.LightEnergy ?? 0; _glow0 = _glow?.LightEnergy ?? 0;
+        SpineGlow.Quiet(_needle); SpineGlow.Quiet(_tag); SpineGlow.Relays(this);
         AddUse("lever", "Try the lever", Try);
     }
 
@@ -47,4 +48,19 @@ public partial class ReactorShield : ArkModule
         float burn = (0.72f + 0.20f * swell + 0.22f * _n.GetNoise1D(_t * 7f)) * Power;
         _core?.SetInstanceShaderParameter("level", 0.20f * burn); if (_beam != null) _beam.LightEnergy = _beam0 * burn; if (_glow != null) _glow.LightEnergy = _glow0 * burn;
     }
+}
+
+/// <summary>Small helpers shared by the five stops of the spine.</summary>
+static class SpineGlow
+{
+    static ShaderMaterial? _relay;
+    /// <summary>The sealed relays wake and doze one by one, each at its own pace.</summary>
+    public static void Relays(ArkModule m)
+    {
+        if (m.Part("glow_relays") is not MeshInstance3D r || GD.Load<Shader>("res://shaders/ship/fibre.gdshader") is not { } sh) return;
+        if (_relay == null) { _relay = new ShaderMaterial { Shader = sh }; _relay.SetShaderParameter("mode", 1); _relay.SetShaderParameter("wave", 0f); _relay.SetShaderParameter("tint", new Color(1f, 0.50f, 0.13f)); _relay.SetShaderParameter("energy", 2.4f); }
+        for (int i = 0; i < r.Mesh.GetSurfaceCount(); i++) r.SetSurfaceOverrideMaterial(i, _relay);
+    }
+    /// <summary>Small things that never stop moving throw no shadow, so the lamps need not redraw theirs.</summary>
+    public static void Quiet(Node3D? n) { if (n is GeometryInstance3D g) g.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; }
 }

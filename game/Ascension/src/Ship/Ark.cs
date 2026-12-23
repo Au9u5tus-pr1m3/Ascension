@@ -109,7 +109,7 @@ public partial class Ark : Node3D
     /// <summary>Shortest way from one place to another.</summary>
     public static List<string> Route(string from, string to)
     {
-        var prev = new Dictionary<string, string> { [from] = "" }; var q = new Queue<string>(); q.Enqueue(from);
+        if (!Slots.ContainsKey(from) || !Slots.ContainsKey(to)) return new(); var prev = new Dictionary<string, string> { [from] = "" }; var q = new Queue<string>(); q.Enqueue(from);
         while (q.Count > 0) { var c = q.Dequeue(); if (c == to) break; foreach (var n in Slots[c].Next) if (!ClosedWays.Contains((c, n)) && !ClosedWays.Contains((n, c)) && prev.TryAdd(n, c)) q.Enqueue(n); }
         var r = new List<string>(); if (!prev.ContainsKey(to)) return r;
         for (var c = to; c != ""; c = prev[c]) r.Add(c); r.Reverse(); return r;

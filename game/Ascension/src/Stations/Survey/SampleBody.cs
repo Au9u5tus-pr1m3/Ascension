@@ -64,7 +64,7 @@ public partial class SampleBody : Node3D
     const string Moves = @"
 uniform float clock; uniform float wake; uniform float reach; uniform float press; uniform float swell; uniform float heat; uniform float glow; uniform float dead; uniform float burn; uniform float frost; uniform vec3 target; uniform int mode; uniform float tall = 0.16;
 varying vec3 op; varying float tip; varying float rnd; varying float lunge;
-vec3 move(vec3 p, vec3 n, vec2 uv, vec2 u2) {
+vec3 move(vec3 p, vec3 n, vec2 uv, vec2 u2, out float go) {
 	float t = clock, w = u2.x, r = u2.y;
 	if (mode == 0) {            // stands and sways: fronds, threads, arms
 		float a = w * w; p.x += (sin(t * 1.15 + r * 6.3 + w * 3.0) + 0.5 * sin(t * 2.1 + r * 17.0)) * 0.020 * a * wake; p.z += (cos(t * 0.9 + r * 9.1 + w * 2.6) + 0.4 * sin(t * 1.7 + r * 5.0)) * 0.018 * a * wake; p.y += sin(t * 1.4 + r * 8.0) * 0.006 * a * wake;
@@ -76,8 +76,8 @@ vec3 move(vec3 p, vec3 n, vec2 uv, vec2 u2) {
 		float s = sin(t * 2.0 - w * 2.2), g = wake * 0.17 * s * w; p.xz *= 1.0 - g; p.y += wake * 0.010 * s;
 	}
 	// straining: the free ends go for the tool in jerks
-	vec3 to = target - p; float far = length(to); float jerk = 0.62 + 0.38 * sin(t * 13.0 + r * 31.0) * sin(t * 5.3 + r * 7.0); lunge = reach * jerk * w;
-	p += to / max(far, 0.02) * min(far * 0.8, 0.085) * lunge;
+	vec3 to = target - p; float far = length(to); float jerk = 0.62 + 0.38 * sin(t * 13.0 + r * 31.0) * sin(t * 5.3 + r * 7.0); go = reach * jerk * w;
+	p += to / max(far, 0.02) * min(far * 0.8, 0.085) * go;
 	float low = clamp(p.y / max(tall, 0.01), 0.0, 1.0); p.y *= 1.0 - press * 0.46; p.xz *= 1.0 + press * 0.20 * (1.0 - abs(low * 2.0 - 1.0) * 0.5);
 	p += n * swell * (0.016 + 0.008 * sin(t * 7.0 + r * 12.0 + w * 9.0)) + p * swell * 0.16; p.y *= 1.0 - dead * 0.10 * w;
 	return p;
@@ -86,7 +86,7 @@ vec3 move(vec3 p, vec3 n, vec2 uv, vec2 u2) {
     static Shader FleshShader => _flesh ??= new Shader { Code = "shader_type spatial;\nrender_mode cull_disabled, diffuse_burley, specular_schlick_ggx;\n" + Moves + @"
 uniform vec3 skin : source_color; uniform vec3 deep : source_color; uniform vec3 glow_col : source_color; uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float rough = 0.34; uniform float veins = 0.6; uniform float bands = 0.0; uniform float thin = 0.5; uniform float grain = 6.0; uniform float wet = 0.7; uniform float spots = 0.0;
-void vertex() { tip = UV2.x; rnd = UV2.y; op = VERTEX; VERTEX = move(VERTEX, NORMAL, UV, UV2); }
+void vertex() { tip = UV2.x; rnd = UV2.y; op = VERTEX; float go; VERTEX = move(VERTEX, NORMAL, UV, UV2, go); lunge = go; }
 void fragment() {
 	vec3 w = pow(abs(normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz)), vec3(3.0)); w /= w.x + w.y + w.z; vec3 q = op * grain;
 	vec3 a = texture(noise_tex, q.zy).rgb * w.x + texture(noise_tex, q.xz + 0.3).rgb * w.y + texture(noise_tex, q.xy + 0.7).rgb * w.z; vec3 b = texture(noise_tex, UV * 2.3 + rnd * 7.0).rgb;
@@ -100,14 +100,13 @@ void fragment() {
 	float fr = smoothstep(1.0 - frost, 1.18 - frost, a.r * 0.5 + b.r * 0.5 + 0.06) * step(0.001, frost); col = mix(col, vec3(0.80, 0.86, 0.90), fr * 0.9);
 	ALBEDO = col; ROUGHNESS = clamp(mix(rough + (a.b - 0.5) * 0.22, 0.85, max(dead * 0.7, fr)), 0.06, 1.0); SPECULAR = 0.55; METALLIC = 0.0; CLEARCOAT = wet * (1.0 - dead) * (1.0 - fr); CLEARCOAT_ROUGHNESS = 0.10; BACKLIGHT = mix(deep, skin, 0.6) * thin * (1.0 - fr); RIM = 0.35 * (1.0 - dead); RIM_TINT = 0.6; EMISSION = e;
 	NORMAL_MAP = vec3(0.5 + (a.r - 0.5) * 0.5, 0.5 + (b.b - 0.5) * 0.5, 1.0); NORMAL_MAP_DEPTH = 0.55;
-	if (!FRONT_FACING) NORMAL = -NORMAL;
 }" };
 
     /// <summary>Clear flesh and crystal: seen by its edges and by what is inside it.</summary>
     static Shader GlassShader => _glass ??= new Shader { Code = "shader_type spatial;\nrender_mode cull_disabled, specular_schlick_ggx, depth_prepass_alpha;\n" + Moves + @"
 uniform vec3 skin : source_color; uniform vec3 deep : source_color; uniform vec3 glow_col : source_color; uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable; uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform float bend = 0.05; uniform float body = 0.25; uniform float seams = 0.0; uniform float rough = 0.06;
-void vertex() { tip = UV2.x; rnd = UV2.y; op = VERTEX; VERTEX = move(VERTEX, NORMAL, UV, UV2); }
+void vertex() { tip = UV2.x; rnd = UV2.y; op = VERTEX; float go; VERTEX = move(VERTEX, NORMAL, UV, UV2, go); lunge = go; }
 void fragment() {
 	float ndv = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), f = pow(1.0 - ndv, 3.0); vec3 n1 = texture(noise_tex, op.xy * 7.0 + rnd).rgb, n2 = texture(noise_tex, op.zy * 5.0 - rnd + clock * 0.012 * wake).rgb;
 	vec3 behind = textureLod(screen, SCREEN_UV - NORMAL.xy * bend * (0.4 + 0.6 * n1.r), (rough + dead * 0.4 + frost * 0.6) * 6.0).rgb;
@@ -117,7 +116,7 @@ void fragment() {
 	e += glow_col * glow * f * 0.7 * (1.0 - dead) + vec3(1.0, 0.33, 0.10) * lunge * f * 0.8;
 	float edge = burn * 1.25 - (n1.r * 0.7 + n2.r * 0.4); if (edge > 0.0) discard; e += vec3(1.0, 0.42, 0.10) * smoothstep(-0.12, 0.0, edge) * step(0.001, burn) * 9.0;
 	vec3 tint = mix(vec3(1.0), skin, 0.55 + 0.35 * f); float milk = clamp(body * (0.5 + 0.8 * n2.r) + dead * 0.45 + frost * 0.8 * n1.r, 0.0, 0.95);
-	ALBEDO = mix(vec3(0.0), mix(skin, vec3(0.75, 0.8, 0.84), max(frost, dead * 0.5)), milk) * 0.8; EMISSION = behind * tint * (1.0 - milk) * (1.0 - f * 0.55) + e + deep * f * 0.10; ROUGHNESS = clamp(rough + dead * 0.4 + frost * 0.5, 0.04, 1.0); SPECULAR = 0.7; METALLIC = 0.0; RIM = 0.3; if (!FRONT_FACING) NORMAL = -NORMAL;
+	ALBEDO = mix(vec3(0.0), mix(skin, vec3(0.75, 0.8, 0.84), max(frost, dead * 0.5)), milk) * 0.8; EMISSION = behind * tint * (1.0 - milk) * (1.0 - f * 0.55) + e + deep * f * 0.10; ROUGHNESS = clamp(rough + dead * 0.4 + frost * 0.5, 0.04, 1.0); SPECULAR = 0.7; METALLIC = 0.0; RIM = 0.3;
 }" };
 
     static Shader MoteShader => _motes ??= new Shader { Code = "shader_type spatial;\nrender_mode diffuse_burley, specular_schlick_ggx;\n" + Moves + @"

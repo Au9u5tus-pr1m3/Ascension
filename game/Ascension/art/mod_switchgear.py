@@ -46,7 +46,7 @@ for i, bx in enumerate(BX, 1):
             for n in range(3): F.add(prism([(-z, y) for z, y in [(-.075, .0), (.055, .0), (.062, .060), (.045, .098), (.010, .112), (-.045, .108), (-.072, .07)]], .0055, .002, 1), 'copper', (cx + t * (.0275 + n * .0078), .938, -.400), rot=(0, 90, 0))
             ext([(-.485, .930), (-.335, .930), (-.332, .965), (-.352, 1.012), (-.40, 1.022), (-.47, 1.0)], .016, 'graphite', cx + t * .058, .005)
         F.add(lathe([(0, -.088), (.012, -.088), (.012, .088), (0, .088)], 16, .001), 'steel', (cx, .982, -.440), rot=(0, 0, 90)); [F.add(lathe([(0, 0), (.021, 0), (.021, .012), (.014, .016), (0, .016)], 20, .002), 'brass', (cx + t * .072, .982, -.440), rot=(0, 0, -90 * t)) for t in (-1, 1)]
-    F.mark(f'fx_arc_{i}', (bx, 1.02, -.36), kind='sparks')
+    F.mark(f'fx_arc_{i}', (bx, 1.02, -.36), kind='arc')
     # arc chute: a stack of thin dark fins behind the contacts
     for n in range(9): F.add(rbox(.40, .0045, .13, .0015, 1), 'dark', (bx, .965 + n * .019, -.565))
     for s in (-1, 1): F.add(plate(.15, .24, .014, .025, .004), 'ceramic', (bx + s * .207, 1.035, -.565), rot=(0, 90, 0))
@@ -66,7 +66,7 @@ for i, bx in enumerate(BX, 1):
     F.add(rbox(.152, .075, .075, .010), 'graphite', B((0, -.085, .285))); F.add(rbox(.152, .05, .06, .008), 'steel', B((0, -.42, .305))); F.socks([B((x, -.085, .3225)) for x in (-.045, .045)], r=.010)
     F.add(lathe([(0, -.176), (.013, -.176), (.013, .176), (0, .176)], 20, .001), 'steel', B((0, -.388, .470)), rot=(0, 0, 90)); F.add(lathe([(.014, -.118), (.024, -.114), (.026, -.07), (.0245, 0), (.026, .07), (.024, .114), (.014, .118)], 30, .003), 'rubber', B((0, -.388, .470)), rot=(0, 0, 90)); [F.add(band(.0262, .012, .012, 30, .003), 'amber', B((x, -.388, .470)), rot=(0, 0, 90)) for x in (-.128, .128)]
     F.add(lathe([(0, -.062), (.013, -.062), (.013, .062), (0, .062)], 16, .001), 'steel', PIN, rot=(0, 0, 90)); F.body(); F.part(f'mv_ram_{i}', PIN, parent=P); F.add(lathe([(0, .0), (.0165, .0), (.0165, .46), (0, .46)], 20, .001), 'steel', PIN, R=look(-d)); F.add(lathe([(0, -.022), (.030, -.022), (.030, .022), (0, .022)], 22, .004), 'steel', PIN, rot=(0, 0, 90)); F.body()
-    F.mark(f'hand_breaker_{i}', B((0, -.388, .480)), (-10, 180, 0)); F.mark(f'pin_{i}', PIN); F.mark(f'cyl_{i}', A)
+    F.mark(f'hand_breaker_{i}', B((0, -.388, .480)), (-10, 0, 0)); F.mark(f'pin_{i}', PIN); F.mark(f'cyl_{i}', A)
     # gauge on the fascia below
     G = Frame(m, F.p((bx, .702, -.127)), R=F.R @ rotm(-50.5, 0, 0)); G.add(lathe([(0, 0), (.074, 0), (.074, .012), (.066, .020), (.060, .020), (.058, .008), (0, .008)], 44, .003), 'brass', rot=(90, 0, 0)); G.add(lathe([(0, .0082), (.057, .0082), (.057, .009), (0, .009)], 40, 0), 'ceramic', rot=(90, 0, 0))
     for t in range(13): a = math.radians(150 - t * 10); k = .010 if t % 3 == 0 else .006; G.add(rbox(k, .0014 if t % 3 else .0022, .0006, .0002, 1), 'black' if t < 10 else 'amber', (math.cos(a) * .046, math.sin(a) * .046 - .012, .0095), rot=(0, 0, math.degrees(a)))
@@ -80,8 +80,9 @@ for a in range(0, 100, 10): q = math.radians(90 + a); F.add(rbox(.013, .0035, .0
 for a in (90, 180): q = math.radians(a); F.add(lathe([(0, 0), (.017, 0), (.017, .03), (.012, .036), (0, .036)], 20, .002), 'brass', (ix + math.cos(q) * .165, 1.13 + math.sin(q) * .165, -.462), rot=(90, 0, 0))
 F.part('mv_isolator', (ix, 1.13, -.44)); F.add(lathe([(0, 0), (.080, 0), (.080, .030), (.066, .046), (.034, .050), (0, .050)], 40, .005), 'gun', (ix, 1.13, -.436), rot=(90, 0, 0)); F.add(prism([(-.030, -.055), (.030, -.055), (.026, .13), (.020, .235), (-.020, .235), (-.026, .13)], .034, .008, 3), 'steel', (ix, 1.13, -.382)); F.socks([(ix, 1.13, -.365)], r=.020)
 F.add(lathe([(0, 0), (.014, 0), (.014, .03), (.026, .034), (.029, .06), (.029, .13), (.024, .155), (0, .160)], 30, .003), 'rubber', (ix, 1.335, -.375), rot=(90, 0, 0)); F.add(band(.0302, .010, .014, 30, .003), 'amber', (ix, 1.335, -.325), rot=(90, 0, 0)); F.body()
-F.mark('hand_isolator', (ix, 1.335, -.26), (0, 180, 0)); F.mark('fx_isolator', (ix, 1.45, -.6), kind='sparks')
+F.mark('hand_isolator', (ix, 1.335, -.26)); F.mark('fx_isolator', (ix, 1.45, -.6), kind='arc')
 
+m.part('copper_v', (0, 0, 0)); m.parts['copper_v'].R = np.column_stack([X, -Z, Y]); m.body()   # upright bars: turned, so their brushing runs along them
 # ---------------------------------------------------------------- copper: nested bars with big bends, ceramic everywhere it is held
 for n, (y, xe) in enumerate(((1.62, -1.26), (1.455, -1.44), (1.29, -1.62))):
     z = -.455 - n * .0; bar(F, [(X0 - .5, y, z), (xe, y, z), (xe, 1.075, z)], .115, .046, .105, n=12); t = insulator(F, (xe, .762, z), r=.078, h=.225, n=3); F.add(lathe([(0, 0), (.024, 0), (.024, .07), (0, .07)], 20, .002), 'brass', t - [0, .02, 0])
@@ -90,10 +91,10 @@ for n, (y, xe) in enumerate(((2.33, -.10), (2.13, -.34))):   # the heavy pair be
     bar(F, [(X0 - .5, y, -.98), (xe, y, -.98), (xe, 4.3, -.98)], .155, .055, .16, n=14); [insulator(F, (q, y, -1.42), (0, 0, 1), r=.066, h=.30, n=4) for q in (-2.4, -1.15)]; splice(F, (-1.78, y, -.952), .20, .145)
 for n, (y, x0, x1) in enumerate(((2.14, 2.02, -.76), (2.31, 2.19, -.60))):   # the common bus from the isolator across all three
     xe = x0; bar(F, [(xe, 1.36, -.80 - .0 * n), (xe, y, -.80), (.52 if False else x1 + .0, y, -.80)], .13, .05, .13, n=12)
-for bx in BX: bar(F, [(bx, 2.36, -.755), (bx, 1.80, -.755)], .125, .034, 0); splice(F, (bx, 2.225, -.738), .125, .30, .018, r=.014); insulator(F, (bx + .46, 2.78, -.80), (0, -1, 0), r=.072, h=.30, n=4)
+for bx in BX: bar(F, [(bx, 2.36, -.755), (bx, 1.80, -.755)], .125, .036, 0, part='copper_v'); splice(F, (bx, 2.225, -.738), .125, .30, .018, r=.014); insulator(F, (bx + .46, 2.78, -.80), (0, -1, 0), r=.072, h=.30, n=4)
 for n, bx in enumerate(BX):   # outgoing: down through the bed, up the back, away overhead
-    q = bx + .44; bar(F, [(q, .72, -1.28), (q, 2.5 + n * .16, -1.28), (X1 + .6, 2.5 + n * .16, -1.28)], .12, .046, .13, n=10); insulator(F, (q, 1.20, -1.62), (0, 0, 1), r=.058, h=.26, n=3); F.add(prism(octo(.17, .10, .02), .07, .008), 'graphite', (q, 1.20, -1.28))
-for q in (-2.62, -1.95, -.95): t = insulator(F, (q, .762, -.98), r=.085, h=.34, n=5); bar(F, [(q, t[1] - .02, -.98), (q, 1.9, -.98)], .07, .05, 0)
+    q = bx + .44; bar(F, [(q, .72, -1.28), (q, 2.5 + n * .16, -1.28), (X1 + .6, 2.5 + n * .16, -1.28)], .13, .05, .13, n=10, part='copper_v'); F.add(prism(octo(.215, .055, .015), .13, .010), 'ceramic', (q, .800, -1.28)); F.add(prism(octo(.26, .030, .008), .17, .008), 'gun', (q, .772, -1.28)); F.socks([(q + a, .788, -1.215) for a in (-.105, .105)], (0, 1, 0), .010); insulator(F, (q, 1.20, -1.62), (0, 0, 1), r=.058, h=.26, n=3); F.add(prism(octo(.17, .10, .02), .07, .008), 'graphite', (q, 1.20, -1.28))
+for q in (-2.62, -1.95, -.95): t = insulator(F, (q, .762, -.98), r=.085, h=.34, n=5); bar(F, [(q, t[1] - .02, -.98), (q, 2.06, -.98)], .075, .05, 0, part='copper_v'); splice(F, (q, 2.085, -.950), .13, .10, .016, r=.010)
 F.piston((-2.62, .8, -.62), (-2.42, 1.10, -.98), .045); F.add(prism(octo(.60, .16, .04), .22, .014, 3), 'graphite', (-2.35, .84, -.60)); F.panel(.42, .10, (-2.35, .84, -.49), mat='pale', c=.02, amber=.5)
 
 # a cam drum that times the relays: it steps round now and then
@@ -118,7 +119,7 @@ for q in np.arange(-3.0, 2.9, .9): F.add(tube([(q, 3.0, -1.15), (q, 2.86, -1.15)
 # ---------------------------------------------------------------- lights and markers
 def down(n, at, to, **k):
     a, t = np.array(at, float), np.array(to, float); d = unit(t - a); F.add(prism(octo(.20, .085, .02), .10, .010), 'graphite', a - d * .05, R=look(d) @ rotm(90, 0, 0)); F.part('glow_' + n, a); F.add(rbox(.13, .004, .035, .001, 1), 'glow_lamp', a + d * .002, R=look(d)); F.body(); F.aim(n, a + d * .03, t, **k)
-down('spot_a', (.75, 2.62, -.02), (.28, 1.05, -.62), energy=5.2, range=4.6, angle=50, color='#ffe6c8'); down('spot_b', (-1.35, 2.60, .02), (-1.95, 1.30, -.60), energy=4.6, range=4.6, angle=50, color='#ffdcb4'); F.aim('spot_c', (-.15, .83, -1.40), (.3, 2.1, -.85), energy=1.3, range=3.2, angle=62, color='#ffb870', shadow=0)
-m.mark('probe_a', (.5, 1.75, 7), size=[9, 7, 14.5]); F.mark('use_switchgear', (.30, 0, 1.02)); F.mark('hand_switchgear', (.30, 1.10, -.2), (0, 180, 0)); F.aim('view_switchgear', (1.30, 1.56, 1.46), (.18, 1.17, -.55), fov=50); F.mark('snd_switchgear', (.3, 1.4, -.8), cue='hum_switchgear', db=0, range=15)
+down('spot_a', (.75, 2.62, -.02), (.28, 1.05, -.62), energy=4.4, range=4.6, angle=52, color='#ffe6c8'); down('spot_b', (-1.35, 2.60, .02), (-1.95, 1.30, -.60), energy=4.6, range=4.6, angle=50, color='#ffdcb4'); F.aim('spot_c', (-.15, .83, -1.40), (.3, 2.1, -.85), energy=1.3, range=3.2, angle=62, color='#ffb870', shadow=0)
+m.mark('probe_a', (.5, 1.75, 7), size=[9, 7, 14.5]); F.mark('use_switchgear', (.30, 0, 1.02)); F.mark('hand_switchgear', (.30, 1.10, -.2)); F.aim('view_switchgear', (1.02, 1.60, 1.36), (.20, 1.205, -.55), fov=54); F.mark('snd_switchgear', (.3, 1.4, -.8), cue='hum_switchgear', db=0, range=15)
 ways(m, 'a', [r.at(q, -.86, .36) for q in np.arange(.8, sh(3.4), 1.3)] + [F.p((x, .81, -.255)) for x in (2.5, 1.6, .7, -.2, -1.1, -2.0, -2.9)] + [r.at(q, -.86, .36) for q in np.arange(sh(10.9), r.L - .3, 1.3)]); ways(m, 'b', [r.at(q, .86, .36) for q in np.arange(1.2, r.L - .6, 2.2)]); ways(m, 'c', [F.p((x, 2.90, .06)) for x in (-3.0, -1.6, 0, 1.4, 2.7)], 'wall', F.d((0, 0, 1))); F.mark('weld_a', (-1.78, 2.13, -.90)); F.mark('weld_b', (2.6, 1.9, .06))
 finish(m)

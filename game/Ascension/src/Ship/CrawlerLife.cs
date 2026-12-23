@@ -15,7 +15,7 @@ public partial class Carrier : Node3D
     {
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; const string path = "res://assets/models/props/carrier.glb";
         if (!ResourceLoader.Exists(path) || GD.Load<PackedScene>(path) is not { } p) { _dead = true; return; }
-        var m = p.Instantiate<Node3D>(); AddChild(m); FineMats.Dress(m, 2.4f, 0.45f, 0.86f);
+        var m = p.Instantiate<Node3D>(); AddChild(m); FineMats.Dress(m, 2.4f, 0.45f, 0.70f); FineMats.Dust(2.4f, 0.45f, 0.70f, 0.22f);
         _body = m.FindChild("mv_body", true, false) as Node3D; _tray = m.FindChild("mv_tray", true, false) as Node3D; _eye = m.FindChild("mv_eye", true, false) as Node3D; _slab = m.FindChild("glow_slab", true, false) as MeshInstance3D;
         for (int i = 1; i <= 4; i++) if (m.FindChild($"mv_wheel{i}", true, false) is Node3D w) _wheels.Add(w);
         if (_tray != null) _trayHome = _tray.Position; if (_body != null) _bodyHome = _body.Position; else _dead = true; _t = GD.Randf() * 20;
@@ -103,14 +103,13 @@ public partial class CrawlerLife : Node3D
 
     void Read(string key, ArkModule m)
     {
-        var path = PathOf(m); var made = new Dictionary<string, Stop>();
+        var path = PathOf(m); if (_fit != null && _fit.RootElement.TryGetProperty(m.Id, out var known)) { Measured(key, m, path, known); return; }
+        var made = new Dictionary<string, Stop>();
         foreach (var w in m.Markers.Values.Where(x => x.Name.StartsWith("way_")))
         {
-            var k = w.S("kind", "floor") switch { "wall" => Kind.Wall, "ceiling" => Kind.Ceiling, _ => Kind.Floor }; var at = w.At.Origin; var mid = Nearest(path, at); var side = new Vector3(at.X - mid.X, 0, at.Z - mid.Z);
-            if (path.Length < 3 && m.Id is "waking_pod" or "cabin") side = new Vector3(at.X, 0, at.Z + 2.8f);
-            if (side.LengthSquared() < 1e-4f) side = Vector3.Right; side = side.Normalized();
+            var k = w.S("kind", "floor") switch { "wall" => Kind.Wall, "ceiling" => Kind.Ceiling, _ => Kind.Floor }; var side = Side(m, path, w.At.Origin);
             // a marker turned on purpose says which way is up; otherwise its kind does
-            var y = w.At.Basis.Y; var up = k switch { Kind.Floor => Vector3.Up, Kind.Ceiling => Vector3.Down, _ => Mathf.Abs(y.Y) < 0.5f ? y : -side }; made[w.Name] = Put(key, w.Name, m, at, k, up, side, w.Name.Contains("hull"));
+            var y = w.At.Basis.Y; var up = k switch { Kind.Floor => Vector3.Up, Kind.Ceiling => Vector3.Down, _ => Mathf.Abs(y.Y) < 0.5f ? y : -side }; made[w.Name] = Put(key, w.Name, m, w.At.Origin, k, up, side, w.Name.Contains("hull"));
         }
         foreach (var w in m.Markers.Values.Where(x => made.ContainsKey(x.Name))) foreach (var n in w.L("next")) if (made.TryGetValue(n, out var o)) Link(made[w.Name].Id, o.Id);
         if (made.Values.Count(s => !s.Hull) >= 4 || Quiet.Contains(m.Id)) return;
@@ -130,6 +129,22 @@ public partial class CrawlerLife : Node3D
             var ring = new[] { new Vector3(-0.5f, 0, -1.6f), new(0.5f, 0, -1.6f), new(1.6f, 0, -0.5f), new(1.6f, 0, 0.5f), new(0.5f, 0, 1.6f), new(-0.5f, 0, 1.6f), new(-1.6f, 0, 0.5f), new(-1.6f, 0, -0.5f) }; var s = ring.Select((p, i) => Put(key, $"ring{i}", m, p, Kind.Floor, Vector3.Up, p.Normalized())).ToArray();
             for (int i = 0; i < 8; i++) { Link(s[i].Id, s[(i + 1) % 8].Id); if (i % 2 == 1) Link(s[i].Id, s[(i + 3) % 8].Id); }
         }
+    }
+    static Vector3 Side(ArkModule m, Vector2[] path, Vector3 at)
+    {
+        var mid = Nearest(path, at); var side = new Vector3(at.X - mid.X, 0, at.Z - mid.Z); if (path.Length < 3 && m.Id is "waking_pod" or "cabin") side = new Vector3(at.X, 0, at.Z + 2.8f);
+        return side.LengthSquared() < 1e-4f ? Vector3.Right : side.Normalized();
+    }
+    /// <summary>A stop whose surfaces have been measured (art/ext_crawl_fit.py): "@name" is a place and its up, "a>b" a stretch between two.</summary>
+    void Measured(string key, ArkModule m, Vector2[] path, JsonElement known)
+    {
+        var made = new Dictionary<string, Stop>();
+        foreach (var e in known.EnumerateObject())
+        {
+            if (!e.Name.StartsWith('@')) continue; float F(int k) => (float)e.Value[k].GetDouble(); var at = new Vector3(F(0), F(1), F(2)); var up = new Vector3(F(3), F(4), F(5)); var n = e.Name[1..];
+            made[n] = Put(key, n, m, at, up.Y > 0.7f ? Kind.Floor : up.Y < -0.7f ? Kind.Ceiling : Kind.Wall, up, Side(m, path, at), n.Contains("hull"));
+        }
+        foreach (var e in known.EnumerateObject()) { int i = e.Name.IndexOf('>'); if (i > 0 && made.TryGetValue(e.Name[..i], out var a) && made.TryGetValue(e.Name[(i + 1)..], out var b)) Link(a.Id, b.Id); }
     }
 
     /// <summary>Neighbouring stops of the ship meet at their ends: join the nearest way points across the gap.</summary>
@@ -248,7 +263,13 @@ public partial class CrawlerLife : Node3D
             if (near < 1.6f) { float k = Mathf.Clamp((1.6f - near) / 0.7f, 0, 1); aside = s.Out * 0.20f * k + (near > 0.05f ? flat / near * 0.10f * k : Vector3.Zero); if (near < 0.75f) b.Hold = true; }
         }
         else if (eyes is { } e2 && !b.Arrived && e2.DistanceTo(b.Spot) < 1.0f) b.Hold = true;
-        b.Aside = aside;
+        // shoulder room between robots on the same surface
+        foreach (var o in _crew)
+        {
+            if (o == w || o.Body.Detail == 2) continue; var v = b.Spot - o.Body.Spot; float gap = v.Length(); if (gap > 0.86f || gap < 0.02f || o.Body.Upward.Dot(b.Upward) < 0.7f) continue;
+            if (!b.Arrived || o.Body.Arrived) aside += v / gap * (0.86f - gap) * 0.55f;
+        }
+        b.Aside = aside.LimitLength(0.32f);
     }
 
     // ------------------------------------------------ jobs
@@ -274,14 +295,15 @@ public partial class CrawlerLife : Node3D
         w.Sleepy += 0.09f; bool tired = w.Sleepy > 1 && _r.NextDouble() < 0.6, hull = _stops[w.At].Hull; var far = Reach(w.At, 14f); Spot? best = null; float score = -99;
         foreach (var s in _spots)
         {
-            if (s.Taken != null || s.Again > _beat || !far.TryGetValue(s.Stop, out var way) || _stops[s.Stop].Hull != hull) continue;
+            if (s.Taken != null || s.Again > _beat || !far.TryGetValue(s.Stop, out var way) || _stops[s.Stop].Hull != hull || _spots.Any(o => o.Taken != null && o.Stand.DistanceSquaredTo(s.Stand) < 0.8f)) continue;
             float v = (float)_r.NextDouble() * 2.2f - Mathf.Abs(way.Cost - 4f) * 0.14f + (s.Perch ? tired ? 4 : -5 : s.Weld ? 0.7f : 0) + (s.Place == w.Home ? 0.5f : 0); if (v > score) { score = v; best = s; }
         }
         if (best == null) { w.Wait = 1.5f + (float)_r.NextDouble() * 3; return; }
         best.Taken = w; w.Spot = best; w.Do = best.Weld ? _r.NextDouble() < 0.82 ? Crawler.Mode.Weld : Crawler.Mode.Drill : _r.NextDouble() < 0.72 ? Crawler.Mode.Inspect : Crawler.Mode.Drill;
         var ids = new List<int>(); for (int c = best.Stop; c != w.At; c = far[c].From) ids.Add(c); ids.Reverse(); var t = new Track(); t.Add(w.Body.Spot, w.Body.Upward); int prev = w.At;
         foreach (var id in ids) { Lay(t, _stops[prev], _stops[id]); prev = id; }
-        var up = _stops[best.Stop].Up; if (t.End.DistanceTo(best.Stand) > 0.03f) t.To(best.Stand, up); if (!best.Perch) t.Add(best.Stand + best.Face * 0.012f, up);
+        // the last step is on the surface as measured, not as marked
+        var up = t.EndNormal; var stand = best.Stand - up * (best.Stand - t.End).Dot(up) * (best.Perch ? 0 : 1); if (t.End.DistanceTo(stand) > 0.03f) t.To(stand, best.Perch ? _stops[best.Stop].Up : up); if (!best.Perch) t.Add(stand + (best.Face - up * best.Face.Dot(up)) * 0.012f, up);
         w.At = best.Stop; w.Phase = 1; w.Wait = 0.35f; w.Body.Walk(t);
     }
 

@@ -53,7 +53,7 @@ void fragment() {
 			float ce = weather(guv(normalize(n + s * 0.0019)), dx, dy), cw = weather(guv(normalize(n - s * 0.0019)), dx, dy); float cr = clamp(0.80 + (cw - ce) * 1.9, 0.28, 1.55); float cov = smoothstep(0.06, 0.66, cl);
 			vec3 cc = vec3(0.90, 0.93, 0.98) * (0.55 + 0.6 * cl) * cr; vec3 clit = cc * (smoothstep(-0.16, 0.24, mu) * (0.24 + 0.95 * max(mu, 0.0))) * sunc * 1.45 + vec3(0.03, 0.05, 0.09) * smoothstep(-0.25, 0.1, mu); lit = mix(lit, clit, cov);
 			float nt = 1.0 - smoothstep(-0.16, 0.03, mu); vec3 cit = texture(noise, uv * vec2(46.0, 23.0)).rga; float town = smoothstep(0.60, 0.92, cit.x) * smoothstep(0.45, 0.8, texture(noise, uv * vec2(240.0, 120.0)).b) * smoothstep(0.5, 0.9, texture(noise, uv * vec2(700.0, 350.0)).a); float coast = smoothstep(0.55, 0.0, hc * 3.0);
-			lit += vec3(1.0, 0.62, 0.28) * town * coast * (1.0 - water) * nt * (1.0 - cov * 0.8) * 0.9;
+			lit += vec3(1.0, 0.62, 0.28) * town * coast * (1.0 - water) * nt * (1.0 - cov * 0.8) * 0.45;
 		} else {
 			float h = km(uv, dx, dy); float depth = max(-h, 0.0); float basin = smoothstep(0.003, 0.10, depth); float co = T(surface, uv, dx, dy).r; vec2 g = uv * vec2(360.0, 180.0);
 			float du = texture(noise, g * 0.012).r - 0.5, d2 = texture(noise, g * 0.05).r - 0.5, d3 = texture(noise, g * 0.21).g - 0.5, d4 = texture(noise, g * 0.8).a - 0.5; float dust = du + 0.6 * d2 + 0.35 * d3 + 0.18 * d4;

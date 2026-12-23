@@ -13,7 +13,7 @@ def _chord(D, notes, at, d, r, dyn, g, att=2.6, rel=3.2, players=5, mute=1., hal
 def _stars(D, r, t0, t1, count, pool, g, t60=4.5, far=1.1):
     for a in np.sort(r.uniform(t0, t1, count)): D.put(chime(pool[r.integers(len(pool))], r, r.uniform(.25, .6), t60, r.uniform(-.85, .85)), a, g * r.uniform(.5, 1), .7, far)
 
-@cue("mus_waking", "music", -23, 2, note="90 s, plays once. Waking and the first look round. Felt piano, muted low strings, glass.", q=.6)
+@cue("mus_waking", "music", -23, 2, db=-6, note="90 s, plays once. Waking and the first look round. Felt piano, muted low strings, glass.", q=.6)
 def mus_waking(c):
     r = rng(c["name"]); D = Desk(92.); D.put(pad_air(["D3", "A3", "D4"], 26, r, 7, 8, .7), 0, .13, .7, .5); D.put(sub("D1", 9, r, 4, 6), 1.5, .10, 0); D.put(glass("A5", 7, r, 3.5, 5, .22, -.4), 1.0, .24, .8, .7)
     def say(seq, vel, g=1., p=0.):
@@ -28,7 +28,7 @@ def mus_waking(c):
     for a, f, p in ((14., "E6", .5), (24.5, "A5", -.4), (35., "D6", .4), (43.6, "E6", -.5), (57., "C6", .4), (72., "A5", -.3), (81.6, "E6", .3)): D.put(glass(f, 4., r, 2.2, 5., .15, p), a, .26, .8, 1.); D.put(chime(f, r, .35, 4., -p), a + .9, .25, .8, .9)
     y = glue(D.mix(hall=.62, far=.42), amt=.12); y = tone(y, WARM, .4); y[:, -ns(5.):] *= np.linspace(1, 0, ns(5.)) ** 1.4; return y[:, :ns(91.)]
 
-@cue("mus_walk", "music", -20.5, 2, True, note="120 s, loops. The first walk to the bridge: wonder, taken slowly.", q=.6)
+@cue("mus_walk", "music", -20.5, 2, True, db=-6, note="120 s, loops. The first walk to the bridge: wonder, taken slowly.", q=.6)
 def mus_walk(c):
     r = rng(c["name"]); D = Desk(120., True); L = D.n / SR; S = L / 10
     ch = [(["D2", "A2", "E3"], ["D3", "A3", "E4", "A4", "D5"], .40), (["Bb1", "F2", "D3"], ["D3", "A3", "E4", "F4", "C5"], .44), (["G1", "D2", "B2", "F3"], ["D3", "B3", "E4", "F4", "A4"], .50), (["Bb1", "F2", "D3", "G3"], ["D3", "G3", "Bb3", "D4", "A4"], .56), (["F1", "C2", "A2", "E3"], ["C3", "A3", "E4", "G4", "C5"], .66), (["E2", "C3", "G3", "D4"], ["E3", "C4", "D4", "G4", "B4"], .72), (["Bb1", "F2", "D3", "A3", "C4"], ["F3", "A3", "D4", "E4", "A4"], .82), (["G1", "D2", "Bb2", "F3", "A3"], ["G3", "Bb3", "D4", "F4", "C5"], .86), (["A1", "E2", "D3", "G3"], ["E3", "A3", "D4", "E4", "B4"], .66), (["D1", "D2", "A2", "D3"], ["D3", "A3", "E4", "F4", "A4"], .46)]
@@ -44,7 +44,7 @@ def mus_walk(c):
     for a in (5.0, 6.0, 7.0, 8.0): D.put(drum(r, 40, 1.8, .15, 3.4), a * S, .24, .9, .3)
     return tone(glue(D.mix(hall=.60, far=.40), True, .15), WIDE, .35, circ=True)
 
-@cue("mus_cruise", "music", -21.5, 2, True, note="180 s, loops. A hundred and thirty-six days: a slow pulse, enormous distance, one voice.", q=.6)
+@cue("mus_cruise", "music", -21.5, 2, True, db=-6, note="180 s, loops. A hundred and thirty-six days: a slow pulse, enormous distance, one voice.", q=.6)
 def mus_cruise(c):
     r = rng(c["name"]); D = Desk(180., True); L = D.n / SR; B = L / 60; S = L / 9
     ch = [["D2", "A2", "E3", "F3"], ["Bb1", "F2", "D3", "A3"], ["G1", "D2", "Bb2", "F3", "A3"], ["A1", "E2", "D3", "G3"], ["D2", "A2", "E3", "C4"], ["F1", "C2", "A2", "E3", "G3"], ["C2", "G2", "D3", "E3", "B3"], ["Bb1", "F2", "C3", "D3", "A3"], ["A1", "E2", "B2", "D3"]]; vol = [.42, .46, .54, .5, .56, .70, .74, .66, .46]
@@ -61,7 +61,7 @@ def mus_cruise(c):
     _stars(D, r, 0, L - 1, 44, ["A5", "D6", "E6", "C6", "G5", "E5", "D5"], .17, 5.); wind = cnoise(D.n, [(90, -26), (240, -4), (500, 0), (1100, -6), (3000, -20)], r, 2) * np.clip(wander(D.n, .02, .09, r, 2) + .15, 0, 1); D.put(wind, 0, .035, .8, .5)
     return tone(glue(D.mix(hall=.60, far=.52), True, .15), WIDE, .35, circ=True)
 
-@cue("mus_survey", "music", -21.5, 2, True, note="180 s, loops. Three worlds and a clock: plucked fives, patient strings, a question that is nearly answered.", q=.6)
+@cue("mus_survey", "music", -21.5, 2, True, db=-6, note="180 s, loops. Three worlds and a clock: plucked fives, patient strings, a question that is nearly answered.", q=.6)
 def mus_survey(c):
     r = rng(c["name"]); D = Desk(180., True); L = D.n / SR; bars = 50; W = L / bars; b = W / 5
     roots = ["D", "D", "Bb", "C", "D", "G", "Bb", "A", "F", "C"]; sc = dict(D=["D3", "A3", "E4", "F4", "C4"], Bb=["Bb2", "F3", "D4", "A4", "C4"], C=["C3", "G3", "E4", "D4", "B3"], G=["G2", "D3", "Bb3", "F4", "A3"], A=["A2", "E3", "D4", "G4", "B3"], F=["F2", "C3", "A3", "E4", "G4"]); bass = dict(D="D2", Bb="Bb1", C="C2", G="G1", A="A1", F="F1"); hold = dict(D=["D2", "A2", "E3"], Bb=["Bb1", "F2", "D3"], C=["C2", "G2", "E3"], G=["G1", "D2", "Bb2"], A=["A1", "E2", "D3"], F=["F1", "C2", "A2"])
@@ -85,7 +85,7 @@ def mus_survey(c):
     D.put(voice([(0, "A4", 0), (2, "A4", .45), (6, "G4", .5), (9.5, "A4", .55), (13, "D5", .7), (18, "B4", .55), (22, "A4", .4), (26, "A4", 0)], 27, r, .26, .9, 1.08), 30.4 * W, .10, .8, 1.); _stars(D, r, 0, L - 1, 30, ["A5", "D6", "E6", "C6", "F5"], .16, 4.)
     return tone(glue(D.mix(hall=.55, far=.42), True, .15), [(27, -9), (38, -3), (58, 0), (110, 0), (220, -2), (450, -4), (900, -9), (1800, -16), (3600, -25), (8000, -38), (15000, -52)], .35, circ=True)
 
-@cue("mus_recall", "music", -17.5, 2, True, note="90 s, loops. The gate is closing. Drums and low strings drive; the horns carry the tune with their heads up.", q=.6)
+@cue("mus_recall", "music", -17.5, 2, True, db=-3, note="90 s, loops. The gate is closing. Drums and low strings drive; the horns carry the tune with their heads up.", q=.6)
 def mus_recall(c):
     r = rng(c["name"]); D = Desk(90., True); L = D.n / SR; bt = L / 144; bar = 4 * bt; cache = {}
     def spic(f, v):
@@ -117,7 +117,7 @@ def mus_recall(c):
     for u in (4, 8, 12): D.put(horn("D1", 2.6, r, 1., .05, 1.8, 5, .7), u * 2 * bar, .30, .8, .4); D.put(stereo(boom(r, 33, 1.5, 2.4, .4, .012)), u * 2 * bar, .34, .5, .3)
     y = glue(D.mix(hall=.48, far=.30), True, .08, .25); y = sat(y / np.percentile(np.abs(y), 99.7) * .55, 1.0); return tone(y, [(27, -8), (38, -2), (60, 0), (110, 0), (220, -2), (450, -4), (900, -8), (1800, -14), (3600, -22), (8000, -35), (15000, -49)], .4, circ=True)
 
-@cue("mus_grove", "music", -19, 2, note="104 s, plays once. Home. The tune is tried in the minor, stops, and is answered; then it opens in the major and keeps opening.", q=.6)
+@cue("mus_grove", "music", -19, 2, db=-3, note="104 s, plays once. Home. The tune is tried in the minor, stops, and is answered; then it opens in the major and keeps opening.", q=.6)
 def mus_grove(c):
     r = rng(c["name"]); D = Desk(106.); D.put(pad_air(["D3", "A3"], 20, r, 5, 7, .7), 0, .10, .7, .6); D.put(glass("A5", 6, r, 3, 5, .20, .3), 1.2, .24, .8, .8)
     for a, f, v in ((3.2, "D4", .36), (4.8, "E4", .36), (6.3, "A4", .46), (8.9, "F4", .40), (14.2, "D4", .36), (15.6, "E4", .38), (17.0, "Bb4", .48)): D.put(felt(f, r, v, 8.), a, 1.8, .55, .35)
@@ -145,7 +145,7 @@ def _frame(D, r, at, g, kind, pos=0.):
     if kind == "low": D.put(drum(r, 58, .75, .22, 1.6, pos), at, g, .55, .2)
     else: D.put(pan(top(conv(contact(r, .0012, .0004, .003, 8, .3), bank(np.array([372, 548, 790, 1130, 1610, 2240]) * r.uniform(.97, 1.03), np.array([.09, .07, .055, .04, .03, .02]), r.uniform(.5, 1, 6), .2))), pos), at, g * .42, .6, .25)
 
-@cue("mus_cruise_2", "music", -21.5, 2, True, note="168 s, loops. A second cruise: sand and distance. A huge drone, a reed, a voice, frame drums that walk rather than run. The tune in its oldest shape, with an E-flat.", q=.6)
+@cue("mus_cruise_2", "music", -21.5, 2, True, db=-6, note="168 s, loops. A second cruise: sand and distance. A huge drone, a reed, a voice, frame drums that walk rather than run. The tune in its oldest shape, with an E-flat.", q=.6)
 def mus_cruise_2(c):
     r = rng(c["name"]); D = Desk(168., True); L = D.n / SR; bars = 48; W = L / bars; e6 = W / 6; sec = L / 6; en = lambda k: np.interp(k % 48, [0, 8, 16, 24, 31, 33, 40, 48], [.10, .42, .68, 1., 1., .55, .22, .10])
     for s_ in range(6):      # the drone breathes once a section and its bright overtone climbs
@@ -166,7 +166,7 @@ def mus_cruise_2(c):
     wind = cnoise(D.n, [(90, -26), (260, -3), (560, 0), (1300, -5), (3600, -17), (9000, -34)], r, 2) * np.clip(wander(D.n, .02, .11, r, 2) + .25, 0, 1) ** 1.4; D.put(wind, 0, .048, .7, .5); _stars(D, r, 4 * sec, 6 * sec - 6, 9, ["A5", "D6", "Eb6", "F5"], .13, 5.)
     return tone(glue(D.mix(hall=.58, far=.50), True, .12), WIDE, .35, circ=True)
 
-@cue("mus_cruise_3", "music", -23, 2, True, note="150 s, loops. A third cruise, for the quiet hours: felt piano, bowed glass, a few low strings. Good over sleep and fast time.", q=.6)
+@cue("mus_cruise_3", "music", -23, 2, True, db=-6, note="150 s, loops. A third cruise, for the quiet hours: felt piano, bowed glass, a few low strings. Good over sleep and fast time.", q=.6)
 def mus_cruise_3(c):
     r = rng(c["name"]); D = Desk(150., True); L = D.n / SR; S = L / 12
     ch = [(["D2", "A2"], ["D3", "A3", "E4", "F4"]), (["Bb1", "F2", "D3"], ["F3", "A3", "D4"]), (["F1", "C2", "A2"], ["A3", "C4", "G4"]), (["C2", "G2"], ["E3", "G3", "D4"]), (["G1", "D2", "Bb2"], ["Bb3", "D4", "A4"]), (["D2", "A2", "E3"], ["F3", "A3", "D4"]), (["Bb1", "F2"], ["D3", "A3", "C4", "F4"]), (["A1", "E2", "D3"], ["G3", "B3", "E4"]), (["F1", "C2", "G2"], ["A3", "E4", "G4"]), (["G1", "D2", "Bb2", "F3"], ["Bb3", "C4", "F4"]), (["Bb1", "F2", "D3"], ["A3", "D4", "E4"]), (["A1", "E2"], ["D3", "G3", "B3", "E4"])]
@@ -182,7 +182,7 @@ def mus_cruise_3(c):
     D.put(voice([(0, "F4", 0), (2.5, "F4", .3), (7, "G4", .38), (11, "A4", .45), (16, "C5", .5), (21, "A4", .4), (26, "A4", 0)], 27., r, .30, .8, 1.05), 5.2 * S, .15, .8, 1.2)
     return tone(glue(D.mix(hall=.58, far=.50), True, .10), WARM, .35, circ=True)
 
-@cue("mus_survey_2", "music", -21.5, 2, True, note="168 s, loops. A second survey: sevens instead of fives, lower and more wary, for when the clock starts to matter.", q=.6)
+@cue("mus_survey_2", "music", -21.5, 2, True, db=-6, note="168 s, loops. A second survey: sevens instead of fives, lower and more wary, for when the clock starts to matter.", q=.6)
 def mus_survey_2(c):
     r = rng(c["name"]); D = Desk(168., True); L = D.n / SR; bars = 80; W = L / bars; q = W / 7; kept = {}
     def spic(f, v, p=0.):
@@ -212,3 +212,22 @@ def mus_survey_2(c):
     for t0, f, v in ((6., "D2", .7), (7., "A1", .72), (8., "Bb1", .8), (9., "A1", .6)): D.put(horn(f, 6., r, v, 1.6, 4., 5, .25), t0 * b8, .17, .85, .4)
     D.put(voice([(0, "A4", 0), (1.5, "A4", .5), (5., "Bb4", .6), (8.5, "D5", .8), (13., "C5", .62), (16.8, "A4", .55), (22., "G4", .45), (26., "A4", .4), (30., "A4", 0)], 31., r, .24, .9, 1.06), 7.9 * b8, .13, .8, 1.)
     return tone(glue(D.mix(hall=.50, far=.40), True, .12), [(27, -9), (38, -3), (58, 0), (110, 0), (220, -2), (450, -4), (900, -9), (1800, -16), (3600, -25), (8000, -38), (15000, -52)], .35, circ=True)
+
+@cue("mus_title", "music", -20.5, 2, True, db=-5, note="128 s, loops. For the title screen: the tune stated whole, low and slow, over a drone with a sky above it.", q=.6)
+def mus_title(c):
+    r = rng(c["name"]); D = Desk(128., True); L = D.n / SR
+    for a, d, g, path in ((-4, 40, .17, [(0, 294), (14, 440), (26, 587), (40, 440)]), (30, 38, .19, [(0, 440), (12, 587), (24, 881), (38, 660)]), (62, 44, .24, [(0, 440), (16, 881), (28, 1175), (44, 587)]), (100, 30, .16, [(0, 440), (14, 330), (30, 294)])): D.put(throat("D2", d, r, path, [(0, 0), (d * .3, .8), (d * .7, 1.), (d, 0)], .40), a, g, .6, .6)
+    for a, d, f, g in ((-5, 29, "D1", .24), (25, 17, "D1", .20), (43.5, 6, "G1", .16), (50.5, 6, "A1", .13), (58, 14, "D1", .30), (73.5, 7, "Bb1", .20), (81.5, 6, "G1", .20), (88.5, 7, "A1", .18), (96.5, 27.5, "D1", .30)): h = hz(f); D.put(sub(h if h < 60 else h / 2, d, r, 2.5, 4.), a, g, 0)
+    ch = [(24, 9.5, ["D2", "A2", "E3"], .42), (34, 9., ["F2", "C3", "A3"], .50), (43.5, 7., ["G2", "D3", "Bb3"], .56), (50.8, 6.6, ["A1", "E2", "D3", "G3"], .56), (57.6, 9.4, ["D2", "A2", "F3", "E4"], .76), (67.2, 6.2, ["F1", "C2", "A2", "G3", "C4"], .84), (73.6, 7.6, ["Bb1", "F2", "D3", "A3", "D4"], .92), (81.4, 7., ["G1", "D2", "Bb2", "F3", "D4", "A4"], 1.), (88.6, 7.6, ["A1", "E2", "A2", "D3", "G3", "E4"], .92), (96.6, 15., ["D1", "D2", "A2", "D3", "A3"], .62), (112., 14., ["D2", "A2"], .40)]
+    for a, d, n_, v in ch: _chord(D, n_, a - .6, d, r, v, .14, 2.6 if v < .7 else 1.5, 4.2, 5 if v < .8 else 6, 1.15 - .4 * v, .8, .35)
+    for a, d, f, v in ((24.5, 3.2, "D3", .55), (28., 3.2, "E3", .58), (31.6, 7.2, "A3", .74), (39.6, 5.2, "F3", .62), (45.0, 2.6, "D3", .6), (47.8, 2.6, "E3", .62), (50.4, 3.2, "Bb3", .8), (53.8, 5.4, "A3", .66)):
+        D.put(strings(f, d, r, v, .8, 2.6, 8, mute=.95), a, .24, .85, .35); D.put(strings(hz(f) / 2, d, r, v, .9, 2.4, 5, mute=1.1), a, .15, .8, .3); D.put(felt(hz(f) * 2, r, .34 * v + .1, 8., .2), a + .05, 1.3, .55, .45)
+    D.put(voice([(0, "D5", 0), (.8, "D5", .58), (4.2, "E5", .68), (7.6, "A5", .95), (14.6, "F5", .80), (20.4, "D5", .62), (23., "E5", .74), (25.6, "Bb5", 1.), (31., "A5", .92), (38.6, "D5", .55), (43., "D5", 0)], 43.6, r, .18, 1.05, 1.06), 57.8, .24, .8, 1.05)
+    for a, d, f, v in ((58., 8.6, "D3", .62), (67.2, 6., "C3", .72), (73.6, 7.2, "D3", .84), (81.4, 6.6, "D3", .94), (88.6, 7.2, "E3", .82), (65.4, 7.6, "A3", .66), (81.6, 6.4, "G3", .9), (88.6, 6.8, "A3", .84)): D.put(horn(f, d, r, v, 1.4, 3., 5, .06), a, .19, .85, .4)
+    for a, f, v in ((3., "D2", .45), (15., "D2", .5), (57.6, "D2", .72), (73.6, "Bb1", .84), (81.4, "G1", .95), (96.6, "D1", 1.), (96.6, "D2", .9), (112., "D2", .5)): D.put(horn(f, 5.5, r, v, .4 if v > .9 else 2.2, 4.6, 5, .45 if hz(f) < 60 else .18), a, .22, .85, .6)
+    for a, g in ((57.6, .30), (65.4, .18), (73.6, .36), (77.5, .16), (81.4, .42), (85.2, .20), (87.0, .22), (88.6, .36), (96.6, .52)): D.put(drum(r, 38, 2., .16, 3.6), a, g, .85, .45)
+    for a, u in ((9., True), (21., True), (22.6, False), (54.6, True), (56.4, False), (104., False), (118., True)): _breath(D, r, a, .045, u, 1.8, r.uniform(-.5, .5))
+    D.put(pad_air(["D3", "A3", "D4", "E4"], 26, r, 8., 9., .8), -3, .15, .7, .7); D.put(pad_air(["A3", "D4", "F4", "A4"], 34, r, 8., 9., .7), 60, .17, .7, .7); D.put(pad_air(["D3", "A3", "E4"], 24, r, 6., 9., .8), 102, .15, .7, .7)
+    for i, f in enumerate(("A5", "E6", "D6", "A5", "F5", "E6", "A5")): D.put(glass(f, 4.5, r, 2.6, 5.5, .11, .6 * (-1) ** i), 6 + i * 17.3, .62, .7, 1.1)
+    _stars(D, r, 58, 122, 22, ["A5", "D6", "E6", "C6", "F5"], .19, 5.); wind = cnoise(D.n, [(90, -26), (260, -3), (560, 0), (1300, -5), (3600, -17), (9000, -34)], r, 2) * np.clip(wander(D.n, .02, .1, r, 2) + .2, 0, 1); D.put(wind, 0, .045, .7, .5)
+    return tone(glue(D.mix(hall=.60, far=.52), True, .13), WIDE, .35, circ=True)

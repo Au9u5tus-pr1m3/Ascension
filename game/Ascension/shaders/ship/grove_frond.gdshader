@@ -1,0 +1,40 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+// A frond that unrolls. At rest it is a straight stem one unit long; UV.y is where on the stem a point belongs, UV.x how far out along its leaflet.
+#include "res://shaders/ship/grove_life.gdshaderinc"
+uniform vec3 deep : source_color = vec3(0.030, 0.085, 0.010);
+uniform vec3 light : source_color = vec3(0.30, 0.52, 0.06);
+uniform vec3 bead_col : source_color = vec3(1.0, 0.82, 0.30);
+instance uniform float grow = 0.0;
+instance uniform float phase = 0.0;
+instance uniform float bend = 0.5;
+instance uniform float span = 0.5;
+instance uniform float turn = 0.0;
+varying float open_v; varying float along; varying float out_v; varying float rnd; varying float vein;
+void vertex() {
+	float s = UV.y; vec3 o = VERTEX - vec3(0.0, s, 0.0); float g = clamp(grow, 0.0, 1.0); float t = TIME;
+	float u = mix(-0.10, 1.10, smoothstep(0.04, 1.0, g)); float th = 0.0; vec2 p = vec2(0.0); const int N = 18; float ds = s / float(N);
+	for (int i = 0; i <= N; i++) {
+		float q = (float(i) + (i < N ? 0.5 : 0.0)) * ds; if (i == N) q = s;
+		float c = max(q - u, 0.0); th = bend * pow(q, 1.5) * 1.5 * g + 5.5 * c + 12.0 * c * c + (sin(t * 0.83 + phase + q * 2.2) * 0.050 + sin(t * 1.9 + phase * 2.3 + q * 5.0) * 0.016) * q * g;
+		if (i < N) p += vec2(cos(th), sin(th)) * ds;
+	}
+	float f = smoothstep(u + 0.04, u - 0.20, s); vec3 shut = vec3(o.x * 0.22, abs(o.x) * 0.55 + o.y * 0.6, o.z * 0.5 + abs(o.x) * 0.12); float leaf = step(0.0001, UV.x) + step(0.5, COLOR.g);
+	o = mix(shut, o, f) * mix(1.0, mix(0.35, 1.0, f), clamp(leaf, 0.0, 1.0)); o.z += sin(t * 1.7 + s * 13.0 + phase) * 0.010 * UV.x * f;
+	float L = span * mix(0.26, 1.0, smoothstep(0.0, 0.75, g)) * smoothstep(0.0, 0.06, g); vec3 T = vec3(0.0, cos(th), sin(th)); vec3 K = vec3(0.0, -sin(th), cos(th)); vec3 n = NORMAL;
+	VERTEX = L * (vec3(0.0, p.x, p.y) + vec3(o.x, 0.0, 0.0) + T * o.y + K * o.z); NORMAL = normalize(vec3(n.x, 0.0, 0.0) + T * n.y + K * n.z);
+	float ct = cos(turn), st = sin(turn); VERTEX = vec3(VERTEX.x * ct + VERTEX.z * st, VERTEX.y, -VERTEX.x * st + VERTEX.z * ct); NORMAL = vec3(NORMAL.x * ct + NORMAL.z * st, NORMAL.y, -NORMAL.x * st + NORMAL.z * ct);
+	open_v = f; along = s; out_v = UV.x; rnd = COLOR.b; vein = COLOR.g;
+}
+void fragment() {
+	float stem = 1.0 - step(0.0001, out_v); float bead = step(0.985, vein) * step(0.99, out_v);
+	vec4 m = texture(tex_masks, vec2(along * 3.0 + rnd, out_v * 0.7 + rnd * 5.0));
+	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	vec3 col = mix(deep, light, clamp(0.16 + out_v * 0.40 + vein * 0.42 + (m.r - 0.5) * 0.35 + (1.0 - open_v) * 0.35, 0.0, 1.0)); col = mix(col, vec3(0.42, 0.30, 0.10), stem * 0.55 * (1.0 - along)); col *= 0.85 + rnd * 0.3;
+	vec3 d = beads(vec2(along * 90.0 + rnd * 9.0, out_v * 7.0), 0.16 * wet);
+	ALBEDO = mix(col, bead_col * 0.6, bead);
+	BACKLIGHT = light * vec3(1.35, 1.10, 0.45) * (1.0 - stem * 0.7) * (0.75 + 0.35 * m.r);
+	ROUGHNESS = mix(mix(0.54, 0.38, wet) + (m.b - 0.5) * 0.18, 0.06, d.z); SPECULAR = 0.40; SSS_STRENGTH = 0.25;
+	float pulse = 0.62 + 0.38 * sin(TIME * 1.05 - along * 5.0 + phase);
+	EMISSION = light * (0.020 + 0.075 * vein * (1.0 - stem)) * open_v + light * vec3(1.2, 1.0, 0.4) * 0.05 * pow(1.0 - ndv, 3.0) + bead_col * bead * (0.25 + 0.85 * pulse) * open_v;
+}

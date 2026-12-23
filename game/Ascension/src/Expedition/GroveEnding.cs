@@ -13,7 +13,7 @@ public partial class GroveEnding : Node
         _use = _grove.AddUse("plant", "Plant it", Plant, 2.0f);
         if (_use == null) { _use = new UsePoint { Label = "Plant it", Used = Plant, Reach = 2.6f, Position = new Vector3(0, 0, 14) }; _grove.AddChild(_use); }
     }
-    async Task<float> Frame() { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); return (float)(GetProcessDeltaTime() * Say.Haste); }
+    async Task<float> Frame() { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); return (float)(GetProcessDeltaTime() * Say.Pace); }
     async Task Over(float s, Action<float> f) { float t = 0; while (t < 1) { t = Mathf.Min(1, t + await Frame() / s); f(t); } }
     async void Plant()
     {
@@ -48,7 +48,7 @@ static class ResultWords
 public sealed partial class EndCard : Control
 {
     public List<(string k, string v)> Rows = new(); float _t, _a; bool _out;
-    public override void _Ready() { SetAnchorsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; }
+    public override void _Ready() { SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; }
     public void Leave() => _out = true;
     public override void _Process(double d) { _t += (float)d; _a = Mathf.MoveToward(_a, _out ? 0 : 1, (float)d * 0.8f); QueueRedraw(); if (_out && _a <= 0) QueueFree(); }
     public override void _Draw()

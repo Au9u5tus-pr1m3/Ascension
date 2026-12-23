@@ -8,19 +8,19 @@ public partial class ArkScene : Node3D
 {
     public static ArkScene? I { get; private set; }
     public Ark Ark { get; private set; } = null!; public SpaceView Space { get; private set; } = null!; public Expedition Story { get; private set; } = null!; public Flight Fly { get; private set; } = null!;
-    AudioStreamPlayer? _bed; string _bedName = ""; float _save;
+    Godot.Environment _env = null!; AudioStreamPlayer? _bed; string _bedName = ""; float _save;
 
     public override void _EnterTree() => I = this;
     public override void _ExitTree() { if (I == this) I = null; Cabin.OnUse = null; Game.I.HoldClock = false; if (_bed != null && IsInstanceValid(_bed)) _bed.QueueFree(); }
 
     public override void _Ready()
     {
-        AddChild(new WorldEnvironment { Environment = Gfx.Interior() });
+        _env = Gfx.Interior(); AddChild(new WorldEnvironment { Environment = _env });
         Space = new SpaceView { Name = "Space" }; AddChild(Space); Ark = new Ark { Name = "Ark" }; AddChild(Ark);
         AddChild(new Noah { Name = "Noah", Position = Ark.Places.TryGetValue("glass_bridge", out var b) ? b.GlobalPosition + new Vector3(0.9f, 0.02f, -1.6f) : Vector3.Zero });
         Fly = new Flight { Name = "Flight" }; AddChild(Fly); Story = new Expedition { Name = "Story", Ark = Ark, Space = Space, Fly = Fly }; AddChild(Story);
         AddChild(new Outside { Name = "Outside" }); AddChild(new ShipMap { Name = "Map" }); AddChild(new PauseMenu { Name = "Pause" }); AddChild(new Sleeper { Name = "Sleeper" }); AddChild(new Jobs { Name = "Jobs" });
-        if (Shot.I.Arg("nocrawl") == "") { var life = new CrawlerLife { Name = "Crawlers" }; AddChild(life); life.Begin(Ark.Places); }
+        if (Shot.I.Arg("nocrawl") == "") AddChild(new CrawlerLife { Name = "Crawlers" });
         Ark.Entered += p => Bed(p); if (Shot.I.Arg("play") != "") AddChild(new Playthrough { Name = "Playthrough" });
         Callable.From(Story.Run).CallDeferred();
     }
@@ -35,6 +35,8 @@ public partial class ArkScene : Node3D
 
     public override void _Process(double delta)
     {
+        // the air is dusty among the machines and clean behind the glass, where the stars have to stay sharp
+        float dust = Outside.I is { On: true } ? 0f : Ark.Here switch { "glass_bridge" or "crown" => 0.0012f, "approach" => 0.010f, "cabin" => 0.012f, _ => Ark.Here.StartsWith("bridge_") ? 0.004f : 0.022f }; _env.VolumetricFogDensity = Mathf.Lerp(_env.VolumetricFogDensity, dust, 1 - Mathf.Exp(-(float)delta * 1.8f)); _env.VolumetricFogEnabled = Gfx.Quality != Gfx.Level.Low && _env.VolumetricFogDensity > 0.0004f;
         var c = Game.I.S.Clock; var st = Game.I.Stage; bool run = st is Stage.Cruise or Stage.Homeward or Stage.Survey;
         if (run && Noah.I is { } n && !GetTree().Paused)
         {
@@ -58,11 +60,11 @@ public partial class Sleeper : Station
     public async void Lie()
     {
         if (Active || Ark.I?.Places.TryGetValue("cabin", out var m) != true) return; Open(m!.At("view_bunk"), 62, 1.8f); Sfx.I.Play("cloth", -4); if (!Can) return; Locked = true; await Hold(2.2); int pick = await Choose.Ask("Sleep", new("Until I'm needed", "Atlas wakes you for anything that matters."), new("Only lie here", "Watch the ceiling for a while.")); if (pick != 0) { Locked = false; Input.MouseMode = Input.MouseModeEnum.Confined; return; }
-        Say.I.Queue("sl_down"); _wake = false; _why = ""; var c = Game.I.S.Clock; int speed = c.Speed; await Hud.I.Fade(1, 3f / (float)Say.Haste); Hud.I.Clean = true; _card = new SleepCard(); Hud.I.AddChild(_card); _from = c.Days; _asleep = true; await Hold(1.2);
-        c.Speed = 1; double t = 0; var stage = Game.I.Stage; while (!_wake && Game.I.Stage == stage) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); double d = GetProcessDeltaTime(); t += d; c.Boost = 60 * Math.Min(1, t / 2.5) * Say.Haste; _card.Days = c.Days - _from; if (t > 1.5 && (Input.IsActionJustPressed("use") || Input.IsActionJustPressed("cancel"))) break; }
-        c.Boost = 1; _asleep = false; _card.Leave(); await Hold(1.2); Hud.I.Clean = false; if (_why == "job") { Say.I.Clear(); Say.I.Queue("sl_job"); } else if (_why is "gate" or "home") Say.I.Queue("sl_gate"); await Hud.I.Fade(0, 2.4f / (float)Say.Haste); Locked = false; await Hold(0.6); if (Active) Close();
+        Say.I.Queue("sl_down"); _wake = false; _why = ""; var c = Game.I.S.Clock; int speed = c.Speed; await Hud.I.Fade(1, 3f / (float)Say.Pace); Hud.I.Clean = true; _card = new SleepCard(); Hud.I.AddChild(_card); _from = c.Days; _asleep = true; await Hold(1.2);
+        c.Speed = 1; double t = 0; var stage = Game.I.Stage; while (!_wake && Game.I.Stage == stage) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); double d = GetProcessDeltaTime(); t += d; c.Boost = 60 * Math.Min(1, t / 2.5) * Say.Pace; _card.Days = c.Days - _from; if (t > 1.5 && (Input.IsActionJustPressed("use") || Input.IsActionJustPressed("cancel"))) break; }
+        c.Boost = 1; _asleep = false; _card.Leave(); await Hold(1.2); Hud.I.Clean = false; if (_why == "job") { Say.I.Clear(); Say.I.Queue("sl_job"); } else if (_why is "gate" or "home") Say.I.Queue("sl_gate"); await Hud.I.Fade(0, 2.4f / (float)Say.Pace); Locked = false; await Hold(0.6); if (Active) Close();
     }
-    async Task Hold(double s) { double t = 0; while (t < s) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); t += GetProcessDeltaTime() * Say.Haste; } }
+    async Task Hold(double s) { double t = 0; while (t < s) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); t += GetProcessDeltaTime() * Say.Pace; } }
     protected override void Work(float d) { if (!_asleep && !Locked && Input.IsActionJustPressed("use")) Close(); }
 }
 
@@ -70,7 +72,7 @@ public partial class Sleeper : Station
 public sealed partial class SleepCard : Control
 {
     public double Days; float _a, _t; bool _out;
-    public override void _Ready() { SetAnchorsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; }
+    public override void _Ready() { SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; }
     public void Leave() => _out = true;
     public override void _Process(double d) { _t += (float)d; _a = Mathf.MoveToward(_a, _out ? 0 : 1, (float)d * 0.9f); QueueRedraw(); if (_out && _a <= 0) QueueFree(); }
     public override void _Draw()

@@ -48,7 +48,7 @@ public partial class WakingPod : ArkModule
         _breath = StarSide.Steam(this, new Vector3(0, 0.14f, -4.45f), new Vector3(0, -0.05f, 0.5f), 0.16f, 22, 3.6f, 0.42f, 0.10f, new Vector3(0.36f, 0.02f, 0.06f));
         var wall = new StaticBody3D { Name = "leaf_block" }; _block = new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(1.5f, 2.2f, 0.12f) }, Position = new Vector3(0, 1.1f, -0.3f) }; wall.AddChild(_block); AddChild(wall);
         // a game picked up later starts with him already out
-        if (Game.I != null && Game.I.Stage is > Stage.Waking || Shot.I.Arg("pod") == "open") Awake(); Pose(0);
+        if (Game.I != null && Game.I.Stage is > Stage.Waking || Shot.I.Arg("pod") == "open") Awake(); if (Shot.I.Arg("pod") == "dark") { RoomLight = _light = 0; } if (Shot.I.Arg("pod") == "wiped") { RoomLight = _light = 0; _back = 1; _ = WipeGlass(0.4f); } Pose(0);
     }
 
     /// <summary>Everything as it stands once he has left the pod.</summary>
@@ -58,7 +58,7 @@ public partial class WakingPod : ArkModule
     static Basis Tilt(float deg) => new(Vector3.Right, Mathf.DegToRad(deg));
 
     // ---------------------------------------------------------------- the waking scene
-    async Task<float> Frame() { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); return (float)(GetProcessDeltaTime() * Say.Haste); }
+    async Task<float> Frame() { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); return (float)(GetProcessDeltaTime() * Say.Pace); }
     async Task Over(float s, Action<float> f) { float t = 0; while (t < 1) { t = Mathf.Min(1, t + await Frame() / s); f(t); } }
 
     /// <summary>The machine arm draws back from the glass and folds itself up under the dome.</summary>
@@ -111,13 +111,15 @@ public partial class WakingPod : ArkModule
     // ---------------------------------------------------------------- every frame
     public override void _Process(double delta)
     {
-        float d = Mathf.Min((float)delta, 0.1f); _t += d; float h = d * (float)Say.Haste;
+        float d = Mathf.Min((float)delta, 0.1f); _t += d; float h = d * (float)Say.Pace;
         _frost = Mathf.MoveToward(_frost, Mathf.Clamp(Frost, 0, 1), h * 0.30f); _light = Mathf.MoveToward(_light, Mathf.Clamp(RoomLight, 0, 1), h * 0.38f); _steamRate = Mathf.MoveToward(_steamRate, 0, h * 0.2f);
         if (RoomDoorFree && Noah.I != null && IsInstanceValid(Noah.I)) { var q = GlobalTransform.AffineInverse() * Noah.I.GlobalPosition; bool near = Mathf.Abs(q.X) < 1.6f && q.Z > -2.35f && q.Z < 1.9f; RoomDoorOpen = near; }
         if (RoomDoorOpen != _slideWas) { _slideWas = RoomDoorOpen; if (_left != null && IsVisibleInTree()) Sfx.I.At(RoomDoorOpen ? "door_open" : "door_close", _left, -3); }
         _slide = Mathf.MoveToward(_slide, RoomDoorOpen ? 1 : 0, h / 1.05f); if (_block != null) _block.Disabled = _slide > 0.55f;
+        if (_test && GetViewport().GetCamera3D() is { } cam) foreach (var c in cam.GetChildren()) if (c is BodyLamp b) b.Visible = false;
         Pose(d);
     }
+    readonly bool _test = Shot.I.Arg("pod") != "";
 
     void Pose(float d)
     {

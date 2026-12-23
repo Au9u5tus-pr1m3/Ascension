@@ -28,71 +28,15 @@ public static class SurveyTests
     sealed class Idle(ulong s) : Bot(s) { public override bool Act(SurveyRules r) => false; }
 
     /// <summary>Scans first, reads the odds, tests what it can, and goes home in good order.</summary>
-    class Careful(ulong s) : Bot(s)
+    class Careful : Bot
     {
-        protected double Risk = 0.21, Misread = 0; protected int Layers = 4, Worlds = 3, Down = 4; protected double Pace = 1;
-        readonly HashSet<int> _tried = new(); int _moves;
-        public override bool Act(SurveyRules r)
-        {
-            var s = r.S; if (s.Finished) return false;
-            foreach (var t in r.Waiting.ToArray()) { if (t.Phase == TeamPhase.Deciding) { Events++; Real += 13 * Pace; r.Choose(t.Id, Pick(r, t)); } else { Calls++; Real += 8 * Pace; r.Answer(t.Id, Call(r, t)); } return true; }
-            foreach (var run in s.Runs.ToArray()) if (run.Event != "") { Events++; Real += 12 * Pace; var e = r.Data.Event(run.Event)!; r.ChooseFleet(run.Who, e.Choices.FindIndex(c => c.Safe)); return true; }
-            if (s.Samples.Count > 0) { Bench++; Real += 27 * Pace; Lab(r, s.Samples[0]); return true; }
-            if (s.WarnedLate && !s.Leaving) { r.Leave(); return true; }
-            if (s.Leaving) return false;
-            if (r.Run("harvester") == null && r.Fuel < 78 && r.DaysLeft > 170 && r.SendHarvester().Ok) { Real += 5; return true; }
-            if (r.Run("forge") == null && r.Materials < 34 && r.DaysLeft > 200 && r.SendForge().Ok) { Real += 5; return true; }
-            if (s.Craft.FirstOrDefault(c => c.Status == CraftStatus.Damaged) is { } hurt && r.DaysLeft > 160 && r.Repair(hurt.Id).Ok) { Real += 4; return true; }
-            if (!r.Busy && s.World < 3)
-                foreach (var scan in new[] { Scan.Atmosphere, Scan.Night, Scan.Heat, Scan.Radio }.Take(Layers))
-                    if (!r.Here.Scans.Contains(scan) && r.CanAfford(r.ScanCost(scan).fuel + 2)) { r.StartScan(scan); Real += 9 * Pace; return true; }
-            if (s.HeadingFor < 0 && s.Scanning == null && s.Teams.Count < Down && r.DaysLeft > 165 && s.World < 3)
-            {
-                (SiteState site, CraftState craft, double score)? best = null;
-                foreach (var site in r.Here.Sites) foreach (var c in r.Ready)
-                {
-                    if (!r.CanLaunch(site.Id, c.Id).Ok || !r.CanAfford(r.Data.Fits[c.Fit].Fuel + 1)) continue;
-                    var o = r.LookBefore(site, c.Fit); double mid = (o.Lo + o.Hi) / 2; if (mid > Risk) continue;
-                    double life = r.LifeSign(site) is { } l ? l * 0.35 : 0.5, fresh = r.Glow(site) is { } g ? g == "" ? -0.8 : r.Holding(g) == null ? 0.6 : -0.2 : 0.1;
-                    double score = life + fresh - mid * 4 - site.Visits * 0.4 + R.Range(0, 0.1); if (best == null || score > best.Value.score) best = (site, c, score);
-                }
-                if (best is { } b && b.score > -0.15) { r.Launch(b.site.Id, b.craft.Id); _tried.Add(b.site.Id); Real += 14 * Pace; return true; }
-            }
-            if (!r.Busy && s.Teams.Count == 0 && _moves < Worlds - 1 && r.DaysLeft > 330)
-            {
-                int next = s.World == 0 ? 1 : 2; if (next != s.World && r.CanAfford(r.Passage(s.World, next)!.Fuel + 5)) { _moves++; r.GoTo(next); Real += 12 * Pace; return true; }
-            }
-            if (s.Teams.Count == 0 && s.Runs.Count == 0 && !r.Busy && r.Ready.Any() && r.CanAfford(8) && r.DaysLeft < 160) { r.Leave(); return true; }
-            return false;
-        }
-        Order Call(SurveyRules r, TeamState t)
-        {
-            var o = r.LookNow(t); double mid = (o.Lo + o.Hi) / 2, find = (o.FindLo + o.FindHi) / 2; var site = r.Site(t.Site)!;
-            if (site.Finds.Count == 0 || r.CasesLeft(t) == 0 || t.Hurt || r.DaysLeft < 70) return Order.PullOut;
-            if (mid < Risk && find > 0.24) return Order.Push;
-            if (t.Holds < 2 && find > 0.3 && site.Hazards.Any(h => r.Knows(site, h.Kind) && h.Period > 0 && SurveyRules.DaysToEbb(h, r.S.ArrivalDay + r.S.WindowDays - r.DaysLeft) is > 8 and < 40)) return Order.Hold;
-            return Order.PullOut;
-        }
-        protected virtual int Pick(SurveyRules r, TeamState t)
-        {
-            var e = r.Data.Event(t.Event)!; int best = 0; double top = -9;
-            for (int i = 0; i < e.Choices.Count; i++) { var c = e.Choices[i]; double risk = r.ChoiceRisk(c, t); double gain = c.Out.Where(x => r.Holds(x.If, t)).Take(1).Sum(x => x.Fx.Sum(f => f.StartsWith("useful") ? 1.0 : f == "find" ? 0.7 : f.StartsWith("know") ? 0.2 : f.StartsWith("flag") ? 0.25 : f == "home" ? -0.8 : 0) * x.P); double v = gain - risk * 3.2 + R.Range(0, 0.15); if (v > top) { top = v; best = i; } }
-            return best;
-        }
-        void Lab(SurveyRules r, SampleState s)
-        {
-            var form = r.Data.Forms[s.Form]; var seen = new List<Reading>(); if (r.HasDark) { r.Test(s.Id, LabTest.Dark, out var d); seen.Add(Eye(d)); }
-            foreach (var t in new[] { LabTest.Warm, LabTest.Light, LabTest.Press }.Where(t => !form.Opaque.Contains(t) || r.ClearLab).OrderByDescending(t => form.Tells.TryGetValue(t, out var w) ? w : 0))
-            { if (r.Sample(s.Id) == null || r.NerveLeft(s) == 0 || seen.Contains(Reading.Wrong) || seen.Count(x => x == Reading.Still) > 1) break; r.Test(s.Id, t, out var got); seen.Add(Eye(got)); }
-            if (r.Sample(s.Id) == null) return;
-            var to = seen.Contains(Reading.Wrong) ? Place.Furnace : seen.Contains(Reading.Alive) ? r.Slots(0) >= r.Slots(1) ? Place.CradleA : Place.CradleB : Place.Archive;
-            if (!r.Judge(s.Id, to).Ok) r.Judge(s.Id, Place.Archive);
-        }
-        Reading Eye(Reading x) => R.Chance(Misread) ? x == Reading.Alive ? Reading.Still : Reading.Alive : x;
+        readonly SurveyPilot _p; protected double Pace = 1;
+        protected Careful(ulong s, SurveyPilot p) : base(s) { _p = p; _p.Did = (what, seconds) => { Real += seconds * Pace; if (what == "call") Calls++; else if (what == "event") Events++; else if (what == "bench") Bench++; }; }
+        public Careful(ulong s) : this(s, new SurveyPilot(s)) { }
+        public override bool Act(SurveyRules r) => _p.Act(r);
     }
-
-    /// <summary>Somebody on their first evening: fewer scans, bolder, and sometimes wrong at the bench.</summary>
-    sealed class FirstTimer : Careful { public FirstTimer(ulong s) : base(s) { Risk = 0.27; Misread = 0.12; Layers = 3; Worlds = 2; Down = 3; Pace = 1.25; } public override double PerDay => 0.45; }
+    /// <summary>Somebody on their first evening: fewer scans, bolder, three teams at most, and sometimes wrong at the bench.</summary>
+    sealed class FirstTimer : Careful { public FirstTimer(ulong s) : base(s, new SurveyPilot(s) { Risk = 0.27, Misread = 0.12, Layers = 3, Worlds = 2, Down = 3 }) => Pace = 1.25; public override double PerDay => 0.45; }
 
     sealed class Reckless(ulong s) : Bot(s)
     {

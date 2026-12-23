@@ -17,6 +17,8 @@ public partial class Say : Node
     bool _busy; int _epoch;
     /// <summary>Speeds captions up in automated playthroughs.</summary>
     public static double Haste { get; set; } = 1.0;
+    /// <summary>The same, for everything that already runs on game time: 1 whenever the engine itself has been sped up.</summary>
+    public static double Pace => Engine.TimeScale > 1.01 ? 1 : Haste;
 
     public bool Busy => _busy || _queue.Count > 0;
     public bool Has(string id) => _lines.ContainsKey(id);

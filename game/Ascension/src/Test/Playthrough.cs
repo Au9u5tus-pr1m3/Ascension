@@ -1,4 +1,130 @@
+using Ascension.Core;
 using Godot;
+
 namespace Ascension;
-/// <summary>Plays the whole expedition by itself, for testing.</summary>
-public partial class Playthrough : Node { }
+
+/// <summary>
+/// Plays the expedition by itself, on foot and through the same controls as a person, and writes down what goes wrong.
+///   -- --scene scenes/ark.tscn --play 1 [--stage Cruise] [--until Survey] [--speed 6] [--caps 1]
+/// </summary>
+public partial class Playthrough : Node
+{
+    static Noah N => Noah.I; static Helm H => GlassBridge.I!.Helm; static Ark A => Ark.I!; float _speed; int _shot; double _clock; Stage _was = (Stage)(-1); bool _caps; int _stuck; string _until = ""; ulong _t0;
+
+    public override void _Ready()
+    {
+        _speed = (float)Shot.F(Shot.I.Arg("speed", "6")); Engine.TimeScale = _speed; Engine.MaxPhysicsStepsPerFrame = 32; Say.Haste = _speed; _caps = Shot.I.Arg("caps", "1") != "0"; _until = Shot.I.Arg("until"); _t0 = Time.GetTicksMsec(); Say.I.Clear(); Go();
+    }
+    public override void _ExitTree() { Engine.TimeScale = 1; Say.Haste = 1; }
+    void Log(string s) => Shot.I.Log($"[play {(Time.GetTicksMsec() - _t0) / 1000.0:0.0}s day {Game.I.S.Clock.Days:0}] {s}");
+    async Task<float> Frame() { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (!IsInsideTree()) throw new OperationCanceledException(); float d = (float)GetProcessDeltaTime(); _clock += d; return d; }
+    async Task Wait(double s) { double t = 0; while (t < s) t += await Frame(); }
+    async Task<bool> Until(Func<bool> f, double max, string what) { double t = 0; while (!f()) { t += await Frame(); if (t > max) { Log($"PROBLEM: waited {max:0}s for {what}, at {A.Here}, stage {Game.I.Stage}"); return false; } } return true; }
+    async Task Cap(string name) { if (!_caps) return; float ts = (float)Engine.TimeScale; Engine.TimeScale = 0.05; for (int i = 0; i < 14; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/pt_{_shot++:00}_{name}.jpg"); Engine.TimeScale = ts; }
+
+    async void Go()
+    {
+        try
+        {
+            await Until(() => A.Here != "", 20, "Noah to be somewhere"); await Wait(1.5);
+            while (true)
+            {
+                var s = Game.I.Stage; if (s != _was) { Log($"STAGE {s}"); _was = s; } if (_until != "" && s.ToString() == _until) break;
+                switch (s)
+                {
+                    case Stage.Prologue: case Stage.Waking: await Wake(); break;
+                    case Stage.FirstWalk: await WalkTo("glass_bridge"); await Cap("bridge"); await Until(() => Game.I.Stage != s, 90, "the bridge talk"); break;
+                    case Stage.Listen: await Listen(); break;
+                    case Stage.Plot: await Plot(); break;
+                    case Stage.Launch: await Chair(); await Press(s, 40); break;
+                    case Stage.Cruise: await Cruise(); break;
+                    case Stage.Braking: await Chair(); await Press(s, 40); break;
+                    case Stage.AtGate: await Chair(); await Cap("gate"); await Press(s, 40); break;
+                    case Stage.Crossing: case Stage.ReturnCrossing: for (int i = 0; i < 12 && Game.I.Stage == s; i++) { await Wait(3.7); await Cap(s == Stage.Crossing ? "cross" : "return"); } await Until(() => Game.I.Stage != s, 40, "the crossing"); break;
+                    case Stage.Arrival: await Cap("arrival"); await Until(() => Game.I.Stage != s, 60, "arrival"); break;
+                    case Stage.Survey: await Survey(); break;
+                    case Stage.Recall: await Chair(); await Press(s, 60); break;
+                    case Stage.Homeward: await SleepTill(s); break;
+                    case Stage.Home: await Until(() => A.Goal != "" || Game.I.Stage != s, 40, "Atlas at home"); if (H.Seated) await Stand(); await WalkTo("grove"); await Until(() => Game.I.Stage != s, 10, "the Grove"); break;
+                    case Stage.Grove: await Grove(); break;
+                    default: await Wait(3); await Cap("free"); goto done;
+                }
+                await Frame();
+            }
+            done:
+            Log($"PLAYED THROUGH to {Game.I.Stage}, {N.Walked:0} m on foot, stuck {_stuck} times, {Performance.GetMonitor(Performance.Monitor.TimeFps):0} fps now");
+        }
+        catch (OperationCanceledException) { return; }
+        catch (Exception e) { Log($"PROBLEM: the player crashed: {e}"); }
+        Shot.I.SaveLog("res://captures/play.png"); GetTree().Quit();
+    }
+
+    // ---------------------------------------------------------------- walking
+    List<Vector3> Along(string key, Vector3 from)
+    {
+        var s = Ark.Map.First(x => x.Key == key); var m = A.Places[key]; var xf = m.GlobalTransform; var l = new List<Vector3>();
+        if (m.Mark("path") is { } p && p.Props.TryGetValue("pts", out var pts)) foreach (var q in pts.EnumerateArray()) l.Add(xf * new Vector3((float)q[0].GetDouble(), 0, (float)q[1].GetDouble())); else if (s.Id == "node") l.Add(s.At); else if (key == "glass_bridge") l.Add(xf * new Vector3(0, 0, -0.6f)); else if (key == "waking_pod") l.Add(xf * new Vector3(0, 0, -0.6f)); else l.Add(s.At);
+        if (key == "cabin") { l.Clear(); l.Add(xf * new Vector3(-0.35f, 0, 7)); l.Add(xf * new Vector3(-2.6f, 0, 7)); l.Add(xf * new Vector3(-5.2f, 0, 6.6f)); }
+        if (l.Count > 1 && l[^1].DistanceTo(from) < l[0].DistanceTo(from)) l.Reverse(); return l;
+    }
+    /// <summary>Walk to a place, or to a spot inside it.</summary>
+    async Task WalkTo(string place, Vector3? spot = null)
+    {
+        if (A.Here == "crown" && place != "crown") { await Use(A.Places["crown"], "lift"); await Until(() => A.Here == "approach" && N.CanMove, 20, "the lift down"); }
+        var route = Ark.Route(A.Here, place); if (route.Count == 0) { Log($"PROBLEM: no way from {A.Here} to {place}"); return; } var pts = new List<Vector3>(); var at = N.GlobalPosition;
+        for (int i = 0; i < route.Count; i++) { var seg = Along(route[i], at); if (i == 0) { int near = 0; for (int k = 1; k < seg.Count; k++) if (seg[k].DistanceTo(at) < seg[near].DistanceTo(at)) near = k; var next = route.Count > 1 ? Along(route[1], seg[near])[0] : spot ?? seg[^1]; if (seg.Count > 1 && seg[0].DistanceTo(next) < seg[^1].DistanceTo(next)) { seg.Reverse(); near = seg.Count - 1 - near; } seg = seg.Skip(Mathf.Min(near + 1, seg.Count)).ToList(); } if (i == route.Count - 1) { if (spot is { } sp && seg.Count > 0) { int near = 0; for (int k = 1; k < seg.Count; k++) if (seg[k].DistanceTo(sp) < seg[near].DistanceTo(sp)) near = k; seg = seg.Take(near + 1).ToList(); } else if (seg.Count > 2) seg = seg.Take(seg.Count / 2).ToList(); } pts.AddRange(seg); if (pts.Count > 0) at = pts[^1]; }
+        if (spot is { } s2) pts.Add(s2); foreach (var p in pts) await Step(p); N.Drive = null; N.DriveHurry = false;
+    }
+    async Task Step(Vector3 to)
+    {
+        double t = 0; var last = N.GlobalPosition; double still = 0; N.DriveHurry = true;
+        while (true)
+        {
+            float d = await Frame(); t += d; var v = to - N.GlobalPosition; v.Y = 0; if (v.Length() < 0.34f) return; float yaw = Mathf.Atan2(-v.X, -v.Z); N.Look = new Vector2(Mathf.LerpAngle(N.Look.X, yaw, 1 - Mathf.Exp(-d * 14)), -0.06f); N.Drive = new Vector2(0, -1);
+            if (!N.HasControl) { still = 0; continue; } still = N.GlobalPosition.DistanceTo(last) < 0.25f * d ? still + d : 0; last = N.GlobalPosition;
+            if (still > 1.6) { _stuck++; Log($"STUCK in {A.Here} at {A.Places[A.Here].GlobalTransform.AffineInverse() * N.GlobalPosition:0.00} going to {to:0.00}"); N.GlobalPosition = to + new Vector3(0, 0.02f, 0); N.ResetPhysicsInterpolation(); return; }
+        }
+    }
+    async Task<bool> Use(ArkModule m, string name)
+    {
+        var u = UsePoint.All.FirstOrDefault(x => m.IsAncestorOf(x) && x.Name == "use_" + name) ?? m.GetNodeOrNull<UsePoint>("use_" + name); if (u == null) { Log($"PROBLEM: {m.Name} has no use_{name}"); return false; }
+        await WalkTo(m.Name, u.GlobalPosition); double t = 0; while (N.Aimed != u) { float d = await Frame(); t += d; var v = (u.Hand?.Origin ?? u.GlobalPosition + new Vector3(0, 1.2f, 0)) - N.Eye.GlobalPosition; N.Look = new Vector2(Mathf.LerpAngle(N.Look.X, Mathf.Atan2(-v.X, -v.Z), 1 - Mathf.Exp(-d * 10)), Mathf.Lerp(N.Look.Y, Mathf.Atan2(v.Y, new Vector2(v.X, v.Z).Length()), 1 - Mathf.Exp(-d * 10))); if (t > 5) { Log($"PROBLEM: cannot aim at {m.Name}/use_{name}: {v.Length():0.0} m away, available {u.Available}, control {N.HasControl}, aimed at {N.Aimed?.Name}"); return false; } }
+        for (int i = 0; i < 40; i++) { if (N.Aimed == u && N.UseNow()) return true; float d = await Frame(); var v = (u.Hand?.Origin ?? u.GlobalPosition + new Vector3(0, 1.2f, 0)) - N.Eye.GlobalPosition; N.Look = new Vector2(Mathf.Atan2(-v.X, -v.Z), Mathf.Atan2(v.Y, new Vector2(v.X, v.Z).Length())); } Log($"PROBLEM: use_{name} would not take"); return false;
+    }
+
+    // ---------------------------------------------------------------- the parts of the story
+    async Task Wake() { int n = 0; while (Game.I.Stage == Stage.Waking) { await Wait(0.5); if (n++ == 14 || n == 60 || n == 120) await Cap("waking"); PodEyes.I?.UseNow(); if (n > 900) { Log("PROBLEM: still waking"); return; } } }
+    async Task Listen()
+    {
+        if (A.Here != "crown") { await Until(() => Crown.I!.Station.Allowed, 10, "the ear to be wanted"); await Use(A.Places["approach"], "lift"); await Until(() => A.Here == "crown" && N.CanMove, 20, "the lift up"); } await Cap("crown"); await Use(A.Places["crown"], "ear"); var st = Crown.I!.Station; double t = 0; int c = 0;
+        while (st.Now != ListenStation.Step.Off || !st.Active) { float d = await Frame(); t += d; st.Help(d); if (t > 6 && c == 0) { c = 1; await Cap("listen"); } if (st.Now == ListenStation.Step.Match && c == 1) { await Wait(1.5); c = 2; await Cap("match"); } if (st.Now == ListenStation.Step.Name && c == 2 && st.NameT > 6) { c = 3; await Cap("name"); } if (st.Now == ListenStation.Step.Name && st.NameT > 7) st.UseNow(); if (t > 120) { Log("PROBLEM: listening never ended"); break; } if (Game.I.Stage != Stage.Listen) break; }
+        await Until(() => Game.I.Stage != Stage.Listen && !st.Active, 20, "the reading to close");
+    }
+    async Task Chair() { if (H.Settled) return; if (!H.Seated) await Use(A.Places["glass_bridge"], "chair"); await Until(() => H.Settled, 40, "the chair to reach the glass"); }
+    async Task Stand() { await Until(() => !H.Strapped, 60, "the straps"); H.Rise(); await Until(() => !H.Seated && N.HasControl, 30, "standing up"); }
+    async Task Press(Stage s, double max) { double t = 0; while (Game.I.Stage == s) { t += await Frame(); if ((int)(t * 2) != (int)((t - 0.02) * 2)) H.UseNow(); if (H.Strapped) { await Wait(16); await Cap(s.ToString().ToLowerInvariant()); await Until(() => Game.I.Stage != s, 120, $"{s} to finish"); return; } if (t > max) { Log($"PROBLEM: {s} would not start"); return; } } }
+    async Task Plot()
+    {
+        await Chair(); await Cap("chair"); double t = 0; while (Game.I.Stage == Stage.Plot) { t += await Frame(); if (Choose.IsOpen) { await Wait(1); await Cap("choose"); Choose.Pick(1); await Wait(0.5); } else H.LookTo(N.Eye.GlobalPosition + SpaceView.I!.GateDirection * 100, 0.8f); if (t > 90) { Log("PROBLEM: the gate was never found"); return; } } H.LookFree();
+    }
+    async Task Cruise()
+    {
+        if (H.Seated) await Stand(); var c = Game.I.S.Clock; bool slept = false; double t = 0; await Cap("under_way");
+        while (Game.I.Stage == Stage.Cruise)
+        {
+            t += await Frame(); if (t > 1500) { Log("PROBLEM: the cruise never ended"); return; } var story = Expedition.I!;
+            if (story.Open.Count > 0) { var j = story.Open[0]; var place = Expedition.PlaceOf[j]; Log($"job {j} at {place}"); c.Speed = 1; if (Jobs.I!.All.TryGetValue(j, out var st)) { bool ok = await Use(A.Places[place], st.UseName); if (ok) { await Until(() => st.Active, 5, $"{j} to open"); await Wait(2); st.Auto = true; await Cap("job_" + place); await Until(() => !st.Active && Game.I.S.Jobs.Done(j), 150, $"{j} to finish"); Log($"job {j} done, quality {Game.I.S.Jobs.Of(j):0.00}"); } else { story.JobDone(j, 0.5); } } else { await WalkTo(place); await Cap("stop_" + place); story.JobDone(j, 0.5); } continue; }
+            if (!slept && Game.I.S.FlightProgress > 0.5) { slept = true; await SleepOnce(); continue; } if (c.Speed != 16) c.Speed = 16;
+        }
+    }
+    async Task SleepOnce() { Log("going to bed"); if (await Use(A.Places["cabin"], "bunk")) { await Until(() => Choose.IsOpen, 8, "the sleep question"); await Wait(0.8); await Cap("cabin"); Choose.Pick(0); await Until(() => Sleeper.I!.Asleep, 12, "sleep"); await Wait(3); await Cap("asleep"); await Until(() => !Sleeper.I!.Active && N.HasControl, 90, "waking up"); } }
+    async Task SleepTill(Stage s) { if (H.Seated) await Stand(); await SleepOnce(); Game.I.S.Clock.Speed = 16; await Until(() => Game.I.Stage != s, 300, $"{s} to pass"); }
+    async Task Survey()
+    {
+        await Chair(); await Until(() => SurveyDirector.I is { Begun: true }, 20, "the survey"); await Wait(1); await Cap("survey_chair"); H.UseNow(); await Wait(6); await Cap("survey_glass"); var d = SurveyDirector.I!; _ = Late.Run(d, "AutoPlay", 40.0); if (!Late.Has(d, "AutoPlay")) { Log("no AutoPlay yet: leaving at once"); _ = Late.Run(d.R, "Leave"); } int n = 0; while (Game.I.Stage == Stage.Survey) { await Wait(12); if (n++ < 6) await Cap("survey"); if (n > 60) { Log("PROBLEM: the survey never ended"); return; } }
+    }
+    async Task Grove()
+    {
+        await Cap("grove"); await Until(() => UsePoint.All.Any(u => u.Label == "Plant it"), 40, "the planting place"); var u = UsePoint.All.First(x => x.Label == "Plant it"); u.Name = "use_plant"; await Use(A.Places["grove"], "plant"); await Wait(12); await Cap("growing"); await Wait(12); await Cap("grown"); await Until(() => Game.I.Stage != Stage.Grove, 120, "the ending"); 
+    }
+}

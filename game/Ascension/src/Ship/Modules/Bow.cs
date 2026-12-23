@@ -44,7 +44,7 @@ public partial class Approach : ArkModule
         t = 0; while (t < 1) { t = Mathf.Min(1, t + await Tick() / 0.9f); float k = t * t * (3 - 2 * t); n.GlobalPosition = from.Lerp(off, k); }
         n.CanMove = true; n.CanUse = true; _busy = false;
     }
-    async Task<float> Tick() { await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame); return (float)GetPhysicsProcessDeltaTime() * (float)Say.Haste; }
+    async Task<float> Tick() { await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame); return (float)GetPhysicsProcessDeltaTime() * (float)Say.Pace; }
     async Task Slide(float a, float b, float seconds, bool carry)
     {
         float t = 0; while (t < 1) { t = Mathf.Min(1, t + await Tick() / seconds); float k = t * t * t * (t * (t * 6 - 15) + 10); _at = Mathf.Lerp(a, b, k); if (_pad != null) _pad.Position = _pad0 + new Vector3(0, _at * Rise, 0); if (carry) { var p = Noah.I.GlobalPosition; Noah.I.GlobalPosition = new Vector3(p.X, GlobalPosition.Y + _at * Rise, p.Z); } }

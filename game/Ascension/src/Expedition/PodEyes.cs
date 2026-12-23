@@ -24,7 +24,7 @@ public partial class PodEyes : Station
         if (_hand is { } h && Noah.I != null) Noah.I.Hand.Reach(_held == "eye" ? Noah.I.Eye.GlobalTransform * h : h, _pose);
     }
     string _pose = "rest";
-    async Task<float> Frame() { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); return (float)(GetProcessDeltaTime() * Say.Haste); }
+    async Task<float> Frame() { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); return (float)(GetProcessDeltaTime() * Say.Pace); }
     async Task Over(float s, Action<float> f) { float t = 0; while (t < 1) { t = Mathf.Min(1, t + await Frame() / s); f(t); } }
     static float Ease(float t) => t * t * (3 - 2 * t);
     public void UseNow() => _auto = true;

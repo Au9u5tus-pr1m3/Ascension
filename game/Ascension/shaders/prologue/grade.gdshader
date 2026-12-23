@@ -73,7 +73,7 @@ void fragment() {
 	}
 	if (news > 0.0) uv.x += (h1(vec2(floor(uv.y * lines_v * 0.25), f)) - 0.5) * 0.0011 * news + 0.0006 * news * sin(uv.y * 40.0 + clock * 9.0);
 	vec2 c = (uv - 0.5) * vec2(aspect, 1.0); float r2 = dot(c, c);
-	vec2 lens = (c * (1.0 + barrel * (r2 - 0.6)) / breathe) / vec2(aspect, 1.0) + 0.5;
+	vec2 lens = (c * (1.0 + barrel * (r2 - 0.6)) / (breathe * (1.004 + barrel * 1.12))) / vec2(aspect, 1.0) + 0.5;
 	float jit = h1(FRAGCOORD.xy + fract(clock) * 61.0);
 	vec3 col = shoot(lens, jit);
 	float fr = fringe * (0.25 + r2) + (0.004 + 0.01 * stripe) * dmg + 0.0009 * news;
@@ -90,7 +90,7 @@ void fragment() {
 	col *= mix(mix(mids, shadows, lo), highs, hi);
 	col = to_srgb(col + lift);
 	vec3 s = col * col * (3.0 - 2.0 * col); col = mix(col, s, contrast - 1.0);
-	vec4 t = texture(titles, uv); col = col * (1.0 - t.a) + t.rgb;
+	col *= fade; vec4 t = texture(titles, uv); col = col * (1.0 - t.a) + t.rgb;
 	col = mix(col, vec3(1.0, 0.985, 0.96), clamp(flash, 0.0, 1.0));
 	if (news > 0.0) {
 		float sl = 0.5 + 0.5 * sin(UV.y * lines_v * 0.5 * 3.14159); col *= 1.0 - 0.10 * news * sl;
@@ -106,8 +106,7 @@ void fragment() {
 	// grain sits mostly in the mid tones and changes 24 times a second
 	float gl = dot(col, vec3(0.333)); vec2 gp = floor(FRAGCOORD.xy * (1071.0 / lines_v) / 1.35);
 	vec3 g = vec3(gauss(gp + f * 7.13), gauss(gp + f * 7.13 + 91.0), gauss(gp + f * 7.13 + 173.0)); g = mix(vec3(g.r), g, 0.35);
-	col += g * grain * (0.30 + 0.9 * sqrt(clamp(gl, 0.0, 1.0)) * (1.0 - 0.75 * gl));
-	col *= fade;
+	col += g * grain * (0.30 * fade + 0.9 * sqrt(clamp(gl, 0.0, 1.0)) * (1.0 - 0.75 * gl));
 	if (collapse > 0.0) col = mix(col * line, vec3(0.85, 0.93, 1.0) * line, smoothstep(0.25, 0.6, collapse));
 	col += (h1(FRAGCOORD.xy + clock) - 0.5) / 255.0;
 	COLOR = vec4(col, 1.0);

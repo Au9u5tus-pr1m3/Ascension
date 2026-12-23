@@ -4,12 +4,16 @@ L = 16; m = Mod('magnetic_spine', L, 78); g = m.rng
 def ss(a): a = np.clip(a, 0, 1); return a * a * (3 - 2 * a)
 r = Route(m, [(.42 * math.sin(tau * z / L) * ss(z / 3.5) * ss((L - z) / 3.5), z) for z in np.linspace(0, L, 33)])
 CY, RI, TH, WD, XO = .98, 1.42, .47, .56, .06; NC = 7; QC = np.linspace(1.52, r.L - 1.52, NC); LEAN = -7
+def sill(s, q, ln, j):
+    """A low rounded bench between two coil feet, with a cover, a vent and a rail."""
+    F = Frame(m, r.at(q, s * (r.w / 2 + .055)), r.yaw(q) - 90 * s); F.add(prism([(.0, .28), (.0, .40), (.035, .50), (.11, .575), (.22, .60), (.95, .60), (.95, .28)], ln, .012, 3), ['graphite', 'dark', 'graphite', 'pale'][(j * 2 + (s > 0)) % 4], rot=(0, 90, 0)); F.panel(ln * .56, .10, (-ln * .14, .455, -.020), rot=(-17, 0, 0), mat='pale' if (j + (s > 0)) % 2 else 'graphite', c=.02, t=.014, amber=.6 if j % 2 else 0, br=.008); F.vent(ln * .20, .055, (ln * .32, .452, -.018), rot=(-17, 0, 0), n=3)
+    F.add(rail([(-ln * .46, .600, -.09), (-ln * .46, .655, -.09), (ln * .46, .655, -.09), (ln * .46, .600, -.09)], .016, .016, .005, .03), 'steel'); F.add(prism([(-ln / 2 + .02, .60), (ln / 2 - .02, .60), (ln / 2 - .02, .635), (-ln / 2 + .02, .635)], .50, .008), 'dark', (0, 0, -.46))
 shell(m, L); portal(m, 0, 1); portal(m, L, -1); r.floor('rib')
 gap = list(zip([0] + [q + .47 for q in QC], [q - .47 for q in QC] + [r.L]))
 for s in (-1, 1):
     for a, b in gap: r.skirt(s, a, b)
     for q in QC: r.keepout(s, q - .50, q + .50, .3, 3.4)
-    for j, (a, b) in enumerate(gap[1:-1]): q = (a + b) / 2; r.housing(s, q, b - a - .04, r.LOW[(j + (s > 0)) % 3], ['graphite', 'dark', 'pale', 'graphite'][(j * 2 + (s > 0)) % 4]); G = Frame(m, r.at(q, s * (r.w / 2 + .06)), r.yaw(q) - 90 * s); BANKS[[0, 5, 4, 1, 3, 2, 0][(j + 3 * (s > 0)) % 7]](G, b - a - .16)
+    for j, (a, b) in enumerate(gap[1:-1]): q = (a + b) / 2; sill(s, q, b - a - .02, j); G = Frame(m, r.at(q, s * (r.w / 2 + .06)), r.yaw(q) - 90 * s); BANKS[[0, 5, 4, 1, 3, 2, 0][(j + 3 * (s > 0)) % 7]](G, b - a - .12, .60, 1.56)
     for z in np.arange(0, r.L - .05, 1.0): m.add(plate(1.04, 4.4, .1, .06, .012), 'dark', r.at(z + .5, s * 2.80, 1.75), rot=(0, r.yaw(z + .5) - 90 * s, 0))
     for i in range(9): y, rr = g.uniform(.5, 3.4), g.choice([.025, .04, .06, .10]); m.add(tube(r.line(.2, r.L - .2, s * g.uniform(2.45, 2.65), y, .4), rr, 12, 0), g.choice(['dark', 'graphite', 'steel', 'brass', 'foil']))
 r.lamps([(-1, gap[1][0] + .62), (1, gap[2][0] + .62), (-1, gap[4][0] + .62), (1, gap[6][0] + .62)])
@@ -26,14 +30,14 @@ A0, A1 = -34, 214; STR = (-3, 33, 70, 110, 147, 183); frames_ = []
 def cheek(a0, a1, r0, r1, t, b): return prism(sector(r0, r1, a0, a1, 9), t, b, 2)
 def wrap(sd, seed):
     """Creased foil round the foot of a coil."""
-    k = 84; t = np.linspace(0, tau, k, endpoint=False); e = .40; hw, hh = WD / 2 + .040, TH / 2 + .045; prof = np.stack([np.sign(np.cos(t)) * np.abs(np.cos(t)) ** e * hw, np.sign(np.sin(t)) * np.abs(np.sin(t)) ** e * hh], 1); a = (A0 - 1, -11) if sd > 0 else (A1 + 1, 191); p = sweep(prof, arc(RI + TH / 2, *a, 44), cap=False); return foil(p, .026, 12., seed)
+    k = 66; t = np.linspace(0, tau, k, endpoint=False); e = .40; hw, hh = WD / 2 + .040, TH / 2 + .045; prof = np.stack([np.sign(np.cos(t)) * np.abs(np.cos(t)) ** e * hw, np.sign(np.sin(t)) * np.abs(np.sin(t)) ** e * hh], 1); a = (A0 - 1, -11) if sd > 0 else (A1 + 1, 191); p = sweep(prof, arc(RI + TH / 2, *a, 34), cap=False); return foil(p, .026, 12., seed)
 
 for i, q in enumerate(QC):
     F = Frame(m, r.at(q, XO), R=rotm(0, r.yaw(q), 0) @ rotm(LEAN, 0, 0)); frames_.append(F); nw = 5; pt = WD / nw
     for j in range(nw):
         F.add(pack(A0, A1, round(pt - .010, 4), round(TH + g.choice([0, .004, .008]), 4)), 'winding', (0, 0, (j + .5) * pt - WD / 2))
         if j: F.add(rail(arc(RI + TH / 2, A0, A1, 40), .012, TH - .03, .002, 0), 'dark', (0, 0, j * pt - WD / 2))
-    for sz in (-1, 1):
+    for sz in (-1,):
         for j in range(7): rr = RI + .045 + (j + .5) * (TH - .09) / 7; F.add(scale_uv(rail(arc(rr, A0 + 1, A1 - 1, 72), .016, (TH - .09) / 7 - (.004 if j % 3 else .010), .0035, 0), 9.0, 1.0), 'winding' if j != 5 or sz > 0 else 'dark', (0, 0, sz * (WD / 2 + .004)))
     # back iron: a heavy ribbed arch outside the copper
     F.add(rail(arc(RI + TH + .15, -30, 210, 48), .60, .20, .024, 0), 'graphite'); F.add(rail(arc(RI + TH + .03, -30, 210, 48), .66, .05, .012, 0), 'gun')
@@ -107,5 +111,5 @@ lit('spot_a', g0[1], -.42, 2.60, QC[1] + .1, 1.35, 1.15, energy=5.0, range=5, an
 m.mark('probe_a', r.at(r.L / 2, 0, 1.6), size=[8, 7, 16.5]); m.mark('use_coil', r.at(QC[2], .2), (0, r.yaw(QC[2]) - 90, 0)); m.mark('hand_coil', r.at(QC[2], 1.12, 1.15), (0, r.yaw(QC[2]) - 90, 0)); m.mark('view_coil', r.at(QC[2] - .9, -.40, 1.6), (4, r.yaw(QC[2]) - 122, 0))
 for i, q in enumerate((QC[1], QC[5])): m.mark(f'snd_{i + 1}', r.at(q, .6, 1.6), cue='hum_coil', db=0, range=14)
 for k, i in enumerate((1, 4)): F = frames_[i]; T = [(P(RI - .02, a) + [0, 0, .22], -tang(a)[:, 1]) for a in np.linspace(-4, 184, 9)]; ways(m, f'c{k + 1}', [F.p(p) for p, _ in T], 'wall', np.array([F.d(u) for _, u in T]))
-ways(m, 'a', [r.at(q, .86, .36) for a, b in gap for q in (a + .1, b - .1)]); m.mark('weld_a', frames_[4].p(P(RI + .2, 52) - [0, 0, .3])); m.mark('perch_a', r.at(g0[4], -1.2, 1.06))
+[m.mark(f'fx_steam_{i + 1}', frames_[k].p(P(RI + TH / 2, a)), kind='steam') for i, (k, a) in enumerate(((1, -20), (3, 200), (5, -20)))]; ways(m, 'a', [r.at(q, .86, .36) for a, b in gap for q in (a + .1, b - .1)]); m.mark('weld_a', frames_[4].p(P(RI + .2, 52) - [0, 0, .3])); m.mark('perch_a', r.at(g0[4], -1.2, 1.06))
 finish(m)

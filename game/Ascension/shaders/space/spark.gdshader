@@ -12,5 +12,5 @@ void vertex() {
 }
 void fragment() {
 	vec2 q = UV * 2.0 - 1.0; float r2 = dot(q, q);
-	ALBEDO = tint * power * (exp(-r2 * 38.0) * 2.4 + 0.06 * max(0.0, 1.0 - sqrt(r2)) / (1.0 + r2 * 30.0));
+	ALBEDO = tint * power * (exp(-r2 * 38.0) * 2.4 + 0.10 * max(0.0, 1.0 - sqrt(r2)) / (1.0 + r2 * 30.0));
 }

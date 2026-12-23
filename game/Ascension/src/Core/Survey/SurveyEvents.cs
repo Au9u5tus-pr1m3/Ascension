@@ -64,7 +64,7 @@ public sealed partial class SurveyRules
     public double ChoiceRisk(ChoiceDef c, TeamState? t)
     {
         double left = 1, bad = 0;
-        foreach (var o in c.Out) { if (!Holds(o.If, t)) continue; double p = left * o.P; if (o.Fx.Any(f => f.StartsWith("hurt"))) bad += p; left -= p; if (left <= 1e-6) break; }
+        foreach (var o in c.Out) { if (!Holds(o.If, t)) continue; double p = left * o.P; if (o.Fx.Any(f => f.StartsWith("hurt") || (f.StartsWith("load:") && Num(f[5..]) < 0.5))) bad += p; left -= p; if (left <= 1e-6) break; }
         return bad;
     }
     /// <summary>True when what would help this choice is in place.</summary>

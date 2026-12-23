@@ -1,12 +1,12 @@
 """Doors, hatches, the pod, the chair, the lift and the sled."""
 from audio_mech import *
 
-@cue("door_open", "door", -20, win=.4, more=2, note="Cabin and lab doors: magnetic latch lets go, a breath of pressure, a heavy panel runs aside.")
+@cue("door_open", "door", -20, win=.4, more=2, db=-3, note="Cabin and lab doors: magnetic latch lets go, a breath of pressure, a heavy panel runs aside.")
 def door_open(c):
     r = rng(c["name"]); y = seq(2.1, (.005, .8, clunk(r, 2.2, .0007, .004, .12)), (.045, .4, clunk(r, .8, .0005, .002, .08, low=.2)), (.06, .34, gas(r, .75, .55, 2100, 1.6, whoomp=.5, sweep=-.8)),
         (.16, .8, rail(r, 1.15, [(0, 0), (.3, 1.7), (.8, 1.6), (1.13, .1), (1.15, 0)], .55, 66)), (.16, .20, whine(r, 1.15, [(0, 2), (.28, 44), (.85, 40), (1.15, 4)], band=(220, 2600))), (1.27, .85, clunk(r, 4, .0014, .009, .2, low=1.)), (1.33, .25, clunk(r, 1.2, .0009, .003, .1, low=.2)))
     return finish(y, "tube", -11)
-@cue("door_close", "door", -19.5, win=.4, more=2, note="The same panel coming home and sealing.")
+@cue("door_close", "door", -19.5, win=.4, more=2, db=-3, note="The same panel coming home and sealing.")
 def door_close(c):
     r = rng(c["name"]); y = seq(2.0, (.005, .4, clunk(r, 1.2, .0007, .003, .1, low=.3)), (.04, .75, rail(r, 1.0, [(0, 0), (.22, 1.5), (.75, 1.9), (.99, 1.2), (1., 0)], .55, 66)), (.04, .18, whine(r, 1.0, [(0, 2), (.25, 40), (.85, 46), (1., 6)], band=(220, 2600))),
         (1.03, 1.1, clunk(r, 5.5, .0012, .010, .22, low=1.2)), (1.075, .45, clunk(r, 1.6, .0006, .003, .1, low=.3)), (1.13, .18, gas(r, .4, .28, 1700, 1.5)), (1.21, .4, clunk(r, 2., .0007, .003, .12, low=.4)))

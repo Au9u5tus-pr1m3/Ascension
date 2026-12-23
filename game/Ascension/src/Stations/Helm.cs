@@ -78,7 +78,7 @@ public partial class Helm : Station
     async Task<float> Frame() { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); return (float)GetProcessDeltaTime(); }
     async Task Over(float seconds, Action<float> step)
     {
-        float t = 0; while (t < 1) { float d = await Frame(); t = Mathf.Min(1, t + d / seconds * (Input.IsActionPressed("confirm") || Input.IsActionPressed("hurry") ? 3f : 1f) * (float)Say.Haste); step(t); }
+        float t = 0; while (t < 1) { float d = await Frame(); t = Mathf.Min(1, t + d / seconds * (Input.IsActionPressed("confirm") || Input.IsActionPressed("hurry") ? 3f : 1f) * (float)Say.Pace); step(t); }
     }
     static float Ease(float t) => t * t * t * (t * (t * 6 - 15) + 10);
 

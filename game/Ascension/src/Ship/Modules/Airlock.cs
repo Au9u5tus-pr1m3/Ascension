@@ -28,7 +28,7 @@ public partial class Airlock : ArkModule
 
     protected override void Built()
     {
-        PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
+        PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; if (Model != null) PortSide.Reskin(Model, PortSide.Pane);
         _hatch = Part("mv_hatch"); _wheel = Part("mv_hatch_wheel"); _latch = Part("mv_hatch_latch"); _reel = Part("mv_reel"); _beacon = Part("mv_beacon"); _glow = Part("glow_beacon"); _lid = Part("mv_crawl_lid");
         if (_hatch != null) _hatch0 = _hatch.Basis; if (_wheel != null) _wheel0 = _wheel.Basis; if (_reel != null) _reel0 = _reel.Basis; if (_lid != null) _lid0 = _lid.Basis;
         for (int i = 0; i < 3; i++) { _needle[i] = Part($"mv_needle_{i + 1}"); if (_needle[i] is { } n) _needle0[i] = n.Basis; }

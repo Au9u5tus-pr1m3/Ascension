@@ -17,7 +17,7 @@ def cover(P, at, t=.05, mat='pale', amber=None, inset=True, br=.013, part=None):
         a, b = P[amber[0]], P[amber[1]]; mid, d = (a + b) / 2, b - a; ln = np.linalg.norm(d); an = math.degrees(math.atan2(d[1], d[0])); nn = np.array([d[1], -d[0]]) / ln; mid = mid - nn * .022; m.add(rbox(ln * .86, .034, .004, .001, 1), 'amber', hp(at[0] + mid[0], at[1] + mid[1], at[2] + t + .001), R=F @ rotm(0, 0, an), part=part)
 cover([(-.16, -.62), (.16, -.50), (.16, .50), (-.16, .62)], (1.36, .05, .0), amber=(3, 0)); cover([(-.17, -.50), (.17, -.62), (.17, .62), (-.17, .50)], (-1.37, .05, .0))
 for s in (-1, 1): cover([(-.40, -.10), (.40, -.10), (.28, .11), (-.40, .11)] if s > 0 else [(-.40, -.10), (.40, -.10), (.40, .11), (-.28, .11)], (s * .52, 1.36, .0), amber=None if s > 0 else (0, 1)); cover([(-.42, -.09), (.42, -.09), (.42, .09), (-.42, .09)], (s * .50, -1.24, .0), mat='graphite')
-for k, (a, mt, rr) in enumerate(((1.60, 'brass', .024), (1.655, 'steel', .018), (-1.60, 'copper', .02), (-1.65, 'steel', .026))): m.pipe([hp(a, -1.4, .05), hp(a, -.2, .05), hp(a, .9, .05), hp(a, 1.85, .05)], rr, mt, .05, 4)
+for k, (a, mt, rr) in enumerate(((1.60, 'brass', .024), (1.655, 'steel', .018), (-1.60, 'brass', .02), (-1.65, 'steel', .026))): m.pipe([hp(a, -1.4, .05), hp(a, -.2, .05), hp(a, .9, .05), hp(a, 1.85, .05)], rr, mt, .05, 4)
 
 # ---------------------------------------------------------------- the leaf
 HX = -1.045; m.part('mv_hatch', hp(HX, 0, .10))

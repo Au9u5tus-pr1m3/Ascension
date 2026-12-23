@@ -1,9 +1,10 @@
 """Writes data/cues.md from the finished files, so the table can never disagree with what is in the folder."""
+import re
 from audio_lib import *
 DOC = os.path.normpath(os.path.join(HERE, "..", "data", "cues.md"))
 GROUPS = [("Beds", "bed", "Room tone for each part of the ship. `Sfx.I.Bed(cue)`; cross-fade over 1.5 to 3 s at doors."), ("Machine loops", "machine", "Placed at the machine with `Sfx.I.Loop(cue, node)`. Two beside each other should start at different points, which `Loop` already does."),
     ("Steps", "step", "Walk at the level shown, run 4 dB louder. Pitch 0.94 to 1.06."), ("Body and hands", "detail", "Small movement under everything else."), ("Doors", "door", ""), ("Chair", "chair", "Order: sit, turn, lock, glide (with arms from 1.5 s in), stop."), ("Lift and sled", "lift", "Start ends at the loop's speed; stop begins at it. Cross-fade each join over about 0.1 s."), ("Controls", "control", ""), ("Crawlers and arms", "crawler", ""),
-    ("Flight", "flight", ""), ("Gate and crossing", "gate", ""), ("Interface", "ui", "Bus `Ui`."), ("Survey", "survey", ""), ("Lab", "lab", ""), ("Grove", "grove", ""), ("Music", "music", "`Sfx.I.Music(cue, seconds, db, loop)`, only where the story has no track of its own.")]
+    ("Flight", "flight", ""), ("Gate and crossing", "gate", ""), ("Interface", "ui", "Bus `Ui`."), ("Survey", "survey", ""), ("Lab", "lab", ""), ("Grove", "grove", ""), ("Music", "music", "`Sfx.I.Music(cue, seconds, db, loop)`, only where the story has no track of its own. **Pass `true` for the pieces marked as loops**, or they stop after one pass. `mus_cruise` and `mus_survey` are answered by a different piece each time, because `_2` and `_3` count as takes; ask for `mus_cruise_3` by name when he sleeps.")]
 def main():
     seen, rows, n, secs = set(), {}, 0, 0.
     for c in CUES.values():
@@ -18,7 +19,7 @@ def main():
         "- Numbered takes are picked at random by the plain name: `Sfx.I.Play(\"step_metal\")`.", "- **Loop** means the file has no join and can repeat for ever. Everything else plays once.", "",
         "## Joins that must be timed", "",
         "- `engine_ignite` is exactly 12.00 s and its last seconds are the end of `engine_loop`. Start `engine_loop` from the beginning at the moment the ignition ends, **on the same bus and level** (`Sfx.I.Play(\"engine_ignite\", 0, 1, \"Ship\")`). The light-up is at 9.52 s.",
-        "- `brake_start` (exactly 3.00 s, fire at 0.62 s) joins `brake_loop` the same way.", "- `engine_cut` and `brake_end` start at loop level: play them and fade the loop out over 0.15 s.",
+        "- `brake_start` (exactly 3.00 s, fire at 0.62 s) joins `brake_loop` the same way.", "- `engine_cut` (4.6 s) and `brake_end` start at loop level: play them and fade the loop out over 0.15 s.",
         "- Crossing: `cross_enter` (the point of no return is at 8.70 s), then `cross_inside` (30.00 s, ends at full height with no tail), then `cross_silence` at once, then `cross_arrive` when the new sun is in view. `gate_far` fades up on the approach and hands over to `gate_near`.",
         "- `life_first`: the small voice sings at 1.65 s, the room answers at 3.0 s, the second call is at 5.25 s.", "",
         "## The tune", "", "Four notes, D E A F, then reaching further, D E B-flat A. It is in every piece of underscore in the minor. It turns major (D E A F-sharp) only in `life_first` and `mus_grove`. The ship's own hum leans on D and A, so beds and music agree.", ""]
@@ -26,7 +27,7 @@ def main():
         if role not in rows: continue
         o += [f"## {title}", ""] + ([how, ""] if how else []) + ["| Cue | Takes | Length (s) | Channels | Loop | Level (dB) | Loudness | What it is |", "|---|---|---|---|---|---|---|---|"]
         for b, v in rows[role].items():
-            d = [q[0] for q in v]; c = v[0][4]; ln = f"{min(d):.2f}" if max(d) - min(d) < .05 else f"{min(d):.1f} to {max(d):.1f}"; note = c["note"][6:] if c["note"].startswith("Loop. ") else c["note"]
+            d = [q[0] for q in v]; c = v[0][4]; ln = f"{min(d):.2f}" if len(d) == 1 else f"{np.mean(d):.1f}" if max(d) - min(d) < .1 else f"{min(d):.1f} to {max(d):.1f}"; note = re.sub(r"^(Loop\. |[\d.]+ s(, (plays once|loops))?\. )", "", c["note"])
             o.append(f"| `{b}` | {len(v)} | {ln} | {'stereo' if v[0][1] == 2 else 'mono'} | {'yes' if c['loop'] else ''} | {c['db']:+d} | {np.mean([q[2] for q in v]):.0f} | {note} |".replace("| +0 |", "| 0 |"))
         o.append("")
     with open(DOC, "w") as f: f.write("\n".join(o))

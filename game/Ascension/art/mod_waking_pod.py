@@ -14,7 +14,7 @@ cuts = [16, 58, 96, 131, 160, 200, 229, 264, 302, 344]
 for a, b in zip(cuts, cuts[1:] + [cuts[0] + 360]):
     deck(sector(.965, 1.515, a + .35, b - .35)); m.bolts([az(q, r, 0) for q in (a + 4, b - 4) for r in (1.03, 1.45)], Y, .011, .003)
 deck([(-.72, 0), (.72, 0)] + [(math.sin(math.radians(q)) * 1.525, -(C[2] + math.cos(math.radians(q)) * 1.525)) for q in np.linspace(28, -28, 14)]); m.bolts([(x, 0, z) for x in (-.64, .64) for z in (-.1, -1.3)], Y, .012, .003); m.add(rbox(.035, .003, .17, .001, 1), 'amber', (.5, .0015, -.72), rot=(0, 4, 0)); m.add(rbox(.03, .003, .13, .001, 1), 'amber', az(214, 1.24, .0015), rot=(0, 214, 0))
-m.add(lathe([(0, 0), (2.7, 0)], 48, 0), 'black', C - [0, .42, 0])
+m.add(disc(2.75, .05, 48, 0), 'black', C - [0, .42, 0])
 for a0, a1 in ((31, 152), (208, 329)):   # kick wall
     K = rotm(0, a0, 0); L = a1 - a0; m.add(loop_lathe([(1.53, -.05), (1.86, -.05), (1.86, .30), (1.66, .30), (1.55, .20)], 60, .012, L), 'graphite', C, R=K); m.add(loop_lathe([(1.522, .03), (1.545, .03), (1.545, .075), (1.522, .075)], 60, .004, L), 'steel', C, R=K); m.add(loop_lathe([(1.60, .235), (1.70, .305), (1.70, .325), (1.585, .245)], 60, .004, L), 'gun', C, R=K)
     for q in np.arange(a0 + 7, a1 - 4, 15): s = seg(q, 1.545); s.panel(.27, .105, (0, .135, .003), t=.012, mat=g.choice(['pale', 'graphite', 'pale']), amber=.5 if g.random() < .3 else 0, seam=False, br=.007)
@@ -33,7 +33,7 @@ for i, p in enumerate((0, 20, 55, 90, 121, 152, 180, 208, 239, 270, 305, 340)):
     m.add(skin(ring_rect(hw * 2, 1.40, 56, (0, 3.29)), S, None, .03, 6, .008), ('pale', 'graphite', 'pale', 'graphite', 'dark')[i % 5]); m.add(seam([(-hw * .72, 2.72), (hw * .72, 2.72), (hw * .72, 3.42), (-hw * .72, 3.42), (-hw * .72, 2.72)], S, .008, .003), 'black'); [m.add(bolt(.012, .008), 'steel', *(lambda q: (q[0],))(spot_on(S, u, v)), R=look(spot_on(S, u, v)[1])) for u in (-hw * .86, hw * .86) for v in (2.66, 3.5)]
 for p in range(0, 360, 30):
     if p not in (0, 90): s = seg(p, 2.52); s.add(rbox(1.42, 4.2, .06, .01, 1), 'dark', (0, 1.55, 0))
-m.add(flip(lathe([(0, 0), (2.75, 0)], 48, 0)), 'dark', C + [0, 3.62, 0]); m.add(skin(ring_rect(5.3, 4.3, 120, (0, .52)), flat, ring_rect(1.52, 2.24, 120, (0, 0), .34), .10, 5, .012), 'graphite', (0, 1.08, -.012))
+m.add(disc(2.8, .06, 48, .005), 'dark', C + [0, 3.62, 0]); m.add(skin(ring_rect(5.3, 4.3, 120, (0, .52)), flat, ring_rect(1.52, 2.24, 120, (0, 0), .34), .10, 5, .012), 'graphite', (0, 1.08, -.012))
 # ceiling boss: the hub the arm's rail hangs from
 m.add(lathe([(0, 3.05), (.16, 3.05), (.20, 3.09), (.20, 3.17), (.34, 3.20), (.62, 3.27), (.64, 3.34), (.62, 3.45), (0, 3.45)], 64, .012), 'graphite', C); m.add(lathe([(.205, 3.10), (.235, 3.11), (.235, 3.15), (.205, 3.16)], 48, .004), 'brass', C)
 for i in range(12): a = i / 12 * tau; m.add(bolt(.013, .01), 'steel', C + [math.cos(a) * .47, 3.225, math.sin(a) * .47], R=look([math.cos(a) * .2, -1, math.sin(a) * .2]))
@@ -51,7 +51,7 @@ for s, n in ((1, 'mv_room_door_l'), (-1, 'mv_room_door_r')): F(m).mover(n, (s * 
 for z in (-.18, -.42): m.add(rail([(-.80, -.02, z), (-.80, 1.84, z), (-.46, 2.21, z), (.46, 2.21, z), (.80, 1.84, z), (.80, -.02, z)], .06, .10, .014, .03, 3), 'steel')
 for s in (-1, 1):   # pockets, passage walls and header
     m.add(rbox(.86, 2.7, .04, .01), 'graphite', (s * 1.20, 1.2, -.20)); m.add(rbox(.86, 2.7, .04, .01), 'graphite', (s * 1.20, 1.2, -.40)); m.add(rail([(s * .73, .02, -.30), (s * 1.6, .02, -.30)], .02, .05, .004), 'brass')
-    f = F(m, (s * .74, 0, -.95), rot=(0, -90 * s, 0)); f.add(prism([(0, 0), (0, .34), (-.04, .42), (-.04, 1.86), (-.30, 2.24), (-.75, 2.24), (-.75, 0)], .98, .016, 3), 'graphite', R=SIDE); f.panel(.62, .84, (0, .92, -.04), mat='pale', inset=.05, amber=.3); f.panel(.62, .24, (0, .19, 0), mat='graphite'); f.vent(.5, .16, (0, 1.56, -.036), n=5); f.bolts([(x, v, -.04) for x in (-.42, .42) for v in (.5, 1.1, 1.8)], r=.013)
+    f = F(m, (s * .74, 0, -.95), rot=(0, -90 * s, 0)); f.add(prism([(0, 0), (0, .34), (-.04, .42), (-.04, 1.86), (-.30, 2.24), (-.75, 2.24), (-.75, 0)], .98, .016, 3), 'graphite', R=SIDE); f.panel(.62, .84, (0, .92, -.04), mat='pale', inset=.05, amber=.3); f.panel(.62, .24, (0, .19, 0), mat='graphite'); f.vent(.5, .16, (0, 1.56, -.036), n=5); f.bolts([(x, v, -.04) for x in (-.42, .42) for v in (.5, 1.1, 1.8)], r=.013); flank(f, s * -.491, -s, .06, 2.15, -.70, -.06, 'pale')
 m.add(prism([(-1.5, 2.22), (1.5, 2.22), (1.5, 3.3), (-1.5, 3.3)], .92, .02), 'dark', (0, 0, -.95)); m.add(prism(octo(1.3, .30, .07), .06, .012, 3), 'pale', (0, 2.42, -1.44)); m.panel(.7, .16, (0, 2.42, -1.47), rot=(0, 180, 0), mat='graphite', amber=.6)
 
 # ---- wall housings
@@ -85,6 +85,15 @@ s = seg(-121); back(s); header(s)    # a wide saddle for something low with many
 s.add(rail([(-.42, 1.12, -.34), (-.36, 1.0, -.16), (.36, 1.0, -.16), (.42, 1.12, -.34)], .10, .07, .016, .12), 'pale'); s.add(rail([(-.40, 1.72, -.36), (-.30, 1.80, -.20), (.30, 1.80, -.20), (.40, 1.72, -.36)], .07, .06, .014, .10), 'steel')
 for i in range(5): x = -.32 + i * .16; pad(s, (x, 1.05, -.16), rotm(-90, 0, 0) @ rotm(0, x * 60, 0), .10, .10); s.add(rail([(x, 1.72, -.20), (x, 1.56, -.16), (x, 1.48, -.22)], .03, .03, .008, .05), 'graphite'); s.add(disc(.024, .05, 18), 'brass', (x, 1.72, -.20), R=LX)
 s.piston((-.3, .84, -.32), (-.3, 1.04, -.24), .035); s.piston((.3, .84, -.32), (.3, 1.04, -.24), .035)
+
+s = seg(-90); back(s); header(s, .96)      # a tray of small ones: eggs with one eye each, some still here
+s.add(prism(octo(.80, .98, .08), .10, .016, 3), 'graphite', (0, 1.44, -.40)); s.panel(.70, .10, (0, 1.88, -.35), mat='pale', amber=.5, t=.012)
+for i in range(9):
+    x, y = (i % 3 - 1) * .235, 1.14 + (i // 3) * .26; o = (x, y, -.345); s.add(lathe([(.070, .0), (.098, .0), (.104, .012), (.098, .030), (.076, .034), (.066, .020), (.060, -.03), (0, -.05)], 36, .003), 'steel' if i % 2 else 'pale', o, R=LZ); s.add(rbox(.012, .035, .006, .001, 1), 'brass', (x + .088, y + .075, -.345))
+    if i in (1, 3, 8, 6):
+        e = s.sub((x, y, -.315), rot=(g.uniform(-18, 6), g.uniform(-22, 22), 0)); e.add(ball(.066, 30, 1.22), 'fibre' if i != 3 else 'gun', R=LZ); e.add(lathe([(.030, .060), (.040, .058), (.040, .068), (.030, .072)], 26, .002), 'brass', R=LZ); e.add(ball(.029, 20, .6), 'black', (0, 0, .062)); e.add(torus(.0655, .0035, 40, 6), 'steel')
+        if i != 8: s.add(tube(resample([(x, y - .062, -.30), (x + .02, y - .10, -.25), (x + .06, y - .12, -.30)], .01, .02), .0035, 6, 0), 'copper')
+s.piston((-.34, .84, -.34), (-.34, 1.02, -.36), .03); s.piston((.34, .84, -.34), (.34, 1.02, -.36), .03)
 
 # ---- the half-built body: a hanging trefoil thing, two of its three legs fitted, half its husk still off
 s = seg(-55); back(s, 1.0, .8, 2.3); header(s); s.add(rail([(-.34, 2.16, -.22), (-.34, 1.98, -.22), (.34, 1.98, -.22), (.34, 2.16, -.22)], .06, .06, .012, .08), 'graphite'); H = s.mover('mv_body', (0, 1.97, -.20))
@@ -152,7 +161,7 @@ for a in range(0, 132, 11): o = ol(.235)[a]; q = S(o[0], o[1], -.25); u = unit(n
 # wall round the pod
 P.add(skin(ring_rect(2.30, 3.0, 132, (0, 1.36), .30), flat, ol(.20), .14, 6, .016), 'graphite', (0, 0, -.20)); P.add(skin(ol(.335), flat, ol(.245), .05, 2, .012), 'pale', (0, 0, -.165))
 for i in range(16): o = ol(.29, 128)[i * 8 + 4]; P.add(bolt(.015, .011), 'steel', (o[0], o[1], -.165), R=LZ)
-P.add(rbox(5.2, 4.2, .05, .01, 1), 'dark', (0, 1.5, -.60))
+P.add(rbox(5.4, 4.6, .05, .01, 1), 'dark', (0, 1.45, -.61)); m.add(rbox(1.7, .05, 1.6, .01, 1), 'black', (0, -.32, -.75))
 for sx in (-1, 1):
     P.panel(.26, .62, (sx * .93, .62, -.20), mat='pale', amber=.35, inset=.04); P.panel(.24, .40, (sx * .95, 1.95, -.20), mat='graphite')
     for k in range(3): x = sx * (.80 + k * .055); CL.pipe([(x, .02, -.12), (x, .34 + k * .05, -.12), (x + sx * .12, .55 + k * .05, -.10), (x + sx * .12, 1.55 - k * .04, -.10), (x, 1.72 - k * .04, -.10), (sx * (.60 + k * .03), 2.02 + k * .10, -.06), (sx * (.30 + k * .05), 2.36 + k * .05, -.10), (sx * (.30 + k * .05), 2.75, -.2)], .015 + .003 * (k == 1), 'steel' if k != 1 else 'copper', .07, 5)

@@ -171,8 +171,15 @@ def seal(m, L, x=5.45, y0=-2.48, y1=4.95, open_=(), z0=0.0, sides=(-1, 1), mat='
             z = e
     for o in open_:
         for zz in (o[1], o[2]): m.add(rbox(x - o[3] + .1, y1 - y0, .06, .01, 1), mat, (o[0] * (x + o[3]) / 2, (y0 + y1) / 2, zz))
-    if top: m.add(rbox(2 * x, .08, L - z0, .01, 1), mat, (0, y1, (z0 + L) / 2)); [m.add(rbox(2 * x - .2, .16, .16, .02), mat, (0, y1 - .1, zz)) for zz in np.arange(z0 + 1, L, 2)]
+    if top: m.add(rbox(2 * x + .24, .08, L - z0, .01, 1), mat, (0, y1, (z0 + L) / 2)); [m.add(rbox(2 * x - .2, .16, .16, .02), mat, (0, y1 - .1, zz)) for zz in np.arange(z0 + 1, L, 2)]
     if floor: m.add(rbox(2 * x, .06, L - z0, .01, 1), 'black', (0, y0, (z0 + L) / 2))
+
+def bulkhead(m, L, x=0.0, w=2.36, h=2.86, mat='graphite'):
+    """A framed opening at each end of a stop, so its neighbour's edges never show."""
+    for z, sg in ((.045, 1), (L - .045, -1)):
+        f = F(m, (x, 0, z), rot=(0, 0 if sg > 0 else 180, 0)); c = h / 2 - .06; f.add(skin(ring_rect(10.96, 7.46, 128, (0, 1.24 - c)), flat, ring_rect(w, h, 128, (0, 0), .52), .06, 5, .008), 'dark', (0, c, .03)); f.add(skin(ring_rect(w + .30, h + .30, 128, (0, 0), .62), flat, ring_rect(w - .03, h - .03, 128, (0, 0), .51), .07, 2, .014), mat, (0, c, .065))
+        o = ring_rect(w + .14, h + .14, 128, (0, 0), .57); [f.add(bolt(.015, .010), 'steel', (o[k][0], o[k][1] + c, .065), R=LZ) for k in range(4, 128, 8) if o[k][1] + c > .1]
+def husk_box(m, x0, x1, y0, y1, z0, z1): m.add(flip(rbox(x1 - x0, y1 - y0, z1 - z0, 0, 1)), 'black', ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
 
 # ---------------------------------------------------------------- jointed arms
 def barrel(f, r, w, mat='graphite', cap='steel', ring='brass', bolts=8):
@@ -217,22 +224,36 @@ def torn(w, h, bend=.6, seed=0, rough=.16, t=.007, hole=False, n=88, rows=9):
     def S(u, v):
         u, v = np.asarray(u, float), np.asarray(v, float); th = u / w * bend * 2; R = w / max(bend * 2, 1e-3); D = np.array([nz.noise(Ve((x * 3.1 + seed, y * 3.1, seed * 1.3))) * .5 + nz.noise(Ve((x * 8 + seed, y * 8, 5))) * .22 for x, y in zip(np.ravel(u), np.ravel(v))]).reshape(np.shape(u)); e = np.clip((np.hypot(u / w, v / h) - .3) / .3, 0, 1); z = D * (.05 + .11 * e) * min(w, h); return np.stack([np.sin(th) * (R + z), v + z * .3, (np.cos(th) - 1) * R + z], -1)
     I = ell(w * .34, h * .22, 4, n, (w * .06, h * .08)) if hole else None; p = skin(O, S, I, t, rows, min(.002, t * .3)); return Piece(p.V, p.T, None, np.clip(p.W + .35, 0, 1), p.U)
-def cube(s, seed=0, n=20):
-    """Pressed metal: a block of folded sheet with creases, pockets and loose flaps."""
+def cube(s, seed=0, n=12):
+    """The dark, creased core of a pressed block."""
     from mathutils import noise as nz, Vector as Ve
     g = np.linspace(-.5, .5, n + 1); P = []
     for ax in range(3):
         for sg in (-1, 1): A, B = np.meshgrid(g, g, indexing='ij'); C = np.full_like(A, sg * .5); Q = [None] * 3; Q[ax] = C; Q[(ax + 1) % 3] = A; Q[(ax + 2) % 3] = B; P.append((np.stack(Q, -1).reshape(-1, 3), sg))
-    V = np.vstack([p for p, _ in P]); T = np.vstack([_quads(n + 1, n + 1, False, False)[:, ::1 if sg > 0 else -1] + i * (n + 1) ** 2 for i, (_, sg) in enumerate(P)]); K = np.round(V * 4096).astype(int); _, first, inv = np.unique(K, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1); V, T = V[first], inv[T]
-    r = V / np.maximum(np.linalg.norm(V, axis=1, keepdims=True), 1e-9); soft = V * .86 + r * .5 * .14 * 1.25; out = []
-    for v, d in zip(soft, r):
-        q = Ve((v * 3.4 + seed * 3.7).tolist()); c = nz.cell(q); vd, vp = nz.voronoi(q); ridge = vd[1] - vd[0]; w = nz.noise_vector(Ve((v * 5.5 + seed).tolist())); out.append(v + d * (.055 * (min(ridge, .5) * 2 - .5) + .02 * nz.noise(q * 2.7)) + np.array(w) * .022)
-    V = np.array(out) * s; p = Piece(V, oriented(V, T)); fl = p.V[p.T].reshape(-1, 3); f = Piece(fl, np.arange(len(fl)).reshape(-1, 3)); N = f.N * .55 + p.N[p.T.reshape(-1)] * .45; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9; return Piece(fl, f.T, N, np.clip(np.random.default_rng(seed).random(len(fl) // 3).repeat(3) * .8, 0, 1))
-def scrap_cube(f, s, seed, at=(0, 0, 0), rot=(0, 0, 0)):
-    """A cube with flaps of plate pressed into its faces."""
-    g = np.random.default_rng(seed); q = f.sub(at, rot); q.add(cube(s, seed), ('steel', 'gun', 'foil', 'steel')[seed % 4], wear=.8)
-    for i in range(7):
-        ax = [X, -X, Y, Z, -Z, X, -X][i]; R = look(ax) @ rotm(-90, 0, 0); o = R @ np.array([g.uniform(-.3, .3) * s, g.uniform(-.3, .3) * s, s * .505]); q.add(torn(s * g.uniform(.28, .5), s * g.uniform(.2, .4), .3, seed * 11 + i, .2, .005, g.random() < .2, 32, 4), g.choice(['steel', 'pale', 'gun', 'steel']), o, R=R @ rotm(g.uniform(-14, 14), g.uniform(-14, 14), g.uniform(0, 360)))
+    V = np.vstack([p for p, _ in P]); T = np.vstack([_quads(n + 1, n + 1, False, False)[:, ::1 if sg > 0 else -1] + i * (n + 1) ** 2 for i, (_, sg) in enumerate(P)]); K = np.round(V * 4096).astype(int); _, first, inv = np.unique(K, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1); V, T = V[first], inv[T]; r = V / np.maximum(np.linalg.norm(V, axis=1, keepdims=True), 1e-9); out = []
+    for v, d in zip(V * .88 + r * .07, r): q = Ve((v * 3.4 + seed * 3.7).tolist()); vd, _ = nz.voronoi(q); out.append(v + d * .06 * (min(vd[1] - vd[0], .5) * 2 - .6) + np.array(nz.noise_vector(q * 1.6)) * .02)
+    V = np.array(out) * s; T = oriented(V, T); fl = V[T].reshape(-1, 3); return Piece(fl, np.arange(len(fl)).reshape(-1, 3))
+_FLAPS = {}
+def flap(i):
+    """One of forty scraps, cut once and used many times."""
+    if i not in _FLAPS: g = np.random.default_rng(900 + i); _FLAPS[i] = torn(g.uniform(.26, .56), g.uniform(.18, .46), g.uniform(.25, 1.5), 500 + i * 7, g.uniform(.14, .30), .007, g.random() < .22, 26, 2)
+    return _FLAPS[i]
+def scrap_cube(f, s, seed, at=(0, 0, 0), rot=(0, 0, 0), mats=('steel', 'steel', 'gun', 'pale', 'foil', 'steel')):
+    """A pressed cube: torn sheet folded into every face, then flattened by the platens."""
+    g = np.random.default_rng(seed); q = f.sub(at, rot); q.add(cube(s * .97, seed), 'gun', wear=.4); lim = s * .515
+    for ax, k in ((Z, 4), (X, 3), (-X, 3), (Y, 3), (-Z, 2)):
+        R0 = look(ax) @ rotm(-90, 0, 0)
+        for i in range(k):
+            for j in range(k):
+                R = R0 @ rotm(g.uniform(-26, 26), g.uniform(-26, 26), g.uniform(0, 360)); o = R0 @ np.array([((i + .5) / k - .5) * .92 + g.uniform(-.08, .08), ((j + .5) / k - .5) * .92 + g.uniform(-.08, .08), g.uniform(.46, .53)]) * s; pc = flap(int(g.integers(40))).moved(o, R, s * g.uniform(.85, 1.15)); V = np.clip(pc.V, -lim * g.uniform(.97, 1.03), lim * g.uniform(.97, 1.03)); q.add(Piece(V, pc.T, None, np.clip(pc.W * .8 + .1, 0, 1)), mats[int(g.integers(len(mats)))])
+def flank(f, x, sg, y0, y1, z0, z1, mat='graphite', amber=.4, lines=True):
+    """Dress the side of a column that faces someone walking towards it: covers, a vent, a pipe, fasteners."""
+    w, h, zc = z1 - z0, y1 - y0, (z0 + z1) / 2; R = rotm(0, 90 * sg, 0); alt = 'pale' if mat != 'pale' else 'graphite'
+    if h > 1.6:
+        f.panel(w * .74, h * .34, (x, y0 + h * .24, zc), R=R, mat=mat, t=.016, inset=.04 if w > .4 else 0, amber=0); f.panel(w * .74, h * .26, (x, y0 + h * .60, zc), R=R, mat=alt, t=.014, amber=amber, inset=.04 if w > .5 else 0); f.vent(w * .58, h * .09, (x, y0 + h * .84, zc), R=R, n=3)
+    else: f.panel(w * .74, h * .62, (x, y0 + h * .5, zc), R=R, mat=mat, t=.016, amber=amber, inset=.04 if w > .4 else 0)
+    f.bolts([(x, y, z) for y in (y0 + .05, y0 + h * .43, y1 - .05) for z in (z0 + .04, z1 - .04)], (sg, 0, 0), r=.012)
+    if lines and w > .3: f.pipe([(x + sg * .02, y0 + h * .02, z0 + w * .06), (x + sg * .02, y1 - h * .02, z0 + w * .06)], .013, 'brass', clamps=3, ends=False)
 
 # ---------------------------------------------------------------- lofts and room helpers
 def loft(loops, inward=False, W=None):

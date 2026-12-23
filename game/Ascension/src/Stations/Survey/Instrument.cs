@@ -23,7 +23,7 @@ public abstract partial class Instrument : Control
     /// <summary>Multiplies the strength of everything drawn after it is set.</summary>
     protected float Alpha { get => _alpha; set => _alpha = Mathf.Clamp(value, 0, 1); }
 
-    public override void _Ready() { SetAnchorsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; ProcessPriority = 600; }
+    public override void _Ready() { SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; ProcessPriority = 600; }
 
     public override void _Input(InputEvent e)
     {
@@ -208,7 +208,7 @@ public static class Glyphs
         if (Cache.TryGetValue(name, out var hit)) return hit; var d = new Drawing(); Cache[name] = d; if (!Source.TryGetValue(name, out var src)) { GD.PushWarning($"No glyph '{name}'"); return d; }
         foreach (var raw in src.Split('|'))
         {
-            if (raw[0] is 'o' or '.' && raw[1..].Split(',') is { Length: 3 } r) { d.Rounds.Add((new Vector2(F(r[0]), F(r[1])), F(r[2]), raw[0] == '.')); continue; }
+            if (raw[0] is 'o' or '.' && !raw.Contains(' ') && raw[1..].Split(',') is { Length: 3 } r) { d.Rounds.Add((new Vector2(F(r[0]), F(r[1])), F(r[2]), raw[0] == '.')); continue; }
             bool smooth = raw[0] == '~'; var p = (smooth ? raw[1..] : raw).Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(x => { var q = x.Split(','); return new Vector2(F(q[0]), F(q[1])); }).ToArray();
             d.Strokes.Add(smooth ? Curve(p) : p);
         }

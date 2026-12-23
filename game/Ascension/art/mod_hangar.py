@@ -3,7 +3,7 @@ and a great shutter opens onto space."""
 from kit import *; from dress import *; from parts_starboard import *
 m = Mod('hangar', 16, 41); g = m.rng; r = Route(m, [(0, 0), (0, .7), (.35, 2.6), (.35, 13.4), (0, 15.3), (0, 16)]); s_ = r.z_to_s; W = F(m)
 r.keepout(1, s_(2.3), s_(13.7)); r.floor(); r.skirt(-1); r.skirt(1, 0, s_(2.4)); r.skirt(1, s_(13.6)); r.wall(-1); r.wall(1, 0, s_(2.3)); r.wall(1, s_(13.7)); r.frames(3.4, 1.4); r.overhead(n=9)
-seal(m, 16, open_=[(1, 1.0, 15.0, 2.35)])
+seal(m, 16, open_=[(1, 1.0, 15.0, 2.35)]); bulkhead(m, 16)
 X0, X1, YF, YC, Z0_, Z1_ = 2.35, 15.6, -6.4, 4.45, 1.0, 15.0
 
 # ================================================================ the gallery glass
@@ -27,8 +27,8 @@ G.add(tube([(-5.25, .93, .105), (5.25, .93, .105)], .019, 16, 0), 'steel')
 # headwall over the glass
 top = P(0, PH, 0); tz = (G.R.T @ (top - G.p))[2]
 for i in range(N): x = (i - (N - 1) / 2) * PW; mt = ('graphite', 'pale', 'graphite', 'pale', 'graphite')[i]; G.add(prism([(tz + .16, 2.66), (tz + .26, 2.78), (tz + .22, 3.12), (tz + .02, 3.34), (tz - .5, 3.34), (tz - .5, 2.66)], PW - .014, .018, 3), mt, (x, 0, 0), R=SIDE); G.panel(PW * .66, .22, (x - .1, 2.95, tz + .242), rot=(-7, 0, 0), mat='pale' if mt != 'pale' else 'graphite', inset=.03, amber=.45 if i % 2 == 0 else 0)
-G.add(rbox(11.4, 1.7, .10, .01), 'dark', (0, 4.1, tz - .42)); G.add(rbox(11.4, .5, .4, .01), 'dark', (0, .72, -.5)); gl = F(m, G(0, 2.645, tz + .06), rot=(0, -90, 0), part='glow_gallery'); [gl.add(rbox(.62, .012, .035, .004), 'glow_lamp', ((i - 2) * PW, 0, 0)) for i in range(N)]; [G.add(rbox(.70, .05, .10, .010), 'steel', ((i - 2) * PW, 2.675, tz + .06)) for i in range(N)]
-for s in (-1, 1): G.add(prism([(-.16, -.05), (.20, -.05), (.20, 3.0), (-.16, 3.0)], .66, .024, 3), 'graphite', (s * (N * PW / 2 + .20), 0, -.20)); G.panel(.22, .9, (s * (N * PW / 2 + .22), 1.5, .131), mat='pale', inset=.04, amber=.3); G.panel(.22, .3, (s * (N * PW / 2 + .22), .5, .131), mat='graphite')
+G.add(rbox(11.4, 1.7, .10, .01), 'dark', (0, 4.1, tz - .42)); G.add(rbox(11.4, .62, .3, .01), 'dark', (0, .20, -.50)); gl = F(m, G(0, 2.645, tz + .06), rot=(0, -90, 0), part='glow_gallery'); [gl.add(rbox(.62, .012, .035, .004), 'glow_lamp', ((i - 2) * PW, 0, 0)) for i in range(N)]; [G.add(rbox(.70, .05, .10, .010), 'steel', ((i - 2) * PW, 2.675, tz + .06)) for i in range(N)]
+for s in (-1, 1): G.add(prism([(-.16, -.05), (.20, -.05), (.20, 3.0), (-.16, 3.0)], .66, .024, 3), 'graphite', (s * (N * PW / 2 + .20), 0, -.20)); G.panel(.22, .9, (s * (N * PW / 2 + .22), 1.5, .131), mat='pale', inset=.04, amber=.3); G.panel(.22, .3, (s * (N * PW / 2 + .22), .5, .131), mat='graphite'); flank(G, s * (N * PW / 2 + .40), s, .32, 2.9, -.52, .11, 'pale' if s < 0 else 'graphite')
 # the fitting desk in the middle: four levers, one per cradle, a dark glass and lamps
 D = G.sub((0, .80, .02), rot=(-52, 0, 0)); D.add(prism(octo(1.50, .46, .05), .10, .014, 3), 'graphite', (0, .06, .0)); D.panel(.52, .30, (-.42, .06, .05), mat='pale', t=.02, c=.03); D.add(prism(octo(.44, .23, .02), .012, .003), 'screen', (-.42, .06, .074)); D.mark('screen_hangar', (-.42, .06, .082), rot=(0, 0, 0), w=.42, h=.21)
 gc = F(m, D.p, R=D.R, part='glow_craft')
@@ -49,7 +49,7 @@ def bwall(x0, x1, z, face, mats=('dark', 'graphite', 'dark')):
 bwall(X0, X1, Z0_ + .1, 1); bwall(X0, X1, Z1_ - .1, -1)
 for i in range(7):       # floor and ceiling plates
     for j in range(7): x = X0 + (i + .5) * (X1 - X0) / 7; z = Z0_ + (j + .5) * 2.0; m.add(prism(octo((X1 - X0) / 7 - .03, 1.97, .12), .08, .012), 'deck' if (i + j) % 3 else 'deck_rib', (x, YF - .04, z), rot=(-90, 0, 0)); m.add(prism(octo((X1 - X0) / 7 - .05, 1.95, .12), .10, .015), 'dark', (x, YC + .05, z), rot=(90, 0, 0))
-m.add(rbox(X1 - X0 + .3, .05, 14.1, .01, 1), 'black', ((X0 + X1) / 2, YF - .3, 8)); m.add(rbox(X1 - X0 + .3, .05, 14.1, .01, 1), 'black', ((X0 + X1) / 2, YC + .3, 8)); m.add(rbox(.08, 7.4, 14.0, .01, 1), 'dark', (X0 - .02, -2.75, 8)); m.add(rbox(.08, 1.6, 14.0, .01, 1), 'dark', (X0 - .02, 4.0, 8))
+m.add(rbox(X1 - X0 + .3, .05, 14.1, .01, 1), 'black', ((X0 + X1) / 2, YF - .3, 8)); m.add(rbox(X1 - X0 + .3, .05, 14.1, .01, 1), 'black', ((X0 + X1) / 2, YC + .3, 8)); m.add(rbox(.08, 6.5, 14.0, .01, 1), 'dark', (X0 - .02, -3.35, 8)); m.add(rbox(1.2, .06, 14.0, .01, 1), 'dark', (1.80, -.12, 8)); m.add(rbox(.08, 1.6, 14.0, .01, 1), 'dark', (X0 - .02, 4.0, 8))
 for z in (3.7, 8.0, 12.3): m.add(rail([(X0, YC - .22, z), (X1, YC - .22, z)], .26, .42, .03, 0), 'graphite'); m.add(rail([(X0, YC - .45, z), (X1, YC - .45, z)], .36, .05, .012, 0), 'steel')
 for x in (4.4, 8.4, 12.6): m.add(rail([(x, YC - .12, Z0_), (x, YC - .12, Z1_)], .30, .22, .025, 0), 'graphite')
 # the door: an octagonal mouth and one great shutter
@@ -62,50 +62,47 @@ for i in range(6): y = -3.25 + (i + .5) * 6.7 / 6; w = 11.9 if 0 < i < 5 else 10
 for x in (-4.4, -1.5, 1.5, 4.4): DR.add(rail([(x, -3.1, .24), (x, 3.3, .24)], .24, .16, .025, 0), 'steel')
 DR.add(rbox(9.6, .10, .02, .004), 'amber', (0, -2.95, .165)); [DR.add(rail([(s * 6.0, -2.6, .02), (s * 6.0, 2.9, .02)], .16, .22, .02, 0), 'gun') for s in (-1, 1)]
 
-# cradles, their rails and trestles
-ZC = (3.05, 6.35, 9.65, 12.95); YR = -3.95; XC = 6.3
-def saddle(f, w=.95, h=.72, mat='pale', t=.16, pads=True):
-    """A U-shaped rest across the craft; +x is along the hull."""
-    P_ = [(0, h + .22, -w - .06), (0, h, -w), (0, .22, -w * .66), (0, .0, -w * .28), (0, .0, w * .28), (0, .22, w * .66), (0, h, w), (0, h + .22, w + .06)]; f.add(rail(P_, .20, t, .022, .22), mat, (0, -t / 2, 0))
-    if pads:
-        for s in (-1, 1): f.add(prism(octo(.26, .26, .05), .07, .014), 'rubber', (0, .16, s * w * .52), R=look([0, .86, -s * .5]) @ rotm(-90, 0, 0)); f.add(disc(.075, .26, 24), 'brass', (0, h + .16, s * (w + .03)), R=LX); f.add(rail([(0, h + .16, s * (w + .03)), (0, h + .42, s * (w - .06)), (0, h + .50, s * (w - .26))], .12, .10, .018, .12), 'steel'); f.add(prism(octo(.16, .14, .03), .06, .012), 'rubber', (0, h + .50, s * (w - .30)), rot=(0, 0, 0))
+# cradles, their rails and trestles. A craft is 4.3 m long here, 2.5 wide at the belt, its belly 0.28 over its feet
+ZC = (3.05, 6.35, 9.65, 12.95); YR = -2.80; XC = 8.2
+def saddle(f, mat='pale', t=.15):
+    """A wide U across the craft's belly; +x is along the hull, y = 0 is where the belly rests."""
+    P_ = [(0, .80, -1.37), (0, .50, -1.35), (0, .13, -1.12), (0, .0, -.66), (0, .0, .66), (0, .13, 1.12), (0, .50, 1.35), (0, .80, 1.37)]; f.add(rail(P_, .20, t, .022, .14), mat, (0, -t / 2 - .02, 0))
+    for s in (-1, 1): f.add(prism(octo(.24, .34, .05), .05, .012), 'rubber', (0, .0, s * .42), rot=(90, 0, 0)); f.add(prism(octo(.24, .30, .05), .05, .012), 'rubber', (0, .27, s * 1.21), R=look([0, .85, -s * 1.0]) @ rotm(-90, 0, 0)); f.add(disc(.075, .26, 24), 'brass', (0, .78, s * 1.42), R=LX); f.add(rail([(0, .78, s * 1.42), (0, 1.02, s * 1.40), (0, 1.12, s * 1.22)], .12, .09, .018, .10), 'steel'); f.add(prism(octo(.16, .14, .03), .06, .012), 'rubber', (0, 1.10, s * 1.20)); f.bolts([(d, .40, s * 1.40) for d in (-.06, .06)], (0, 0, s), r=.018)
+for x in (3.4, 8.6, 14.1):       # portal frames that carry the rails; posts stand between the craft below
+    m.add(rail([(x, YR - .52, Z0_ + .2), (x, YR - .52, Z1_ - .2)], .30, .26, .028, 0), 'graphite'); m.add(rail([(x, YR - .37, Z0_ + .2), (x, YR - .37, Z1_ - .2)], .38, .05, .012, 0), 'steel')
+    for z in (1.40, 4.70, 8.0, 11.3, 14.60): m.add(rail([(x, YF, z), (x, YR - .60, z)], .24, .26, .028, 0), 'graphite'); m.add(prism(octo(.46, .46, .10), .10, .014), 'steel', (x, YF + .05, z), rot=(-90, 0, 0)); m.panel(.15, .7, (x - .131, YF + 1.0, z), rot=(0, -90, 0), mat='pale', t=.012, amber=.35); [m.add(rail([(x, YR - 1.2, z + s * .12), (x, YR - .62, z + s * .55)], .12, .10, .016, 0), 'graphite') for s in (-1, 1) if 1.5 < z + s < 14.5]
 for i, zc in enumerate(ZC):
     for s in (-1, 1): m.add(rail([(X0 + .3, YR, zc + s * .66), (15.35, YR, zc + s * .66)], .13, .10, .016, 0), 'steel'); m.add(rail([(X0 + .3, YR - .16, zc + s * .66), (15.35, YR - .16, zc + s * .66)], .07, .26, .012, 0), 'graphite'); m.add(rail([(X0 + .3, YR - .31, zc + s * .66), (15.35, YR - .31, zc + s * .66)], .20, .05, .012, 0), 'graphite')
     m.add(rail([(X0 + .4, YR - .10, zc), (15.2, YR - .10, zc)], .16, .07, .012, 0), 'dark'); [m.add(rbox(.05, .05, .22, .008, 1), 'gun', (x, YR - .06, zc)) for x in np.arange(X0 + .6, 15.1, .30)]
-    for x in (3.6, 7.2, 10.8, 14.4): m.add(rail([(x, YF, zc - .95), (x, YR - .5, zc - .72), (x, YR - .38, zc - .66), (x, YR - .38, zc + .66), (x, YR - .5, zc + .72), (x, YF, zc + .95)], .20, .18, .024, .1), 'graphite')
     C = W.mover(f'mv_cradle_{i + 1}', (XC, YR + .05, zc))
-    for s in (-1, 1): C.add(rail([(-1.75, .20, s * .66), (1.55, .20, s * .66), (1.85, .12, s * .60)], .20, .24, .024, .1), 'pale'); C.panel(1.1, .13, (-.3, .20, s * .761), rot=(0, 0 if s > 0 else 180, 0), mat='graphite', t=.012, amber=.6 if s < 0 else 0, br=.012); [C.add(disc(.095, .12, 28), 'steel', (x, .055, s * .66), R=LZ) for x in (-1.4, -.5, .5, 1.4)]; [C.add(pinned(.07, .03, 24), 'brass', (x, .055, s * .73), R=look(Z * s)) for x in (-1.4, 1.4)]
-    for x in (-1.55, 0, 1.40): C.add(rbox(.24, .20, 1.36, .024), 'graphite', (x, .20, 0))
-    for x in (-1.05, .95): saddle(C.sub((x, .52, 0)), .98, .74); C.piston((x, .22, -.40), (x, .52, -.62), .055); C.piston((x, .22, .40), (x, .52, .62), .055)
-    C.add(prism([(-.32, .30), (.10, .30), (.22, .62), (.22, 1.42), (.02, 1.62), (-.32, 1.62)], .86, .03, 3), 'graphite', (-1.92, 0, 0)); C.panel(.60, .50, (-1.70, 1.02, 0), rot=(0, 90, 0), mat='pale', amber=.35, t=.03)
-    for k in range(4): z = -.27 + k * .18; C.add(hose([(-1.70, 1.38, z), (-1.40, 1.50, z * 1.1), (-1.22, 1.30, z * .8)], .034, .03, .13, .14), 'rubber'); C.add(lathe([(0, 0), (.055, 0), (.055, .05), (.04, .06), (.04, .12), (0, .12)], 20, .005), 'brass', (-1.22, 1.32, z * .8), R=look([.4, -.9, 0]))
-    m.mark(f'craft_{i + 1}', (XC, YR + .60, zc), (0, -90, 0), size=[2.7, 2.0, 4.3], part=f'mv_cradle_{i + 1}'); m.mark(f'view_craft_{i + 1}', (XC + 3.3, YR + 2.3, zc - 1.9), (-19, 62, 0))
-# racked craft: four hung under the roof, eight on the deck below
+    for s in (-1, 1): C.add(rail([(-3.0, .20, s * .66), (1.7, .20, s * .66), (2.0, .12, s * .58)], .20, .24, .024, .1), 'pale'); C.panel(1.1, .13, (-.3, .20, s * .761), rot=(0, 0 if s > 0 else 180, 0), mat='graphite', t=.012, amber=.6 if s < 0 else 0, br=.012); [C.add(disc(.095, .12, 28), 'steel', (x, .055, s * .66), R=LZ) for x in (-2.6, -1.4, -.2, 1.4)]; [C.add(pinned(.07, .03, 24), 'brass', (x, .055, s * .73), R=look(Z * s)) for x in (-2.6, 1.4)]
+    for x in (-2.7, -1.5, 0, 1.5): C.add(rbox(.24, .20, 1.36, .024), 'graphite', (x, .20, 0))
+    for x in (-.62, .36): saddle(C.sub((x, .60, 0))); C.piston((x, .24, -.50), (x, .54, -.95), .055); C.piston((x, .24, .50), (x, .54, .95), .055); C.add(rbox(.18, .26, .5, .02), 'graphite', (x, .42, 0))
+    C.add(prism([(-.30, .30), (.06, .30), (.20, .62), (.20, 1.30), (.04, 1.50), (-.30, 1.50)], .90, .03, 3), 'graphite', (-2.86, 0, 0)); C.panel(.60, .46, (-2.655, .96, 0), rot=(0, 90, 0), mat='pale', amber=.35, t=.03)
+    for k in range(4): z = -.27 + k * .18; C.add(hose([(-2.66, 1.28, z), (-2.42, 1.42, z * 1.1), (-2.26, 1.22, z * .9)], .034, .03, .13, .10), 'rubber'); C.add(lathe([(0, 0), (.055, 0), (.055, .05), (.04, .06), (.04, .12), (0, .12)], 20, .005), 'brass', (-2.26, 1.22, z * .9), R=look([.8, -.4, 0]))
+    m.mark(f'craft_{i + 1}', (XC, YR + .05 + .60 - .28, zc), (0, -90, 0), scale=.58, size=[2.9, 1.95, 4.3], part=f'mv_cradle_{i + 1}'); m.mark(f'view_craft_{i + 1}', (XC + 3.4, YR + 2.5, zc - 2.0), (-20, 62, 0))
+# racked craft: four hung under the roof, eight standing on the deck below
 n = 0
 def slot(x, y, z, hung=False):
     global n
-    n += 1; m.mark(f'craft_rack_{n:02d}', (x, y, z), (0, -90, 0), size=[2.7, 2.0, 4.3], hung=hung)
+    n += 1; m.mark(f'craft_rack_{n:02d}', (x, y, z), (0, -90, 0), scale=.58, size=[2.9, 1.95, 4.3], hung=hung)
 for zc in ZC:
-    slot(8.6, 1.95, zc, True)
-    for x in (7.55, 9.55):
-        for s in (-1, 1): m.add(rail([(x, YC - .3, zc + s * .62), (x, 3.7, zc + s * 1.12), (x, 2.55, zc + s * 1.16), (x, 2.02, zc + s * .80), (x, 1.92, zc + s * .42)], .18, .14, .022, .16), 'graphite' if x < 8 else 'pale'); m.add(prism(octo(.24, .22, .04), .06, .012), 'rubber', (x, 2.0, zc + s * .48), rot=(90, 0, 0)); m.add(disc(.07, .24, 22), 'brass', (x, 3.7, zc + s * 1.12), R=LX)
-        m.piston((x, YC - .3, zc), (x, 3.92, zc), .07)
+    slot(8.6, 1.98, zc, True)
+    for x in (7.75, 8.95): m.piston((x, YC - .3, zc), (x, 3.56, zc), .075); m.add(prism([(-.34, 0), (.34, 0), (.28, .12), (-.28, .12)], .22, .02), 'graphite', (x, 3.48, zc), rot=(0, 90, 0)); [m.add(rail([(x, 3.52, zc + s * .30), (x, 3.40, zc + s * .40), (x, 3.28, zc + s * .32)], .14, .06, .014, .06), 'steel') for s in (-1, 1)]
     for x in (5.6, 11.4):
-        slot(x, YF + .52, zc)
-        for dx in (-1.0, 1.0): q = W.sub((x + dx, YF + .46, zc)); saddle(q, .92, .44, 'graphite', .14, False); [q.add(prism(octo(.24, .24, .05), .06, .012), 'rubber', (0, .10, s * .46), R=look([0, .86, -s * .5]) @ rotm(-90, 0, 0)) for s in (-1, 1)]; q.add(rbox(.26, .34, 1.1, .03), 'graphite', (0, -.28, 0))
-        m.add(rail([(x - 1.6, YF + .10, zc), (x + 1.6, YF + .10, zc)], .5, .16, .02, 0), 'dark')
+        slot(x, YF + .10, zc); m.add(prism(octo(3.4, 2.7, .5), .10, .018), 'graphite', (x, YF + .04, zc), rot=(-90, 0, 0)); [m.add(rbox(.5, .012, .07, .003), 'amber', (x + a * 1.2, YF + .092, zc + b * 1.12), rot=(0, a * b * 32, 0)) for a in (-1, 1) for b in (-1, 1)]; m.add(hose([(x - 2.0, YF + .1, zc + .5), (x - 2.1, YF + .45, zc + .4), (x - 2.0, YF + .75, zc + .15)], .045, .035, .13, .12), 'rubber'); m.add(prism(octo(.4, .5, .06), .3, .02), 'pale', (x - 2.15, YF + .26, zc + .62), rot=(0, 90, 0))
 # a travelling bridge with a trolley and two hanging hands, working over the ready craft
-GY = .20; m.add(rail([(X0 + .4, GY - .16, Z0_ + .62), (13.2, GY - .16, Z0_ + .62)], .20, .24, .022, 0), 'graphite'); m.add(rail([(X0 + .4, GY - .16, Z1_ - .62), (13.2, GY - .16, Z1_ - .62)], .20, .24, .022, 0), 'graphite'); m.add(rail([(X0 + .4, GY - .02, Z0_ + .62), (13.2, GY - .02, Z0_ + .62)], .09, .06, .01, 0), 'steel'); m.add(rail([(X0 + .4, GY - .02, Z1_ - .62), (13.2, GY - .02, Z1_ - .62)], .09, .06, .01, 0), 'steel')
+GY = 1.05; m.add(rail([(X0 + .4, GY - .16, Z0_ + .62), (13.2, GY - .16, Z0_ + .62)], .20, .24, .022, 0), 'graphite'); m.add(rail([(X0 + .4, GY - .16, Z1_ - .62), (13.2, GY - .16, Z1_ - .62)], .20, .24, .022, 0), 'graphite'); m.add(rail([(X0 + .4, GY - .02, Z0_ + .62), (13.2, GY - .02, Z0_ + .62)], .09, .06, .01, 0), 'steel'); m.add(rail([(X0 + .4, GY - .02, Z1_ - .62), (13.2, GY - .02, Z1_ - .62)], .09, .06, .01, 0), 'steel')
 B = W.mover('mv_gantry', (8.4, GY, 8)); 
 for dx in (-.34, .34): B.add(rail([(dx, .30, -6.35), (dx, .30, 6.35)], .16, .36, .026, 0), 'pale' if dx < 0 else 'graphite'); [B.add(prism(octo(.9, .16, .06), .012, .004), 'black', (dx + (-.085 if dx < 0 else .085), .30, z), rot=(0, 90, 0)) for z in np.arange(-5.6, 5.7, 1.12)]
 for s in (-1, 1): B.add(prism(octo(1.15, .46, .08), .34, .03, 3), 'graphite', (0, .22, s * 6.38)); [B.add(disc(.13, .10, 28), 'steel', (x, .05, s * 6.38), R=LZ) for x in (-.38, .38)]; B.panel(.6, .24, (0, .24, -s * -6.21 if False else s * 6.21), rot=(0, 180 if s > 0 else 0, 0), mat='pale', amber=.5, t=.02)
-T = B.mover('mv_trolley', (0, .30, -1.6), parent='mv_gantry'); T.add(prism(octo(1.0, .62, .10), .7, .035, 3), 'graphite', (0, .34, 0)); T.panel(.5, .36, (-.501, .36, 0), rot=(0, -90, 0), mat='pale', amber=.5, t=.03); T.add(lathe([(0, 0), (.20, 0), (.20, .30), (.12, .40), (0, .40)], 32, .02), 'steel', (0, -.36, 0))
-for s in (-1, 1): T.add(rail([(0, -.32, s * .12), (0, -.55, s * .40), (0, -.95, s * .34)], .10, .12, .018, .1), 'pale'); T.add(disc(.07, .14, 24), 'brass', (0, -.58, s * .40), R=LX); T.add(rail([(0, -.95, s * .34), (0, -1.12, s * .20)], .08, .08, .014), 'steel')
+T = B.mover('mv_trolley', (0, .30, -1.6), parent='mv_gantry'); T.add(prism(octo(1.0, .62, .10), .7, .035, 3), 'graphite', (0, .34, 0)); T.panel(.5, .36, (-.501, .36, 0), rot=(0, -90, 0), mat='pale', amber=.5, t=.03); T.add(lathe([(0, 0), (.20, 0), (.20, .30), (.12, .40), (0, .40)], 32, .02), 'steel', (0, -.36, 0)); T.add(disc(.13, .8, 32, .012), 'steel', (0, -.72, 0)); T.add(disc(.095, .7, 30, .010), 'gun', (0, -1.30, 0)); T.add(lathe([(0, 0), (.16, 0), (.18, .03), (.18, .16), (.12, .20), (0, .20)], 32, .01), 'brass', (0, -1.72, 0)); T.add(hose([(.24, -.02, .1), (.30, -.7, .16), (.22, -1.3, .12), (.12, -1.62, .06)], .03, .028, .13, .2), 'rubber')
+for s in (-1, 1): T.add(rail([(0, -1.62, s * .12), (0, -1.70, s * .42), (0, -2.02, s * .36)], .10, .12, .018, .1), 'pale'); T.add(disc(.07, .14, 24), 'brass', (0, -1.70, s * .42), R=LX); T.add(rail([(0, -2.02, s * .36), (0, -2.18, s * .20)], .08, .08, .014), 'steel')
 gg = F(m, T.p, part='glow_trolley'); m.parts['glow_trolley'] = Part(T.p, parent='mv_trolley'); gg.add(disc(.10, .02, 30), 'glow_white', (-.30, -.02, 0)); T.add(lathe([(.10, -.03), (.15, -.05), (.15, .10), (0, .12), (0, .02)], 30, .008), 'graphite', (-.30, 0, 0))
 # flood lamps on the roof beams
 for i, zc in enumerate(ZC):
-    p = np.array([4.6, 3.78, zc]); fl = F(m, p, R=look(np.array([XC + .4, YR + 1, zc]) - p)); fl.add(lathe([(0, -.26), (.16, -.26), (.26, -.10), (.29, .06), (.29, .12), (.25, .12), (.23, .02), (0, -.04)], 40, .010), 'graphite'); [fl.add(rbox(.02, .16, .20, .005), 'steel', (math.cos(a) * .25, -.12, math.sin(a) * .25), rot=(0, 90 - math.degrees(a), 0)) for a in np.linspace(0, tau, 10, endpoint=False)]; gf = F(m, p, R=fl.R, part=f'glow_flood_{i + 1}'); gf.add(disc(.225, .02, 36), 'glow_white', (0, .02, 0)); m.add(rail([p + [0, .28, 0], p + [0, .6, 0]], .10, .10, .014), 'graphite')
-    aim(m, f'spot_bay_{i + 1}', p + fl.R @ [0, .14, 0], (XC + .3, YR + .8, zc), energy=26 if i in (1, 2) else 20, range=17, angle=33, color='#ffe4c2', fog=.9)
+    p = np.array([4.4, 3.72, zc]); fl = F(m, p, R=look(np.array([XC + .4, YR + 1, zc]) - p)); fl.add(lathe([(0, -.26), (.16, -.26), (.26, -.10), (.29, .06), (.29, .12), (.25, .12), (.23, .02), (0, -.04)], 40, .010), 'graphite'); [fl.add(rbox(.02, .16, .20, .005), 'steel', (math.cos(a) * .25, -.12, math.sin(a) * .25), rot=(0, 90 - math.degrees(a), 0)) for a in np.linspace(0, tau, 10, endpoint=False)]; gf = F(m, p, R=fl.R, part=f'glow_flood_{i + 1}'); gf.add(disc(.225, .02, 36), 'glow_white', (0, .02, 0)); m.add(rail([p + [0, .28, 0], p + [0, .6, 0]], .10, .10, .014), 'graphite')
+    aim(m, f'spot_bay_{i + 1}', p + fl.R @ [0, .14, 0], (XC + .3, YR + .8, zc), energy=26 if i in (1, 2) else 20, range=17, angle=33, color='#ffe4c2', fog=.22)
 m.mark('omni_bay', (10.5, -1.4, 8), energy=1.1, range=13, color='#c9b59c', fog=0); m.mark('omni_low', (7.5, -5.2, 8), energy=.8, range=9, color='#ffc68c', fog=0)
 for i, zc in enumerate((4.7, 8.0, 11.3)):     # deck lamps down in the bay
     q = W.sub((13.3, YF + .06, zc)); q.add(prism(octo(.5, .30, .05), .10, .014), 'graphite', (0, .02, 0), rot=(-90, 0, 0)); gq = F(m, q(0, .08, 0), part=f'glow_deck_{i + 1}'); gq.add(rbox(.34, .012, .14, .004), 'glow_lamp')

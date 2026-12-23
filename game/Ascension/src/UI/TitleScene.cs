@@ -10,7 +10,7 @@ public partial class TitleScene : Node3D
     public override void _Ready()
     {
         Settings.Load(); AddChild(new WorldEnvironment { Environment = Gfx.Interior() }); var v = new SpaceView(); AddChild(v); v.SetMode(SpaceView.Mode.Neptune); AddChild(ArkModule.Create("glass_bridge")); _cam = new Camera3D { Fov = 58, Near = 0.05f, Far = 120000 }; AddChild(_cam); _cam.MakeCurrent(); Pose(0);
-        var layer = new CanvasLayer { Layer = 10 }; AddChild(layer); _card = new TitleLettering(); layer.AddChild(_card); _m = new MenuList { At = new Vector2(120, 610), Shown = false }; layer.AddChild(_m); Hud.I.Clean = true; Hud.I.ShowClock = false; Hud.I.Objective(""); Hud.I.Hint(""); Input.MouseMode = Input.MouseModeEnum.Confined; Main(); Sfx.I.Music("mus_waking", 5, -10); _ = Hud.I.Fade(0, 3); GetTree().CreateTimer(1.6).Timeout += () => { if (IsInstanceValid(_m)) _m.Shown = true; };
+        var layer = new CanvasLayer { Layer = 10 }; AddChild(layer); _card = new TitleLettering(); layer.AddChild(_card); _m = new MenuList { At = new Vector2(120, 610), Shown = false }; layer.AddChild(_m); Hud.I.Clean = true; Hud.I.ShowClock = false; Hud.I.Objective(""); Hud.I.Hint(""); Input.MouseMode = Input.MouseModeEnum.Confined; Main(); Sfx.I.Music("mus_title", 5, -6, true); _ = Hud.I.Fade(0, 3); GetTree().CreateTimer(1.6).Timeout += () => { if (IsInstanceValid(_m)) _m.Shown = true; };
     }
     void Main()
     {
@@ -25,7 +25,7 @@ public partial class TitleScene : Node3D
 sealed partial class TitleLettering : Control
 {
     float _t, _s; public bool Small;
-    public override void _Ready() { SetAnchorsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; }
+    public override void _Ready() { SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; }
     public override void _Process(double d) { _t += (float)d; _s = Mathf.MoveToward(_s, Small ? 1 : 0, (float)d * 4); QueueRedraw(); }
     public override void _Draw()
     {

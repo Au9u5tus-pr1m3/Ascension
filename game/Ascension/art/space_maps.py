@@ -437,9 +437,9 @@ def _detail(W):
     for y in prange(W):
         for x in range(W):
             u = (x + .5) / W; v = (y + .5) / W; a = u; b = v
-            for _ in range(20):                                               # stir, mostly along x
+            for _ in range(7):                                               # stir, mostly along x
                 vx = (pf(a, b + e, 5, 3, 5) - pf(a, b - e, 5, 3, 5)) / (2 * e); vy = -(pf(a + e, b, 5, 3, 5) - pf(a - e, b, 5, 3, 5)) / (2 * e); a -= vx * 0.00046; b -= vy * 0.00016
-            f = 1 - abs(pf(a, b, 14, 5, 41, 0.62)) * 1.5; w = pf(a, b, 7, 7, 31, 0.66)
+            f = 1 - abs(pf(a, b, 14, 5, 41, 0.62)) * 1.5; w = pf(a, b, 7, 8, 31, 0.70)
             d1 = 9.0; n = 40                                                  # puffs
             for i in range(-1, 2):
                 for j in range(-1, 2):

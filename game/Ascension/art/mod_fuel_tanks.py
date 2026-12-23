@@ -87,7 +87,8 @@ def cluster(i, sd, z, hgt, mat, n=0):
     c = EDGE[sd][i] + np.array([sd * .12, 0, 0]); f = F(m, c, rot=(0, -90 * sd, 0)); f.add(prism([(-.02, .05), (-.02, hgt - .20), (-.12, hgt), (-.62, hgt), (-.62, .05)], 1.10, .022, 3), mat, (0, 0, -.18), R=SIDE); f.panel(.72, hgt * .52, (0, hgt * .46, -.199), mat='graphite' if mat == 'pale' else 'pale', inset=.06, amber=.3); f.add(rbox(.045, hgt * .5, .006, .002, 1), 'amber', (.46, hgt * .46, -.196))
     b = f.sub((0, hgt, -.50)); b.add(prism(octo(.62, .20, .03), .20, .014, 3), 'steel', (0, .10, 0)); b.bolts([(x, .10, .10) for x in (-.25, .25)], r=.014)
     for k in range(4):
-        x = -.195 + k * .13; b.add(prism(octo(.10, .13, .018), .22, .010), 'pale' if k % 2 else 'graphite', (x, .11, .01)); union(b, (x, .20, .0), Y, .021, L=2.8); e = b(x, .26, .0); top = np.array([c[0] + sd * (.25 + .1 * k), 2.55 + .12 * k, c[2] + (k - 1.5) * .22]); m.add(tube([e, e + [0, .35 + .1 * k, 0], e + [sd * .12, .60 + .1 * k, (k - 1.5) * .07], top, top + [-sd * .4, 1.2, 0]], .021, 12, .12), 'steel' if k != 1 else 'copper')
+        x = -.195 + k * .13; b.add(prism(octo(.10, .13, .018), .22, .010), 'pale' if k % 2 else 'graphite', (x, .11, .01)); union(b, (x, .20, .0), Y, .021, L=2.8); e = b(x, .26, .0); zq = (k - 1.5) * .085; P = [e, e + [0, .42 + .07 * k, 0], e + [sd * .34, .82 + .07 * k, zq * .5], e + [sd * .34, 2.2, zq * .5], e + [-sd * .10, 2.9 + .07 * k, zq], e + [-sd * .10, 5.2, zq]]; m.add(tube(P, .021, 12, .14), 'steel' if k != 1 else 'copper'); [m.add(lathe([(.021, -.022), (.034, -.022), (.034, .022), (.021, .022)], 14, .003), 'brass', P[2] + [0, y, 0]) for y in (.06, 1.0)]
+    m.add(prism(octo(.42, .07, .015), .05, .008), 'graphite', c + [sd * (.60 + .34), hgt + 1.35, 0], rot=(0, 90, 0)); m.add(prism(octo(.42, .07, .015), .05, .008), 'graphite', c + [sd * (.60 + .34), hgt + 2.1, 0], rot=(0, 90, 0))
     for x in (-.40, .40): b.add(lathe([(0, 0), (.055, 0), (.06, .02), (.06, .22), (.04, .26), (.02, .27), (.02, .34), (0, .34)], 26, .005), 'brass' if x < 0 else 'gun', (x, -.02, .02))
     return f
 for i, hgt, mt in ((2, 1.02, 'pale'), (3, .88, 'graphite'), (4, 1.06, 'graphite'), (5, .92, 'pale'), (6, 1.0, 'graphite')): cluster(i, 1 if VX[i][0] > 0 else -1, VX[i][1], hgt, mt)
@@ -111,6 +112,7 @@ for sx in (-1, 1):       # the hall itself
     for k, z in enumerate(np.arange(ZW0 + 1.12, ZW1, 2.24)): m.add(prism(octo(2.2, 14.6, .2), .12, .02), 'dark', (sx * 8.2, .4, z), rot=(0, -90 * sx, 0)); m.add(rail([(sx * 8.0, -6.6, z + 1.12), (sx * 8.0, 6.2, z + 1.12), (sx * 6.4, 7.6, z + 1.12)], .3, .34, .03, .4), 'dark')
 m.add(rbox(16.6, .1, 18.2, .02, 1), 'dark', (0, 7.75, 11)); m.add(rbox(16.6, .1, 18.2, .02, 1), 'black', (0, -6.9, 11))
 
+husk_box(m, -8.6, 8.6, -7.2, 8.1, 1.9, 20.1)
 # ---- lamps, lights, markers
 m.lamp(edge(-1, 0, .5, .035, .165), -90); m.lamp(edge(1, 7, .5, .035, .165), 90)
 def head(n, p, to, **k):

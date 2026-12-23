@@ -140,7 +140,7 @@ jobs=[
 ('jb_air_good',A,"Sealed. It went through like a needle, and you've closed it like one.",'pleased',.2),
 ('jb_air_fair',A,"It'll hold. I shouldn't lean on it.",'fair',.2),
 ('jb_heat_call',A,"We'll be braking before long, and braking runs hot. The heat exchange wants its valves set first, or we burn fuel only to keep cool.",'brisk',.3),
-('jb_heat_how',A,"Keep all four loops out of the red while I warm them up. Open one and you starve its neighbour, so go gently.",'teaching',.2),
+('jb_heat_how',A,"Keep every loop out of the red while I warm them up. Open one and you starve its neighbours, so go gently.",'teaching',.2),
 ('jb_heat_good',A,"That's drawing beautifully. Cool pipes, happy ship.",'pleased',.2),
 ('jb_heat_fair',A,"Warm in places, but it'll do.",'fair',.2),
 ('jb_later',A,"It'll keep. For a while.",'light',.2),

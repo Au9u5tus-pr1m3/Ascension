@@ -2,15 +2,15 @@
 decides which way the ship's waste heat goes."""
 from kit import *; from dress import *; from parts_starboard import *
 m = Mod('heat_exchange', 14, 57); g = m.rng; r = Route(m, [(0, 0), (.05, .7), (.62, 3.0), (.98, 5.4), (.98, 8.6), (.62, 11.0), (.05, 13.3), (0, 14)]); s_ = r.z_to_s; W = F(m)
-r.keepout(-1, s_(1.9), s_(12.1)); r.keepout(1, s_(.5), s_(9.35)); r.keepout(1, s_(10.1), s_(12.7)); r.floor(); r.skirt(-1, 0, s_(2.0)); r.skirt(-1, s_(12.0)); r.skirt(1); r.wall(-1); r.wall(1); r.overhead(n=6)
-seal(m, 14, open_=[(1, 10.1, 12.7, 2.35)])
+r.keepout(-1, s_(1.65), s_(12.35)); r.keepout(1, s_(.5), s_(9.35)); r.keepout(1, s_(10.1), s_(12.7)); r.floor(); r.skirt(-1, 0, s_(1.8)); r.skirt(-1, s_(12.2)); r.skirt(1); r.wall(-1); r.wall(1); r.overhead(n=6)
+seal(m, 14, open_=[(1, 10.15, 12.65, 1.70)]); bulkhead(m, 14)
 
 # ================================================================ the drum, port side
-C = np.array([-3.55, 0, 7.0]); RD = 2.86; A0, A1 = 20, 160       # azimuths from +z towards +x
+C = np.array([-3.55, 0, 7.0]); RD = 2.86; A0, A1 = -8, 188       # azimuths from +z towards +x
 def az(p, rad, y=0): a = math.radians(p); return C + [math.sin(a) * rad, y, math.cos(a) * rad]
 def face(p, rad=RD, y=0, part=None): return F(m, az(p, rad, y), rot=(0, p, 0), part=part)      # +z outwards, +x along the rim
-def rim(prof, mat, a0=A0, a1=A1, seg=90, b=.01): m.add(loop_lathe(prof, seg, b, a1 - a0), mat, C, R=rotm(0, a0, 0))
-def arc(rad, y, a0=A0, a1=A1, n=60): return [az(p, rad, y) for p in np.linspace(a0, a1, n)]
+def rim(prof, mat, a0=A0, a1=A1, seg=110, b=.01): m.add(loop_lathe(prof, seg, b, a1 - a0), mat, C, R=rotm(0, a0, 0))
+def arc(rad, y, a0=A0, a1=A1, n=72): return [az(p, rad, y) for p in np.linspace(a0, a1, n)]
 # apron: a brushed steel skirt in facets, with bolted joints
 for i, a in enumerate(np.arange(A0, A1 - 1, 17.5)):
     e = a + 17.5 - .35; mt = 'steel' if i % 3 != 2 else 'gun'; rim([(RD - .02, -.06), (RD + .24, -.06), (RD + .24, .10), (RD + .14, .30), (RD + .12, .66), (RD - .02, .86), (RD - .30, .90), (RD - .30, -.06)], mt, a, e, 14, .012); f = face(a + .2, RD + .13, 0)
@@ -22,7 +22,7 @@ rim([(RD + .235, .015), (RD + .26, .015), (RD + .26, .07), (RD + .235, .07)], 's
 # finned body: thin plates standing on end, wrapped in rails
 R1 = RD - .30; m.add(lathe([(0, .7), (R1 - .20, .7), (R1 - .20, 3.9), (0, 3.9)], 96, .01), 'black', C)
 fin = prism([(-.11, 0), (0, 0), (.012, .02), (.012, 2.86), (0, 2.90), (-.11, 2.90)], .0045, .0012, 1)
-for i, p in enumerate(np.arange(A0 - 6, A1 + 6, .82)): m.add(fin, 'gun' if i % 9 else 'steel', az(p, R1 - .01, .94), rot=(0, p - 90, 0), wear=.7)
+for i, p in enumerate(np.arange(A0, A1, .86)): m.add(fin, 'gun' if i % 9 else 'steel', az(p, R1 - .01, .94), rot=(0, p - 90, 0), wear=.7)
 def rail_set(y, n=2, rad=R1 + .045): [m.add(tube(arc(rad + (.0 if k % 2 == 0 else .012), y + k * .052), .020, 10, 0), 'steel') for k in range(n)]
 for y in (1.02, 1.42, 1.86, 2.30, 2.74, 3.18): rail_set(y, 3 if y in (1.86, 2.74) else 2)
 for k, p in enumerate(np.arange(A0 + 5, A1, 17.5)):     # standards that clamp the rails, brass and pale by turns
@@ -39,6 +39,17 @@ def manifold(p, y, n=3, flip_=1):
         union(F(m), P[-1], P[-1] - P[-2], .024, L=2.0)
     f.add(prism(octo(.20, .17, .03), .15, .016, 3), 'pale', (flip_ * .10, -.40, .05)); f.bolts([(flip_ * .13, -.42, .125)], r=.018); f.add(prism(octo(.24, .20, .04), .14, .018, 3), 'pale', (flip_ * .06, .46, .06)); f.bolts([(flip_ * .02, .50, .13), (flip_ * .10, .42, .13)], r=.013)
 manifold(66, 1.66, 3, 1); manifold(118, 1.62, 3, 1); manifold(47, 2.52, 2, -1); manifold(132, 2.50, 3, -1); manifold(92, 2.95, 3, 1)
+# circulation pumps in the two pockets where the drum curves away from the path
+def pump(at, yw, k=1.0, mt='pale'):
+    f = F(m, at, rot=(0, yw, 0)); f.add(prism(octo(1.30, .62, .08), .14, .018, 3), 'graphite', (0, .02, 0), rot=(-90, 0, 0)); f.bolts([(x, .09, z) for x in (-.56, .56) for z in (-.22, .22)], Y, .018, .012)
+    f.add(lathe([(0, -.15), (.26, -.15), (.32, -.10), (.34, 0), (.32, .10), (.26, .15), (0, .15)], 56, .02), mt, (-.34, .50, 0), R=LX); f.add(loop_lathe([(.335, -.035), (.375, -.035), (.375, .035), (.335, .035)], 56, .008), 'steel', (-.34, .50, 0), R=LX); [f.add(bolt(.015, .012), 'steel', (-.305, .50 + math.cos(a) * .355, math.sin(a) * .355), R=LX) for a in np.linspace(0, tau, 14, endpoint=False)]
+    f.add(lathe([(.10, 0), (.13, 0), (.13, .30), (.17, .32), (.17, .37), (.10, .37)], 36, .006), 'steel', (-.34, .80, .10)); f.add(tube([(-.34, 1.14, .10), (-.34, 1.42, .10), (-.34, 1.42, -.9)], .085, 20, .22, 12), 'steel'); f.flange((-.34, 1.19, .10), (0, 1, 0), .085, 'steel', 8, .04); f.flange((-.34, 1.42, -.28), (0, 0, 1), .085, 'steel', 8, .05); f.add(lathe([(0, 0), (.16, 0), (.19, .03), (.19, .05), (.13, .08), (.13, .28), (0, .28)], 40, .008), 'brass', (-.49, .50, 0), R=look(-X)); f.add(tube([(-.76, .50, 0), (-1.0, .50, 0), (-1.0, .50, -.8)], .085, 20, .2, 12), 'steel'); f.flange((-.80, .50, 0), (1, 0, 0), .085, 'brass', 8, .04)
+    f.add(lathe([(0, .16), (.12, .16), (.14, .20), (.14, .26), (.20, .28), (.215, .31), (.215, .80), (.19, .85), (0, .86)], 48, .010), 'graphite', (-.34, .50, 0), R=LX); [f.add(rbox(.46, .010, .040, .003, 1), 'graphite', (.215, .50 + math.cos(a) * .225, math.sin(a) * .225), rot=(math.degrees(a) + 90, 0, 0)) for a in np.linspace(0, tau, 26, endpoint=False)]; f.add(band(.224, .012, .03, 48, .004), 'brass', (-.03, .50, 0), R=LX); f.add(prism(octo(.26, .16, .03), .12, .012, 3), 'pale' if mt != 'pale' else 'graphite', (.18, .74, 0), rot=(-90, 0, 0)); [f.add(prism([(-.13, 0), (.13, 0), (.08, .22), (-.08, .22)], .16, .012), 'graphite', (x, .08, 0), R=SIDE) for x in (-.02, .38)]
+    return f
+pump(r.at(s_(2.95), -(r.w / 2 + .52)), r.yaw(s_(2.95)) + 90 + 8); pump(r.at(s_(11.05), -(r.w / 2 + .52)), r.yaw(s_(11.05)) + 90 - 8, 1, 'graphite')
+for z0, z1 in ((1.7, 4.3), (9.7, 12.3)):     # and a gutter of pipes between path and apron
+    for k in range(4): m.add(tube([r.at(s_(z), -(r.w / 2 + .16 + k * .15 + (abs(z - 7) - 2.6) * .55 * (k > 1)), -.10 - .05 * (k % 2)) for z in np.linspace(z0, z1, 9)], (.045, .06, .035, .07)[k], 12, 0), ('steel', 'brass', 'steel', 'foil')[k])
+    m.add(rbox(3.4, .04, z1 - z0 + .4, .01), 'deck_rib', (-1.6, -.30, (z0 + z1) / 2))
 # the pump that turns inside: a slow shuttered ring seen through the fins, and a fan above the rim
 PR = W.mover('mv_drum', C + [0, 1.2, 0]); [PR.add(rbox(.05, 2.5, .18, .012), 'copper', (math.sin(a) * (R1 - .23), 1.2, math.cos(a) * (R1 - .23)), rot=(0, math.degrees(a), 0)) for a in np.linspace(0, tau, 40, endpoint=False)]
 for z in np.arange(1.0, 13.1, 1.02): m.add(plate(1.0, 6.4, .1, .06, .012), 'dark', (-5.3, 1.6, z), rot=(0, 90, 0))
@@ -49,7 +60,7 @@ B.add(prism([(-.08, .30), (-.08, .52), (-.16, .64), (-.50, .64), (-.50, .30)], B
 for i, (x, w, mt) in enumerate(((-1.36, .96, 'graphite'), (-.42, .88, 'dark'), (.50, .92, 'graphite'), (1.40, .84, 'dark'))): B.add(prism(octo(w - .02, 1.72, .07), .08, .016, 3), mt, (x, 1.50, -.40)); B.bolts([(x + a * (w / 2 - .07), 1.50 + b * .76, -.36) for a in (-1, 1) for b in (-1, 1)], r=.014)
 B.add(prism([(-.02, 2.40), (.03, 2.52), (.0, 2.80), (-.18, 2.98), (-.62, 2.98), (-.62, 2.40)], BL, .018, 3), 'pale', R=SIDE); [B.panel(.95, .20, (x, 2.65, .018), rot=(-6, 0, 0), mat='graphite', amber=a, inset=.03) for x, a in ((-1.2, .5), (0, 0), (1.2, 0))]
 gl = F(m, B(0, 2.385, -.10), rot=(0, -90, 0), part='glow_board'); gl.add(rbox(2.6, .012, .035, .004), 'glow_lamp'); B.add(rbox(2.8, .05, .11, .010), 'steel', (0, 2.415, -.10))
-for sx in (-1, 1): B.add(prism([(-.12, .28), (.12, .28), (.12, 3.0), (-.12, 3.0)], .60, .022, 3), 'graphite' if sx < 0 else 'pale', (sx * (BL / 2 + .08), 0, -.24)); B.panel(.15, .8, (sx * (BL / 2 + .08), 1.5, .061), mat='pale' if sx < 0 else 'graphite', amber=.3)
+for sx in (-1, 1): B.add(prism([(-.12, .28), (.12, .28), (.12, 3.0), (-.12, 3.0)], .60, .022, 3), 'graphite' if sx < 0 else 'pale', (sx * (BL / 2 + .08), 0, -.24)); B.panel(.15, .8, (sx * (BL / 2 + .08), 1.5, .061), mat='pale' if sx < 0 else 'graphite', amber=.3); flank(B, sx * (BL / 2 + .201), sx, .32, 2.9, -.52, .03, 'pale' if sx < 0 else 'graphite')
 B.add(rbox(BL + .6, 3.2, .06, .01), 'dark', (0, 1.6, -.60))
 # the network, left to right as Noah sees it
 U = lambda x, y, z=-.20: np.array([x, y, z]); RAD = .058
@@ -97,7 +108,7 @@ for z in (.95, 12.95):
 
 # ---- lamps, lights, markers
 r.lamps([(1, s_(1.2)), (1, s_(4.9)), (1, s_(9.75)), (-1, s_(13.0))]); q = face(66, RD + .255, .17); m.lamp(face(74, RD + .262, .16).p, 74 + 180)
-aim(m, 'spot_board', B(0, 2.36, .02), B(0, 1.2, -.3), energy=4.2, range=3.2, angle=66, color='#ffdcb4'); aim(m, 'spot_drum', (.55, 3.45, 3.0), az(66, R1, 1.5), energy=6.0, range=6, angle=40, color='#ffe6cc'); aim(m, 'spot_drum2', (.6, 3.5, 11.0), az(118, R1, 1.6), energy=4.5, range=6, angle=38, color='#ffd2a0'); aim(m, 'spot_foil', (-.35, 3.3, .7), E(2.4, .5, 1.5), energy=4.5, range=5, angle=44, color='#ffe2c0')
+aim(m, 'spot_board', B(0, 2.36, .02), B(0, 1.2, -.3), energy=4.2, range=3.2, angle=66, color='#ffdcb4'); aim(m, 'spot_drum', (.55, 3.45, 3.0), az(66, R1, 1.5), energy=6.0, range=6, angle=40, color='#ffe6cc', fog=.18); aim(m, 'spot_drum2', (.6, 3.5, 11.0), az(118, R1, 1.6), energy=4.5, range=6, angle=38, color='#ffd2a0', fog=.18); aim(m, 'spot_foil', (-.35, 3.3, .7), E(2.4, .5, 1.5), energy=4.5, range=5, angle=44, color='#ffe2c0', fog=.2)
 for z, x, tgt in ((3.0, .55, az(66, R1, 1.5)), (11.0, .6, az(118, R1, 1.6))): f = F(m, (x, 3.52, z), R=look(np.asarray(tgt) - [x, 3.5, z])); f.add(lathe([(0, -.14), (.07, -.14), (.10, -.05), (.12, .05), (.10, .05), (.08, -.0), (0, -.02)], 28, .005), 'graphite'); q = F(m, f.p, R=f.R, part=f'glow_drum_{int(z)}'); q.add(disc(.078, .01, 28), 'glow_lamp', (0, .0, 0))
 m.mark('probe_a', (-.4, 1.8, 7), size=[10, 5.4, 14]); m.mark('snd_heat', (-1.6, 1.4, 7), cue='hum_heat', db=1, range=15)
 m.mark('use_heat', (.95, 0, Z0), (0, -90, 0)); m.mark('view_heat', (.22, 1.50, Z0), (-2, -90, 0)); m.mark('fx_steam_1', B(.3, .9, -.1), kind='steam'); m.mark('fx_steam_2', az(92, R1 + .2, 3.3), kind='steam')

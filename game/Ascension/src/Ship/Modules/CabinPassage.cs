@@ -16,7 +16,7 @@ public partial class CabinPassage : ArkModule
 
     protected override void Built()
     {
-        PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
+        PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; if (Model != null) PortSide.Reskin(Model, PortSide.Pane);
         _door = Part("mv_cabin_door"); if (_door != null) _home = _door.Position; _at = Mark("door")?.At.Origin ?? new Vector3(-1.7f, 0, 7);
         for (int i = 0; i < 3; i++) { _lung[i] = Part($"mv_lung_{i + 1}"); _head[i] = Part($"mv_head_{i + 1}"); if (_head[i] is { } h) _headAt[i] = h.Position; }
     }
@@ -61,6 +61,9 @@ static class PortSide
         if (root is MeshInstance3D mi && mi.Mesh != null) for (int i = 0; i < mi.Mesh.GetSurfaceCount(); i++) { var n = mi.Mesh.SurfaceGetMaterial(i)?.ResourceName ?? ""; if (n == "" && mi.Mesh is ArrayMesh a) n = a.SurfaceGetName(i); if (pick(n) is { } m) mi.SetSurfaceOverrideMaterial(i, m); }
         foreach (var c in root.GetChildren()) Reskin(c, pick);
     }
+    static ShaderMaterial? _pane, _amberPane;
+    /// <summary>Quiet glass for real windows, and amber glass for the shielded ones.</summary>
+    public static Material? Pane(string n) => n switch { "glass" => _pane ??= Shade("cabin_pane"), "glass_warm" => _amberPane ??= Shade("cabin_pane", ("tint", new Color(1f, 0.80f, 0.50f)), ("body", 0.55f), ("haze", 0.014f)), _ => null };
     public static void Level(Node3D? n, float v) { if (n is GeometryInstance3D g) g.SetInstanceShaderParameter("level", v); }
 
     static QuadMesh? _puff; static ShaderMaterial? _mist;

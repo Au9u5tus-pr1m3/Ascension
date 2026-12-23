@@ -27,7 +27,7 @@ public sealed partial class MenuList : Control
 {
     public sealed class Item { public string Text = ""; public Action? Pick; public Func<string>? Value; public Action<int>? Turn; public bool Enabled = true; }
     public List<Item> Items = new(); public string Head = ""; public Vector2 At = new(110, 470); public bool Shown = true; public float Row = 54; int _on; float _a; bool _ptr; readonly List<Rect2> _r = new(); public float[] Glow = new float[24];
-    public override void _Ready() { SetAnchorsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; ProcessMode = ProcessModeEnum.Always; }
+    public override void _Ready() { SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; ProcessMode = ProcessModeEnum.Always; }
     public void Set(string head, List<Item> items) { Head = head; Items = items; _on = Mathf.Max(0, items.FindIndex(i => i.Enabled)); }
     public override void _Process(double delta)
     {
@@ -72,7 +72,7 @@ public sealed partial class MenuList : Control
 public partial class PauseMenu : CanvasLayer
 {
     ColorRect _veil = null!; MenuList _m = null!; bool _open; Input.MouseModeEnum _was; double _since;
-    public override void _Ready() { Layer = 60; ProcessMode = ProcessModeEnum.Always; _veil = new ColorRect { Color = new Color(0.01f, 0.008f, 0.007f, 0.80f), Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore }; _veil.SetAnchorsPreset(Control.LayoutPreset.FullRect); AddChild(_veil); _m = new MenuList { Shown = false, At = new Vector2(150, 420) }; AddChild(_m); }
+    public override void _Ready() { Layer = 60; ProcessMode = ProcessModeEnum.Always; _veil = new ColorRect { Color = new Color(0.01f, 0.008f, 0.007f, 0.80f), Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore }; AddChild(_veil); _veil.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); _m = new MenuList { Shown = false, At = new Vector2(150, 420) }; AddChild(_m); }
     void Main() => _m.Set("Paused", new() { new() { Text = "Carry on", Pick = Shut }, new() { Text = "Settings", Pick = () => _m.Set("Settings", MenuList.SettingsItems(Main)) }, new() { Text = "Save and go to the title", Pick = () => { Game.I.Save(); Shut(); Input.MouseMode = Input.MouseModeEnum.Confined; Director.I.Goto("res://scenes/title.tscn"); } }, new() { Text = "Save and quit", Pick = () => { Game.I.Save(); GetTree().Quit(); } } });
     void Shut() { _open = false; _m.Shown = false; _veil.Visible = false; GetTree().Paused = false; Input.MouseMode = _was; _since = 0; }
     public override void _Process(double d)

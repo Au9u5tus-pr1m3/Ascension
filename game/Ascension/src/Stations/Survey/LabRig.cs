@@ -89,7 +89,7 @@ public partial class LabRig : Node3D
         if (_lab != null)
         {
             _lab.Reach(false, grip, _aim, Working ? 13 : 4); _lab.Grip(false, 0.8f); if (LeftWant is { } lw) _lab.Reach(true, lw, Vector3.Down, 6); else _lab.Reach(true, _homeL, null, 3); if (_head >= 0) _lab.Tool = _head; _lab.Turn[0] = 0;
-            if (Mathf.Abs(_lampWas - LampLevel) > 0.002f) { _lampWas = LampLevel; _lab.Light(0, LampLevel * 0.62f); }
+            if (Mathf.Abs(_lampWas - LampLevel) > 0.002f) { _lampWas = LampLevel; _lab.Light(0, LampLevel * 0.5f); }
         }
         if (_r.Ok) { _r.At = _r.At.Lerp(grip, q); _r.Aim = _aim; _r.Pose(); }
         if (_l.Ok) { _l.At = _l.At.Lerp(LeftWant ?? _l.Home, 1 - Mathf.Exp(-d * 5)); _l.Pose(); }

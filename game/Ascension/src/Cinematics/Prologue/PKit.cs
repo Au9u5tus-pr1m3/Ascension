@@ -119,6 +119,13 @@ internal static class PKit
         parent.AddChild(mi); return mi;
     }
 
+    /// <summary>Like Many, but split into tiles: distant tiles use simpler meshes and tiles out of view cost nothing.</summary>
+    public static void Field(Node3D parent, Mesh mesh, IReadOnlyList<Transform3D> t, float cell, Func<int, Color>? custom = null, Material? over = null, bool shadow = true, float margin = 0)
+    {
+        foreach (var g in Enumerable.Range(0, t.Count).GroupBy(i => (Mathf.FloorToInt(t[i].Origin.X / cell), Mathf.FloorToInt(t[i].Origin.Y / cell), Mathf.FloorToInt(t[i].Origin.Z / cell))))
+        { var ix = g.ToArray(); Many(parent, mesh, ix.Select(i => t[i]).ToArray(), custom == null ? null : k => custom(ix[k]), over, shadow, margin); }
+    }
+
     /// <summary>A cloud of cards moved by their shader.</summary>
     public static MultiMeshInstance3D Cards(Node3D parent, int n, Vector3 at, ShaderMaterial mat, Aabb box, Func<int, Color> custom)
     {
@@ -147,7 +154,7 @@ internal static class PKit
         e.AmbientLightColor = ambient; e.AmbientLightEnergy = amount; e.TonemapExposure = exposure; e.AdjustmentEnabled = false;
         e.GlowIntensity = 0.42f; e.GlowStrength = 1.0f; e.GlowBloom = 0.015f; e.GlowHdrThreshold = 1.0f; e.VolumetricFogSkyAffect = 1f; e.GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Screen;
         e.SetGlowLevel(0, 0.2f); e.SetGlowLevel(1, 0.6f); e.SetGlowLevel(2, 1f); e.SetGlowLevel(3, 1f); e.SetGlowLevel(4, 1f); e.SetGlowLevel(5, 0.8f); e.SetGlowLevel(6, 0.5f);
-        e.SsrEnabled = false; e.VolumetricFogTemporalReprojectionEnabled = true;
+        e.SsrEnabled = false; e.SsilEnabled = false; e.VolumetricFogTemporalReprojectionEnabled = true;
         return e;
     }
     public static void Haze(Godot.Environment e, float density, float length, Color albedo, float aniso = 0.45f, float ambient = 0f, Color? emission = null, float emit = 0f)

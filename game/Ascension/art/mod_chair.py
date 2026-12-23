@@ -31,8 +31,6 @@ while q < LT - .36: cush(q + .052, .46, .112, .105, 0, .012); (m.add(tube([on(q 
 cush(LT - .19, .36, .22, .13, 0, .03); cush(LT - .19, .22, .15, .10, 0, .07)
 for sx in (-1, 1):
     pr = [(-.045, -.03), (.03, -.04), (.055, .03), (.045, .10), (.0, .125), (-.04, .08)]; Q = [on(q, sx * .275, .0)[0] for q in np.linspace(.05, LT - .33, 46)]; O, _ = fillet([(x * sx, y) for x, y in pr], .03, 5, True); m.add(sweep(O, Q), 'leather'); m.add(tube([on(q, sx * .240, .085)[0] for q in np.linspace(.07, LT - .36, 46)], .004, 6, 0), 'cloth')
-for k, (x0, x1) in enumerate(((-.17, -.10), (.17, .10))):            # harness, folded back over the shoulders
-    m.add(rail([on(LT - .33, x0, .07)[0], on(LT - .50, x0 * .95, .085)[0], on(.98, x1 * 1.1, .085)[0], on(.72, x1 * 1.6, .09)[0]], .045, .006, .002, .06), 'cloth'); p, nn, dd = on(.90, (x0 + x1) / 2 * .95, .092); m.add(rbox(.07, .05, .014, .004), 'steel', p, R=np.column_stack([unit(np.cross(dd, nn)), dd, nn]))
 # headrest wings with small lamps
 for sx in (-1, 1): p, nn, dd = on(LT - .16, sx * .30, .10); R = np.column_stack([unit(np.cross(dd, nn)), dd, nn]) @ rotm(0, -sx * 26, 0); m.add(prism(octo(.10, .30, .03), .05, .012, 3), 'pale', p, R=R); m.add(pillow(.085, .24, .06), 'leather', p + R @ [-.0, 0, .025], R=R); m.add(rbox(.006, .14, .010, .002), 'glow_amber', p + R @ [sx * .052, 0, .0], R=R)
 # legs and foot plate

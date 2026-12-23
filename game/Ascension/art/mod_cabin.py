@@ -15,7 +15,7 @@ prof, _ = fillet([(XI, 2.12), (XI - .42, 2.60), (-4.7, 2.74), (B[0], B[1])], .55
 m.add(rbox(5.2, .1, ZL + .3, .02, 1), 'dark', (-4.6, 2.92, ZM)); m.add(rbox(.1, 1.0, ZL + .3, .02, 1), 'dark', (XI + .02, 2.72, ZM))
 DW, DH = .94, 2.04; DO = soft_rect(DW, DH, .27, 128); DC = DH / 2 + .012; FI = facing(-X); ip = lambda a, b, c=0: np.array([XI, 0, DZ]) + FI @ np.array([a, b, c], float)        # inner wall: a towards the stern, b up, c into the room
 m.add(holed([(-ZL / 2 - (DZ - ZM), -DC - .1), (ZL / 2 - (DZ - ZM), -DC - .1), (ZL / 2 - (DZ - ZM), 2.3 - DC), (-ZL / 2 - (DZ - ZM), 2.3 - DC)], DO, .05, .006, 128), 'cloth.wall', ip(0, DC, -.05), R=FI)
-m.add(framed(DO, [(-.012, -.10), (.075, -.10), (.075, .030), (.05, .055), (.015, .055), (-.012, .03)], .014, 3), 'wood.rail', ip(0, DC), R=FI)
+m.add(framed(DO, [(-.012, -.10), (.075, -.10), (.075, .030), (.05, .055), (.015, .055), (-.012, .03)], .014, 3), 'wood.ry', ip(0, DC), R=FI)
 end = [(XI + .05, -.1), (XI + .05, 2.5), (-4.6, 2.9), (B[0] - .1, B[1] + .12), (A[0] - .18, A[1]), (A[0] - .1, -.1)]
 for z, s in ((Z0 - .05, 1), (Z1 + .05, -1)): m.add(prism(end, .10, .01, 1), 'cloth.wall', (0, 0, z)); m.add(prism(end, .06, .01, 1), 'dark', (0, 0, z - s * .10))
 m.add(rbox(7.2, .12, ZL + .3, .02, 1), 'dark', (-5.6, -.12, ZM)); m.add(prism([(0, -.06), (0, .46), (-.1, .46), (-.1, -.06)], ZL, .01), 'dark', (A[0] - .02, 0, ZM))
@@ -39,7 +39,7 @@ def pad(put, R, a0, a1, b0, b1, t=.055, tuft=0, mat='cloth.pad', r=.10, gap=.012
 for s in (-1, 1):        # inner wall: upright bolsters either side of the door, low kick pads, a rail of wood between
     xs = np.linspace(.62, 2.90, 5) if s < 0 else np.linspace(.62, 3.88, 7)
     for a, b in zip(xs, xs[1:]): u, v = sorted((s * a, s * b)); pad(ip, FI, u, v, .98, 2.04, .06, 3); pad(ip, FI, u, v, .16, .86, .05)
-    m.add(rail([ip(s * .60, .92, .03), ip(s * xs[-1], .92, .03)], .05, .075, .018, 0), 'wood.rail', wear=1)
+    m.add(rail([ip(s * .60, .92, .03), ip(s * xs[-1], .92, .03)], .05, .075, .018, 0), 'wood.rz', wear=1)
 xs = np.linspace(XI - .62, B[0] + .22, 5)
 for za, zb in ((Z0 + .18, 5.55), (5.69, 8.31), (8.45, Z1 - .18)):
     for x0, x1 in zip(xs, xs[1:]):
@@ -51,24 +51,24 @@ for put, R, sg, skip in ((bw, FS, 1, (-6.45, -4.75)), (sw, FB, -1, (-9, -9))):
         u, v = sorted((sg * x0, sg * x1)); over = x0 < skip[1] and x1 > skip[0]; pad(put, R, u, v, .16, .86, .05)
         if over: pad(put, R, u, v, 1.96, 2.44, .05)
         else: pad(put, R, u, v, .98, 1.72, .055, 2); pad(put, R, u, v, 1.80, 2.42 if x1 < -2.9 else 2.18, .05)
-    m.add(rail([put(sg * xe[0], .92, .03), put(sg * xe[-1], .92, .03)], .05, .075, .018, 0), 'wood.rail', wear=1)
+    m.add(rail([put(sg * xe[0], .92, .03), put(sg * xe[-1], .92, .03)], .05, .075, .018, 0), 'wood.rx', wear=1)
 
 # ---------------------------------------------------------------- the deck: quilted mats and a rug
 nx, nz = 7, 7; px, pz = (XI - .05 - (A[0] + .02)) / nx, ZL / nz
 for i in range(nx):
     for j in range(nz): m.add(cushion(px - .006, pz - .006, .016, .03, 13, 13, None, seed=g.uniform(0, 90), lump=.002), 'cloth.deck', (A[0] + .02 + (i + .5) * px, -.012, Z0 + (j + .5) * pz), rot=(-90, 0, 0))
-rug = superell(2.9, 1.95, 2.6, 120); rk = [np.column_stack([rug * k, np.full(120, z)]) for k, z in ((1.0, .0), (1.0, .010), (.985, .017), (.93, .019), (.90, .021), (.70, .020), (.45, .020), (.20, .020), (.02, .020))]; m.add(warp(rings(rk, [0, .5, .6, 0, 0, 0, 0, 0, 0]), lambda V: V + np.column_stack([np.zeros((len(V), 2)), (noise3(V, 2.4, 5) * .006 + noise3(V, 9, 8) * .002) * (V[:, 2] > .005)])), 'cloth.rug', (-5.15, .004, 7.25), rot=(-90, 0, 4))
+rug = superell(2.9, 1.95, 2.6, 120); rk = [np.column_stack([rug * k, np.full(120, z)]) for k, z in ((1.0, .0), (1.0, .010), (.985, .017), (.93, .019), (.90, .021), (.70, .020), (.45, .020), (.20, .020), (.02, .020), (.0001, .020))]; m.add(warp(rings(rk, [0, .5, .6, 0, 0, 0, 0, 0, 0, 0]), lambda V: V + np.column_stack([np.zeros((len(V), 2)), (noise3(V, 2.4, 5) * .006 + noise3(V, 9, 8) * .002) * (V[:, 2] > .005)])), 'cloth.rug', (-5.15, .004, 7.25), rot=(-90, 0, 4))
 for p, n in zip(rug, outw(rug)): a = g.uniform(-.3, .3); d = np.array([n[0] * math.cos(a) - n[1] * math.sin(a), n[0] * math.sin(a) + n[1] * math.cos(a)]); m.add(tube([(*(p + d * t), h) for t, h in ((-.01, .012), (.03, .012), (.06, .004))], .0028, 5, 0), 'cloth.rug', (-5.15, .004, 7.25), rot=(-90, 0, 4))
 
 # ---------------------------------------------------------------- the bunk
 BX0, BX1, BZ0, BZ1, BY = -8.52, -7.50, 4.18, 6.50, .46; BC = np.array([(BX0 + BX1) / 2, 0, (BZ0 + BZ1) / 2]); flat = rotm(-90, 0, 0)
-m.add(prism(soft_rect(BX1 - BX0, BZ1 - BZ0, .16, 48), .34, .03, 3), 'cloth.pad', BC + Y * .25, R=flat); fb = [(BX1 + .015, .33, BZ0 + .02), (BX1 + .015, .33, BZ1 - .14), (BX1 - .13, .33, BZ1 + .015), (BX0 + .2, .33, BZ1 + .015)]; m.add(rail(fb, .035, .17, .016, .15, 8), 'wood.rail', wear=1); m.add(rail([np.array(p) + [0, -.27, 0] for p in fb], .03, .05, .010, .15, 8), 'graphite')
+m.add(prism(soft_rect(BX1 - BX0, BZ1 - BZ0, .16, 48), .34, .03, 3), 'cloth.pad', BC + Y * .25, R=flat); fb = [(BX1 + .015, .33, BZ0 + .02), (BX1 + .015, .33, BZ1 - .14), (BX1 - .13, .33, BZ1 + .015), (BX0 + .2, .33, BZ1 + .015)]; m.add(rail(fb, .035, .17, .016, .15, 8), 'wood.rz', wear=1); m.add(rail([np.array(p) + [0, -.27, 0] for p in fb], .03, .05, .010, .15, 8), 'graphite')
 mt = warp(subdivide(prism(soft_rect(BX1 - BX0 - .04, BZ1 - BZ0 - .04, .17, 40), .17, .055, 4), 1), lambda V: V + np.column_stack([noise3(V, 1.8, 2) * .006, noise3(V, 1.7, 7) * .006, -np.exp(-((V[:, 0] / .36) ** 2 + ((V[:, 1] + .05) / .75) ** 2)) * .022 * (V[:, 2] > .02) + noise3(V, 3.2, 1) * .004])); m.add(mt, 'cloth.sheet', BC + Y * (BY + .055), R=flat); TOP = BY + .055 + .085
 def pillow(w, h, t, at, rot, mat, seed): [m.add(cushion(w, h, t * k, .12, 26, 22, None, seed=seed + k, lump=.012), mat, at, R=rotm(*rot) @ rotm(q, 0, 0)) for k, q in ((1, -90), (.8, 90))]
 pillow(.66, .42, .085, (BC[0] + .03, TOP + .055, BZ0 + .34), (-10, 3, 2), 'cloth.sheet', 3); pillow(.52, .34, .06, (BC[0] - .06, TOP + .150, BZ0 + .24), (-42, -8, 3), 'cloth.blanket', 11)
 def lie(V):          # the blanket follows the mattress and the shape of someone who got up in a hurry
-    V = V.copy(); V[:, 1] += (noise3(np.column_stack([V[:, 0] * 1.2, V[:, 2] * .8, V[:, 2] * 0]), 3.4, 21) * .020 + np.exp(-((V[:, 0] - .50 + .05 * np.sin(V[:, 2] * 7)) / .075) ** 2) * .055 + np.exp(-((V[:, 0] - .36 + .04 * np.sin(V[:, 2] * 5 + 1)) / .06) ** 2) * .030 + .012) * (V[:, 2] < 1.0); return V
-m.add(warp(drape((0, 0, 0), 1.30, .94, .30, 7, .017, 4, 78, 48, .02), lie), 'cloth.blanket', (BX0 + .055, TOP + .004, 5.72), rot=(0, 90, 0))
+    V = V.copy(); V[:, 1] += (noise3(np.column_stack([V[:, 0] * 1.2, V[:, 2] * .8, V[:, 2] * 0]), 3.4, 21) * .020 + np.exp(-((V[:, 0] - .50 + .05 * np.sin(V[:, 2] * 7)) / .075) ** 2) * .055 + np.exp(-((V[:, 0] - .36 + .04 * np.sin(V[:, 2] * 5 + 1)) / .06) ** 2) * .030 + .012) * np.clip((1.02 - V[:, 2]) * 12, 0, 1); return V
+m.add(warp(drape((0, 0, 0), 1.30, 1.012, .27, 7, .014, 4, 78, 48, .035), lie), 'cloth.blanket', (BX0 + .055, TOP + .004, 5.72), rot=(0, 90, 0))
 # the niche at the head: soft walls, a small shelf, a reading light on a stalk
 m.add(rail([hz(4.64, b, .035) for b in np.linspace(.12, SL - .08, 12)], .07, .10, .03, 0), 'leather.pad')
 for b0, b1 in ((.10, .92), (.96, 1.78), (1.82, 2.66)): pad(hz, RS, 4.18, 4.60, b0, b1, .06, 1)
@@ -140,7 +140,7 @@ for i in range(rows):
         m.add(prism([(-.0065, -.011), (.0065, -.011), (.0065, .007), (0, .012), (-.0065, .007)], .006, .0014), 'steel', c + [0, .090, rr * 1.02]); m.add(face(.0021, 10), 'black', c + [0, .090, rr * 1.02 + .0032], R=look(Z)); m.body()
         if n == 1: m.part('glow_mira', c); m.add(lathe([(rr * .985, .058), (rr * .985, .076)], 26, 0), 'glow_mira', c); m.add(face(rr * .5, 20), 'glow_mira', c + Y * (hh + .0036)); m.body(); m.mark('mira', c + [0, .06, .05])
 for s in (-1, 1): m.add(tube([sc(s * (SW / 2 - .10), -SH / 2 - .01, .03), sc(s * (SW / 2 - .10), -SH / 2 - .10, .03), sc(s * (SW / 2 - .10), -SH / 2 - .01, D)], .007, 10, .05), 'brass')
-m.add(prism(soft_rect(1.50, .40, .10, 48), .30, .03, 3), 'cloth.pad', (SX, .22, Z0 + .27), R=flat); m.add(cushion(1.46, .40, .075, .12, 40, 18, [(-.45, 0), (0, 0), (.45, 0)], seed=33), 'leather.seat', (SX, .37, Z0 + .27), R=flat); m.add(rail([(SX - .74, .345, Z0 + .475), (SX + .74, .345, Z0 + .475)], .022, .06, .009, 0), 'wood.rail', wear=1)        # a bench to sit on and not be able to listen
+m.add(prism(soft_rect(1.50, .40, .10, 48), .30, .03, 3), 'cloth.pad', (SX, .22, Z0 + .27), R=flat); m.add(cushion(1.46, .40, .075, .12, 40, 18, [(-.45, 0), (0, 0), (.45, 0)], seed=33), 'leather.seat', (SX, .37, Z0 + .27), R=flat); m.add(rail([(SX - .74, .345, Z0 + .475), (SX + .74, .345, Z0 + .475)], .022, .06, .009, 0), 'wood.rx', wear=1)        # a bench to sit on and not be able to listen
 
 # ---------------------------------------------------------------- odds and ends of a life
 m.add(rbox(.62, .085, .028, .012, 3), 'wood.shelf', ip(1.35, 1.80, .070), R=FI, wear=1)
@@ -160,10 +160,10 @@ m.part('glow_lantern', LN); m.add(ball(.024, 14, 9), 'glow_lamp', LN); m.body()
 ground(m, A[0], XI + .5, Z0, Z1); wallrun(m, [(XI - .06, 6.50), (XI - .06, Z0 + .52), (SX + .80, Z0 + .52), (SX - .80, Z0 + .52), (BX1 + .10, Z0 + .3), (BX1 + .10, BZ1 + .10), (-8.05, BZ1 + .16), (-8.05, 7.62), (DX + .50, 7.62), (DX + .50, 9.78), (-8.0, 9.80), (-8.0, Z1 - .10), (-5.3, Z1 - .10), (-5.3, Z1 - .30), (-3.8, Z1 - .30), (-3.8, Z1 - .10), (XI - .06, Z1 - .10), (XI - .06, 7.50)]); wallrun(m, [(CH[0] + math.cos(t) * .27, CH[2] + math.sin(t) * .27) for t in np.linspace(0, tau, 9)], 1.0)
 
 # ---------------------------------------------------------------- light, places to be
-m.mark('omni_desk', lp + [.02, .30, 0], energy=1.0, range=3.2, color='#ffb878', shadow=1, fog=.25); aim(m, 'spot_desk', lp + [.0, .30, 0], lp + [.22, 0, -.42], energy=1.1, range=2.2, angle=66, color='#ffbe80', fog=.2)
+m.mark('omni_desk', lp + [.02, .30, 0], energy=.62, range=3.2, color='#ffb878', shadow=1, fog=.25, specular=.25); aim(m, 'spot_desk', lp + [.0, .30, 0], lp + [.22, 0, -.42], energy=.55, range=2.2, angle=66, color='#ffbe80', fog=.2)
 m.mark('omni_lantern', LN, energy=1.7, range=6.0, color='#ffb46e', shadow=1, fog=.2); m.mark('omni_reading', (-7.80, 1.27, Z0 + .38), energy=.5, range=2.0, color='#ffb070', shadow=0, fog=0); m.mark('omni_mira', sc(-SW / 2 + .06, .22, .22), energy=.0, range=.9, color='#ffd9a6', fog=0)
 aim(m, 'spot_window', sp(wa, WB + .4, -.9), (-6.2, .2, 7.2), energy=.55, range=7, angle=44, color='#9db4d6', fog=.5)
-m.mark('probe_a', (-5.4, 1.35, 7.5), size=[7.4, 3.2, 7.4]); m.mark('snd_quiet', LN, cue='bed_cabin', db=-6, range=9)
+m.mark('probe_a', (-5.4, 1.35, 7.5), size=[7.4, 3.2, 7.4]); m.mark('fog_out', (-13.4, 2.6, 7.0), size=[8.6, 11, 26]); m.mark('snd_quiet', LN, cue='bed_cabin', db=-6, range=9)
 m.mark('use_bunk', (BX1 + .42, 0, 5.35), (0, 90, 0), label='Lie down'); aim(m, 'view_bunk', np.array([-7.86, 1.00, 4.86]), hz(6.75, 1.62)); m.mark('hand_bunk', (BX1 - .05, TOP + .03, 5.35), (0, 90, 0))
 m.mark('use_shelf', (SX + .10, 0, Z0 + .95), (0, 0, 0), label='Mira'); aim(m, 'view_shelf', np.array([SX - .22, 1.48, Z0 + .92]), sc(-.20, .06, .05)); m.mark('hand_shelf', sc(-SW / 2 + .07, .17, .16), (0, 0, 0))
 m.mark('use_desk', (-7.02, 0, 8.10), (0, 90, 0), label='Sit at the desk'); aim(m, 'view_desk', np.array([-6.98, 1.24, 8.48]), (DX - .25, T + .12, 8.62)); m.mark('hand_desk', (DX + .26, T + .02, 8.30), (0, 90, 0))

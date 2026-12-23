@@ -89,7 +89,7 @@ public partial class Noah : CharacterBody3D
 
     /// <summary>What the floor sounds like here; modules set this.</summary>
     public string FloorKind = "metal";
-    void Step(bool run) => Sfx.I.Play("step_" + FloorKind, run ? -9 : -13, (float)GD.RandRange(0.94, 1.06));
+    void Step(bool run) => Sfx.I.Play("step_" + FloorKind, run ? -5 : -9, (float)GD.RandRange(0.94, 1.06));
 
     public override void _Process(double delta)
     {
@@ -110,7 +110,7 @@ public partial class Noah : CharacterBody3D
             if (!u.Available) continue;
             var target = u.Hand?.Origin ?? u.GlobalPosition + new Vector3(0, 1.2f, 0);
             float flat = new Vector2(u.GlobalPosition.X - GlobalPosition.X, u.GlobalPosition.Z - GlobalPosition.Z).Length();
-            if (flat > u.Reach) continue;
+            if (flat > u.Reach || Mathf.Abs(u.GlobalPosition.Y - GlobalPosition.Y) > 1.4f) continue;
             float dot = f.Dot((target - o).Normalized()); if (dot < 0.62f) continue;
             float s = dot - flat * 0.12f; if (s > score) { score = s; best = u; }
         }

@@ -4,43 +4,43 @@ from kit import *; from dress import *; from parts_starboard import *
 m = Mod('crawler_bay', 14, 63); g = m.rng; r = Route(m, [(0, 0), (0, .7), (-.30, 2.9), (-.42, 5.6), (.10, 8.6), (.38, 11.0), (.05, 13.3), (0, 14)]); s_ = r.z_to_s; W = F(m)
 def on(z, side, x=.06): q = s_(z); return F(m, r.at(q, side * (r.w / 2 + x)), rot=(0, r.yaw(q) + (-90 if side > 0 else 90), 0))
 for sd, a, b in ((-1, 1.85, 6.75), (1, 3.35, 5.55), (1, 8.15, 10.35), (-1, 9.4, 12.6), (1, 11.0, 12.7)): r.keepout(sd, s_(a), s_(b))
-r.floor(); r.skirt(-1); r.skirt(1); r.wall(-1); r.wall(1); r.frames(4.1, .9); r.overhead(n=8); seal(m, 14)
+r.floor(); r.skirt(-1); r.skirt(1); r.wall(-1); r.wall(1); r.frames(4.1, .9); r.overhead(n=8); seal(m, 14); bulkhead(m, 14)
 
 def brass_bend(f, x, y0, y1, z, dx, rr=.030, mat='brass'): f.pipe([(x, y0, z), (x, y1 - .1, z), (x + dx, y1, z), (x + dx, y1 + .5, z)], rr, mat, .10, 3)
 WAY = []
 def alcove(n, z, side, mat='graphite', frame='steel', tray_y=.96):
     """One dock. +z faces the path; the robot sits on the tray, looking out."""
-    f = on(z, side, .10); w, h = 1.44, 1.00; yc = tray_y + h / 2
+    f = on(z, side, .10); w, h = 1.24, .84; yc = tray_y + h / 2
     # mouth: a heavy frame with cut upper corners, then a slimmer worn trim, corner braces
-    f.add(skin(ring_rect(2.12, 1.66, 96, (0, .07), .46), flat, ring_rect(w, h, 96, (0, .02), .30), .30, 4, .022), mat, (0, yc, .03)); f.add(skin(ring_rect(w + .20, h + .18, 96, (0, .02), .34), flat, ring_rect(w - .04, h - .04, 96, (0, .02), .29), .07, 2, .012), frame, (0, yc, .062)); f.add(skin(ring_rect(w + .02, h + .02, 96, (0, .02), .30), flat, ring_rect(w - .10, h - .10, 96, (0, .02), .27), .06, 1, .010), 'graphite', (0, yc, -.10))
+    f.add(skin(ring_rect(2.12, 1.62, 96, (0, .10), .50), flat, ring_rect(w, h, 96, (0, .02), .30), .30, 4, .022), mat, (0, yc, .03)); f.add(skin(ring_rect(w + .20, h + .18, 96, (0, .02), .34), flat, ring_rect(w - .04, h - .04, 96, (0, .02), .29), .07, 2, .012), frame, (0, yc, .062)); f.add(skin(ring_rect(w + .02, h + .02, 96, (0, .02), .30), flat, ring_rect(w - .10, h - .10, 96, (0, .02), .27), .06, 1, .010), 'graphite', (0, yc, -.10))
     for sx in (-1, 1):
         f.add(prism([(0, 0), (.30, 0), (.10, .20), (0, .20)], .07, .012, 3), 'pale' if n % 2 else 'steel', (sx * 1.02, yc + .62, .055), scale=(-sx, 1, 1)); f.bolts([(sx * .94, yc + .68, .092), (sx * .82, yc + .66, .092)], r=.013); f.bolts([(sx * .90, v, .034) for v in (yc - .50, yc - .2, yc + .18)], r=.017)
-        f.add(rail([(sx * .69, tray_y + .04, -.02), (sx * .69, tray_y + .50, -.02), (sx * .60, tray_y + .72, -.02)], .05, .12, .012, .05), 'steel'); f.add(rail([(sx * .66, tray_y + .10, -.30), (sx * .66, tray_y + .62, -.30), (sx * .52, tray_y + .86, -.30)], .06, .10, .014, .06), 'graphite'); f.panel(.12, .34, (sx * .985, yc - .26, .032), mat='pale' if n % 2 == 0 else 'graphite', t=.012, amber=.4 if sx > 0 else 0)
+        f.add(rail([(sx * .60, tray_y + .04, -.02), (sx * .60, tray_y + .42, -.02), (sx * .51, tray_y + .62, -.02)], .05, .12, .012, .05), 'steel'); f.add(rail([(sx * .58, tray_y + .10, -.32), (sx * .58, tray_y + .48, -.32), (sx * .44, tray_y + .72, -.32)], .06, .10, .014, .06), 'graphite'); f.panel(.12, .34, (sx * .985, yc - .26, .032), mat='pale' if n % 2 == 0 else 'graphite', t=.012, amber=.4 if sx > 0 else 0)
     # tray: thick, shaped lip, rubber runners, toe clips
     f.add(prism([(.10, -.05), (.10, .0), (.05, .035), (-.92, .035), (-.92, -.11), (.0, -.11)], w - .06, .012, 3), 'pale', (0, tray_y - .035, 0), R=SIDE); f.panel(.62, .045, (-.16, tray_y - .062, .096), mat='steel', t=.008, br=.005); f.add(rbox(.022, .042, .006, .001, 1), 'amber', (.42, tray_y - .06, .102))
-    for x in (-.40, .40): f.add(rail([(x, tray_y + .004, -.06), (x, tray_y + .004, -.80)], .10, .014, .005, 0), 'rubber')
-    for sx in (-1, 1): f.add(rail([(sx * .54, tray_y, -.10), (sx * .54, tray_y + .07, -.10), (sx * .47, tray_y + .10, -.10)], .06, .026, .008, .03), 'brass'); f.add(disc(.02, .08, 18), 'steel', (sx * .54, tray_y + .012, -.10), R=LZ)
+    for x in (-.33, .33): f.add(rail([(x, tray_y + .004, -.06), (x, tray_y + .004, -.80)], .10, .014, .005, 0), 'rubber')
+    for sx in (-1, 1): f.add(rail([(sx * .47, tray_y, -.06), (sx * .47, tray_y + .07, -.06), (sx * .40, tray_y + .10, -.06)], .06, .026, .008, .03), 'brass'); f.add(disc(.02, .08, 18), 'steel', (sx * .47, tray_y + .012, -.06), R=LZ)
     f.add(prism(octo(.34, .14, .03), .22, .014, 3), 'brass' if n == 1 else 'graphite', (.36, tray_y + .07, -.72)); f.add(rbox(.24, .02, .14, .004), 'steel', (.36, tray_y + .145, -.72))
     # behind: pipes, a control box, a dark back
     f.add(rbox(2.2, 1.9, .06, .01), 'dark', (0, yc, -.98)); f.add(rbox(2.2, .06, 1.0, .01), 'dark', (0, tray_y + h + .16, -.50)); [f.add(rbox(.06, 1.7, 1.0, .01), 'dark', (sx * .98, yc, -.52)) for sx in (-1, 1)]
-    brass_bend(f, .56, tray_y, tray_y + .62, -.84, -.12); brass_bend(f, .47, tray_y, tray_y + .54, -.84, -.12, .024, 'steel'); brass_bend(f, -.60, tray_y, tray_y + .46, -.84, .10, .026)
+    brass_bend(f, .52, tray_y, tray_y + .50, -.84, -.12); brass_bend(f, .43, tray_y, tray_y + .42, -.84, -.12, .024, 'steel'); brass_bend(f, -.52, tray_y, tray_y + .40, -.84, .10, .026)
     f.panel(.52, .40, (-.18, tray_y + .42, -.94), mat='graphite', t=.10, inset=.05); f.vent(.40, .12, (-.18, tray_y + .14, -.94), n=3); [f.add(hose([(-.34 + k * .05, tray_y + .22, -.84), (-.42 + k * .04, tray_y + .10, -.70), (-.30 + k * .05, tray_y + .03, -.60)], .011, .011, .14, .06), 'rubber') for k in range(3)]
     # charging head: twin brass contacts on a carriage that comes down onto the robot's back
     f.add(rail([(-.30, tray_y + h - .02, -.42), (.30, tray_y + h - .02, -.42)], .14, .09, .014, 0), 'graphite'); [f.add(lathe([(0, 0), (.05, 0), (.05, .13), (0, .13)], 24, .004), 'gun', (x, tray_y + h - .14, -.42)) for x in (-.12, .12)]
-    c = f.mover(f'mv_charge_{n}', (0, tray_y + .62, -.42)); c.add(prism(octo(.42, .11, .025), .14, .014, 3), 'steel', (0, .06, 0)); c.panel(.22, .06, (0, .06, .07), mat='pale', t=.008, amber=.6, br=.005)
+    c = f.mover(f'mv_charge_{n}', (0, tray_y + .585, -.40)); c.add(prism(octo(.42, .11, .025), .14, .014, 3), 'steel', (0, .06, 0)); c.panel(.22, .06, (0, .06, .07), mat='pale', t=.008, amber=.6, br=.005)
     for x in (-.12, .12): c.add(lathe([(.0, .10), (.028, .10), (.028, .36), (0, .36)], 22, .003), 'steel', (x, 0, 0)); c.add(prism(octo(.13, .06, .015), .13, .008), 'brass', (x, .005, 0)); c.add(lathe([(0, -.13), (.018, -.13), (.026, -.11), (.026, -.07), (.038, -.06), (.038, -.02), (0, -.02)], 24, .003), 'brass', (x, 0, 0)); c.add(coil(.032, .005, 3, .017, 6, 14), 'steel', (x, -.065, 0))
-    c.add(hose([(.18, .08, -.02), (.32, .16, -.06), (.36, .34, -.12)], .014, .012, .14, .08), 'rubber'); m.mark(f'charge_{n}', c(0, -.13, 0), travel=.16)
+    c.add(hose([(.18, .08, -.02), (.32, .16, -.06), (.36, .34, -.12)], .014, .012, .14, .08), 'rubber'); m.mark(f'charge_{n}', c(0, -.13, 0), travel=.135)
     # housing under the tray
     f.add(prism([(.0, .30), (.0, tray_y - .22), (-.06, tray_y - .15), (-.60, tray_y - .15), (-.60, .30)], 1.02, .016, 3), 'graphite', (-.53, 0, 0), R=SIDE); f.add(prism([(.02, .30), (.02, tray_y - .22), (-.05, tray_y - .15), (-.60, tray_y - .15), (-.60, .30)], 1.02, .016, 3), 'pale' if n % 2 else 'graphite', (.53, 0, 0), R=SIDE); f.panel(.72, .30, (-.53, .52, .001), mat='graphite' if n % 2 else 'pale', inset=.04, amber=.35); f.panel(.70, .30, (.53, .52, .021), mat='graphite', t=.014, inset=.05)
     f.add(rail([(-.16, tray_y - .20, .0), (-.16, tray_y - .20, .07), (.16, tray_y - .20, .07), (.16, tray_y - .20, .0)], .05, .05, .014, .03), 'steel'); f.add(rbox(.26, .05, .02, .006), 'rubber', (0, tray_y - .20, .095))
     # hood over the mouth with its lamp
     f.add(prism([(.10, tray_y + h + .20), (.18, tray_y + h + .30), (.14, tray_y + h + .72), (-.06, tray_y + h + .92), (-.70, tray_y + h + .92), (-.70, tray_y + h + .20)], 2.12, .020, 3), 'pale' if n in (1, 4) else 'graphite', R=SIDE); f.panel(.98, .28, (-.38, tray_y + h + .52, .162), rot=(-5, 0, 0), mat='graphite' if n in (1, 4) else 'pale', inset=.05); f.panel(.62, .28, (.60, tray_y + h + .52, .162), rot=(-5, 0, 0), mat='graphite', amber=.5); f.add(rbox(.045, .36, .006, .002, 1), 'amber', (.13, tray_y + h + .51, .168), rot=(-5, 0, 0))
-    q = F(m, f(0, tray_y + h - .035, .0), R=f.R, part=f'glow_dock_{n}'); q.add(rbox(.70, .012, .03, .004), 'glow_lamp'); f.add(rbox(.78, .04, .07, .008), 'graphite', (0, tray_y + h - .01, .0)); aim(m, f'spot_dock_{n}', f(.10, tray_y + h - .06, .16), f(0, tray_y + .05, -.42), energy=3.4, range=2.3, angle=62, color='#ffdcb2', fog=.4)
-    m.mark(f'perch_{n:02d}', f(0, tray_y + .012, -.40), euler(f.R @ rotm(0, 180, 0)), alcove=n)
+    q = F(m, f(0, tray_y + h - .035, .0), R=f.R, part=f'glow_dock_{n}'); q.add(rbox(.70, .012, .03, .004), 'glow_lamp'); f.add(rbox(.78, .04, .07, .008), 'graphite', (0, tray_y + h - .01, .0)); aim(m, f'spot_dock_{n}', f(.10, tray_y + h - .05, .20), f(0, tray_y + .10, -.30), energy=2.4, range=2.4, angle=66, color='#ffdcb2', fog=.3)
+    m.mark(f'perch_{n:02d}', f(0, tray_y + .012, -.36), euler(f.R @ rotm(0, 180, 0)), alcove=n)
     k = len(WAY); fl, fr, ed = f(.30, .02, .38), f(.62, .55, .06), f(.10, tray_y + .012, .02); WAY.append((n, fl, fr, ed, f.R[:, 2]))
 alcove(1, 2.95, -1); alcove(2, 5.42, -1, 'graphite', 'graphite'); alcove(3, 4.45, 1, 'graphite', 'steel'); alcove(4, 9.25, 1, 'graphite', 'steel')
 for z, sd in ((1.78, -1), (4.18, -1), (6.68, -1), (3.28, 1), (5.62, 1), (8.08, 1), (10.42, 1)):     # posts between
-    f = on(z, sd, .04); f.add(prism([(-.10, .30), (.10, .30), (.10, 2.2), (.05, 2.4), (.05, 3.0), (-.10, 3.0)], .5, .022, 3), g.choice(['pale', 'graphite']), (0, 0, -.22)); f.panel(.13, .7, (0, 1.35, .031), mat='graphite', amber=.4, t=.012); f.bolts([(0, v, .031) for v in (.5, .75, 1.95)], r=.014)
+    f = on(z, sd, .04); f.add(prism([(-.10, .30), (.10, .30), (.10, 2.2), (.05, 2.4), (.05, 3.0), (-.10, 3.0)], .5, .022, 3), g.choice(['pale', 'graphite']), (0, 0, -.22)); f.panel(.13, .7, (0, 1.35, .031), mat='graphite', amber=.4, t=.012); f.bolts([(0, v, .031) for v in (.5, .75, 1.95)], r=.014); [flank(f, sx * .101, sx, .33, 2.35, -.44, .0, g.choice(['pale', 'graphite']), lines=False) for sx in (-1, 1)]
 
 # ---- two docks in the ceiling
 for i, z in enumerate((7.3, 11.6)):
@@ -75,7 +75,7 @@ for i in range(8):      # tool heads standing in sockets
     elif kind == 2: q.add(lathe([(0, .05), (.022, .05), (.022, .12), (.038, .13), (.038, .16), (.012, .19), (0, .19)], 24, .003), 'brass'); q.add(ball(.016, 16), 'black', (0, .185, 0))
     else: q.add(lathe([(0, .05), (.028, .05), (.030, .10), (.016, .12), (.016, .17), (.0, .20)], 20, .002), 'steel'); q.add(coil(.024, .004, 5, .011, 6, 12), 'copper', (0, .115, 0))
 aim(m, 'spot_legs', K(.3, 2.28, .55), K(0, 1.35, -.25), energy=3.6, range=3.4, angle=62, color='#ffdcb4'); ql = F(m, K(.0, 2.005, -.02), R=K.R, part='glow_legs'); ql.add(rbox(2.2, .012, .03, .004), 'glow_lamp')
-for sx in (-1, 1): K.add(prism([(-.11, .28), (.11, .28), (.11, 3.0), (-.11, 3.0)], .56, .02, 3), 'graphite', (sx * 1.62, 0, -.22)); K.panel(.14, .8, (sx * 1.62, 1.4, .061), mat='pale', amber=.3)
+for sx in (-1, 1): K.add(prism([(-.11, .28), (.11, .28), (.11, 3.0), (-.11, 3.0)], .56, .02, 3), 'graphite', (sx * 1.62, 0, -.22)); K.panel(.14, .8, (sx * 1.62, 1.4, .061), mat='pale', amber=.3); flank(K, sx * 1.731, sx, .32, 2.9, -.48, .04, 'pale')
 K.add(prism([(.0, 2.36), (.06, 2.50), (.0, 2.95), (-.5, 2.95), (-.5, 2.36)], 3.1, .018, 3), 'graphite', R=SIDE)
 
 # ---- tool carousel, starboard

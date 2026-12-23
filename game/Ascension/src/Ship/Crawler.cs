@@ -99,7 +99,7 @@ public partial class Crawler : Node3D
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _r.Randomize(); _clock = _r.RandfRange(0, 60); _nextChirp = _r.RandfRange(3, 14);
         const string path = "res://assets/models/props/crawler.glb";
         if (!ResourceLoader.Exists(path) || GD.Load<PackedScene>(path) is not { } scene) { GD.Print("[crawler] no model yet"); _dead = true; return; }
-        var m = scene.Instantiate<Node3D>(); AddChild(m); FineMats.Dress(m, 1.8f, 0.45f, 0.86f);
+        var m = scene.Instantiate<Node3D>(); AddChild(m); FineMats.Dress(m, 1.8f, 0.45f, 0.70f); FineMats.Dust(1.8f, 0.45f, 0.70f, 0.22f);
         _body = m.FindChild("mv_body", true, false) as Node3D; _eye = m.FindChild("mv_eye", true, false) as Node3D; _t1 = m.FindChild("mv_tool_1", true, false) as Node3D; _t2 = m.FindChild("mv_tool_2", true, false) as Node3D; _glowEye = m.FindChild("glow_eye", true, false) as MeshInstance3D;
         if (_body == null) { _dead = true; return; }
         if (_t1 != null) _tool = _t1.Position; if (_t2 != null) _t2Home = _t2.Transform;
@@ -328,7 +328,7 @@ public partial class WeldFx : Node3D
             float n = (float)_r.NextDouble(); k.Flick = n < 0.10f ? 0.08f : Mathf.Lerp(k.Flick, 0.65f + n * 0.7f, 0.6f); float p = on ? k.Flick : 0;
             if (on && !k.Arc.Visible) { Sfx.I?.At("weld_start", k.Light, -6, 1, 13); k.Sound = Sfx.I?.Loop("weld_loop", k.Light, -8, 13); }
             if (!on && k.Arc.Visible) { k.Sound?.QueueFree(); k.Sound = null; Sfx.I?.At("weld_stop", k.Light, -8, 1, 12); }
-            k.Light.Visible = k.Arc.Visible = on; k.Light.LightEnergy = 0.95f * p; k.Light.GlobalPosition = k.Light.GlobalPosition.Lerp(tip + c.Upward * 0.05f, 0.5f); k.Arc.GlobalPosition = tip; k.ArcMat.SetShaderParameter("power", p); k.ArcMat.SetShaderParameter("seed", (float)_r.NextDouble() * 6.28f);
+            k.Light.Visible = k.Arc.Visible = on; k.Light.LightEnergy = 1.7f * p; k.Light.GlobalPosition = k.Light.GlobalPosition.Lerp(tip + c.Upward * 0.05f, 0.5f); k.Arc.GlobalPosition = tip; k.ArcMat.SetShaderParameter("power", p); k.ArcMat.SetShaderParameter("seed", (float)_r.NextDouble() * 6.28f);
             k.Sparks.GlobalTransform = new Transform3D(new Basis(new Quaternion(Vector3.Up, c.Upward.Dot(Vector3.Up) < -0.99f ? Vector3.Right : c.Upward)), tip); k.Sparks.Emitting = on; k.Seam?.Mat.SetShaderParameter("head", run);
         }
         else if (k.How == Crawler.Mode.Drill)

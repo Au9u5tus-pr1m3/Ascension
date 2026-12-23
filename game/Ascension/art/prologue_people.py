@@ -96,7 +96,7 @@ def head_piece(b, hands=True, sub=0, blur=0, soft=0):
     H = W[:, BI['head']] + W[:, BI['neck']]; N = W[:, BI['hand_L']] + W[:, BI['hand_R']]; o = []
     v, f, w = b.piece('body', H > .35); v, f, n = fill(v, f, sub)
     if blur:
-        d = (v - b.hc) / b.hr; m = np.linalg.norm(d, axis=1, keepdims=True); fr = np.clip((d[:, 2:3] / np.maximum(m, .01) - .1) / .4, 0, 1) * np.clip((d[:, 1:2] + 1.05) / .25, 0, 1); v = v + ((b.hc + d / np.maximum(m, .01) * b.hr * np.array([.97, 1, 1.07])) - v) * fr * blur
+        d = (v - b.hc) / b.hr; m = np.linalg.norm(d, axis=1, keepdims=True); fr = np.clip((d[:, 2:3] / np.maximum(m, .01) - .1) / .4, 0, 1) * np.clip((d[:, 1:2] + 1.40) / .25, 0, 1); v = v + ((b.hc + d / np.maximum(m, .01) * b.hr * np.array([.97, 1, 1.07])) - v) * fr * blur
     if soft:   # keep the profile, lose the eyes and mouth
         e = np.array([(q[i], q[(i + 1) % len(q)]) for q in f for i in range(len(q))]); e = np.vstack([e, e[:, ::-1]]); cnt = np.maximum(np.bincount(e[:, 0], minlength=len(v)), 1)[:, None]; d = (v - b.hc) / b.hr; k = (np.clip((d[:, 2] - .25) / .35, 0, 1) * np.clip((d[:, 1] + .95) / .3, 0, 1) * np.clip((.75 - d[:, 1]) / .3, 0, 1) * (1 - .55 * np.exp(-(d[:, 0] / .16) ** 2)))[:, None]
         for _ in range(soft): a = np.zeros_like(v); np.add.at(a, e[:, 0], v[e[:, 1]]); v = v * (1 - k) + a / cnt * k
@@ -186,8 +186,10 @@ if want('mira'):
     b = woman; c = build(b, cloth(b, .026, .030, .008, skirt=.014, skirt_y=.25, flare=.14, cuff=0) + boots(b), .008, 34000, 2, folds(.007))
     h = join(head_piece(b, True, 1, 0, 40)); hc = bobcap(b); v, f, uv = strands(b, 'bob', 12000); emit('mira', b, [('cloth', *c, None), ('skin', *h, None), ('hair', *hc, None), ('hair', v, f, one(len(v), 'head'), np.full(len(v), .75), uv)])
 if want('mira_white'):
-    b = woman; sp = [pad(b.J[BI['arm_' + s]] + [0, .018, 0], [.060, .030, .058], 'clav_' + s, 0) for s in 'LR'] + [collar(b, .070, .040, .012)]
-    c = build(b, cloth(b, .022, .017, .022, skirt=.022, skirt_y=.445, flare=.08, cuff=.022) + sp + boots(b), .008, 30000, 3, folds(.004)); h = join(head_piece(b, True, 1, .97, 60)); hc = bobcap(b); v, f, uv = strands(b, 'bob', 5000, 1, .0008)
+    b = woman; sp = [pad(b.J[BI['arm_' + s]] + [0, .020, 0], [.066, .034, .064], 'clav_' + s, 0) for s in 'LR'] + [collar(b, .074, .062, .015)]
+    for m in (-1, 1):
+        nk = b.J[BI['neck']]; q = tube([nk + [m * .072, .030, .050], nk + [m * .080, -.05, .105], nk + [m * .052, -.17, .135], nk + [m * .012, -.31, .130], nk + [m * .010, -.50, .125]], [.021] * 60 if False else .019, 8, .03); sp.append((q.v * [1, 1, 1], q.f, one(len(q.v), 'chest'), np.zeros(len(q.v))))
+    c = build(b, cloth(b, .030, .024, .020, skirt=.026, skirt_y=.235, flare=.20, cuff=.020) + sp + boots(b), .008, 30000, 3, folds(.004)); h = join(head_piece(b, True, 1, .97, 60)); hc = bobcap(b); v, f, uv = strands(b, 'bob', 5000, 1, .0008)
     emit('mira_white', b, [('cloth', *c, None), ('skin', *h, None), ('hair', *hc, None), ('hair', v, f, one(len(v), 'head'), np.full(len(v), .75), uv)])
 CV, CT = .0125, 3400
 def crowd(name, b, ps, tris=CT, vox=CV, d=.006): emit(name, b, [('body', *build(b, ps, vox, tris, 2, folds(d)), None)]) if want(name) else None
@@ -201,6 +203,6 @@ def helm(b):
     def sh(d, v): v = v.copy(); v[:, 1] += np.where(d[:, 1] < -.45, .035, 0); v[:, 2] -= .02 * np.clip(-d[:, 1], 0, 1) * np.clip(d[:, 2], 0, 1); return v
     v, f = egg(b.hc + [0, .012, -.004], b.hr + [.045, .035, .045], 30, sh); r = [(v, f, one(len(v), 'head'), np.full(len(v), 1.0))]
     v, f = egg(b.hc + [0, -.03, .035], b.hr + [.034, -.01, .035], 26); r.append((v, f, one(len(v), 'head'), np.full(len(v), .6))); v, f = egg((b.hc + b.J[BI['neck']]) / 2 + [0, -.05, -.02], np.array([.09, .10, .09]), 18); r.append((v, f, one(len(v), 'neck'), np.zeros(len(v))))
-    q = tube([b.hc + [0, np.sin(a) * (b.hr[1] + .045), np.cos(a) * (b.hr[2] + .050)] for a in np.linspace(.35, 2.6, 12)], .014, 8, 1, False); r.append((q.v, q.f, one(len(q.v), 'head'), np.full(len(q.v), 1.0))); q = tube([b.hc + [np.sin(a) * (b.hr[0] + .052), -.075 - .02 * abs(np.cos(a)), np.cos(a) * (b.hr[2] + .052)] for a in np.linspace(.9, TAU - .9, 14)], .020, 8, 1, False); r.append((q.v, q.f, one(len(q.v), 'head'), np.full(len(q.v), .9))); q = tube([b.hc + [np.sin(a) * (b.hr[0] + .050), .030 + .01 * np.cos(a), np.cos(a) * (b.hr[2] + .058)] for a in np.linspace(-1.35, 1.35, 12)], .009, 8, 1, False); r.append((q.v, q.f, one(len(q.v), 'head'), np.full(len(q.v), 1.0))); return r
+    q = tube([b.hc + [np.sin(a) * (b.hr[0] + .052), -.075 - .02 * abs(np.cos(a)), np.cos(a) * (b.hr[2] + .052)] for a in np.linspace(.9, TAU - .9, 14)], .020, 8, 1, False); r.append((q.v, q.f, one(len(q.v), 'head'), np.full(len(q.v), .9))); q = tube([b.hc + [np.sin(a) * (b.hr[0] + .050), .030 + .01 * np.cos(a), np.cos(a) * (b.hr[2] + .058)] for a in np.linspace(-1.35, 1.35, 12)], .009, 8, 1, False); r.append((q.v, q.f, one(len(q.v), 'head'), np.full(len(q.v), 1.0))); return r
 vest = [(p[0], p[1], p[2], np.full(len(p[0]), 1.0)) for p in cloth(b, .058, .004, .004)[:1]] + [collar(b, .090, .055, .024)] + [pad(b.J[BI['spine']] + [x, -.10, z], [.05, .055, .035], 'hips', .9) for x, z in ((.17, .05), (-.17, .05), (.12, -.13), (-.12, -.13), (.19, -.04))] + [pad(b.J[BI['shin_' + s]] + [0, -.22, .045], [.055, .17, .035], 'shin_' + s) for s in 'LR'] + [pad(b.J[BI['thigh_' + s]] + [.05 if s == 'L' else -.05, -.20, .03], [.06, .13, .075], 'thigh_' + s, .25) for s in 'LR']
 crowd('p_riot', b, cloth(b, .036, .030, .030) + head_piece(b)[1:] + helm(b) + arm + vest + boots(b), 5200, .0115, .003)

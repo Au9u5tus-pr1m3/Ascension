@@ -32,6 +32,8 @@ public partial class Switchgear : ArkModule
             if (_cyl[i] is { } c) _cylHome[i] = c.Basis; if (_ram[i] is { } a) _ramHome[i] = a.Basis; if (_needle[i] is { } n) _needleHome[i] = n.Basis;
             if (Mark($"fx_arc_{i}") is { } fx) { var o = new OmniLight3D { Name = $"arc_{i}", Position = fx.At.Origin + fx.At.Basis.Z * 0.12f, LightColor = new Color("#a9c8ff"), LightEnergy = 0, OmniRange = 3.2f, OmniAttenuation = 1.3f, Visible = false }; AddChild(o); _flash[i] = o; }
         }
+        for (int i = 1; i <= Breakers; i++) SpineGlow.Quiet(_needle[i]);
+        SpineGlow.Quiet(Part("mv_drum")); SpineGlow.Relays(this);
         _isolator = Part("mv_isolator"); if (_isolator != null) _isoHome = _isolator.Basis;
         _drum = Part("mv_drum"); if (_drum != null) _drumHome = _drum.Basis;
         var route = Game.I?.S.Jobs.Power ?? PowerRoute.None;
@@ -78,7 +80,7 @@ public partial class Switchgear : ArkModule
     }
 
     /// <summary>Where Noah's hand holds lever i just now, in world space.</summary>
-    public Transform3D Grip(int i) => _lever[i] is { } l ? l.GlobalTransform * new Transform3D(new Basis(Vector3.Up, Mathf.Pi), _grip[i]) : GlobalTransform;
+    public Transform3D Grip(int i) => _lever[i] is { } l ? l.GlobalTransform * new Transform3D(Basis.Identity, _grip[i]) : GlobalTransform;
     /// <summary>The hinge of lever i in world space. Its X axis is the axis it turns on.</summary>
     public Transform3D Hinge(int i) => _lever[i] is { } l ? l.GetParent<Node3D>().GlobalTransform * new Transform3D(_leverHome[i], l.Position) : GlobalTransform;
 

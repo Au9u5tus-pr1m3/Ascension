@@ -20,6 +20,7 @@ public partial class SpaceCraft : Node3D
 
     /// <summary>Craft in the air now.</summary>
     public int Flying => _flights.Count;
+    public IEnumerable<Vector3> Places => _flights.Where(f => f.T < 1).Select(f => f.Body.GlobalPosition);
 
     public void Fly(float lat, float lon, bool down, float seconds)
     {
@@ -58,7 +59,7 @@ public partial class SpaceCraft : Node3D
             f.Body.GlobalPosition = p; var ahead = At(f, Mathf.Clamp(k + (f.Down ? 0.004f : -0.004f), 0, 1), ground, up, out _) - p;
             if (ahead.LengthSquared() > 1e-6f && Mathf.Abs(ahead.Normalized().Dot(Vector3.Up)) < 0.995f) f.Body.Basis = Basis.LookingAt(ahead, Vector3.Up);
             var sm = (ShaderMaterial)f.Spark.MaterialOverride; f.Spark.Visible = !gone; float lit = Mathf.Clamp(t * 14, 0, 1) * (f.Down ? 1 - Mathf.SmoothStep(0.965f, 1f, t) : Mathf.SmoothStep(0f, 0.04f, t));
-            sm.SetShaderParameter("power", lit * Mathf.Lerp(1.5f, 6f, heat)); sm.SetShaderParameter("tint", new Vector3(0.72f, 0.86f, 1f).Lerp(new Vector3(1f, 0.62f, 0.26f), Mathf.Clamp(heat * 1.6f, 0, 1))); sm.SetShaderParameter("size", Mathf.Lerp(1.4f, 2.6f, heat)); sm.SetShaderParameter("glow_m", 1.5f);
+            sm.SetShaderParameter("power", lit * Mathf.Lerp(2.4f, 9f, heat)); sm.SetShaderParameter("tint", new Vector3(0.72f, 0.86f, 1f).Lerp(new Vector3(1f, 0.62f, 0.26f), Mathf.Clamp(heat * 1.6f, 0, 1))); sm.SetShaderParameter("size", Mathf.Lerp(1.3f, 2.3f, heat)); sm.SetShaderParameter("glow_m", 1.5f);
             if (!gone && (f.Path.Count == 0 || f.Path[^1].P.DistanceTo(local) > 0.0016f)) { f.Path.Add((local, 0, heat)); if (f.Path.Count > 400) f.Path.RemoveAt(0); }
             Ribbon(f, cam.GlobalPosition, d, turn);
             if (gone && f.After > 7f) { f.Body.QueueFree(); f.Trail.QueueFree(); _flights.RemoveAt(i); }
@@ -74,8 +75,8 @@ public partial class SpaceCraft : Node3D
         for (int i = 0; i < n; i++)
         {
             var p = mid + turn * f.Path[i].P * r; var dir = turn * (f.Path[Math.Min(i + 1, n - 1)].P - f.Path[Math.Max(i - 1, 0)].P); var side = dir.Cross(p - eye).Normalized(); float dist = (p - eye).Length(), age = f.Path[i].At;
-            float w = dist * 0.0011f * (1 + age * 0.35f); v[i * 2] = p - side * w; v[i * 2 + 1] = p + side * w; uv[i * 2] = new Vector2(0, i); uv[i * 2 + 1] = new Vector2(1, i);
-            float h = f.Path[i].Heat, b = h * Mathf.Exp(-age * 0.75f); var k = new Color(Mathf.Lerp(0.85f, 1f, Mathf.Exp(-age * 2f)), Mathf.Exp(-age * 1.1f), Mathf.Clamp(age / 3f, 0, 1), b); c[i * 2] = c[i * 2 + 1] = k;
+            float w = dist * 0.0019f * (1 + age * 0.30f); v[i * 2] = p - side * w; v[i * 2 + 1] = p + side * w; uv[i * 2] = new Vector2(0, i); uv[i * 2 + 1] = new Vector2(1, i);
+            float h = f.Path[i].Heat, b = h * Mathf.Exp(-age * 0.42f); var k = new Color(Mathf.Lerp(0.85f, 1f, Mathf.Exp(-age * 2f)), Mathf.Exp(-age * 1.1f), Mathf.Clamp(age / 3f, 0, 1), b); c[i * 2] = c[i * 2 + 1] = k;
             if (i < n - 1) { int o = i * 6, a = i * 2; idx[o] = a; idx[o + 1] = a + 1; idx[o + 2] = a + 2; idx[o + 3] = a + 1; idx[o + 4] = a + 3; idx[o + 5] = a + 2; }
         }
         var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.Color] = c; arr[(int)Mesh.ArrayType.TexUV] = uv; arr[(int)Mesh.ArrayType.Index] = idx;

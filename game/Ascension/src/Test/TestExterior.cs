@@ -23,12 +23,44 @@ public partial class TestExterior : Node3D
 
     public override void _Ready()
     {
+        if (Shot.I.Args.ContainsKey("game")) { _ = InGame(); return; }
         AddChild(new WorldEnvironment { Environment = Gfx.Interior() }); _cam = new Camera3D { Near = 0.05f, Far = 120000 }; AddChild(_cam); _cam.MakeCurrent();
         _v = new SpaceView(); AddChild(_v); _v.SetMode(Shot.I.Arg("space", "neptune") == "cruise" ? SpaceView.Mode.Cruise : SpaceView.Mode.Neptune);
-        _x = new Exterior(); AddChild(_x); if (Shot.I.Args.ContainsKey("ship")) { AddChild(ArkModule.Create("glass_bridge")); var g = GetChild(GetChildCount() - 1) as Node3D; if (g != null) g.Position = new Vector3(0, 0, -8); }
+        _x = new Exterior { Auto = false }; AddChild(_x); if (Shot.I.Args.ContainsKey("ship")) { AddChild(ArkModule.Create("glass_bridge")); var g = GetChild(GetChildCount() - 1) as Node3D; if (g != null) g.Position = new Vector3(0, 0, -8); }
+        if (Shot.I.Arg("set") == "craft") { _x.QueueFree(); _ = Craft(); return; }
         if (Shot.I.Args.ContainsKey("tour")) _ = Tour(); else Aim(Views[0]);
     }
     void Aim((string Name, Vector3 At, Vector3 To, float Fov, bool Out, float Thrust, float Brake) v) { _cam.LookAtFromPosition(v.At, v.To, Vector3.Up); _cam.Fov = v.Fov; _cam.ResetPhysicsInterpolation(); _x.ShowFor(v.Out); _x.Thrust = v.Thrust; _x.Brake = v.Brake; _x.Snap(); if (_v != null) { _v.Thrust = v.Thrust * 0.3f; _v.Brake = v.Brake * 0.3f; } }
+    /// <summary>The whole ship as the player has it: -- --scene scenes/test_exterior.tscn --game 1 --stage Cruise. Stands Noah in several places and saves captures/game_*.jpg with frame times.</summary>
+    async Task InGame()
+    {
+        var ark = new ArkScene(); AddChild(ark); if (Exterior.I == null) ark.AddChild(new Exterior { Name = "Exterior" }); await Wait(4);
+        var stops = new (string, Vector3, float, float)[] { ("bridge_port", new(0.9f, 0, -20), 62, 3), ("bridge_star", new(-0.9f, 0, -24), -70, 2), ("cross_s1", new(9, 0, 0), 196, 2), ("bay", new(26, 0, 51), 180, -12), ("bay_back", new(26, 0, 62.5f), 2, -12), ("archive", new(0, 0, 5), 180, -10), ("fibre", new(0, 0, 27), 180, -10), ("fab", new(26, 0, 5), 180, -12), ("scrap", new(26, 0, 27), 180, -12), ("vault", new(-26, 0, 52), 180, -10), ("hangar", new(26, 0, 68), 180, -10), ("spine", new(0, 0, 80), 180, -10) };
+        foreach (var (name, at, yaw, pitch) in stops)
+        {
+            Noah.I.Place(at + new Vector3(0, 0.05f, 0), yaw, pitch); await Wait(Shot.F(Shot.I.Arg("stay", "3.5"))); ulong t0 = Time.GetTicksUsec(); for (int i = 0; i < 60; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            Shot.I.Log($"{name}: {(Time.GetTicksUsec() - t0) / 60000.0:0.00} ms a frame at {Ark.I?.Here}, crawlers {CrawlerLife.I?.Awake} awake cost {CrawlerLife.I?.Cost:0.000} ms"); Shot.I.Grab($"res://captures/game_{name}.jpg");
+        }
+        if (Outside.I is { } o) { o.Toggle(true); await Wait(3); Shot.I.Grab("res://captures/game_outside.jpg"); o.Toggle(false); await Wait(2); Shot.I.Grab("res://captures/game_back.jpg"); }
+        Shot.I.SaveLog("res://captures/game.png"); GetTree().Quit();
+    }
+
+    /// <summary>The lander in each fit, and the other ships of the fleet.</summary>
+    async Task Craft()
+    {
+        _v?.SetMode(SpaceView.Mode.Cruise); await Wait(0.6); if (GetWorld3D().Environment is { } env) env.VolumetricFogEnabled = false; var sun = new DirectionalLight3D { RotationDegrees = new(-38, 40, 0), LightEnergy = 1.4f, ShadowEnabled = true, LightColor = new("#fff0dc") }; AddChild(sun);
+        if (GD.Load<PackedScene>("res://assets/models/props/descender.glb")?.Instantiate() is Node3D d)
+        {
+            AddChild(d); Mats.Dress(d); int k = 0; foreach (var fit in new[] { "", "mv_fit_armour", "mv_fit_drill", "mv_fit_tanks" })
+            {
+                foreach (var f in new[] { "mv_fit_armour", "mv_fit_drill", "mv_fit_tanks" }) if (d.FindChild(f, true, false) is Node3D n) n.Visible = f == fit;
+                _cam.LookAtFromPosition(k switch { 0 => new(-6.6f, 3.4f, -8.2f), 1 => new(7.8f, 2.8f, -7.0f), 2 => new(-5.6f, 0.9f, -8.6f), _ => new(7.4f, 4.2f, 8.6f) }, new Vector3(0, 1.4f, 0), Vector3.Up); _cam.Fov = 42; await Wait(0.7); Shot.I.Grab($"res://captures/ext_desc{k++}.jpg");
+            }
+            d.QueueFree();
+        }
+        foreach (var (id, r) in new[] { ("harvester", 72f), ("forge", 92f), ("cradle", 56f), ("seedrunner", 38f), ("lantern", 30f), ("warden", 42f) }) { if (Exterior.Ship(id) is not { } s) continue; AddChild(s); _cam.LookAtFromPosition(new Vector3(-0.72f, 0.36f, -0.78f) * r, new Vector3(0, 0, id == "forge" ? -8 : 0), Vector3.Up); _cam.Fov = 46; await Wait(0.7); Shot.I.Grab($"res://captures/ext_{id}.jpg"); s.QueueFree(); await Wait(0.1); }
+        Shot.I.SaveLog("res://captures/ext.png"); GetTree().Quit();
+    }
     async Task Wait(double s) => await ToSignal(GetTree().CreateTimer(s), SceneTreeTimer.SignalName.Timeout);
     async Task Tour()
     {

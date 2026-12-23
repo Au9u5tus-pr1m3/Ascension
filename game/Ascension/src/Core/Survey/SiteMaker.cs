@@ -4,9 +4,9 @@ namespace Ascension.Core.Survey;
 public static class SiteMaker
 {
     /// <summary>All sites lie within this many degrees of the middle of the facing side, so they can be seen from the glass.</summary>
-    public const double Reach = 36;
-    /// <summary>Degrees between neighbouring sites, so their rings never overlap.</summary>
-    public const double Gap = 9.5;
+    public const double Reach = 48;
+    /// <summary>Degrees between neighbouring sites, so their rings never overlap. The places themselves come from art/survey_sites.py.</summary>
+    public const double Gap = 6.5;
 
     public static List<SiteState> Make(ulong seed, WorldDef world, SurveyData d, Func<int> id)
     {

@@ -45,6 +45,19 @@ public partial class SurveyDirector : Node
         if (R.S.HeadingFor >= 0) Fly();
     }
 
+    // ---------------------------------------------------------------- playing by itself
+    SurveyPilot? _pilot; double _autoLeft, _autoSpan; float _autoWait;
+    /// <summary>True while the survey is playing itself.</summary>
+    public bool AutoPlaying => _pilot != null && !Finished;
+    /// <summary>Play a sensible survey through the rules in about this many real seconds: scans, landings, answers, the lab, then home. For automatic playthroughs.</summary>
+    public void AutoPlay(double seconds, bool speak = false) { if (!Begun) Begin(); if (Finished) return; Speak = speak; _pilot = new SurveyPilot(Game.I.S.Seed); _autoSpan = _autoLeft = Math.Max(1, seconds); _autoWait = 0; }
+    void Auto(double d)
+    {
+        // the last tenth is for getting everyone aboard
+        _autoLeft -= d; double days = R.DaysLeft, span = _autoSpan * 0.9, left = _autoLeft - _autoSpan * 0.1; if (left <= 0 && !R.S.Leaving) R.Leave(); double rate = R.S.Leaving ? 60 / Math.Max(1, _autoSpan * 0.1) : Math.Clamp(days / Math.Max(0.5, left), 0.5, 4 * R.S.WindowDays / span);
+        Game.I.S.Clock.Days += rate * d; _autoWait -= (float)d; for (int i = 0; i < 12 && _autoWait <= 0 && !Finished; i++) if (!_pilot!.Act(R)) break; if (_autoWait <= 0) _autoWait = (float)Math.Min(0.1, _autoSpan / 600);
+    }
+
     // ---------------------------------------------------------------- time
     public bool Jumping => _jumpTo > Game.I.S.Clock.Days;
     /// <summary>Run the clock on to a day, over some real seconds. Stops early if anybody needs the player.</summary>
@@ -59,7 +72,7 @@ public partial class SurveyDirector : Node
 
     public override void _Process(double delta)
     {
-        if (!Begun || Finished) return; var clock = Game.I.S.Clock; bool stopped = Hold || GetTree().Paused || Game.I.HoldClock;
+        if (!Begun || Finished) return; var clock = Game.I.S.Clock; if (_pilot != null) { clock.DaysPerSecond = 0; if (!GetTree().Paused) Auto(delta); R.Tick(); Drain(); Face(); return; } bool stopped = Hold || GetTree().Paused || Game.I.HoldClock;
         clock.DaysPerSecond = Hold ? 0 : R.C.DaysPerSecond;
         if (AutoRun && !stopped && R.Busy && !Jumping && !R.Waiting.Any()) Jump(R.S.BusyUntil + 0.02, Math.Max(1.2, (R.S.BusyUntil - clock.Days) / (R.S.BusyUntil - R.S.BusyFrom) * (R.S.Scanning != null ? 4.2 : 6.5)));
         if (Jumping && !stopped) { clock.Days = Math.Min(_jumpTo, clock.Days + _jumpRate * delta); if (clock.Days >= _jumpTo - 1e-6) _jumpTo = -1; }

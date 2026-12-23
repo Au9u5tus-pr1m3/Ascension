@@ -42,8 +42,8 @@ void fragment() {
 		col = mix(col, thread * 1.7, b1 * 0.8); col = mix(col, vec3(0.25, 0.085, 0.04), b2 * (0.55 + 0.4 * dash)); col = mix(col, thread * 1.5, inner * 0.7); g.z += sin(q.y * 420.0) * 0.12 * clamp(1.3 - fwidth(q.y * 420.0), 0.0, 1.0);
 	}
 	if (pattern == 3) col = mix(base, thread, smoothstep(0.45, 0.8, big.r) * 0.7 + smoothstep(0.5, 0.9, fine.b) * 0.25);
-	if (pattern == 4) { col *= 0.72 + 0.55 * big.r; g = tri_n(tex_cast_n, lp * 7.0 + off, w) * 0.55 + tri_n(tex_cast_n, lp * 1.3 + off, w) * 0.25; }
-	col *= 1.0 + (COLOR.b - 0.5) * 0.22 + (big.r - 0.5) * 0.30;
+	if (pattern == 4) { col = mix(col, base, 0.55); col *= 0.90 + 0.20 * big.r; g = tri_n(tex_cast_n, lp * 7.0 + off, w) * 0.55 + tri_n(tex_cast_n, lp * 1.3 + off, w) * 0.25; }
+	col *= 1.0 + (COLOR.b - 0.5) * 0.22 + (big.r - 0.5) * (pattern == 4 ? 0.10 : 0.22);
 	float rub = smoothstep(0.55, 0.85, big.r) * worn * smoothstep(0.55, 0.95, fold); col = mix(col, thread * 1.25, rub * 0.55);
 	float mark = smoothstep(0.62, 0.86, big.b * 0.5 + (1.0 - big.r) * 0.5) * stain; col *= mix(vec3(1.0), vec3(0.52, 0.42, 0.33), mark);
 	col *= mix(vec3(0.30, 0.23, 0.18), vec3(1.0), smoothstep(0.0, 0.85, fold));

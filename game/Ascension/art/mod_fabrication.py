@@ -4,7 +4,7 @@ from kit import *; from dress import *; from parts_starboard import *
 m = Mod('fabrication', 22, 23); g = m.rng; r = Route(m, [(0, 0), (0, .7), (-.42, 2.7), (-.42, 7.2), (.1, 10), (.42, 12.5), (.42, 16), (0, 20.6), (0, 22)]); s_ = r.z_to_s
 r.keepout(1, s_(2.3), s_(7.1)); r.keepout(1, s_(10.9), s_(15.9)); r.keepout(1, s_(17.6), s_(20.2)); r.keepout(-1, s_(2.9), s_(10.7))
 r.floor(); r.skirt(-1); r.skirt(1); r.wall(-1); r.wall(1); r.frames(3.7, 1.5); r.overhead(n=9)
-seal(m, 22, open_=[(1, 17.6, 20.2, 1.75)])
+seal(m, 22, open_=[(1, 17.6, 20.2, 1.75)]); bulkhead(m, 22)
 
 # ================================================================ the bench bay
 B = F(m, (.38, 0, 4.7), rot=(0, -90, 0)); L = 4.5       # +x runs along the path, +z faces it
@@ -12,6 +12,7 @@ B.add(prism([(0, .36), (0, .54), (-.27, .90), (-.40, .90), (-.40, .36)], L * .56
 Rs = rotm(-math.degrees(math.atan2(.27, .36)), 0, 0)
 B.panel(1.5, .30, (-1.25, .725, -.138), R=Rs, mat='pale', t=.012, inset=.0, bolts=True, c=.04); B.panel(.62, .30, (-.05, .725, -.138), R=Rs, mat='pale', t=.012, amber=.55, c=.04); B.panel(1.0, .30, (1.05, .735, -.142), R=Rs, mat='graphite', t=.014, inset=.05); B.panel(.60, .3, (1.92, .735, -.142), R=Rs, mat='graphite', t=.014, amber=.4)
 B.add(rail([(-L / 2 + .1, .905, -.285), (L / 2 - .1, .905, -.285)], .045, .022, .007), 'steel')
+[flank(B, sx * (L / 2 + .191), sx, .34, 2.85, -.37, .02, 'pale' if sx < 0 else 'graphite') for sx in (-1, 1)]
 # bench top: three ground slabs with slots
 for x0, x1 in ((-2.22, -1.02), (-1.0, .66), (.68, 2.22)): B.add(rbox(x1 - x0, .07, 1.62, .010), 'steel', ((x0 + x1) / 2, .885, -1.12)); B.bolts([(x, .92, z) for x in (x0 + .07, x1 - .07) for z in (-.38, -1.86)], Y, .014, .004)
 for z in (-.62, -1.02, -1.42): B.add(rbox(1.58, .006, .022, .002, 1), 'black', (-.17, .921, z)); B.add(rail([(-.95, .919, z - .02), (.61, .919, z - .02)], .006, .008, .002), 'gun')
@@ -91,6 +92,7 @@ for c in range(3):
 for c in range(4): upright(R0.sub(((c - 1.5) * cw, 0, 0)), mat='pale' if c % 2 else 'graphite')
 R0.add(prism([(.02, 2.58), (.05, 2.70), (-.02, 2.94), (-.58, 2.94), (-.58, 2.58)], cw * 3 + .2, .018, 3), 'graphite', R=SIDE); [R0.panel(1.0, .16, ((c - 1) * cw, 2.75, .032), rot=(-12, 0, 0), mat='pale' if c != 1 else 'graphite', amber=.5 if c == 0 else 0) for c in range(3)]; R0.add(rbox(cw * 3 + .3, 2.9, .06, .01), 'dark', (0, 1.5, -.62)); gs = F(m, R0(0, 2.555, -.06), rot=(0, 90, 0), part='glow_shelf'); [gs.add(rbox(.5, .012, .03, .004), 'glow_lamp', ((c - 1) * cw, 0, 0)) for c in range(3)]
 
+[flank(R0, sx * (1.5 * cw + .076), sx, .34, 2.62, -.47, -.02, 'graphite' if sx > 0 else 'pale') for sx in (-1, 1)]
 # motor rack beyond the shells: drums, unions, dampers
 M = F(m, (SX + .05, 0, 8.85), rot=(0, 82, 0))
 for x in (-.98, .98): upright(M.sub((x, 0, 0)), 2.6, 'pale', .17)
@@ -121,7 +123,7 @@ for a in (35, 155, 275):          # lead screws that lift the ring a hair at a t
     c, s = math.sin(math.radians(a)), math.cos(math.radians(a)); p = np.array([c * 1.24, 0, s * 1.24]); Q.add(disc(.030, 2.45, 22, .003), 'steel', p + Y * 1.68); Q.add(coil(.033, .006, 58, .0205, 6, 14), 'brass', p + Y * 1.02); Q.add(prism(octo(.20, .16, .03), .16, .014, 3), 'graphite', p + Y * .53, rot=(0, a, 0)); Q.add(prism(octo(.19, .14, .03), .17, .012, 3), 'pale', p * .955 + Y * (Z0 + .18), rot=(0, a, 0)); Q.add(prism(octo(.24, .16, .03), .2, .014, 3), 'graphite', p + Y * 2.86, rot=(0, a, 0))
 Q.add(loop_lathe([(1.12, 2.90), (1.38, 2.90), (1.38, 3.08), (1.12, 3.08)], 80, .02), 'graphite'); Q.add(lathe([(0, 3.05), (.4, 3.02), (.42, 3.1), (1.2, 3.2), (0, 3.2)], 48, .01), 'dark'); Q.add(lathe([(.0, 2.74), (.13, 2.74), (.17, 2.86), (.17, 3.05), (0, 3.05)], 40, .008), 'pale'); gz = F(m, Q(0, 2.735, 0), part='glow_print_lamp'); gz.add(disc(.10, .01, 36), 'glow_lamp')
 for i in range(5): a = math.radians(40 + i * 22); Q.add(hose([(math.sin(a) * .3, 3.0, math.cos(a) * .3), (math.sin(a) * .8, 2.7 - .05 * i, math.cos(a) * .8), (math.sin(a) * 1.5, 2.95, math.cos(a) * 1.5)], .022, .018, .13, .2), 'rubber')
-for s in (-1, 1): f.add(prism([(-.15, .30), (.15, .30), (.15, 2.3), (.05, 2.55), (.05, 3.0), (-.15, 3.0)], .40, .02, 3), 'pale' if s > 0 else 'graphite', (s * 2.44, 0, -.16), scale=(-s, 1, 1)); f.panel(.18, .8, (s * 2.44, 1.3, .041), mat='graphite' if s > 0 else 'pale', amber=.3); f.add(rbox(.06, 3.2, 2.8, .01), 'dark', (s * 2.52, 1.6, -1.6))
+for s in (-1, 1): f.add(prism([(-.15, .30), (.15, .30), (.15, 2.3), (.05, 2.55), (.05, 3.0), (-.15, 3.0)], .40, .02, 3), 'pale' if s > 0 else 'graphite', (s * 2.44, 0, -.16), scale=(-s, 1, 1)); f.panel(.18, .8, (s * 2.44, 1.3, .041), mat='graphite' if s > 0 else 'pale', amber=.3); flank(f, s * 2.592, s, .34, 2.9, -.34, .03, 'graphite' if s > 0 else 'pale'); f.add(rbox(.06, 3.2, 2.8, .01), 'dark', (s * 2.52, 1.6, -1.6))
 f.add(prism([(.04, 2.62), (.08, 2.76), (-.02, 3.05), (-.6, 3.05), (-.6, 2.62)], 4.7, .018, 3), 'graphite', R=SIDE); [f.panel(.9, .2, (x, 2.84, .056), rot=(-14, 0, 0), mat=mt, amber=a) for x, mt, a in ((-1.6, 'pale', .5), (-.4, 'graphite', 0), (.9, 'pale', 0))]
 for z in np.arange(11.2, 15.8, .92): m.add(plate(.92, 3.6, .08, .05, .012), 'dark', (4.3, 1.6, z + .4), rot=(0, -90, 0))
 for k in range(7): x, y, rr = g.uniform(3.6, 4.1), g.uniform(.3, 3.2), g.choice([.03, .05, .08]); m.add(tube([(x, y, 11.1), (x, y, 15.8)], rr, 14, 0), g.choice(['graphite', 'steel', 'foil', 'brass']))

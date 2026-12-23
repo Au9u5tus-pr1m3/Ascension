@@ -23,9 +23,9 @@ public partial class Expedition : Node
 
     // ---------------------------------------------------------------- waiting
     async Task Frame() { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (!IsInsideTree()) throw new OperationCanceledException(); }
-    async Task Wait(double s) { double t = 0; while (t < s) { await Frame(); if (!GetTree().Paused) t += GetProcessDeltaTime() * Say.Haste; } }
+    async Task Wait(double s) { double t = 0; while (t < s) { await Frame(); if (!GetTree().Paused) t += GetProcessDeltaTime() * Say.Pace; } }
     async Task Until(Func<bool> f) { while (!f()) await Frame(); }
-    async Task Over(double s, Action<float> step) { double t = 0; while (t < 1) { await Frame(); if (GetTree().Paused) continue; t = Math.Min(1, t + GetProcessDeltaTime() * Say.Haste / s); step((float)t); } }
+    async Task Over(double s, Action<float> step) { double t = 0; while (t < 1) { await Frame(); if (GetTree().Paused) continue; t = Math.Min(1, t + GetProcessDeltaTime() * Say.Pace / s); step((float)t); } }
     static float Ease(float t) => t * t * (3 - 2 * t);
     static bool Flag(string f) => S.Flags.Contains(f);
     /// <summary>True the first time this is asked in a game.</summary>
@@ -106,7 +106,7 @@ public partial class Expedition : Node
         var pod = WakingPod.I ?? throw new InvalidOperationException("no pod"); var w = new PodEyes(pod); AddChild(w); await Wait(0.6);
         pod.Frost = 1; pod.RoomLight = 0; w.Begin(); Sfx.I.Music("mus_waking", 6f, -8f); await Wait(1.6);
         // the eyes open twice before they stay open
-        await Hud.I.Fade(0.35f, 1.5f / (float)Say.Haste); await Hud.I.Fade(1f, 0.5f); await Wait(0.8); _ = Hud.I.Fade(0f, 2.6f); await Wait(1.2); pod.ArmAway(); await Wait(1.6);
+        await Hud.I.Fade(0.35f, 1.5f / (float)Say.Pace); await Hud.I.Fade(1f, 0.5f); await Wait(0.8); _ = Hud.I.Fade(0f, 2.6f); await Wait(1.2); pod.ArmAway(); await Wait(1.6);
         await Say.Lines("wk_1", "wk_2", "wk_3", "wk_4"); await Say.Line("wk_5"); w.FreeLook = true;
         await w.Offer("Lift your hand"); await w.LiftHand(); await Say.Lines("wk_6", "wk_7", "wk_8", "wk_9"); w.LowerHand();
         _ = Say.Line("wk_10"); await Wait(1.2); await w.Offer("Wipe the glass"); await w.Wipe(); pod.CrawlerLook(); await Wait(2.2);
@@ -120,7 +120,7 @@ public partial class Expedition : Node
     async Task FirstWalk()
     {
         if (_cold) { Stand(Stage.FirstWalk); if (WakingPod.I is { } p) { p.RoomDoorFree = true; p.RoomLight = 1; p.Frost = 0; } await Arrive("waking_pod", Ark.Places["waking_pod"].GlobalPosition + new Vector3(0, 0.02f, -1.6f), 180); }
-        Shutter(true); Lead("glass_bridge", "Go to the bridge", "Follow the lamps"); Ark.Closed.Add(("S1", "bridge_s1")); Sfx.I.Music("mus_walk", 6, -9);
+        Shutter(true); Lead("glass_bridge", "Go to the bridge", "Follow the lamps"); Ark.Closed.Add(("S1", "bridge_s1")); Sfx.I.Music("mus_walk", 6, -9, true);
         _onEnter["S1"] = () => Say.Queue("fw_block"); _onEnter["fabrication"] = () => Say.Queue("fw_fab", "fw_body"); _onEnter["scrap_recovery"] = () => Say.Queue("fw_scrap"); _onEnter["core_s2"] = () => Say.Queue("fw_core");
         _onEnter["fibre_arch"] = () => Say.Queue("fw_fibre"); _onEnter["mind_archive"] = () => Say.Queue("fw_archive"); _onEnter["approach"] = () => { Say.Clear(); Say.Queue("fw_j1"); };
         await Until(() => Ark.Here == "glass_bridge"); Ark.Goal = ""; Hud.I.Objective(""); Shutter(false); Ark.Closed.Clear(); await Wait(1.4); Sfx.I.Music("", 6);
@@ -145,7 +145,7 @@ public partial class Expedition : Node
         var sight = new SkySight(); Hud.I.AddChild(sight); float hold = 0, t = 0;
         while (hold < 1)
         {
-            await Frame(); float d = (float)GetProcessDeltaTime() * (float)Say.Haste; t += d; if (!H.Settled) { hold = 0; if (!H.Seated) { sight.Visible = false; await Seated(); sight.Visible = true; } continue; }
+            await Frame(); float d = (float)GetProcessDeltaTime() * (float)Say.Pace; t += d; if (!H.Settled) { hold = 0; if (!H.Seated) { sight.Visible = false; await Seated(); sight.Visible = true; } continue; }
             sight.Target = Space.GateDirection; float off = Mathf.RadToDeg((-N.Eye.GlobalBasis.Z).AngleTo(Space.GateDirection)); hold = Mathf.Clamp(hold + (off < 2.6f ? d / 2.2f : -d), 0, 1); sight.Hold = hold; Space.GateGlint = Mathf.Clamp((t - 9) / 12, 0, 1);
         }
         sight.Locked = true; sight.Label = "Gate 4"; sight.Sub = $"{Gate4.RangeAu:0} AU, open {Gate4.YearsLeft:0} more years"; Space.GateGlint = 0.5f; Sfx.I.Play("ui_lock", -2, 1, "Ui"); await Say.Line("pl_lock"); Say.Queue("pl_plan"); await Wait(1.6);
@@ -164,7 +164,7 @@ public partial class Expedition : Node
         Say.Queue("pl_ok"); Hud.I.Objective("Launch", "Lift the guard, then throw the switch"); var thrown = H.Switch(0, "Lift the launch guard", "Launch"); while (!thrown.IsCompleted) { await Frame(); if (!H.Seated) { Lead("glass_bridge", "Take the chair", "The launch switch is on the right arm"); await Seated(); Hud.I.Objective("Launch", "Lift the guard, then throw the switch"); } }
         H.Strapped = true; Hud.I.Objective(""); Hud.I.Clean = true; Hud.I.Bars(1); double fuel0 = S.Stores.Fuel; Sfx.I.Play("launch_clamps"); await Wait(0.8); Say.Queue("la_go"); Fly.Ignite(); S.Clock.DaysPerSecond = 0.022; H.LookAhead(0.35f, 0.04f); await Wait(2.2); H.LookFree();
         // twelve seconds of build, then a minute of push while Neptune falls away
-        _ = Later(17, () => Say.Queue("la_shake")); _ = Later(44, () => Say.Queue("la_bye")); _ = Later(66.5, () => Say.Queue("la_cut")); Sfx.I.Music("mus_cruise", 20, -9); var plan = Plan;
+        _ = Later(17, () => Say.Queue("la_shake")); _ = Later(44, () => Say.Queue("la_bye")); _ = Later(66.5, () => Say.Queue("la_cut")); Sfx.I.Music("mus_cruise", 20, -9, true); var plan = Plan;
         await Over(72, k => { float s = k * 72; Fly.Thrust = Mathf.Clamp((s - 6.5f) / 8f, 0.12f, 1) * (0.86f + 0.14f * Mathf.Sin(s * 0.9f)); Space.Departure = Mathf.Pow(Mathf.Clamp((s - 7f) / 65f, 0, 1), 1.55f); S.Stores.Fuel = fuel0 - plan.Fuel * 0.55 * k; });
         Fly.Cut(); Space.Departure = 1; Space.SetMode(SpaceView.Mode.Cruise); S.Clock.DaysPerSecond = 0; Hud.I.Bars(0); await Wait(4.5); await Say.Line("la_quiet"); H.Strapped = false; H.ResetSwitches(); Hud.I.Clean = false; Say.Queue("la_up"); S.FlightProgress = 0.015; Open.Clear();
     }
@@ -179,7 +179,7 @@ public partial class Expedition : Node
     async Task Cruise()
     {
         if (_cold) { Stand(Stage.Cruise); await Arrive("glass_bridge", OnBridge, 180); }
-        var plan = Plan; double span = plan.Days; Sfx.I.Music("mus_cruise", 4, -10); if (First("cruise_on")) { await Wait(1); Say.Queue("cr_1"); } Hud.I.Toast("F and G change how fast time runs. Tab for the ship. V to look from outside.", 8);
+        var plan = Plan; double span = plan.Days; Sfx.I.Music("mus_cruise", 4, -10, true); if (First("cruise_on")) { await Wait(1); Say.Queue("cr_1"); } Hud.I.Toast("F and G change how fast time runs. Tab for the ship. V to look from outside.", 8);
         foreach (var c in Calls) if (S.FlightProgress > c.at && !S.Jobs.Done(c.job) && !Open.Contains(c.job)) Open.Add(c.job);
         double was = S.FlightProgress; Board();
         while (S.FlightProgress < CruiseEnd)
@@ -253,7 +253,7 @@ public partial class Expedition : Node
     async Task Arrival()
     {
         if (_cold) { Stand(Stage.Arrival); H.SitNow(); await Arrive("glass_bridge", OnBridge, 0); }
-        Hud.I.Bars(1); await Wait(5.5); await Say.Lines("cx_1", "cx_2", "cx_3"); await Wait(1.2); Hud.I.Bars(0); Hud.I.Clean = false; H.Strapped = false; H.ResetSwitches(); S.Survey = null; Sfx.I.Music("mus_survey", 8, -9); await Say.Lines("ar_1", "ar_2");
+        Hud.I.Bars(1); await Wait(5.5); await Say.Lines("cx_1", "cx_2", "cx_3"); await Wait(1.2); Hud.I.Bars(0); Hud.I.Clean = false; H.Strapped = false; H.ResetSwitches(); S.Survey = null; Sfx.I.Music("mus_survey", 8, -9, true); await Say.Lines("ar_1", "ar_2");
     }
 
     SurveyDirector? _dir; SurveyStation? _glass;
@@ -265,7 +265,7 @@ public partial class Expedition : Node
     }
     async Task Survey()
     {
-        if (_cold) { Stand(Stage.Survey); H.SitNow(); await Arrive("glass_bridge", OnBridge, 0); Sfx.I.Music("mus_survey", 4, -9); }
+        if (_cold) { Stand(Stage.Survey); H.SitNow(); await Arrive("glass_bridge", OnBridge, 0); Sfx.I.Music("mus_survey", 4, -9, true); }
         _dir = new SurveyDirector { Name = "Survey" }; GetParent().AddChild(_dir); _dir.Begin(); Survey_Lab(); bool told = false;
         while (!_dir.Finished)
         {
@@ -285,7 +285,7 @@ public partial class Expedition : Node
     async Task Recall()
     {
         if (_cold) { Stand(Stage.Recall); await Arrive("glass_bridge", OnBridge, 0); }
-        S.Clock.DaysPerSecond = 0; if (Space.World != 0) { Hud.I.Toast("Turning back to the gate", 6); await Space.GoToWorld(0, 9 / (float)Say.Haste); } bool forced = S.Survey?.Recalled ?? false; Say.Queue(forced ? "rc_1" : "rc_early"); Sfx.I.Music(forced ? "mus_recall" : "", 3, -8);
+        S.Clock.DaysPerSecond = 0; if (Space.World != 0) { Hud.I.Toast("Turning back to the gate", 6); await Space.GoToWorld(0, 9 / (float)Say.Pace); } bool forced = S.Survey?.Recalled ?? false; Say.Queue(forced ? "rc_1" : "rc_early"); Sfx.I.Music(forced ? "mus_recall" : "", 3, -8, true);
         await Throw(1, "Lift the crossing guard", "Go home", "Go home", "The second switch on the right arm"); Say.Clear(); await Hud.I.Fade(1, 0.9f); Space.FarSide = true; Space.Approach = 1; Space.SetMode(SpaceView.Mode.Gate); Hum(true); await Wait(0.6); await Hud.I.Fade(0, 1.4f); await Wait(2.2);
     }
     async Task ReturnCrossing()
@@ -296,7 +296,7 @@ public partial class Expedition : Node
     async Task Homeward()
     {
         if (_cold) { Stand(Stage.Homeward); await Arrive("glass_bridge", OnBridge, 180); }
-        double span = Gate4.TravelDays; Say.Queue("hw_1"); Sfx.I.Music("mus_cruise", 6, -10); Hud.I.Objective("On the way home", "Sleep, or hurry the clock"); Ark.Goal = "cabin"; double was = S.FlightProgress; if (_dir == null && S.Survey != null) { _dir = new SurveyDirector { Name = "Survey" }; GetParent().AddChild(_dir); _dir.Begin(); Survey_Lab(); }
+        double span = Gate4.TravelDays; Say.Queue("hw_1"); Sfx.I.Music("mus_cruise", 6, -10, true); Hud.I.Objective("On the way home", "Sleep, or hurry the clock"); Ark.Goal = "cabin"; double was = S.FlightProgress; if (_dir == null && S.Survey != null) { _dir = new SurveyDirector { Name = "Survey" }; GetParent().AddChild(_dir); _dir.Begin(); Survey_Lab(); }
         while (S.FlightProgress < 1) { await Frame(); S.Clock.DaysPerSecond = 1 / 4.0; double days = Game.I.HoldClock || GetTree().Paused ? 0 : GetProcessDeltaTime() * S.Clock.DaysPerSecond * S.Clock.Speed * S.Clock.Boost; S.FlightProgress = Math.Min(1, S.FlightProgress + days / span); if (was < 0.3 && S.FlightProgress >= 0.3) Say.Queue("hw_2"); if (was < 0.82 && S.FlightProgress >= 0.82) { Space.SetMode(SpaceView.Mode.Neptune); Space.Homeward = true; } if (S.FlightProgress > 0.82) Space.Departure = 1 - Ease((float)((S.FlightProgress - 0.82) / 0.18)); was = S.FlightProgress; if (H.Active) H.Readout = Readout(S.FlightProgress, span); }
         S.Clock.DaysPerSecond = 0; S.Clock.Speed = 1; S.Clock.Boost = 1; Space.Departure = 0; Needed?.Invoke("home");
     }

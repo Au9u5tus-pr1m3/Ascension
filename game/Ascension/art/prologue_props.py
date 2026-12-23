@@ -69,7 +69,7 @@ def lens():
     p += [(.050, .036), (.050, .05)]; w += [1, 0]; rib(.052, .085, .050, 9); p += [(.049, .088), (.049, .105), (.056, .115), (.056, .125)]; w += [0, 0, 1, 0]; rib(.127, .185, .057, 16); p += [(.056, .19), (.060, .20), (.062, .235), (.0635, .24), (.0655, .25), (.0655, .31), (.0645, .312), (.0625, .311), (.0615, .30), (.0605, .25), (.052, .235), (.050, .225), (.050, .215)]; w += [0, 1, 0, 1, 1, 0, 1, 1, 0, 0, 1, 0, 0]
     m.add(lathe(p, 72, wear=w, cap=False), 'dark'); a = np.linspace(0, .62, 12); m.add(lathe([(max(np.sin(q) * .086, 1e-5), .188 + np.cos(q) * .036) for q in a][::-1], 64, cap=False), 'lensglass', 'glass'); m.add(ring(.049, .0014, 72, 8).at(0, .2215, 0), 'steel')
     for r, y in ((.046, .206), (.040, .19), (.033, .17), (.025, .15)): m.add(ring(r, .0024, 64, 8).at(0, y, 0), 'graphite')
-    m.add(lathe([(0, .14), (.012, .14), (.024, .146)], 40, cap=False), 'lensglass', 'glass'); m.add(ring(.0605, .0012, 72, 8).at(0, .212, 0), 'glow_red'); m.save()
+    m.add(lathe([(0, .14), (.012, .14), (.024, .146)], 40, cap=False), 'lensglass', 'glass'); m.add(ring(.0605, .0012, 72, 8).at(0, .212, 0), 'steel'); m.save()
 @model
 def press_cam():
     m = Model('press_cam'); m.add(box(.145, .105, .075, .016, 3), 'dark'); m.add(prism([(-.035, -.03), (.035, -.03), (.022, .035), (-.022, .035)], .035, .008).at(0, .05, 0), 'dark'); m.add(cyl(.036, .10, 28).at(0, -.005, .035, r=(90, 0, 0)), 'graphite'); m.add(cyl(.041, .05, 28).at(0, -.005, .12, r=(90, 0, 0)), 'rubber'); m.add(box(.07, .05, .10, .012, 3).at(0, .135, .01, r=(-14, 0, 0)), 'dark'); m.add(box(.058, .036, .006, .004).at(0, .147, .063, r=(-14, 0, 0)), 'lensglass'); m.save()
@@ -259,6 +259,8 @@ def fan():
                 u = j / c if j < c else 2 - (j + .0) / c; u = min(u, 1); th = .012 * np.sqrt(max(u, 0)) * (1 - u) * 3.2 * (1 if j < c else -1); x = (u - .5) * ch; z = .06 * (1 - (2 * u - 1) ** 2) * .55 + th; a = sw + x * np.cos(pit) / r; zz = -x * np.sin(pit) + z * np.cos(pit); v.append((np.sin(a) * r, np.cos(a) * r, zz))
         q = c * 2; f = [(i * q + j, i * q + (j + 1) % q, (i + 1) * q + (j + 1) % q, (i + 1) * q + j) for i in range(n - 1) for j in range(q)] + [tuple(range(q))[::-1], tuple((n - 1) * q + j for j in range(q))]; m.add(P(v, f).at(r=(0, 0, k * 360 / 7)), 'steel', 'blades')
     m.add(lathe([(1e-4, .12), (.05, .115), (.10, .09), (.135, .04), (.145, -.02), (.145, -.10)], 48, wear=[0, 0, .3, 1, 0, 0], cap=False).at(r=(90, 0, 0)), 'graphite', 'blades'); bolts(m, [(np.cos(a) * .09, np.sin(a) * .09, .095) for a in np.linspace(0, TAU, 6, endpoint=False)], .012, rr=(90, 0, 0), obj='blades')
+    m.add(lathe([(R + .08, -.12), (R + .08, .02), (R + .10, .04), (1.36, .04), (1.36, -.12)], 72, wear=[0, 0, 1, 0, 0], cap=False).at(r=(90, 0, 0)), 'graphite')
+    for a in range(8): q = a / 8 * TAU + .39; m.add(box(.20, .05, .05, .008).at(np.cos(q) * (R + .17), np.sin(q) * (R + .17), .06, r=(0, 0, np.degrees(q))), 'steel')
     for r in np.linspace(.10, R + .04, 10): m.add(ring(r, .0042, 72, 6).at(0, 0, .235, r=(90, 0, 0)), 'steel', 'grill')
     for a in np.linspace(0, TAU, 12, endpoint=False): m.add(tube([(np.cos(a) * .08, np.sin(a) * .08, .245), (np.cos(a) * (R + .05), np.sin(a) * (R + .05), .245)], .0055, 6, 1, False), 'steel', 'grill')
     for a in (30, 150, 270): m.add(box(.05, R, .035, .006).at(np.cos(np.radians(a)) * R / 2, np.sin(np.radians(a)) * R / 2, -.24, r=(0, 0, a - 90)), 'graphite', 'grill')
@@ -312,13 +314,14 @@ def icos(n, seed, sc, amp, fr=1.4, ridge=0):
     return P(v * (1 + amp * d)[:, None] * sc, f, np.clip(d * 2 + .3, 0, 1))
 @model
 def rocks():
-    m = Model('rocks'); [m.add(icos(4, 3 + i * 5, [1.2, .75, 1.0], .75, 1.3), 'rock', f'rock_{i}') for i in range(4)]; m.save()
+    m = Model('rocks'); [m.add(icos(4, 3 + i * 5, [1.2, .75, 1.0], .75, 1.3), 'rock', f'rock_{i}') for i in range(4)]; [m.add(icos(5, 23 + i * 7, [2.6, .62, 1.05], .95, 2.1, .42), 'rock', f'cliff_{i}') for i in range(3)]; m.save()
 @model
 def outfall():
     m = Model('outfall'); m.add(lathe([(1.62, -7), (1.62, .9), (1.70, .96), (1.92, 1.0), (1.98, .94), (1.98, .55), (1.88, .5), (1.86, -7)], 80, wear=[0, 0, 1, 1, 1, 0, 0, 0], cap=False).at(0, 0, 0, r=(90, 0, 0)), 'rust')
     for z in (-1.6, -3.6): m.add(ring(1.90, .07, 80, 10).at(0, 0, z, r=(90, 0, 0)), 'rust')
     bolts(m, [(np.cos(a) * 1.84, np.sin(a) * 1.84, 1.0) for a in np.linspace(0, TAU, 28, endpoint=False)], .055, 'rust', (90, 0, 0), h=.05)
     m.add(prism([(-7, -1.2), (7, -1.2), (7, -3.4), (-7, -3.4)], 3.1, .06).at(0, -5.0, 0), 'concrete'); [m.add(prism([(s * 2.0, -1.2), (s * 7.2, -1.2), (s * 7.2, -3.4), (s * 2.0, -3.4)][::s], 7.2, .06).at(0, -4.8, 0), 'concrete') for s in (-1, 1)]; m.add(box(14.8, .9, 3.0, .07).at(0, 2.75, -2.2), 'concrete'); [m.add(prism([(s * 6.6, -1.3), (s * 11.5, 2.6), (s * 11.8, 1.8), (s * 7.2, -2.2)][::s], 5.4, .06).at(0, -5, 0), 'concrete') for s in (-1, 1)]
+    m.add(lathe([(1.88, -2.2), (1.88, -1.32), (1.94, -1.26), (3.2, -1.26), (3.2, -2.2)], 72, wear=[0, 0, 1, 0, 0], cap=False).at(r=(90, 0, 0)), 'concrete'); m.add(box(4.4, 3.0, .7, .05).at(0, -3.4, -1.75), 'concrete')
     for x in np.linspace(-7, 7, 8): m.add(tube([(x, 3.2, -1.1), (x, 4.25, -1.1)], .035, 8, 1, False), 'rust')
     for y in (3.7, 4.25): m.add(tube([(-7, y, -1.1), (-2, y, -1.12), (2.4, y - .03, -1.05), (7, y, -1.1)], .03, 8, .4), 'rust')
     m.save()
@@ -386,6 +389,14 @@ def bank():
             m.add(box(.02, H - .14, .55, .006, 1).at(s * (D / 2 + .008), H / 2, z), 'dark'); m.add(box(.03, .16, .02, .004, 1).at(s * (D / 2 + .028), 1.1, z + .23), 'steel')
             for _ in range(9): g = glassp(.034, .013); m.add(g.at(s * (D / 2 + .0205), .2 + .0445 * r.integers(0, 42), z + r.uniform(-.2, .2), r=(0, 90 * s, 0)), 'led')
     m.add(box(.44, .07, L - .06, .01).at(0, H + .40, 0), 'steel'); [m.add(tube([(x, H + .47, -L / 2), (x + .02, H + .455, 0), (x, H + .47, L / 2)], .028, 6, 3), r_) for x, r_ in ((-.14, 'rubber'), (-.06, 'cable_a'), (.03, 'rubber'), (.12, 'cable_b'))]; m.save()
+@model
+def bank_far():
+    """The same twelve metres, for far away."""
+    m = Model('bank_far'); L, H, D = 12.0, 2.25, 1.15; r = np.random.default_rng(18); m.add(box(D, H, L - .10, .03, 1).at(0, H / 2, 0), 'graphite'); m.add(box(.44, .12, L - .06, .02, 1).at(0, H + .43, 0), 'rubber')
+    for i in range(20):
+        for s in (-1, 1):
+            for _ in range(3): m.add(glassp(.060, .022).at(s * (D / 2 + .012), .2 + .0445 * r.integers(0, 42), -L / 2 + .3 + i * .6 + r.uniform(-.2, .2), r=(0, 90 * s, 0)), 'led')
+    m.save()
 @model
 def patient():
     """A body on the couch under a sheet: the sheet is a height field dropped over the posed figure."""

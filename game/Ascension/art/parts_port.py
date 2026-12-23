@@ -78,12 +78,12 @@ def disc(Q, z=0, up=1):
     Q = ccw(Q); k = len(Q); V = np.vstack([np.column_stack([Q, np.full(k, z)]), [[*Q.mean(0), z]]]); T = np.array([[k, i, (i + 1) % k] for i in range(k)]); return Piece(V, T if up > 0 else T[:, ::-1])
 
 # ---------------------------------------------------------------- soft things
-def cushion(w, h, t=.07, r=.09, nu=22, nv=22, tuft=None, sag=0.0, seed=0, lump=.004):
-    """A stuffed pad facing +z with a pinched edge. tuft is a list of (x, y) buttons."""
-    u = np.sin(np.linspace(-math.pi / 2, math.pi / 2, nu)); v = np.sin(np.linspace(-math.pi / 2, math.pi / 2, nv)); A, B = np.meshgrid(v, u, indexing='ij'); n = float(np.clip(-math.log(2) / math.log(1 - min(.9, .586 * r / min(w, h))), 2.2, 40))
-    k = np.maximum(np.abs(A), np.abs(B)); e = (np.abs(A) ** n + np.abs(B) ** n) ** (1 / n) + 1e-9; s = k / e; x, y = B * s * w / 2, A * s * h / 2; f = np.clip(1 - k ** 2.6, 0, 1) ** .5; z = f * t
+def cushion(w, h, t=.07, r=.09, nu=22, nv=22, tuft=None, sag=0.0, seed=0, lump=.004, pinch=.55):
+    """A stuffed pad facing +z with round corners of radius r and a pinched edge. tuft is a list of (x, y) buttons."""
+    e_ = lambda n: np.sign(q := np.linspace(-1, 1, n)) * (1 - (1 - np.abs(q)) ** 1.7); A, B = np.meshgrid(e_(nv), e_(nu), indexing='ij'); r = min(r, w * .49, h * .49); x, y = B * w / 2, A * h / 2; dx, dy = np.clip((np.abs(x) - w / 2 + r) / r, 0, 1), np.clip((np.abs(y) - h / 2 + r) / r, 0, 1); ln = np.hypot(dx, dy) + 1e-9; k = np.maximum(dx, dy) / ln; c = (dx > 0) & (dy > 0); dx, dy = np.where(c, dx * k, dx), np.where(c, dy * k, dy)
+    x = np.where(dx > 0, np.sign(x) * (w / 2 - r + dx * r), x); y = np.where(dy > 0, np.sign(y) * (h / 2 - r + dy * r), y); edge = np.minimum(np.where(c, r - np.hypot(dx, dy) * r, 9), np.minimum(w / 2 - np.abs(x), h / 2 - np.abs(y))).clip(0); f = np.clip(1 - (1 - np.clip(edge / (min(w, h) * .5 * pinch), 0, 1)) ** 2.4, 0, 1) ** .55; z = f * t
     for px, py in tuft or []: d = np.hypot(x - px, y - py); z = z - np.exp(-(d / .055) ** 2) * t * .62 - np.exp(-(d / .16) ** 2) * t * .16
-    P = np.stack([x, y, z], -1); P[..., 2] += noise3(P, 5, seed).reshape(z.shape) * lump * f; P[..., 1] -= sag * (1 - (2 * x / w) ** 2) * (y / h + .5); g = grid(P, W=np.clip(k ** 8, 0, 1) * .5); return g
+    P = np.stack([x, y, z], -1); P[..., 2] += noise3(P, 5, seed).reshape(z.shape) * lump * f; P[..., 1] -= sag * (1 - (2 * x / w) ** 2) * (y / h + .5); return grid(P, W=np.clip(1 - edge / .014, 0, 1) * .5)
 def piping(w, h, r=.09, rad=.006, z=.0): return tube(np.column_stack([soft_rect(w, h, r, 48), np.full(48, z)]), rad, 7, 0, closed=True)
 def drape(P0, W, D, drop, folds=9, amp=.022, seed=0, nu=60, nv=46, lean=.03):
     """A cloth laid flat (x across W, z towards +D) whose front hangs over an edge by drop."""

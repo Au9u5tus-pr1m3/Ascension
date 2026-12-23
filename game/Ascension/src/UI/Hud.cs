@@ -57,7 +57,7 @@ public partial class Hud : CanvasLayer
 
         _hint = Text("", Sans, 16, Dim); Place(_hint, 1f, 1f, -760, -58, 704, 24, HorizontalAlignment.Right);
 
-        _fade = Rect(Colors.Black); _fade.SetAnchorsPreset(Control.LayoutPreset.FullRect); _fade.Modulate = Colors.Transparent;
+        _fade = Rect(Colors.Black); _fade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); _fade.Modulate = Colors.Transparent;
     }
 
     ColorRect Rect(Color c) { var r = new ColorRect { Color = c, MouseFilter = Control.MouseFilterEnum.Ignore }; _root.AddChild(r); return r; }

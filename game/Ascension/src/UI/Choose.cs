@@ -17,7 +17,7 @@ public sealed partial class Choose : Control
     }
     /// <summary>Answer for the player (scripted playthroughs).</summary>
     public static void Pick(int i) { if (_open != null) _open._auto = i; }
-    public override void _Ready() { SetAnchorsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; ProcessMode = ProcessModeEnum.Always; }
+    public override void _Ready() { SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; ProcessMode = ProcessModeEnum.Always; }
     void Finish(int i) { if (_out) return; _out = true; if (_open == this) _open = null; Input.MouseMode = _mouse; Sfx.I.Play("ui_select", -6, 1, "Ui"); _done.TrySetResult(i); }
 
     public override void _Process(double delta)
@@ -54,7 +54,7 @@ public sealed partial class Choose : Control
 public sealed partial class SkySight : Control
 {
     public Vector3 Target; public float Hold; public bool Locked; public string Label = "", Sub = ""; float _a, _out = 1;
-    public override void _Ready() { SetAnchorsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; }
+    public override void _Ready() { SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; }
     public void Finish() => _out = 0;
     public override void _Process(double d) { _a = Mathf.MoveToward(_a, _out, (float)d * 1.6f); QueueRedraw(); if (_out == 0 && _a <= 0) QueueFree(); }
     public override void _Draw()

@@ -6,9 +6,9 @@ S = [(0, 4.3, 5.7, 2.3, 3.3, 5.0), (-6, 5.1, 6.7, 2.4, 4.0, 5.3), (-12, 5.6, 7.3
 KEEL = [(.80, -1.15), (.82, -1.35), (.84, -1.5), (.84, -1.5), (.80, -1.3), (.70, -.85)]
 def ring(i): z, f, w, wy, r, ry = S[i]; k, ky = KEEL[i]; return dict(fl=np.array([-f, 0, z]), fr=np.array([f, 0, z]), wl=np.array([-w, wy, z]), wr=np.array([w, wy, z]), rl=np.array([-r, ry, z]), rr=np.array([r, ry, z]), kl=np.array([-f * k, ky, z]), kr=np.array([f * k, ky, z]))
 G = [ring(i) for i in range(6)]
-def beam(a, b, r=.055, mat='steel', cap=True):
+def beam(a, b, r=.055, mat='chrome', cap=True):
     d = unit(b - a); m.add(tube([a, b], r, 16, 0), mat); m.add(tube([a, b], r * .55, 8, 0).moved((0, r * .75, 0)), 'gun') if False else None
-def node(p, r=.085): m.add(lathe([(0, -r)] + [(math.sin(t) * r, -math.cos(t) * r) for t in np.linspace(.25, math.pi - .25, 12)] + [(0, r)], 20, 0), 'steel', p)
+def node(p, r=.085): m.add(lathe([(0, -r)] + [(math.sin(t) * r, -math.cos(t) * r) for t in np.linspace(.25, math.pi - .25, 12)] + [(0, r)], 20, 0), 'chrome', p)
 E = [('fl', 'wl'), ('wl', 'rl'), ('rl', 'rr'), ('rr', 'wr'), ('wr', 'fr'), ('fl', 'kl'), ('kl', 'kr'), ('kr', 'fr')]
 m.part('mv_glass')
 for i in range(5):                                    # panes between stations, split in two along the length for the big ones
@@ -24,26 +24,25 @@ for i in range(6):
     if i < 5:
         for k, r in (('wl', .062), ('wr', .062), ('rl', .062), ('rr', .062), ('fl', .07), ('fr', .07), ('kl', .05), ('kr', .05)): beam(G[i][k], G[i + 1][k], r)
         for p, q in (('fl', 'wl'), ('wl', 'rl'), ('rr', 'wr'), ('wr', 'fr')):    # a thinner mullion halfway
-            t = .5; beam((G[i][p] + G[i + 1][p]) / 2, (G[i][q] + G[i + 1][q]) / 2, .026, 'gun')
+            t = .5; beam((G[i][p] + G[i + 1][p]) / 2, (G[i][q] + G[i + 1][q]) / 2, .022, 'chrome')
 beam((f['fl'] + f['fr']) / 2 + [0, 0, 0], (f['wl'] + f['wr']) / 2, .03, 'gun') if False else None
 # glass floor in a bright steel grid
-xs = lambda z: np.interp(-z, [-s[0] for s in S], [s[1] for s in S]); zs = np.arange(0, -28.01, -2.8)
-for z in zs[1:-1]: x = xs(z); m.add(rail([(-x, -.05, z), (x, -.05, z)], .07, .10, .012, 0), 'steel'); m.add(rail([(-x, -.24, z), (x, -.24, z)], .05, .05, .01, 0), 'gun'); [m.add(tube([(q, -.06, z), (q + .22, -.24, z)], .012, 8, 0), 'gun') for q in np.arange(-x + .3, x - .3, .55)]
-for x in (-3.4, -.62, .62, 3.4): z1 = next((-z for z in np.arange(28, 0, -.2) if xs(-z) > abs(x) + .05), -28); m.add(rail([(x, -.05, 0), (x, -.05, z1)], .06, .09, .012, 0), 'steel')
+xs = lambda z: np.interp(-z, [-s[0] for s in S], [s[1] for s in S]); zs = np.arange(0, -28.01, -3.5)
+for z in zs[1:-1]: x = xs(z); m.add(rail([(-x, -.035, z), (x, -.035, z)], .045, .07, .012, 0), 'chrome'); m.add(rail([(-x, -.09, z), (x, -.09, z)], .03, .05, .008, 0), 'gun')
+for x in (-3.4, -.62, .62, 3.4): z1 = next((-z for z in np.arange(28, 0, -.2) if xs(-z) > abs(x) + .05), -28); m.add(rail([(x, -.035, 0), (x, -.035, z1)], .045, .07, .012, 0), 'chrome')
 m.part('mv_floor_glass'); fl = [(-xs(z), z) for z in zs] + [(xs(z), z) for z in zs[::-1]]
 for z0, z1 in zip(zs, zs[1:]):
-    for x0, x1 in ((-9, -3.4), (-3.4, -.62), (.62, 3.4), (3.4, 9)): c = lambda x, z: np.array([np.clip(x, -xs(z), xs(z)), -.012, z]); m.add(pane([c(x0, z0), c(x1, z0), c(x1, z1), c(x0, z1)]), 'glass_floor')
+    for x0, x1 in ((-9, -3.4), (-3.4, -.62), (-.62, .62), (.62, 3.4), (3.4, 9)): c = lambda x, z: np.array([np.clip(x, -xs(z), xs(z)), -.012, z]); m.add(pane([c(x0, z0), c(x1, z0), c(x1, z1), c(x0, z1)]), 'glass_floor')
 m.body(); m.solid(Piece([(-7, 0, 1), (7, 0, 1), (7, 0, -29), (-7, 0, -29)], [(0, 1, 2), (0, 2, 3), (0, 2, 1), (0, 3, 2)]))
 for s in (-1, 1):
     for i in range(5): a, b = G[i]['fr'], G[i + 1]['fr']; q = np.array([-.35, 0, 0]); V = [(p[0] * s, y, p[2]) for p in (a + q, b + q) for y in (0, 2.6)]; m.solid(Piece(V, [(0, 1, 3), (0, 3, 2), (0, 3, 1), (0, 2, 3)]))
 m.solid(rbox(7, 3, .2, 0), (0, 1.5, -27.4)); [m.solid(rbox(4.6, 3, .3, 0), (x, 1.5, .15)) for x in (-3.25, 3.25)]
 # the chair's rail: a machined trough let into the glass
-m.add(rail([(0, -.05, -1.2), (0, -.05, -25.6)], 1.16, .10, .016, 0), 'graphite')
-for x in (-.36, .36): m.add(rail([(x, .012, -1.5), (x, .012, -25.3)], .06, .04, .01, 0), 'steel'); m.add(rail([(x, .002, -1.5), (x, .002, -25.3)], .14, .02, .006, 0), 'gun')
-m.add(rail([(0, .0, -1.5), (0, .0, -25.3)], .20, .03, .008, 0), 'dark')
-for z in np.arange(-1.8, -25.2, -.30): m.add(rbox(.13, .018, .11, .006, 1), 'gun', (0, .016, z))
-for z in np.arange(-2.2, -25, -1.4): m.bolts([(x, .001, z) for x in (-.52, .52, -.24, .24)], (0, 1, 0), .013, .006); [m.add(rbox(.02, .003, .16, .001, 1), 'amber', (x, .002, z - .7)) for x in (-.5, .5)]
-for z in (-1.4, -25.45): m.add(plate(1.2, .3, .09, .06, .016), 'pale', (0, .02, z), rot=(-90, 0, 0)); m.add(rail([(-.4, .07, z), (.4, .07, z)], .06, .06, .012, 0), 'amber')
+for x in (-.36, .36): m.add(rail([(x, -.045, -1.3), (x, -.045, -25.5)], .15, .09, .016, 0), 'graphite'); m.add(rail([(x, .012, -1.5), (x, .012, -25.3)], .055, .04, .010, 0), 'chrome'); m.add(rail([(x + (.055 if x > 0 else -.055), .003, -1.5), (x + (.055 if x > 0 else -.055), .003, -25.3)], .012, .010, .003, 0), 'glow_amber')
+m.add(rail([(0, -.04, -1.3), (0, -.04, -25.5)], .16, .08, .014, 0), 'graphite'); m.add(rail([(0, .0, -1.5), (0, .0, -25.3)], .12, .02, .006, 0), 'dark')
+for z in np.arange(-1.8, -25.2, -.30): m.add(rbox(.085, .016, .11, .005, 1), 'gun', (0, .013, z))
+for z in np.arange(-2.2, -25, -1.75): m.add(rail([(-.44, -.05, z), (.44, -.05, z)], .07, .06, .012, 0), 'graphite'); m.bolts([(x, .001, z) for x in (-.415, .415)], (0, 1, 0), .011, .005)
+for z in (-1.4, -25.45): m.add(plate(1.0, .26, .08, .05, .016), 'pale', (0, .02, z), rot=(-90, 0, 0)); m.add(rail([(-.34, .065, z), (.34, .065, z)], .05, .05, .012, 0), 'amber')
 
 def ringdesk(c, R, h, screens, seed):
     """A round console: banded drum, sloping instrument collar, hollow lit centre, light at its foot."""
@@ -61,7 +60,7 @@ def post(x, z, h=.95): m.add(lathe([(.09, 0), (.09, .02), (.035, .05), (.026, .1
 for x, z in ((-5.0, -5.2), (5.0, -5.2), (-5.7, -15.2), (5.7, -15.2), (-3.4, -24.6), (3.4, -24.6)): post(x, z)
 def wingdesk(s):
     """The long curved desks either side of the door, thick with instruments."""
-    A = np.radians(np.linspace(18, 74, 26)); c = np.array([s * 1.2, 0, -1.2]); P = [c + [s * math.sin(a) * 3.1, 0, -math.cos(a) * 3.1] for a in A]; pr = [(-.34, .02), (-.30, .5), (-.42, .70), (-.40, .84), (.02, 1.02), (.30, 1.05), (.33, .98), (.30, .3), (.26, .02)]; Q, qw = fillet([(x * -s, y) for x, y in pr], .018, 3, True); m.add(sweep(Q, P, False, qw), 'graphite')
+    A = np.radians(np.linspace(18, 74, 26)); c = np.array([s * 1.2, 0, -1.2]); P = [c + [s * math.sin(a) * 3.1, 0, -math.cos(a) * 3.1] for a in A]; pr = [(-.34, .02), (-.30, .5), (-.42, .70), (-.40, .84), (.02, 1.02), (.30, 1.05), (.33, .98), (.30, .3), (.26, .02)]; Q, qw = fillet([(x * s, y) for x, y in pr], .018, 3, True); m.add(sweep(Q, P, False, qw), 'graphite')
     for off, y, r in ((.335, 1.0, .02), (-.41, .70, .014)): m.add(tube([p + unit(p - c) * -off * 1 + [0, y, 0] for p in P], r, 12, 0), 'steel' if off > 0 else 'glow_amber') if off < 0 else m.add(tube([p + unit(p - c) * off + [0, y + .02, 0] for p in P], r, 12, 0), 'steel')
     n = 7
     for i in range(n):

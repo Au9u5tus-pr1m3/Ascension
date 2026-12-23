@@ -156,7 +156,7 @@ public sealed partial class SurveySheet : Instrument
 
     // ---------------------------------------------------------------- rings on the ground
     Vector2? Around(SiteState s, float deg, float angle) { float c = Mathf.Cos(Mathf.DegToRad((float)s.Lat)); return _st.OnScreen(s.Lat + deg * Mathf.Sin(angle), s.Lon + deg * Mathf.Cos(angle) / Mathf.Max(0.2f, c)); }
-    void Ground(SiteState s, float deg, float from, float to, Color c, float w, int n = 9) { var p = new List<Vector2>(); for (int i = 0; i <= n; i++) if (Around(s, deg, Mathf.Lerp(from, to, i / (float)n)) is { } q) p.Add(q); if (p.Count > 1) Path(p.ToArray(), c, w); }
+    void Ground(SiteState s, float deg, float from, float to, Color c, float w, int n = 9) { var p = new List<Vector2>(); for (int i = 0; i <= n; i++) if (Around(s, deg, Mathf.Lerp(from, to, i / (float)n)) is { } q) p.Add(q); if (p.Count > 1) { Path(p.ToArray(), Ink with { A = 0.42f * c.A }, w + 5.5f, 0); Path(p.ToArray(), c, w); } }
 
     void Places()
     {
@@ -172,7 +172,7 @@ public sealed partial class SurveySheet : Instrument
                 var scan = (Scan)i; float mid = q - i * q, h = q / 2 - 0.12f; var sight = R.SightOf(s, scan);
                 if (sight == Sight.Clear) Ground(s, r, mid - h, mid + h, C(1), 2.4f);
                 else if (sight == Sight.Blurred) for (int k = 0; k < 4; k++) Ground(s, r, mid - h + k * h / 2, mid - h + k * h / 2 + h * 0.26f, C(0.85f), 2.0f, 2);
-                else { Ground(s, r, mid - h, mid - h + 0.09f, C(0.8f), 1.6f, 1); Ground(s, r, mid + h - 0.09f, mid + h, C(0.8f), 1.6f, 1); Ground(s, r, mid - h, mid + h, C(0.20f), 1.0f, 6); }
+                else { Ground(s, r, mid - h, mid - h + 0.16f, C(1), 2.2f, 2); Ground(s, r, mid + h - 0.16f, mid + h, C(1), 2.2f, 2); for (int k = 1; k < 5; k++) { float q0 = mid - h + 0.16f + (2 * h - 0.32f) * k / 5; Ground(s, r, q0 - 0.018f, q0 + 0.018f, C(0.75f), 2.0f, 1); } }
                 int n = 0; foreach (var hz in s.Hazards) if (R.Data.Hazards[hz.Kind].Scan == scan && R.SightOf(s, hz.Kind) == Sight.Clear) { float at2 = mid + (n++ - 0.5f) * 0.42f, sw = (float)SurveyRules.Swell(hz, R.Today); if (Around(s, r + 0.35f, at2) is { } p0 && Around(s, r + 0.95f + sw * 0.5f, at2) is { } p1) Line(p0, p1, Mix(Amber, Alert, sw * 1.3f - 0.2f) with { A = a }, 3.2f); }
             }
             if (f > 0.02f) { float turn = Now * 0.25f; for (int k = 0; k < 3; k++) Ground(s, r + 1.35f, turn + k * Mathf.Tau / 3, turn + k * Mathf.Tau / 3 + 0.8f, C(f * 0.8f), 1.3f, 8); }
@@ -181,7 +181,7 @@ public sealed partial class SurveySheet : Instrument
             if (team != null) { Glyph(R.CraftOf(team.Craft)!.Fit.ToString(), at, 23, C(1), 1.9f); if (team.Phase is TeamPhase.Working or TeamPhase.Holding or TeamPhase.Descending or TeamPhase.Climbing) { float k = Mathf.Clamp((float)((R.Today - team.From) / Math.Max(0.1, team.Due - team.From)), 0, 1); Arc(at, 24, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * k, C(1), 2.2f); } }
             else if (done) Glyph("Tick", at, 13, C(1), 1.6f);
             else if (R.LifeSign(s) is { } life) { if (life == 0) Line(at - new Vector2(5, 0), at + new Vector2(5, 0), C(0.9f), 2); for (int i = 0; i < life; i++) Dot(at + new Vector2((i - (life - 1) * 0.5f) * 9, 0), 2.7f, C(1)); }
-            else Text(at + new Vector2(0, 7), "?", Hud.Mono, 20, C(0.9f), HorizontalAlignment.Center, false);
+            else Text(at + new Vector2(0, 8), "?", Hud.Mono, 24, C(1), HorizontalAlignment.Center, false);
             if (hot && !sel && _card == Card.None) { bool right = at.X < W * 0.6f; Text(at + new Vector2(right ? 46 : -46, 7), R.SiteName(s.Id), Hud.SansBold, 23, Pale, right ? HorizontalAlignment.Left : HorizontalAlignment.Right); }
         }
     }
@@ -335,7 +335,7 @@ public sealed partial class SurveySheet : Instrument
     void SiteCard()
     {
         if (R.Site(_site) is not { } s) return; const float w = 408; var team = R.TeamAt(s.Id); var ready = R.Ready.ToList(); if (ready.Count > 0 && ready.All(c => c.Id != _craft)) _craft = Best(s); var craft = R.CraftOf(_craft); bool can = team == null && craft is { Status: CraftStatus.Ready } && s.Finds.Count > 0;
-        float h = can ? 474 : 218; var o = Sheet(w, h, Amber); float x = o.X + 26, y = o.Y + 42, rw = w - 52;
+        float h = can ? 528 : 218; var o = Sheet(w, h, Amber); float x = o.X + 26, y = o.Y + 42, rw = w - 52;
         Text(new Vector2(x, y), R.SiteName(s.Id), Hud.SansBold, 29, Pale); Text(new Vector2(x + rw, y), $"{Math.Abs(s.Lat):0}°{(s.Lat < 0 ? "S" : "N")} {Math.Abs(s.Lon):0}°{(s.Lon < 0 ? "W" : "E")}", Hud.Mono, 16, Dim, HorizontalAlignment.Right, false);
         // what each pass has said about it
         y += 34; var signs = new (Scan scan, string word, Action<Vector2, bool>)[] {
@@ -348,12 +348,12 @@ public sealed partial class SurveySheet : Instrument
         if (!can) { Para(new Vector2(x, y), team != null ? "A team is already here." : s.Finds.Count == 0 ? "They have been over all of it." : S.Craft.All(c => c.Status == CraftStatus.Lost) ? "There are no craft left to send." : "No craft is ready.", Hud.Sans, 21, rw, Pale); return; }
         var fit = R.Data.Fits[craft!.Fit]; var odds = R.LookBefore(s, craft.Fit); double mid = (odds.Lo + odds.Hi) / 2;
         Dial(new Vector2(x + 56, y + 58), 52, odds.Lo, odds.Hi, 0.6, Heat(mid), "risk", Pct(odds.Lo, odds.Hi)); Reasons(new Vector2(x + 126, y + 4), rw - 126, odds.Risks, 4); y += 128;
-        Curve(new Rect2(x, y, rw, 44), s, craft.Fit); y += 62;
+        Curve(new Rect2(x, y, rw, 44), s, craft.Fit); y += 82;
         for (int i = 0; i < ready.Count; i++) { var c = ready[i]; int id = c.Id; var p = new Vector2(x + 20 + i * 46, y + 14); bool on = c.Id == _craft, hot = Spot("use" + i, p, 21, () => _craft = id); float f = Ease("use" + i, on ? 1 : hot ? 0.6f : 0, 14); Ring(p, 20, Mix(Dim, Amber, f) with { A = 0.35f + 0.65f * f }, on ? 2.2f : 1.2f, 0.3f); Glyph(c.Fit.ToString(), p, 22, Mix(Dim, on ? Amber : Pale, 0.35f + 0.65f * f), 1.7f); }
-        y += 48; float nw = Text(new Vector2(x, y + 12), fit.Name, Hud.SansBold, 21, Pale); Text(new Vector2(x, y + 34), fit.Note, Hud.Sans, 18, Dim); y += 46;
+        y += 50; Text(new Vector2(x, y + 12), fit.Name, Hud.SansBold, 21, Pale); Text(new Vector2(x, y + 35), fit.Note, Hud.Sans, 18, Dim with { A = 1 }); y += 52;
         // press and hold to land
         var b = new Rect2(x, y, rw, 40); bool land = SpotBox("land", b, Land, 0.55f); float lf = Ease("land", land ? 1 : 0, 12); _ghost = fit.Fuel; bool pay = R.CanAfford(fit.Fuel); var lc = pay ? Amber : Alert; DrawRect(b, (lc with { A = 0.10f + 0.12f * lf }) with { A = (0.10f + 0.12f * lf) * Alpha }, true); DrawRect(new Rect2(b.Position, new Vector2(b.Size.X * HoldShare("land"), b.Size.Y)), lc with { A = 0.55f * Alpha }, true); DrawRect(b, lc with { A = (0.5f + 0.5f * lf) * Alpha }, false, 1.5f, true);
-        Text(b.Position + new Vector2(16, 27), "Land here", Hud.SansBold, 22, Pale); Glyph("Fuel", b.Position + new Vector2(rw - 58, 20), 16, lc, 1.5f); Text(b.Position + new Vector2(rw - 14, 27), $"{fit.Fuel:0.0}", Hud.Mono, 18, lc, HorizontalAlignment.Right, false); if (_msgT > 0) Text(new Vector2(x, o.Y + h + 26), _msg, Hud.Sans, 20, Alert);
+        Text(b.Position + new Vector2(16, 27), "Land here", Hud.SansBold, 22, Pale); Text(b.Position + new Vector2(rw - 76, 27), $"{R.C.Descend + R.RoundDays(craft.Fit):0} d", Hud.Mono, 18, Pale, HorizontalAlignment.Right, false); Glyph("Fuel", b.Position + new Vector2(rw - 58, 20), 16, lc, 1.5f); Text(b.Position + new Vector2(rw - 14, 27), $"{fit.Fuel:0.0}", Hud.Mono, 18, lc, HorizontalAlignment.Right, false); if (_msgT > 0) Text(new Vector2(x, o.Y + h + 26), _msg, Hud.Sans, 20, Alert);
     }
 
     /// <summary>The risk of landing now, or later: storms and tides come and go.</summary>
@@ -363,19 +363,19 @@ public sealed partial class SurveySheet : Instrument
         for (int i = 0; i < n; i++) { var o = R.Look(s, fit, R.Today + R.C.Descend + R.RoundDays(fit) / 2 + span * i / (n - 1)); l[i] = o.Lo; u[i] = o.Hi; top = Math.Max(top, o.Hi * 1.05); if (o.Lo + o.Hi < best - 0.002) { best = o.Lo + o.Hi; bi = i; } }
         for (int i = 0; i < n; i++) { float x = r.Position.X + r.Size.X * i / (n - 1); lo[i] = new Vector2(x, r.End.Y - r.Size.Y * (float)(l[i] / top)); hi[i] = new Vector2(x, r.End.Y - r.Size.Y * (float)(u[i] / top)); }
         for (int i = 0; i < n; i += 2) if (lo[i].Y - hi[i].Y > 2) Line(lo[i], hi[i], Pale with { A = 0.22f }, 1.6f, 0); Line(new Vector2(r.Position.X, r.End.Y), r.End, Pale with { A = 0.25f }, 1, 0); Path(lo, Heat(l[0]), 2.2f, 0.3f); Dot(lo[0], 3.4f, Pale); Text(new Vector2(r.Position.X, r.End.Y + 17), "now", Hud.Sans, 15, Dim);
-        if (bi > 3) { var p = lo[bi]; Line(p + new Vector2(0, 5), new Vector2(p.X, r.End.Y + 5), Pale with { A = 0.6f }, 1.2f, 0); Ring(p, 4, Pale, 1.4f); Text(new Vector2(Mathf.Clamp(p.X, r.Position.X + 60, r.End.X - 30), r.End.Y + 19), $"{span * bi / (n - 1):0} d", Hud.Mono, 15, Pale, HorizontalAlignment.Center, false); }
+        if (bi > 3 && bi < n - 2 && l[0] + u[0] - best > 0.02) { var p = lo[bi]; Line(p + new Vector2(0, 5), new Vector2(p.X, r.End.Y + 5), Pale with { A = 0.6f }, 1.2f, 0); Ring(p, 4, Pale, 1.4f); Text(new Vector2(Mathf.Clamp(p.X, r.Position.X + 60, r.End.X - 30), r.End.Y + 19), $"{span * bi / (n - 1):0} d", Hud.Mono, 15, Pale, HorizontalAlignment.Center, false); }
     }
 
     void CallCard()
     {
-        if (R.Team(_team) is not { } t || R.Site(t.Site) is not { } s) return; var fit = R.CraftOf(t.Craft)!.Fit; var odds = R.LookNow(t); const float w = 470; float rw = w - 56; string sees = s.Finds.Count > 0 ? s.Finds[0].Glimpse : ""; var news = t.News; float nh = Tall(news, Hud.Sans, 23, rw), sh = sees == "" ? 0 : Tall(sees, Hud.Sans, 21, rw - 34) + 14; int why = Math.Min(3, odds.Risks.Count);
+        if (R.Team(_team) is not { } t || R.Site(t.Site) is not { } s) return; var fit = R.CraftOf(t.Craft)!.Fit; var odds = R.LookNow(t); const float w = 590; float rw = w - 56; string sees = s.Finds.Count > 0 ? s.Finds[0].Glimpse : ""; var news = t.News; float nh = Tall(news, Hud.Sans, 23, rw), sh = sees == "" ? 0 : Tall(sees, Hud.Sans, 21, rw - 34) + 14; int why = Math.Min(3, odds.Risks.Count);
         float h = 66 + nh + 16 + sh + 40 + 138 + Mathf.Max(0, why - 2) * 14 + 112; var edge = t.Hurt || t.BadNews ? Alert : Amber; var o = Sheet(w, h, edge); float x = o.X + 28, y = o.Y + 43;
         Text(new Vector2(x, y), R.SiteName(s.Id), Hud.SansBold, 29, Pale); var fg = new Vector2(x + rw - 14, y - 9); Glyph(fit.ToString(), fg, 25, t.Hurt ? Alert : Amber, 1.8f); float stay = (float)Math.Clamp((t.MustLift - R.Today) / Math.Max(1, t.MustLift - t.Landed), 0, 1); Ring(fg, 21, Pale with { A = 0.2f }, 1.2f); Arc(fg, 21, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * stay, stay < 0.25f ? Alert : Amber with { A = 0.9f }, 2.4f);
         y += 20; y += Para(new Vector2(x, y), news, Hud.Sans, 23, rw, t.BadNews ? Mix(Pale, Alert, 0.45f) : Pale, false) + 16;
         if (sees != "") { Glyph("Night", new Vector2(x + 9, y + 14), 0.01f, Amber); DrawEye(new Vector2(x + 10, y + 15), 11, Amber); Para(new Vector2(x + 34, y), sees, Hud.Sans, 21, rw - 34, Amber, false); y += sh; }
         Cases(t, new Vector2(x + 14, y + 12), 21, false); y += 40;
         // the two halves of the bargain
-        Dial(new Vector2(x + 54, y + 58), 50, odds.FindLo, odds.FindHi, 1, Amber, "find", Pct(odds.FindLo, odds.FindHi)); Dial(new Vector2(x + 172, y + 58), 50, odds.Lo, odds.Hi, 0.6, Heat((odds.Lo + odds.Hi) / 2), "risk", Pct(odds.Lo, odds.Hi)); Reasons(new Vector2(x + 238, y + 8), rw - 238, odds.Risks, 3); Text(new Vector2(x + 238, y + 8 + why * 28 + 22), odds.FindWhy, Hud.Sans, 18, Amber with { A = 0.85f }); y += 138 + Mathf.Max(0, why - 2) * 14;
+        Dial(new Vector2(x + 54, y + 58), 50, odds.FindLo, odds.FindHi, 1, Amber, "find", Pct(odds.FindLo, odds.FindHi)); Dial(new Vector2(x + 180, y + 58), 50, odds.Lo, odds.Hi, 0.6, Heat((odds.Lo + odds.Hi) / 2), "risk", Pct(odds.Lo, odds.Hi)); Reasons(new Vector2(x + 256, y + 8), rw - 256, odds.Risks, 3); Text(new Vector2(x + 256, y + 8 + why * 28 + 22), odds.FindWhy, Hud.Sans, 18, Amber with { A = 0.85f }); y += 138 + Mathf.Max(0, why - 2) * 14;
         bool deeper = odds.FindHi > 0 && !S.Leaving; float bx = rw / 3;
         Button("push", new Vector2(x + bx * 0.5f, y + 24), "Push", "Push on", $"{R.RoundDays(fit):0} d", deeper ? Amber : Dim with { A = 0.6f }, 1, () => Order(Core.Survey.Order.Push)); Button("hold", new Vector2(x + bx * 1.5f, y + 24), "Hold", "Hold", $"{R.C.Hold:0} d, watch", Amber, 2, () => Order(Core.Survey.Order.Hold)); Button("lift", new Vector2(x + bx * 2.5f, y + 24), "Lift", "Lift off", odds.LiftHi < 0.005 ? "clear" : $"risk {Pct(odds.LiftLo, odds.LiftHi)}", Heat((odds.LiftLo + odds.LiftHi) / 2 + 0.02), 3, () => Order(Core.Survey.Order.PullOut));
         if (Focus == "lift" && odds.LiftHi > 0.005) Text(new Vector2(x + rw, o.Y + h + 26), odds.LiftWhy, Hud.Sans, 19, Pale, HorizontalAlignment.Right); else if (Focus == "hold") Text(new Vector2(x + rw * 0.5f, o.Y + h + 26), "no risk, and they may see what the scans missed", Hud.Sans, 19, Pale, HorizontalAlignment.Center); else if (_msgT > 0) Text(new Vector2(x, o.Y + h + 26), _msg, Hud.Sans, 20, Alert);
@@ -399,7 +399,7 @@ public sealed partial class SurveySheet : Instrument
             DrawRect(b, Amber with { A = (0.05f + 0.13f * f) * Alpha }, true); Line(b.Position, b.Position + new Vector2(0, b.Size.Y), Amber with { A = 0.4f + 0.6f * f }, 2 + 2 * f, 0); if (!Pad) Text(b.Position + new Vector2(20, 26), (i + 1).ToString(), Hud.Mono, 17, Dim, HorizontalAlignment.Center, false);
             Text(b.Position + new Vector2(38, 26), c.Label, Hud.SansBold, 23, Mix(Pale, Colors.White, f)); var nc = c.Helps == "" ? Dim : helped ? Amber : Pale with { A = 0.6f }; float nx = 38; if (c.Helps != "") { Glyph(helped ? "Tick" : "Cross", b.Position + new Vector2(44, 41), 11, nc, 1.8f); nx = 56; } Text(b.Position + new Vector2(nx, 47), c.Helps == "" || helped ? c.Note : c.Note + ", and you have none", Hud.Sans, 18, nc);
             // risk as a short bar with its number
-            float bx = b.End.X - 118; Line(new Vector2(bx, y + 20), new Vector2(bx + 56, y + 20), Pale with { A = 0.25f }, 3, 0); if (risk > 0.005) Line(new Vector2(bx, y + 20), new Vector2(bx + 56 * (float)Math.Min(1, risk / 0.6), y + 20), rc, 5, 0); Text(new Vector2(b.End.X - 12, y + 26), risk < 0.005 ? "safe" : $"{risk * 100:0}%", risk < 0.005 ? Hud.Sans : Hud.Mono, 18, rc, HorizontalAlignment.Right); if (risk >= 0.005) Text(new Vector2(b.End.X - 12, y + 47), t is { Hurt: true } ? "could lose her" : "risk", Hud.Sans, 16, rc, HorizontalAlignment.Right); y += 66;
+            float bx = b.End.X - 118; Line(new Vector2(bx, y + 20), new Vector2(bx + 56, y + 20), Pale with { A = 0.25f }, 3, 0); if (risk > 0.005) Line(new Vector2(bx, y + 20), new Vector2(bx + 56 * (float)Math.Min(1, risk / 0.6), y + 20), rc, 5, 0); Text(new Vector2(b.End.X - 12, y + 26), risk < 0.005 ? "safe" : $"{risk * 100:0}%", risk < 0.005 ? Hud.Sans : Hud.Mono, 18, rc, HorizontalAlignment.Right); if (risk >= 0.005) Text(new Vector2(b.End.X - 12, y + 47), t is { Hurt: true } ? "could lose her" : t == null ? "could limp home" : "risk", Hud.Sans, 16, rc, HorizontalAlignment.Right); y += 66;
         }
     }
 

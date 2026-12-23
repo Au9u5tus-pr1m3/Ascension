@@ -49,7 +49,7 @@ public partial class LabWindows : ArkModule
     QuietLook _look = null!;
     protected override void Built()
     {
-        PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
+        PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; if (Model != null) PortSide.Reskin(Model, PortSide.Pane);
         for (int w = 0; w < 2; w++)
         {
             string n = w == 0 ? "" : "2", u = w == 0 ? "" : "_2"; _shutter[w] = Part($"mv_shutter_{w + 1}"); if (_shutter[w] is { } s) _shut0[w] = s.Position; _stage[w] = Part("mv_stage" + u); _turret[w] = Part("mv_turret" + u);

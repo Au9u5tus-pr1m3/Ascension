@@ -8,12 +8,82 @@ public partial class Jobs : Node3D
 {
     public static Jobs? I { get; private set; }
     public readonly Dictionary<Job, JobStation> All = new();
-    public override void _EnterTree() => I = this; public override void _ExitTree() { if (I == this) I = null; }
-    public override void _Ready() { }
+    public override void _EnterTree() => I = this;
+    public override void _ExitTree() { if (I == this) I = null; Airlock.OnUse = null; }
+    public override void _Ready()
+    {
+        Add(new SwitchgearJob(), "Work the breakers"); Add(new GyroJob(), "Balance the rings"); Add(new FibreJob(), "Find the dead strand"); Add(new HeatJob(), "Set the valves"); Add(new HangarJob(), "Fit out the craft"); Add(new AirlockJob(), "Guide the crawler");
+    }
+    void Add(JobStation j, string label)
+    {
+        All[j.Kind] = j; if (Ark.I?.Places.TryGetValue(Expedition.PlaceOf[j.Kind], out var m) != true) return; j.Stop = m!; m!.AddChild(j);
+        if (j.Kind == Job.Airlock) { Airlock.OnUse = () => { if (!j.Wanted) return false; j.Begin(); return true; }; if (m is Airlock a && a.Use is { } au) j.Relabel = () => au.Label = j.Wanted ? label : "Look outside"; return; }
+        var u = m.AddUse(j.UseName, label, j.Begin, 1.9f); if (u != null) u.When = () => j.Wanted && !j.Active;
+    }
+    public override void _Process(double d) { foreach (var j in All.Values) j.Relabel?.Invoke(); }
 }
 
 /// <summary>A job done with the hands. Holds the clock while it runs and reports how well it went.</summary>
 public abstract partial class JobStation : Station
 {
     public abstract Job Kind { get; }
+    /// <summary>Name of the use, view and hand markers at the stop.</summary>
+    public abstract string UseName { get; }
+    /// <summary>One line on what the hands do, shown while he works.</summary>
+    protected abstract string Hands { get; }
+    /// <summary>Lines Atlas says when the work starts and ends: how, good, fair.</summary>
+    protected abstract (string how, string good, string fair) Words { get; }
+    public ArkModule Stop = null!; public Action? Relabel;
+    /// <summary>Play it by itself, for tests.</summary>
+    public bool Auto;
+    protected JobSheet Sheet = null!; CanvasLayer _layer = null!; protected float T; bool _over; float _fov = 54; protected Vector2 Pointer; protected bool Holding, HoldingAlt, Clicked;
+    public bool Wanted => Game.I.Stage is Stage.Cruise or Stage.Braking && !Game.I.S.Jobs.Done(Kind);
+    public override void _Ready() { _layer = new CanvasLayer { Layer = 20, Visible = false }; AddChild(_layer); Sheet = new JobSheet(this); _layer.AddChild(Sheet); }
+    public virtual void Begin() { if (Active) return; _over = false; T = 0; var m = Stop.Mark("view_" + UseName); _fov = m?.F("fov", 54) ?? 54; Open(Stop.At("view_" + UseName), _fov, 1.1f); }
+    protected override void Opened() { Game.I.HoldClock = true; Hud.I.Clean = true; Start(); Say.I.Queue(Words.how); }
+    protected override void Closing() { Game.I.HoldClock = false; Hud.I.Clean = false; _layer.Visible = false; Noah.I.Hand.Rest(); Noah.I.Hand.Press = 0; if (!_over) { Say.I.Queue("jb_later"); Left(); } }
+    /// <summary>Set the job up. The view is still on its way in.</summary>
+    protected virtual void Start() { }
+    /// <summary>He walked away before it was done.</summary>
+    protected virtual void Left() { }
+    protected abstract void Do(float d);
+    public abstract void Paint(JobSheet s);
+    protected override void Work(float delta)
+    {
+        if (!_layer.Visible) { _layer.Visible = true; Sfx.I.Play("ui_lock", -14, 1, "Ui"); } T += delta;
+        // a controller moves the pointer with its sticks
+        var st = Input.GetVector("look_left", "look_right", "look_up", "look_down"); if (st.LengthSquared() > 0.02f) Input.WarpMouse(GetViewport().GetMousePosition() + st * delta * 900); Pointer = GetViewport().GetMousePosition(); Holding = Input.IsActionPressed("grab"); HoldingAlt = Input.IsActionPressed("grab_alt"); Clicked = Input.IsActionJustPressed("grab");
+        if (!_over) Do(delta);
+    }
+    /// <summary>The work is done. Say so, bank the result, and give him back his feet.</summary>
+    protected async void Finish(double quality, string? line = null)
+    {
+        if (_over) return; _over = true; Expedition.I?.JobDone(Kind, quality); Sfx.I.Play("ui_complete", -5, 1, "Ui"); Say.I.Queue(line ?? (quality >= 0.7 ? Words.good : Words.fair)); Sheet.Done = quality; await ToSignal(GetTree().CreateTimer(2.2 / Say.Pace), SceneTreeTimer.SignalName.Timeout); Close();
+    }
+    protected bool Over => _over;
+    public Vector2? OnScreen(Vector3 world) => Cam == null || Cam.IsPositionBehind(world) ? null : Cam.UnprojectPosition(world);
+    /// <summary>Which of these places the pointer is nearest to, if any is within reach.</summary>
+    protected int Nearest(IEnumerable<(int id, Vector3 at)> places, float reach) { int best = -1; float bd = reach * GetViewport().GetVisibleRect().Size.Y / 1080f; foreach (var (id, at) in places) if (OnScreen(at) is { } p && p.DistanceTo(Pointer) < bd) { bd = p.DistanceTo(Pointer); best = id; } return best; }
+    protected Vector3? Ray(Plane p) => PointerOn(p);
+    public string HandsNow => Hands;
+    static readonly Random R = new(); protected static float Rand(float a, float b) => a + (b - a) * (float)R.NextDouble(); protected static int RandInt(int a, int b) => R.Next(a, b);
+    protected static float Ease(float t) { t = Mathf.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+}
+
+/// <summary>Light, thin drawing over a job: a ring on the thing being worked, a word beside it, and what the hands do along the bottom.</summary>
+public sealed partial class JobSheet : Control
+{
+    readonly JobStation _j = null!; public double Done = -1; float _a, _doneT; public float U => Size.Y / 1080f; public JobSheet() { } public JobSheet(JobStation j) => _j = j;
+    public override void _Ready() { SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; }
+    public override void _Process(double d) { bool on = _j.Active && IsVisibleInTree(); if (!on) { Done = -1; _doneT = 0; _a = 0; return; } _a = Mathf.MoveToward(_a, 1, (float)d * 3); if (Done >= 0) _doneT += (float)d; QueueRedraw(); }
+    public override void _Draw()
+    {
+        if (Done < 0) _j.Paint(this); float u = U; if (Done >= 0) { float k = Mathf.Min(1, _doneT * 3); Centre(new Vector2(Size.X / 2, Size.Y * 0.46f), Done >= 0.7 ? "Done well" : Done >= 0.4 ? "Done" : "It will have to do", 44, Hud.Pale with { A = k }, true); DrawLine(new Vector2(Size.X / 2 - 120 * u * k, Size.Y * 0.46f + 20 * u), new Vector2(Size.X / 2 + 120 * u * k, Size.Y * 0.46f + 20 * u), Hud.Amber with { A = k }, 2.5f * u, true); return; }
+        for (int i = 0; i < 12; i++) DrawRect(new Rect2(0, i * 9 * u, Size.X, 9 * u + 1), new Color(0, 0, 0, 0.42f * _a * (1 - i / 12f))); Centre(new Vector2(Size.X / 2, 58 * u), _j.HandsNow, 22, Hud.Pale with { A = 0.95f * _a }); Centre(new Vector2(Size.X / 2, 86 * u), "Q to leave it for now", 16, Hud.Dim with { A = 0.85f * _a });
+    }
+    public void Centre(Vector2 p, string s, int size, Color c, bool bold = false) { var f = bold ? Hud.SansBold : Hud.Sans; int fs = (int)(size * U); DrawString(f, new Vector2(p.X - 500, p.Y + 1.5f), s, HorizontalAlignment.Center, 1000, fs, new Color(0, 0, 0, 0.7f * c.A)); DrawString(f, new Vector2(p.X - 500, p.Y), s, HorizontalAlignment.Center, 1000, fs, c); }
+    public void Left(Vector2 p, string s, int size, Color c, Font? f = null) { f ??= Hud.Sans; int fs = (int)(size * U); DrawString(f, p + new Vector2(0, 1.5f), s, HorizontalAlignment.Left, -1, fs, new Color(0, 0, 0, 0.7f * c.A)); DrawString(f, p, s, HorizontalAlignment.Left, -1, fs, c); }
+    public void Ring(Vector2 p, float r, Color c, float w = 2, float from = 0, float turn = 1) => DrawArc(p, r * U, -Mathf.Pi / 2 + from * Mathf.Tau, -Mathf.Pi / 2 + (from + turn) * Mathf.Tau, 64, c, w * U, true);
+    public void Tag(Vector2 p, string head, string sub, bool on) { float u = U; var c = on ? Hud.Amber : Hud.Pale with { A = 0.75f }; Ring(p, on ? 25 : 18, c, on ? 2.6f : 1.6f); DrawLine(p + new Vector2((on ? 25 : 18) * u, 0), p + new Vector2(52 * u, 0), c, 1.6f * u, true); Left(p + new Vector2(60 * u, 1 * u), head, 21, on ? Hud.Amber : Hud.Pale, Hud.SansBold); if (sub != "") Left(p + new Vector2(60 * u, 23 * u), sub, 16, Hud.Dim with { A = on ? 1 : 0.75f }); }
+    public void Bar(Vector2 c, float w, float t, Color col) { float u = U; DrawLine(c - new Vector2(w * u / 2, 0), c + new Vector2(w * u / 2, 0), Hud.Pale with { A = 0.2f }, 3 * u, true); if (t > 0.002f) DrawLine(c - new Vector2(w * u / 2, 0), c + new Vector2(-w * u / 2 + w * u * Mathf.Min(1, t), 0), col, 4 * u, true); }
 }

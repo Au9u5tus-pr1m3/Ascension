@@ -5,7 +5,7 @@ namespace Ascension;
 /// <summary>Fine dust near the hull. It is the only thing that shows the ship is moving, so its speed follows the engines.</summary>
 public partial class SpaceDust : Node3D
 {
-    const int Count = 2600;
+    const int Count = 5600;
     MultiMeshInstance3D _mm = null!; ShaderMaterial _mat = null!; double _travel; float _speed = 2.2f, _shown = 1;
 
     public override void _Ready()
@@ -30,7 +30,7 @@ public partial class SpaceDust : Node3D
         _speed = Mathf.Lerp(_speed, want, 1 - Mathf.Exp(-d * 0.8f)); _travel = (_travel + _speed * d) % 360000.0;
         float show = mode == SpaceView.Mode.Crossing ? Mathf.Clamp(1 - cross * 8, 0, 1) + Mathf.Clamp((cross - 0.9f) * 10, 0, 1) : 1; _shown = show;
         _mm.Visible = _shown > 0.01f;
-        _mat.SetShaderParameter("travel", (float)(_travel % 360.0)); _mat.SetShaderParameter("speed", _speed); _mat.SetShaderParameter("to_star", toStar);
+        _mat.SetShaderParameter("travel", (float)(_travel % 130.0)); _mat.SetShaderParameter("speed", _speed); _mat.SetShaderParameter("to_star", toStar);
         _mat.SetShaderParameter("gain", _shown); _mat.SetShaderParameter("tint", mode == SpaceView.Mode.FarSystem || (mode == SpaceView.Mode.Crossing && cross > 0.5f) ? new Vector3(1f, 0.78f, 0.56f) : new Vector3(0.80f, 0.90f, 1f));
     }
 }
