@@ -41,7 +41,7 @@ public partial class SwitchgearJob : JobStation
     }
     protected override TestHands.Next? Coach()
     {
-        if (_drag < 0 && Leaned > 0.05f) return null; if (_iso > 0.5f && _c[2] < 0.97f) return _isoWant > 0.5f ? new(TestHands.Act.Click, Go(OnScreen(Iso))) : null; if (_iso > 0.02f && _isoWant < 0.5f) return null;
+        if (Leaned > 0.05f && !(_drag > 0 && _c[2] < 0.97f)) return null; if (_iso > 0.5f && _c[2] < 0.97f) return _isoWant > 0.5f ? new(TestHands.Act.Click, Go(OnScreen(Iso))) : null; if (_iso > 0.02f && _isoWant < 0.5f) return null;
         if (_c[2] < 0.97f) return new(TestHands.Act.Drag, Go(OnScreen(At(2, _c[2]))), Go(OnScreen(At(2, 1)))); return _isoWant < 0.5f ? new(TestHands.Act.Click, Go(OnScreen(Iso))) : null;
     }
     void Take(int i) { _held = i; _took = 0; _stay = 0.45f; if (i == 0) _ask = true; Sfx.I.Play("servo_hand", -10); }

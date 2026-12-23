@@ -4,9 +4,8 @@ His words are in `tracking/REVIEW.md`, the build plan in `docs/build/PASS2.md`. 
 
 ## Story
 - **Mira is not mentioned.** The secret group is Lumen, and only Lumen is spoken of. One sealed Lumen cylinder stands on the shelf in Noah's room. It opens when the work is done.
-- **Noah's face is shown.** He is the man in `concepts/noah/`: pearl skin, silver seams, gold lines at the right temple, amber eyes. He is Lumen's guest and does not know them.
-- **Noah's skin is skin** (Praj, 23 Dec 2026, 19:20, overrides the pearl): it looks like living skin with synthetic elements in it, not porcelain. He is more muscular than in the pictures, with wide lats and a narrow waist. The face stays the face in the pictures.
-- **From the hips to the knees he is synthetic** (Claude's decision, told to Praj with the skin pictures at 20:26; he may change it): matte dark woven fibre with a silver edge, part of him and not clothes, so that living skin never looks undressed. Three skins were shown to him: A pale and cool (in the build until he says otherwise), B warm light tan, C deep bronze brown.
+- **Noah's face is shown.** He is Lumen's guest and does not know them.
+- **How Noah looks is decided by the turnaround Praj sent on 23 Dec 2026, 21:03** (`concepts/noah/noah_turnaround.png`, worked out in `docs/build/NOAH_LOOK.md`): a synthetic man of muscle fibre, warm grey-brown, with thin glowing copper-gold lines in the grooves, a ridged skull and ordinary ears. It replaces the pearl of the first pictures, the living skin asked for at 19:20 and shown in three colours at 20:26, the silver seams and the dark woven hips.
 
 ## Playing
 - **E** starts, sits, stands and leaves everything. **Esc** is the menu and nothing else. The left mouse button works things. **C** looks over his shoulder. **Tab** is the whole ship, **V** the ship from outside.

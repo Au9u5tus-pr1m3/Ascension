@@ -10,6 +10,7 @@ He played about 47 minutes, from the title to the survey. He did none of the six
 | When | His words | What it means | Where it stands |
 |---|---|---|---|
 | 23 Dec, 19:20 | "if you areworking on Noah, can you make him less porcelin, make his skin,skinlike, with synthetic elemenyts, also he needs to be more muscular, should have bigger lats" | Living skin instead of pearl: light goes into it, pores, colour that varies, no china gloss. The synthetic parts stay and stand out (silver seams, gold branches at the temple, amber light behind the jaw, fine panel joints). Much more muscle, wide lats, narrow waist. This overrides "pearl skin" | Three skins shown to him at 20:26 (`Noah three skins.jpg`): A is built in unless he picks B or C. From the hips to the knees he is dark woven fibre, so he does not look undressed: my addition, he may change it |
+| 23 Dec, 21:03 | "hi here is how I want Noah to look like" (a turnaround: front, left, back, right) | A synthetic man of muscle fibre: warm grey-brown, matte, fine strands along every muscle, thin copper-gold lines with a faint glow in the grooves, ridged skull, ordinary ears, amber light below both ears, jointed fingers, very wide shoulders and lats, heavy thighs. Replaces the skins A, B, C, the silver, the big ears and the dark woven part. Saved as `concepts/noah/noah_turnaround.png`; what follows from it is in `docs/build/NOAH_LOOK.md` | With `noah`. The third build waits for him |
 
 ## After the first build
 
