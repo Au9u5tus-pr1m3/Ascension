@@ -24,7 +24,7 @@ public partial class FuelTanks : ArkModule
     /// <summary>These tanks stand an arm's length from Noah's own lamp: give their winding a finer, duller lacquer than the rest of the ship's.</summary>
     static void Satin(Node n)
     {
-        if (Mats.Get("fibre") is not ShaderMaterial shared) return; var m = (ShaderMaterial)shared.Duplicate(); m.SetShaderParameter("clear", 0.16f); m.SetShaderParameter("rough", 0.43f); m.SetShaderParameter("pattern_scale", 3.3f); m.SetShaderParameter("pattern_strength", 0.60f);
+        if (Mats.Get("fibre") is not ShaderMaterial shared) return; var m = (ShaderMaterial)shared.Duplicate(); m.SetShaderParameter(Nm.Of("clear"), 0.16f); m.SetShaderParameter(Nm.Of("rough"), 0.43f); m.SetShaderParameter(Nm.Of("pattern_scale"), 3.3f); m.SetShaderParameter(Nm.Of("pattern_strength"), 0.60f);
         void Go(Node q) { if (q is MeshInstance3D mi && mi.Mesh != null) for (int i = 0; i < mi.Mesh.GetSurfaceCount(); i++) if (mi.GetSurfaceOverrideMaterial(i) == shared) mi.SetSurfaceOverrideMaterial(i, m); foreach (var c in q.GetChildren()) Go(c); }
         Go(n);
     }

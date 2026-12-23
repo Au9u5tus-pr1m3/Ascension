@@ -46,7 +46,7 @@ public partial class ReactorShield : ArkModule
         if (_tag != null) _tag.Basis = _tagHome * Basis.FromEuler(new Vector3(Mathf.DegToRad(2.4f * Mathf.Sin(_t * 1.9f) * (0.4f + gust) + 0.5f * shake * Mathf.Sin(_t * 44f)), 0, Mathf.DegToRad(3.1f * Mathf.Sin(_t * 2.3f + 1) * (0.4f + gust))));
         if (_pull > 0 && _lever != null) { _pull = Mathf.Max(0, _pull - d * 1.1f); float k = Mathf.Sin(Mathf.Min(1, (1 - _pull) * 2.2f) * Mathf.Pi * 0.5f) * Mathf.Min(1, _pull * 3f); _lever.Basis = _leverHome * new Basis(Vector3.Right, Mathf.DegToRad(-9f * k)); }
         float burn = (0.72f + 0.20f * swell + 0.22f * _n.GetNoise1D(_t * 7f)) * Power;
-        _core?.SetInstanceShaderParameter("level", 0.20f * burn); if (_beam != null) _beam.LightEnergy = _beam0 * burn; if (_glow != null) _glow.LightEnergy = _glow0 * burn;
+        _core?.SetInstanceShaderParameter(Nm.Of("level"), 0.20f * burn); if (_beam != null) _beam.LightEnergy = _beam0 * burn; if (_glow != null) _glow.LightEnergy = _glow0 * burn;
     }
 }
 
@@ -58,7 +58,7 @@ static class SpineGlow
     public static void Relays(ArkModule m)
     {
         if (m.Part("glow_relays") is not MeshInstance3D r || Keep.Load<Shader>("res://shaders/ship/fibre.gdshader") is not { } sh) return;
-        if (_relay == null) { _relay = new ShaderMaterial { Shader = sh }; _relay.SetShaderParameter("mode", 1); _relay.SetShaderParameter("wave", 0f); _relay.SetShaderParameter("tint", new Color(1f, 0.50f, 0.13f)); _relay.SetShaderParameter("energy", 2.4f); }
+        if (_relay == null) { _relay = new ShaderMaterial { Shader = sh }; _relay.SetShaderParameter(Nm.Of("mode"), 1); _relay.SetShaderParameter(Nm.Of("wave"), 0f); _relay.SetShaderParameter(Nm.Of("tint"), new Color(1f, 0.50f, 0.13f)); _relay.SetShaderParameter(Nm.Of("energy"), 2.4f); }
         for (int i = 0; i < r.Mesh.GetSurfaceCount(); i++) r.SetSurfaceOverrideMaterial(i, _relay);
     }
     /// <summary>Small things that never stop moving throw no shadow, so the lamps need not redraw theirs.</summary>

@@ -57,14 +57,14 @@ public static class Mats
         if (name.StartsWith("scr_"))
         {
             var sc = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/screen.gdshader") };
-            sc.SetShaderParameter("kind", name switch { "scr_radar" => 0, "scr_bars" => 1, "scr_wave" => 2, "scr_orbit" => 3, "scr_dial" => 5, "scr_key" => 6, "scr_level" => 7, _ => 4 });
+            sc.SetShaderParameter(Nm.Of("kind"), name switch { "scr_radar" => 0, "scr_bars" => 1, "scr_wave" => 2, "scr_orbit" => 3, "scr_dial" => 5, "scr_key" => 6, "scr_level" => 7, _ => 4 });
             return sc;
         }
         switch (name)
         {
             case "glass_floor": return Named("bow_floor");      // the bridge floor: dark glass that mirrors the room (see BowMirror)
             case "chrome": return Named("bow_chrome");          // rooms with glass: BowMirror adds the glow of the world outside
-            case "chrome_in": { var c = Named("bow_chrome"); c.SetShaderParameter("cool", new Color("#d8cdbd")); c.SetShaderParameter("studio", 0.42f); return c; }
+            case "chrome_in": { var c = Named("bow_chrome"); c.SetShaderParameter(Nm.Of("cool"), new Color("#d8cdbd")); c.SetShaderParameter(Nm.Of("studio"), 0.42f); return c; }
             case "glass": return Glass(new Color(0.80f, 0.90f, 0.94f), 0.05f, 0.03f);
             case "glass_warm": return Glass(new Color(1f, 0.88f, 0.70f), 0.10f, 0.05f);
             case "glass_frost": return Glass(new Color(0.86f, 0.92f, 0.95f), 0.32f, 0.55f);
@@ -75,14 +75,14 @@ public static class Mats
         if (!Table.TryGetValue(name, out var t)) { GD.PushWarning($"No material '{name}', using graphite"); t = Table["graphite"]; }
         _metal ??= Keep.Load<Shader>("res://shaders/metal.gdshader");
         var s = new ShaderMaterial { Shader = _metal };
-        s.SetShaderParameter("base", new Color(t.Base));
-        s.SetShaderParameter("metal", t.Metal); s.SetShaderParameter("rough", t.Rough);
-        s.SetShaderParameter("scratch", t.Scratch); s.SetShaderParameter("grime", t.Grime);
-        s.SetShaderParameter("wear", t.Wear); s.SetShaderParameter("wear_color", new Color(t.WearColor));
-        s.SetShaderParameter("wear_metal", t.WearMetal); s.SetShaderParameter("wear_rough", t.WearRough);
-        s.SetShaderParameter("scale", t.Scale); s.SetShaderParameter("bump", t.Bump);
-        s.SetShaderParameter("pattern", t.Pattern); s.SetShaderParameter("pattern_scale", t.PatternScale); s.SetShaderParameter("pattern_strength", t.PatternStrength);
-        s.SetShaderParameter("vary", t.Vary); s.SetShaderParameter("clear", t.Clear);
+        s.SetShaderParameter(Nm.Of("base"), new Color(t.Base));
+        s.SetShaderParameter(Nm.Of("metal"), t.Metal); s.SetShaderParameter(Nm.Of("rough"), t.Rough);
+        s.SetShaderParameter(Nm.Of("scratch"), t.Scratch); s.SetShaderParameter(Nm.Of("grime"), t.Grime);
+        s.SetShaderParameter(Nm.Of("wear"), t.Wear); s.SetShaderParameter(Nm.Of("wear_color"), new Color(t.WearColor));
+        s.SetShaderParameter(Nm.Of("wear_metal"), t.WearMetal); s.SetShaderParameter(Nm.Of("wear_rough"), t.WearRough);
+        s.SetShaderParameter(Nm.Of("scale"), t.Scale); s.SetShaderParameter(Nm.Of("bump"), t.Bump);
+        s.SetShaderParameter(Nm.Of("pattern"), t.Pattern); s.SetShaderParameter(Nm.Of("pattern_scale"), t.PatternScale); s.SetShaderParameter(Nm.Of("pattern_strength"), t.PatternStrength);
+        s.SetShaderParameter(Nm.Of("vary"), t.Vary); s.SetShaderParameter(Nm.Of("clear"), t.Clear);
         Tex(s, "tex_masks", "tex_masks"); Tex(s, "tex_scratch_n", "tex_scratch_n");
         var pat = t.Pattern switch { 2 => "pat_foil_n", 3 => "pat_fibre_n", 5 => "pat_cloth_n", 6 => "pat_cast_n", _ => "" };
         if (pat != "") Tex(s, "tex_pattern_n", pat);
@@ -112,15 +112,15 @@ public static class Mats
             _ => (new Color(1f, 0.7f, 0.4f), 3f),
         };
         var s = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/glow.gdshader") };
-        s.SetShaderParameter("tint", c); s.SetShaderParameter("energy", e);
+        s.SetShaderParameter(Nm.Of("tint"), c); s.SetShaderParameter(Nm.Of("energy"), e);
         return s;
     }
 
     static Material Glass(Color tint, float rough, float haze, float shine = 1f)
     {
         var s = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/glass.gdshader") };
-        s.SetShaderParameter("tint", tint); s.SetShaderParameter("rough", rough); s.SetShaderParameter("haze", haze); s.SetShaderParameter("shine", shine);
-        if (ResourceLoader.Exists("res://assets/textures/tex_masks.png")) s.SetShaderParameter("tex_masks", Keep.Load<Texture2D>("res://assets/textures/tex_masks.png"));
+        s.SetShaderParameter(Nm.Of("tint"), tint); s.SetShaderParameter(Nm.Of("rough"), rough); s.SetShaderParameter(Nm.Of("haze"), haze); s.SetShaderParameter(Nm.Of("shine"), shine);
+        if (ResourceLoader.Exists("res://assets/textures/tex_masks.png")) s.SetShaderParameter(Nm.Of("tex_masks"), Keep.Load<Texture2D>("res://assets/textures/tex_masks.png"));
         return s;
     }
 

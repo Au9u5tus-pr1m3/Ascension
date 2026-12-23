@@ -49,7 +49,7 @@ public partial class CabinChair : Station
 
     protected override void Work(float d)
     {
-        if (Locked || Leaving) return; float want = -Input.GetAxis("left", "right") * 0.95f; var stick = Input.GetVector("look_left", "look_right", "look_up", "look_down"); _look = new Vector2(Mathf.Clamp(_look.X - stick.X * d * 1.6f, -1.35f, 1.35f), Mathf.Clamp(_look.Y - stick.Y * d * 1.2f, -0.95f, 0.85f));
+        if (Locked || Leaving) return; float want = -Input.GetAxis(Nm.Of("left"), Nm.Of("right")) * 0.95f; var stick = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down")); _look = new Vector2(Mathf.Clamp(_look.X - stick.X * d * 1.6f, -1.35f, 1.35f), Mathf.Clamp(_look.Y - stick.Y * d * 1.2f, -0.95f, 0.85f));
         // a long look to one side takes the chair along, slowly
         if (want == 0 && Mathf.Abs(_look.X) > 0.75f) want = Mathf.Sign(_look.X) * (Mathf.Abs(_look.X) - 0.75f) * 0.9f; bool was = Mathf.Abs(_spin) > 0.06f; _spin = Mathf.Lerp(_spin, want, 1 - Mathf.Exp(-d * 2.4f)); if (Mathf.Abs(_spin) > 0.002f) { Room.ChairTurn += _spin * d; if (Mathf.Abs(_look.X) > 0.75f && Mathf.Sign(_spin) == Mathf.Sign(_look.X)) _look.X -= _spin * d; }
         if (!was && Mathf.Abs(_spin) > 0.06f) Sfx.I.At("chair_turn", Room, -22, 0.85f, 6);

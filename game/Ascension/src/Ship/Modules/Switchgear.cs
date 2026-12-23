@@ -50,7 +50,7 @@ public partial class Switchgear : ArkModule
     {
         _closed[i] = closed; if (_lever[i] is not { } l) return;
         l.Basis = _leverHome[i] * new Basis(Vector3.Right, Mathf.DegToRad(OpenAngle) * (1 - closed));
-        _lampOn[i]?.SetInstanceShaderParameter("level", closed > 0.97f && _iso > 0.9f ? 1.3f : 0.03f);
+        _lampOn[i]?.SetInstanceShaderParameter(Nm.Of("level"), closed > 0.97f && _iso > 0.9f ? 1.3f : 0.03f);
         if (_cyl[i] is not { } c || _ram[i] is not { } r) return;
         // the ram and its cylinder always point at each other
         var pin = l.Transform * r.Position; var d = pin - c.Position; var side = _leverHome[i].X; float turn = Angle(c, i, d, side);
@@ -67,7 +67,7 @@ public partial class Switchgear : ArkModule
     public void SetIsolator(float on)
     {
         _iso = on; if (_isolator != null) _isolator.Basis = _isoHome * new Basis(Vector3.Back, Mathf.DegToRad(90) * (1 - on));
-        for (int i = 1; i <= Breakers; i++) _lampOn[i]?.SetInstanceShaderParameter("level", _closed[i] > 0.97f && on > 0.9f ? 1.3f : 0.03f);
+        for (int i = 1; i <= Breakers; i++) _lampOn[i]?.SetInstanceShaderParameter(Nm.Of("level"), _closed[i] > 0.97f && on > 0.9f ? 1.3f : 0.03f);
     }
     public float Isolator => _iso;
 

@@ -24,12 +24,12 @@ public sealed partial class Choose : Control
     {
         float d = (float)delta; _in = Mathf.MoveToward(_in, _out ? 0 : 1, d * (_out ? 5 : 3)); QueueRedraw(); if (_out) { if (_in <= 0) QueueFree(); return; }
         if (_in < 0.9f) return; int was = _at;
-        if (Input.IsActionJustPressed("left") || Input.IsActionJustPressed("look_left")) { _pointer = false; Step(-1); }
-        if (Input.IsActionJustPressed("right") || Input.IsActionJustPressed("look_right")) { _pointer = false; Step(1); }
+        if (Input.IsActionJustPressed(Nm.Of("left")) || Input.IsActionJustPressed(Nm.Of("look_left"))) { _pointer = false; Step(-1); }
+        if (Input.IsActionJustPressed(Nm.Of("right")) || Input.IsActionJustPressed(Nm.Of("look_right"))) { _pointer = false; Step(1); }
         var m = GetLocalMousePosition(); if (Input.GetLastMouseVelocity().Length() > 5) _pointer = true; bool over = false; if (_pointer) for (int i = 0; i < _r.Length; i++) if (_r[i].HasPoint(m) && _o[i].Enabled) { _at = i; over = true; }
         if (was != _at) Sfx.I.Play("ui_move", -14, 1, "Ui");
         if (_auto >= 0) { Finish(Mathf.Clamp(_auto, 0, _o.Length - 1)); return; }
-        if ((Input.IsActionJustPressed("use") || Input.IsActionJustPressed("confirm") || (Input.IsActionJustPressed("grab") && over)) && _o[_at].Enabled) Finish(_at);
+        if ((Input.IsActionJustPressed(Nm.Of("use")) || Input.IsActionJustPressed(Nm.Of("confirm")) || (Input.IsActionJustPressed(Nm.Of("grab")) && over)) && _o[_at].Enabled) Finish(_at);
     }
     void Step(int s) { for (int i = 0; i < _o.Length; i++) { _at = Mathf.PosMod(_at + s, _o.Length); if (_o[_at].Enabled) return; } }
 

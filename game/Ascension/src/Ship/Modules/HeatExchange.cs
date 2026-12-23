@@ -58,6 +58,6 @@ public partial class HeatExchange : ArkModule
             float want = _heat[i] + (Held ? 0.006f : 0.025f) * _n.GetNoise2D(_t * 30, i * 40) * 2; _heatV[i] += ((want - _heatNow[i]) * 60 - _heatV[i] * 9) * Mathf.Min(d, 0.05f); _heatNow[i] += _heatV[i] * Mathf.Min(d, 0.05f); if (d >= 1) { _heatNow[i] = want; _heatV[i] = 0; }
             if (_needle[i] is { } n) n.Basis = _needleHome[i] * new Basis(Vector3.Back, -Mathf.DegToRad(250) * Mathf.Clamp(_heatNow[i] * 0.72f / 0.85f, 0, 1.04f));
         }
-        for (int i = 0; i < Ducts; i++) { _ductNow[i] = Mathf.Lerp(_ductNow[i], _duct[i], 1 - Mathf.Exp(-d * 2.2f)); _pipe[i]?.SetInstanceShaderParameter("heat", _ductNow[i] * (1 + 0.04f * Mathf.Sin(_t * 3.1f + i))); }
+        for (int i = 0; i < Ducts; i++) { _ductNow[i] = Mathf.Lerp(_ductNow[i], _duct[i], 1 - Mathf.Exp(-d * 2.2f)); _pipe[i]?.SetInstanceShaderParameter(Nm.Of("heat"), _ductNow[i] * (1 + 0.04f * Mathf.Sin(_t * 3.1f + i))); }
     }
 }

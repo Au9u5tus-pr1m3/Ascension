@@ -40,7 +40,7 @@ public partial class MagneticSpine : ArkModule
             if (Mathf.Abs(_to[i] - _pos[i]) < 0.05f) { _speed[i] = 0; if ((_wait[i] -= d) < 0) { _to[i] = 6 + 168 * (float)_r.NextDouble(); _wait[i] = 2.5f + 4 * (float)_r.NextDouble(); if (Near) Sfx.I.At("arm_move", n, -16, 0.6f, 8); } }
             else { float want = Mathf.Clamp(_to[i] - _pos[i], -11f, 11f); _speed[i] = Mathf.MoveToward(_speed[i], want, d * 14f); _pos[i] += _speed[i] * d; }
             n.Basis = home * new Basis(Vector3.Back, Mathf.DegToRad(_pos[i] - at0));
-            lamp?.SetInstanceShaderParameter("level", Mathf.Abs(_speed[i]) > 0.5f ? 1.0f : 0.45f + 0.35f * Mathf.Sin(_t * 7f + i));
+            lamp?.SetInstanceShaderParameter(Nm.Of("level"), Mathf.Abs(_speed[i]) > 0.5f ? 1.0f : 0.45f + 0.35f * Mathf.Sin(_t * 7f + i));
         }
         foreach (var (l, e) in _spots) l.LightEnergy = e * (1 + 0.05f * Breath(l.Position.Z * 0.24f));
     }

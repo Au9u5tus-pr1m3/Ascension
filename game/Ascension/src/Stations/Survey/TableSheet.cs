@@ -35,7 +35,7 @@ public partial class TableSheet : Instrument
         _a = Mathf.MoveToward(_a, 1, d * 1.6f); _sayT -= d; if (_was != _t.Showing) { _was = _t.Showing; _cardA = 0; } _cardA = Mathf.MoveToward(_cardA, _t.Showing == SurveyTable.Card.None ? 0 : 1, d * 4);
         Jar = Num(Focus, "jar"); Lens = Num(Focus, "lens"); Craft = Num(Focus, "craft"); Hover = _t.Held != 0 && _t.Showing != SurveyTable.Card.Set ? Math.Max(0, Num(Focus, "site")) : 0;
         // Space takes the first choice on a card, wherever the mouse is
-        if (_t.Showing != SurveyTable.Card.None && _main != "" && !Pad && Input.IsActionJustPressed("confirm") && (Focus == "" || !Focus.StartsWith('c') && Focus != _main)) Press(_main);
+        if (_t.Showing != SurveyTable.Card.None && _main != "" && !Pad && Input.IsActionJustPressed(Nm.Of("confirm")) && (Focus == "" || !Focus.StartsWith('c') && Focus != _main)) Press(_main);
     }
 
     // ---------------------------------------------------------------- helpers

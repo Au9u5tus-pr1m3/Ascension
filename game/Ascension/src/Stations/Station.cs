@@ -53,7 +53,7 @@ public partial class Station : Node3D
         if (!_leaving) { Cam.GlobalTransform = _from.InterpolateWith(view, k); Cam.Fov = Mathf.Lerp(_fromFov, ViewFov, k); }
         else { Cam.GlobalTransform = view.InterpolateWith(home, k); Cam.Fov = Mathf.Lerp(ViewFov, homeFov, k); }
         if (_leaving && _t >= 1) { Active = false; Noah.I.Give(this); Input.MouseMode = Input.MouseModeEnum.Captured; Hud.I.ShowDot = true; Closed?.Invoke(); return; }
-        if (!_leaving && _t >= 1) { if (!Locked && Input.IsActionJustPressed("leave")) { Close(); return; } Work(d); }
+        if (!_leaving && _t >= 1) { if (!Locked && Input.IsActionJustPressed(Nm.Of("leave"))) { Close(); return; } Work(d); }
     }
 
     /// <summary>Where the pointer meets a plane, for turning and dragging things by hand.</summary>
@@ -62,5 +62,5 @@ public partial class Station : Node3D
         var m = GetViewport().GetMousePosition(); var o = Cam.ProjectRayOrigin(m); return plane.IntersectsRay(o, Cam.ProjectRayNormal(m));
     }
     /// <summary>Stick and arrow keys, for playing without a mouse.</summary>
-    protected static Vector2 Stick => Input.GetVector("left", "right", "fwd", "back") + Input.GetVector("look_left", "look_right", "look_up", "look_down");
+    protected static Vector2 Stick => Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")) + Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down"));
 }

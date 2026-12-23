@@ -75,7 +75,7 @@ public partial class LabTable : Node3D
     }
     void Fit(Store s, string name, int kind, string sign, float az)
     {
-        s.Mat = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/lab/store.gdshader"), RenderPriority = -5 }; s.Mat.SetShaderParameter("kind", kind); s.Mat.SetShaderParameter("tall", 0.5f); s.Body = Part("mv_" + name) as MeshInstance3D; if (s.Body != null) { s.Body.MaterialOverride = s.Mat; s.Body.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; }
+        s.Mat = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/lab/store.gdshader"), RenderPriority = -5 }; s.Mat.SetShaderParameter(Nm.Of("kind"), kind); s.Mat.SetShaderParameter(Nm.Of("tall"), 0.5f); s.Body = Part("mv_" + name) as MeshInstance3D; if (s.Body != null) { s.Body.MaterialOverride = s.Mat; s.Body.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; }
         s.Foot = M("store_" + name, P(1.022f, az, 1.0f)).Origin; s.Sign = Signs.Make(sign, 0.085f); AddChild(s.Sign); s.Sign.Position = s.Foot + new Vector3(0, s.Tall + 0.115f, 0);
     }
 
@@ -97,15 +97,15 @@ public partial class LabTable : Node3D
         if (_star != null) _star.Rotation = new Vector3(0, -Mathf.DegToRad(Swing), 0); var at = new Basis(Vector3.Up, -Mathf.DegToRad(Swing)) * _starAt; _starLight.Position = at; _flare.Position = at; var to = (at - new Vector3(0, GlobeY, 0)).Normalized(); Globe.Star = (GlobalBasis * to).Normalized();
         foreach (var j in Jars)
         {
-            j.Level = Mathf.Lerp(j.Level, j.Want, q); j.Fill = Mathf.MoveToward(j.Fill, j.Life != null ? 1 : 0, d * 0.5f); float f = j.Fill * j.Fill * (3 - 2 * j.Fill); Signs.Set(j.Sign, j.Ink, j.Level * (1 - f)); Signs.Set(j.Base, f > 0.5f ? Life : j.Ink, Mathf.Max(0.30f * j.Level, f * 0.9f)); j.Ring?.SetInstanceShaderParameter("level", 0.10f + 0.55f * j.Level + 0.4f * f); if (j.Lamp != null) { j.Lamp.LightEnergy = 0.05f * f + 0.4f * f * (1 - f); j.Lamp.Visible = f > 0.01f; } if (j.Life != null) { j.Life.Wake = 0.12f * f; j.Life.Glow = 0.03f * f; j.Life.Spin(_t * 0.15f); }
+            j.Level = Mathf.Lerp(j.Level, j.Want, q); j.Fill = Mathf.MoveToward(j.Fill, j.Life != null ? 1 : 0, d * 0.5f); float f = j.Fill * j.Fill * (3 - 2 * j.Fill); Signs.Set(j.Sign, j.Ink, j.Level * (1 - f)); Signs.Set(j.Base, f > 0.5f ? Life : j.Ink, Mathf.Max(0.30f * j.Level, f * 0.9f)); j.Ring?.SetInstanceShaderParameter(Nm.Of("level"), 0.10f + 0.55f * j.Level + 0.4f * f); if (j.Lamp != null) { j.Lamp.LightEnergy = 0.05f * f + 0.4f * f * (1 - f); j.Lamp.Visible = f > 0.01f; } if (j.Life != null) { j.Life.Wake = 0.12f * f; j.Life.Glow = 0.03f * f; j.Life.Spin(_t * 0.15f); }
             if (j.Bell != null) j.Bell.Visible = true;
         }
-        foreach (var l in Lenses) { l.Level = Mathf.Lerp(l.Level, l.Want, q); Signs.Set(l.Sign, Hud.Amber, l.Level); l.Ring?.SetInstanceShaderParameter("level", 0.06f + 0.6f * l.Level * l.Level); }
-        foreach (var c in Cradles) { c.Glow = Mathf.Lerp(c.Glow, c.Want, q); c.Ring?.SetInstanceShaderParameter("level", c.Glow); }
+        foreach (var l in Lenses) { l.Level = Mathf.Lerp(l.Level, l.Want, q); Signs.Set(l.Sign, Hud.Amber, l.Level); l.Ring?.SetInstanceShaderParameter(Nm.Of("level"), 0.06f + 0.6f * l.Level * l.Level); }
+        foreach (var c in Cradles) { c.Glow = Mathf.Lerp(c.Glow, c.Want, q); c.Ring?.SetInstanceShaderParameter(Nm.Of("level"), c.Glow); }
         foreach (var s in new[] { Days, Fuel })
         {
             s.Level = Mathf.Lerp(s.Level, s.To, 1 - Mathf.Exp(-d * 3)); s.Ghost = Mathf.Lerp(s.Ghost, s.GhostTo, q); s.SignNow = Mathf.Lerp(s.SignNow, s.SignTo, q); Signs.Set(s.Sign, s.Alarm > 0.5f ? Hud.Alert : Hud.Amber, s.SignNow);
-            s.Mat.SetShaderParameter("clock", _t); s.Mat.SetShaderParameter("level", s.Level); s.Mat.SetShaderParameter("ghost", s.Ghost); s.Mat.SetShaderParameter("keep", s.Keep); s.Mat.SetShaderParameter("alarm", s.Alarm);
+            s.Mat.SetShaderParameter(Nm.Of("clock"), _t); s.Mat.SetShaderParameter(Nm.Of("level"), s.Level); s.Mat.SetShaderParameter(Nm.Of("ghost"), s.Ghost); s.Mat.SetShaderParameter(Nm.Of("keep"), s.Keep); s.Mat.SetShaderParameter(Nm.Of("alarm"), s.Alarm);
         }
     }
 }

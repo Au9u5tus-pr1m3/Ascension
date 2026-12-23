@@ -54,7 +54,7 @@ public partial class ArkScene : Node3D
         var c = Game.I.S.Clock; var st = Game.I.Stage; bool run = st is Stage.Cruise or Stage.Homeward or Stage.Survey;
         if (st is Stage.Survey && Noah.I is { } n && !GetTree().Paused)      // on the voyage the days fly while he sleeps, and only then
         {
-            int was = c.Speed; if (Input.IsActionJustPressed("faster")) c.Speed = c.Speed switch { 1 => 4, 4 => 16, _ => 16 }; if (Input.IsActionJustPressed("slower")) c.Speed = c.Speed switch { 16 => 4, _ => 1 };
+            int was = c.Speed; if (Input.IsActionJustPressed(Nm.Of("faster"))) c.Speed = c.Speed switch { 1 => 4, 4 => 16, _ => 16 }; if (Input.IsActionJustPressed(Nm.Of("slower"))) c.Speed = c.Speed switch { 16 => 4, _ => 1 };
             if (was != c.Speed) { Sfx.I.Play("ui_tick", -8, c.Speed switch { 1 => 0.85f, 4 => 1f, _ => 1.2f }, "Ui"); Hud.I.Toast(c.Speed == 1 ? "Time at its own pace" : $"Time ×{c.Speed}", 1.6f); }
         }
         var sol = c.SolAngle.ToString("0.000000000", System.Globalization.CultureInfo.InvariantCulture); string rad = $"{sol[..5]} {sol[5..8]} {sol[8..]}";

@@ -57,7 +57,7 @@ public partial class Door : Node3D
     }
     static void Dress(GeometryInstance3D g)
     {
-        _line ??= new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/door_line.gdshader") }; if (_halo == null) { _halo = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/door_line.gdshader") }; _halo.SetShaderParameter("soft", 1f); } g.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+        _line ??= new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/door_line.gdshader") }; if (_halo == null) { _halo = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/door_line.gdshader") }; _halo.SetShaderParameter(Nm.Of("soft"), 1f); } g.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         if (g is MeshInstance3D m && m.Mesh != null) for (int i = 0; i < m.Mesh.GetSurfaceCount(); i++) m.SetSurfaceOverrideMaterial(i, (m.Mesh.SurfaceGetMaterial(i)?.ResourceName ?? "").Contains("halo") ? _halo : _line);
     }
     void Build(Node3D model)

@@ -247,7 +247,7 @@ public partial class Crawler : Node3D
         else if (_nextLook < 0) { _nextLook = _r.RandfRange(0.5f, 2.6f); bool ahead = _v > 0.05f; _wantYaw = _r.RandfRange(-1, 1) * (ahead ? 0.30f : 0.75f); _wantPitch = _r.RandfRange(-0.35f, ahead ? 0.05f : 0.35f); if (Now == Mode.Sleep) { _wantYaw = 0; _wantPitch = -0.45f; } }
         float k = 1 - Mathf.Exp(-dt * 16); _eyeYaw = Mathf.Lerp(_eyeYaw, Mathf.Clamp(_wantYaw, -0.8f, 0.8f), k); _eyePitch = Mathf.Lerp(_eyePitch, Mathf.Clamp(_wantPitch, -0.6f, 0.55f), k);
         if (_eye != null) _eye.Basis = Basis.FromEuler(new Vector3(_eyePitch, _eyeYaw, 0));
-        float lv = Now == Mode.Sleep ? 0.10f + 0.05f * Mathf.Sin(_clock * 0.8f) : _blink > 0 ? 0.02f : 0.9f; if (Mathf.Abs(lv - _level) > 0.02f) { _level = Mathf.Lerp(_level, lv, _blink > 0 ? 1 : 1 - Mathf.Exp(-dt * 8)); _glowEye?.SetInstanceShaderParameter("level", _level); }
+        float lv = Now == Mode.Sleep ? 0.10f + 0.05f * Mathf.Sin(_clock * 0.8f) : _blink > 0 ? 0.02f : 0.9f; if (Mathf.Abs(lv - _level) > 0.02f) { _level = Mathf.Lerp(_level, lv, _blink > 0 ? 1 : 1 - Mathf.Exp(-dt * 8)); _glowEye?.SetInstanceShaderParameter(Nm.Of("level"), _level); }
         _nextChirp -= dt; if (_nextChirp < 0) { _nextChirp = _r.RandfRange(50, 160); if (Now != Mode.Sleep && Heard == this) Chirp(-18); }
     }
 
@@ -406,7 +406,7 @@ public partial class WeldFx : Node3D
         Stop(c); var k = _kits.FirstOrDefault(x => x.By == null); if (k == null) return; k.By = c; k.How = how; k.Light.GlobalPosition = at + n * 0.05f;
         if (how == Crawler.Mode.Weld)
         {
-            _seamShader ??= Keep.Load<Shader>("res://shaders/ship/weld_seam.gdshader"); var m = new ShaderMaterial { Shader = _seamShader }; m.SetShaderParameter("seed", (float)_r.NextDouble() * 10); m.SetShaderParameter("head", 0f);
+            _seamShader ??= Keep.Load<Shader>("res://shaders/ship/weld_seam.gdshader"); var m = new ShaderMaterial { Shader = _seamShader }; m.SetShaderParameter(Nm.Of("seed"), (float)_r.NextDouble() * 10); m.SetShaderParameter(Nm.Of("head"), 0f);
             var mesh = new QuadMesh { Size = new Vector2(0.12f, 0.030f) }; var q = new MeshInstance3D { Mesh = mesh, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }; AddChild(q); q.GlobalTransform = new Transform3D(Face(n, along), at + n * 0.004f); k.Seam = new Seam { Quad = q, Mat = m, Hot = true }; _seams.Add(k.Seam);
             while (_seams.Count > 14) { _seams[0].Quad.QueueFree(); _seams.RemoveAt(0); }
         }
@@ -423,15 +423,15 @@ public partial class WeldFx : Node3D
             float n = (float)_r.NextDouble(); k.Flick = n < 0.10f ? 0.08f : Mathf.Lerp(k.Flick, 0.65f + n * 0.7f, 0.6f); float p = on ? k.Flick : 0;
             if (on && !k.Arc.Visible && Hearing.Of(c.Room) > 0.5f) { Sfx.I?.At("weld_start", k.Light, -30, 1, 6); k.Sound = Sfx.I?.Loop("weld_loop", k.Light, -32, 6); }
             if (!on && k.Arc.Visible) { if (k.Sound != null) Sfx.I?.At("weld_stop", k.Light, -32, 1, 6); k.Sound?.QueueFree(); k.Sound = null; }
-            k.Light.Visible = k.Arc.Visible = on; k.Light.LightEnergy = 1.7f * p; k.Light.GlobalPosition = k.Light.GlobalPosition.Lerp(tip + c.Upward * 0.05f, 0.5f); k.Arc.GlobalPosition = tip; k.ArcMat.SetShaderParameter("power", p); k.ArcMat.SetShaderParameter("seed", (float)_r.NextDouble() * 6.28f);
-            k.Sparks.GlobalTransform = new Transform3D(new Basis(new Quaternion(Vector3.Up, c.Upward.Dot(Vector3.Up) < -0.99f ? Vector3.Right : c.Upward)), tip); k.Sparks.Emitting = on; k.Seam?.Mat.SetShaderParameter("head", run);
+            k.Light.Visible = k.Arc.Visible = on; k.Light.LightEnergy = 1.7f * p; k.Light.GlobalPosition = k.Light.GlobalPosition.Lerp(tip + c.Upward * 0.05f, 0.5f); k.Arc.GlobalPosition = tip; k.ArcMat.SetShaderParameter(Nm.Of("power"), p); k.ArcMat.SetShaderParameter(Nm.Of("seed"), (float)_r.NextDouble() * 6.28f);
+            k.Sparks.GlobalTransform = new Transform3D(new Basis(new Quaternion(Vector3.Up, c.Upward.Dot(Vector3.Up) < -0.99f ? Vector3.Right : c.Upward)), tip); k.Sparks.Emitting = on; k.Seam?.Mat.SetShaderParameter(Nm.Of("head"), run);
         }
         else if (k.How == Crawler.Mode.Drill)
         {
             if (on && k.Sound == null) { k.Sound = Hearing.Of(c.Room) > 0.5f ? Sfx.I?.At("drill", k.Light, -32, (float)(0.95 + _r.NextDouble() * 0.1), 5) : null; if (k.Sound != null) k.Sound.Finished += () => k.Sound = null; k.Light.GlobalPosition = tip; }
             k.Sparks.GlobalPosition = tip; k.Sparks.Emitting = on && _r.NextDouble() < 0.7;
         }
-        else { k.Scan.Visible = true; k.ScanMat.SetShaderParameter("at", 0.5f + 0.46f * Mathf.Sin(_t * 1.5f)); k.ScanMat.SetShaderParameter("power", Mathf.Clamp(Mathf.Min(t, 1 - t) * 12, 0, 1)); }
+        else { k.Scan.Visible = true; k.ScanMat.SetShaderParameter(Nm.Of("at"), 0.5f + 0.46f * Mathf.Sin(_t * 1.5f)); k.ScanMat.SetShaderParameter(Nm.Of("power"), Mathf.Clamp(Mathf.Min(t, 1 - t) * 12, 0, 1)); }
     }
 
     public void Stop(Crawler c)
@@ -446,8 +446,8 @@ public partial class WeldFx : Node3D
         float d = (float)delta; _t += d;
         for (int i = _seams.Count - 1; i >= 0; i--)
         {
-            var s = _seams[i]; if (s.Hot) continue; s.Age += d; if (s.Age < 12) s.Mat.SetShaderParameter("cool", s.Age);
-            if (s.Age > 70) { s.Mat.SetShaderParameter("fade", Mathf.Clamp(1 - (s.Age - 70) / 6, 0, 1)); if (s.Age > 76) { s.Quad.QueueFree(); _seams.RemoveAt(i); } }
+            var s = _seams[i]; if (s.Hot) continue; s.Age += d; if (s.Age < 12) s.Mat.SetShaderParameter(Nm.Of("cool"), s.Age);
+            if (s.Age > 70) { s.Mat.SetShaderParameter(Nm.Of("fade"), Mathf.Clamp(1 - (s.Age - 70) / 6, 0, 1)); if (s.Age > 76) { s.Quad.QueueFree(); _seams.RemoveAt(i); } }
         }
     }
 }

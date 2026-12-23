@@ -22,7 +22,7 @@ public partial class Gallery : ArkModule
     /// <summary>The ship's outer plates seen from three metres off: the same metal, with finer wear than from outside.</summary>
     static Material? Hull(string n)
     {
-        if (n is not ("hull" or "hull_pale")) return null; if (Plates.TryGetValue(n, out var had)) return had; var m = (ShaderMaterial)Mats.Get(n).Duplicate(); m.SetShaderParameter("scale", 0.55f); m.SetShaderParameter("bump", 0.22f); m.SetShaderParameter("pattern_scale", 1.6f); m.SetShaderParameter("scratch", 0.3f); m.SetShaderParameter("vary", 0.34f); return Plates[n] = m;
+        if (n is not ("hull" or "hull_pale")) return null; if (Plates.TryGetValue(n, out var had)) return had; var m = (ShaderMaterial)Mats.Get(n).Duplicate(); m.SetShaderParameter(Nm.Of("scale"), 0.55f); m.SetShaderParameter(Nm.Of("bump"), 0.22f); m.SetShaderParameter(Nm.Of("pattern_scale"), 1.6f); m.SetShaderParameter(Nm.Of("scratch"), 0.3f); m.SetShaderParameter(Nm.Of("vary"), 0.34f); return Plates[n] = m;
     }
     // the well in the hull belongs to the view from in here
     Node3D[] _well = []; void Show(bool outside) { foreach (var w in _well) w.Visible = !outside; }
@@ -87,11 +87,11 @@ public partial class Scope : Station
     void Sky(bool on)
     {
         if (SpaceView.I?.GetNodeOrNull<MeshInstance3D>("Sky")?.MaterialOverride is not ShaderMaterial sky || SpaceView.I is not { } v) { if (_deep != null) _deep.Visible = false; return; }
-        bool shift = v.Now is SpaceView.Mode.Gate or SpaceView.Mode.Crossing; if (!shift) sky.SetShaderParameter("star_smear", on ? 0.6f / _near : 1f); if (!on) { if (_deep != null) _deep.Visible = false; return; }
+        bool shift = v.Now is SpaceView.Mode.Gate or SpaceView.Mode.Crossing; if (!shift) sky.SetShaderParameter(Nm.Of("star_smear"), on ? 0.6f / _near : 1f); if (!on) { if (_deep != null) _deep.Visible = false; return; }
         if (_deep == null) { _deepMat = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/scope_stars.gdshader"), RenderPriority = -90 }; _deep = new MeshInstance3D { Name = "DeepSky", TopLevel = true, Mesh = new BoxMesh { Size = Vector3.One * 40000 }, MaterialOverride = _deepMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled, ExtraCullMargin = 16384, IgnoreOcclusionCulling = true, PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off }; AddChild(_deep); }
-        bool far = v.Now == SpaceView.Mode.FarSystem; _deep.Visible = true; _deep.GlobalPosition = Cam.GlobalPosition; _deepMat!.SetShaderParameter("band_map", sky.GetShaderParameter(far ? "band_far" : "band_home")); _deepMat.SetShaderParameter("rich", 1.7f); _deepMat.SetShaderParameter("turn", sky.GetShaderParameter(far ? "far_sky" : "home_sky"));
-        var to = v.WorldCentre - Cam.GlobalPosition; bool globe = v.Now is SpaceView.Mode.Neptune or SpaceView.Mode.FarSystem && v.GlobeRadius > 0 && to.Length() > v.GlobeRadius; var d = to.Normalized(); _deepMat.SetShaderParameter("disc", globe ? new Vector4(d.X, d.Y, d.Z, Mathf.Cos(Mathf.Min(1.55f, Mathf.Asin(v.GlobeRadius / to.Length()) * 1.015f))) : new Vector4(0, 0, 1, 2));
-        var g = v.GateDirection; _deepMat.SetShaderParameter("ring", new Vector4(g.X, g.Y, g.Z, Mathf.Cos(0.016f)));
+        bool far = v.Now == SpaceView.Mode.FarSystem; _deep.Visible = true; _deep.GlobalPosition = Cam.GlobalPosition; _deepMat!.SetShaderParameter(Nm.Of("band_map"), sky.GetShaderParameter(far ? "band_far" : "band_home")); _deepMat.SetShaderParameter(Nm.Of("rich"), 1.7f); _deepMat.SetShaderParameter(Nm.Of("turn"), sky.GetShaderParameter(far ? "far_sky" : "home_sky"));
+        var to = v.WorldCentre - Cam.GlobalPosition; bool globe = v.Now is SpaceView.Mode.Neptune or SpaceView.Mode.FarSystem && v.GlobeRadius > 0 && to.Length() > v.GlobeRadius; var d = to.Normalized(); _deepMat.SetShaderParameter(Nm.Of("disc"), globe ? new Vector4(d.X, d.Y, d.Z, Mathf.Cos(Mathf.Min(1.55f, Mathf.Asin(v.GlobeRadius / to.Length()) * 1.015f))) : new Vector4(0, 0, 1, 2));
+        var g = v.GateDirection; _deepMat.SetShaderParameter(Nm.Of("ring"), new Vector4(g.X, g.Y, g.Z, Mathf.Cos(0.016f)));
     }
 
     public void Look()
@@ -123,9 +123,9 @@ public partial class Scope : Station
     protected override void Work(float d)
     {
         if (!_inside) { if (_dark > 0.001f) return; _inside = true; Since = 0; ViewAt = Out; ViewFov = Wide; Sfx.I.Play("knob", -16, 0.8f); return; }
-        Since += d; if (Input.IsActionJustPressed("leave")) _out = true;
+        Since += d; if (Input.IsActionJustPressed(Nm.Of("leave"))) _out = true;
         if (_out) { if (_dark > 0.001f) return; _inside = false; Sky(false); ViewAt = Eye(0.70f); ViewFov = 34; Seen = _held = ""; Named = 0; Close(); return; }
-        var s = Input.GetVector("look_left", "look_right", "look_up", "look_down") + Input.GetVector("left", "right", "fwd", "back"); if (s.LengthSquared() > 0.001f) Turn(-s.X * d * 3f / _near, -s.Y * d * 3f / _near); if (Input.IsActionPressed("hurry")) _nearWant = Mathf.Min(Most, _nearWant + d * 9);
+        var s = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down")) + Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")); if (s.LengthSquared() > 0.001f) Turn(-s.X * d * 3f / _near, -s.Y * d * 3f / _near); if (Input.IsActionPressed(Nm.Of("hurry"))) _nearWant = Mathf.Min(Most, _nearWant + d * 9);
         // a heavy, well oiled thing: it follows the hand and comes to rest
         var was = _aim; _aim = _aim.Lerp(_want, 1 - Mathf.Exp(-d * 6)); _near = Mathf.Lerp(_near, _nearWant, 1 - Mathf.Exp(-d * 5)); Pose(); NoahBody.I?.Carry(Stand()); ViewAt = Out; ViewFov = Wide;
         _tick += (_aim - was).Length(); if (_tick > 0.030f) { _tick = 0; Sfx.I.Play("dial_tick", -31, 1.25f); }
@@ -169,8 +169,8 @@ public sealed partial class ScopeSheet : Control
     }
     public override void _Process(double delta)
     {
-        if (!IsVisibleInTree()) return; float k = _s.Open_, e = k * k * (3 - 2 * k), t = (float)Time.GetTicksMsec() * 0.001f; bool eye = _s.Inside; _mat.SetShaderParameter("ratio", Size.X / Mathf.Max(1, Size.Y)); _mat.SetShaderParameter("glass", eye ? 1f : 0f); _mat.SetShaderParameter("open", eye ? e * Round : e * 2.9f);
-        _mat.SetShaderParameter("slip", eye ? new Vector2(Mathf.Sin(t * 0.7f) * 0.6f + Mathf.Sin(t * 1.9f) * 0.3f, Mathf.Cos(t * 0.9f) * 0.6f + Mathf.Sin(t * 2.3f + 1) * 0.3f) * 0.006f : Vector2.Zero);
+        if (!IsVisibleInTree()) return; float k = _s.Open_, e = k * k * (3 - 2 * k), t = (float)Time.GetTicksMsec() * 0.001f; bool eye = _s.Inside; _mat.SetShaderParameter(Nm.Of("ratio"), Size.X / Mathf.Max(1, Size.Y)); _mat.SetShaderParameter(Nm.Of("glass"), eye ? 1f : 0f); _mat.SetShaderParameter(Nm.Of("open"), eye ? e * Round : e * 2.9f);
+        _mat.SetShaderParameter(Nm.Of("slip"), eye ? new Vector2(Mathf.Sin(t * 0.7f) * 0.6f + Mathf.Sin(t * 1.9f) * 0.3f, Mathf.Cos(t * 0.9f) * 0.6f + Mathf.Sin(t * 2.3f + 1) * 0.3f) * 0.006f : Vector2.Zero);
         if (eye && _s.Since < 0.02f && _keys <= 0) _shown++; _keys = Mathf.MoveToward(_keys, eye && _shown <= 2 && _s.Since is > 1.0f and < 9f ? 1 : 0, (float)delta * 1.6f); QueueRedraw();
     }
     void T(string s, Vector2 p, int size, Color c, Font f) { DrawString(f, p + Vector2.Down, s, HorizontalAlignment.Left, -1, size, new Color(0, 0, 0, 0.7f * c.A)); DrawString(f, p, s, HorizontalAlignment.Left, -1, size, c); }

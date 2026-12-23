@@ -8,7 +8,7 @@ public partial class Spark : MeshInstance3D
 {
     static QuadMesh? _q; static ShaderMaterial? _m;
     public Spark() { Mesh = _q ??= new QuadMesh { Size = Vector2.One }; MaterialOverride = _m ??= new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/lab/spark.gdshader")!, RenderPriority = 11 }; CastShadow = ShadowCastingSetting.Off; GIMode = GIModeEnum.Disabled; ExtraCullMargin = 0.2f; Visible = false; }
-    public void Set(Vector3 at, float size, Color ink, float power) { bool on = power > 0.01f && size > 0.0005f; Visible = on; if (!on) return; GlobalPosition = at; Scale = Vector3.One * size; SetInstanceShaderParameter("ink", ink); SetInstanceShaderParameter("power", power); }
+    public void Set(Vector3 at, float size, Color ink, float power) { bool on = power > 0.01f && size > 0.0005f; Visible = on; if (!on) return; GlobalPosition = at; Scale = Vector3.One * size; SetInstanceShaderParameter(Nm.Of("ink"), ink); SetInstanceShaderParameter(Nm.Of("power"), power); }
 }
 
 /// <summary>One craft on its way between the ship and the ground, as a light with a short tail. It flares where it meets the air.</summary>
@@ -39,16 +39,16 @@ public partial class WorldBead : Node3D
     public WorldBead(int world, LabTable t) { World = world; _t = t; Size = world switch { 1 => 0.060f, 2 => 0.075f, 3 => 0.088f, _ => 0.090f }; }
     public override void _Ready()
     {
-        _m = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/lab/bead.gdshader")! }; var map = $"res://assets/textures/space/{Maps[World]}.jpg"; if (ResourceLoader.Exists(map)) _m.SetShaderParameter("map", Keep.Load<Texture2D>(map)!); _m.SetShaderParameter("air", Air[World]); _m.SetShaderParameter("hot", World == 2 ? 1f : 0f);
+        _m = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/lab/bead.gdshader")! }; var map = $"res://assets/textures/space/{Maps[World]}.jpg"; if (ResourceLoader.Exists(map)) _m.SetShaderParameter(Nm.Of("map"), Keep.Load<Texture2D>(map)!); _m.SetShaderParameter(Nm.Of("air"), Air[World]); _m.SetShaderParameter(Nm.Of("hot"), World == 2 ? 1f : 0f);
         _ball = new MeshInstance3D { Mesh = new SphereMesh { Radius = Size, Height = Size * 2, RadialSegments = 40, Rings = 20 }, MaterialOverride = _m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled }; AddChild(_ball);
-        if (World == 3) { _r = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/lab/bead_ring.gdshader")! }; if (ResourceLoader.Exists("res://assets/textures/space/rings.png")) _r.SetShaderParameter("strip", Keep.Load<Texture2D>("res://assets/textures/space/rings.png")!); AddChild(new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One * Size * 4.5f }, MaterialOverride = _r, RotationDegrees = new Vector3(-72, 0, 14), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled }); }
+        if (World == 3) { _r = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/lab/bead_ring.gdshader")! }; if (ResourceLoader.Exists("res://assets/textures/space/rings.png")) _r.SetShaderParameter(Nm.Of("strip"), Keep.Load<Texture2D>("res://assets/textures/space/rings.png")!); AddChild(new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One * Size * 4.5f }, MaterialOverride = _r, RotationDegrees = new Vector3(-72, 0, 14), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled }); }
         foreach (var w in SurveyDirector.Data.Kinds.Where(k => k.World == World).Select(k => k.Want).Distinct().Take(3)) { _want[_n] = w; _sign[_n] = Signs.Make("Want" + w, 0.052f); AddChild(_sign[_n]); _n++; }
         if (World == 3) { _sign[_n] = Signs.Make("Tank", 0.052f); AddChild(_sign[_n]); _n++; }
     }
     /// <summary>What it could still give: the signs of places that are filled go dark.</summary>
     public void Show(Func<Want, bool> filled, bool visible, float d)
     {
-        _near = Mathf.MoveToward(_near, visible ? 1 : 0, d * 1.6f); Visible = _near > 0.01f; if (!Visible) return; _lift = Mathf.Lerp(_lift, Lift, 1 - Mathf.Exp(-d * 9)); _ball.RotateY(d * 0.12f); Scale = Vector3.One * Mathf.Max(0.001f, _near * (1 + 0.22f * _lift)); _m.SetShaderParameter("star", _t.Globe.Star); _m.SetShaderParameter("lift", _lift); _r?.SetShaderParameter("lift", _lift);
+        _near = Mathf.MoveToward(_near, visible ? 1 : 0, d * 1.6f); Visible = _near > 0.01f; if (!Visible) return; _lift = Mathf.Lerp(_lift, Lift, 1 - Mathf.Exp(-d * 9)); _ball.RotateY(d * 0.12f); Scale = Vector3.One * Mathf.Max(0.001f, _near * (1 + 0.22f * _lift)); _m.SetShaderParameter(Nm.Of("star"), _t.Globe.Star); _m.SetShaderParameter(Nm.Of("lift"), _lift); _r?.SetShaderParameter(Nm.Of("lift"), _lift);
         for (int i = 0; i < _n; i++) { _sign[i].Position = new Vector3(0, -Size - 0.045f, 0); bool f = World != 3 && filled(_want[i]); Signs.Set(_sign[i], Hud.Amber, _near * (f ? 0.12f : 0.42f + 0.5f * _lift)); float x = (i - (_n - 1) / 2f) * 0.060f; if (GetViewport()?.GetCamera3D() is { } c) _sign[i].GlobalPosition = GlobalPosition - Vector3.Up * (Size * 1.15f + 0.042f) + c.GlobalBasis.X * x; }
     }
 }

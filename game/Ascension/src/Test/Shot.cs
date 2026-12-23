@@ -14,7 +14,7 @@ public partial class Shot : Node
     public static Shot I { get; private set; } = null!;
     public Dictionary<string, string> Args { get; } = new();
     public bool Active => Args.ContainsKey("shot") || Args.ContainsKey("play") || Args.ContainsKey("views");
-    int _child = -1, _again = 1, _nth; double _childDie; string _exe = ""; string[] _exeArgs = []; double _look; System.Diagnostics.Process? _parent; double _t, _next, _dieAt; int _n; Camera3D? _cam; readonly System.Text.StringBuilder _log = new(); ulong _t0;
+    int _child = -1, _again = 1, _nth; string _fresh = ""; double _childDie; string _exe = ""; string[] _exeArgs = []; double _look; System.Diagnostics.Process? _parent; double _t, _next, _dieAt; int _n; Camera3D? _cam; readonly System.Text.StringBuilder _log = new(); ulong _t0;
 
     /// <summary>What the game is busy with, for the watcher: if the picture ever freezes in a test, this says where.</summary>
     public static volatile string Doing = "starting"; static long _beat;
@@ -22,9 +22,12 @@ public partial class Shot : Node
     {
         var t = new System.Threading.Thread(() =>
         {
-            long last = -1; int still = 0; while (true)
+            long last = -1; int still = 0, stuck = 0; string on = ""; while (true)
             {
-                System.Threading.Thread.Sleep(1000); long b = System.Threading.Interlocked.Read(ref _beat); if (b != last) { last = b; still = 0; continue; }
+                System.Threading.Thread.Sleep(1000);
+                // pictures go on, but the way from one scene to the next does not
+                if (Director.I is { Busy: true } && Doing == on) { if (++stuck is 20 or 60) try { File.AppendAllText(to, $"{DateTime.Now:HH:mm:ss} between two scenes for {stuck}s. Busy with: {Doing}\n"); } catch { } } else { stuck = 0; on = Doing; }
+                long b = System.Threading.Interlocked.Read(ref _beat); if (b != last) { last = b; still = 0; continue; }
                 if (++still is 8 or 30 or 90) try { File.AppendAllText(to, $"{DateTime.Now:HH:mm:ss} no new frame for {still}s, after {b} frames. Busy with: {Doing}\n"); } catch { }
             }
         }) { IsBackground = true, Name = "watcher" }; t.Start();
@@ -49,7 +52,7 @@ public partial class Shot : Node
             var here = ProjectSettings.GlobalizePath("res://"); var data = Path.GetFullPath(here + Arg("data", "../test_data")); Directory.CreateDirectory(data); OS.SetEnvironment("APPDATA", data);
             var c = new List<string>(); if (exe == "self") c.AddRange(new[] { "--path", here }); c.AddRange(new[] { "--log-file", here + "captures/game.log", "--" });
             for (int i = 0; i < a.Count; i++) { if (a[i] is "--exe" or "--data") { i++; continue; } c.Add(a[i]); } c.AddRange(new[] { "--out", here + "captures", "--parent", System.Environment.ProcessId.ToString() });
-            _again = int.Parse(Arg("starts", "1")); int si = c.IndexOf("--starts"); if (si >= 0) c.RemoveRange(si, 2); _exe = exe == "self" ? OS.GetExecutablePath() : here + exe; _exeArgs = c.ToArray(); if (_again > 1) File.WriteAllText(here + "captures/starts.log", "");
+            _again = int.Parse(Arg("starts", "1")); int si = c.IndexOf("--starts"); if (si >= 0) c.RemoveRange(si, 2); _exe = exe == "self" ? OS.GetExecutablePath() : here + exe; _exeArgs = c.ToArray(); if (_again > 1) File.WriteAllText(here + "captures/starts.log", ""); int fi = c.IndexOf("--fresh"); if (fi >= 0) { c.RemoveRange(fi, 2); _exeArgs = c.ToArray(); _fresh = data; Fresh(); }      // "--fresh 1": every start is the very first one, with no cache at all
             _child = OS.CreateProcess(_exe, _exeArgs); GD.Print($"[shot] started {exe} as {_child}"); Args.Clear(); Args["idle"] = "1"; _t0 = Time.GetTicksMsec(); _childDie = F(a.SkipWhile(x => x != "--max").Skip(1).FirstOrDefault() ?? "170") + 30; return;
         }
         if (Args.TryGetValue("parent", out var par)) try { _parent = System.Diagnostics.Process.GetProcessById(int.Parse(par)); } catch { GetTree().Quit(); }
@@ -63,6 +66,7 @@ public partial class Shot : Node
         _t0 = Time.GetTicksMsec();
     }
 
+    void Fresh() { if (_fresh == "") return; var d = $"{_fresh}/cold_{DateTime.Now:HHmmss}"; Directory.CreateDirectory(d); OS.SetEnvironment("APPDATA", d); }
     void ForceStage(int s) => Game.I.S.Stage = (Stage)s;
     public override void _Ready()
     {
@@ -93,7 +97,7 @@ public partial class Shot : Node
             {
                 // "--starts 12": open and close the game again and again, and write down how each time went
                 _nth++; string end = "closed without a word"; try { end = File.ReadAllLines(cap + "play.log").LastOrDefault(l => l.Trim() != "") ?? end; File.WriteAllText(cap + "play.log", ""); } catch { } File.AppendAllText(cap + "starts.log", $"{DateTime.Now:HH:mm:ss} start {_nth}: {(Time.GetTicksMsec() - _t0) / 1000.0:0}s, {end.Trim()}\n");
-                if (--_again > 0) { _t0 = Time.GetTicksMsec(); _child = OS.CreateProcess(_exe, _exeArgs); return; } File.WriteAllText(cap + "play.log", "STARTS DONE");
+                if (--_again > 0) { Fresh(); _t0 = Time.GetTicksMsec(); _child = OS.CreateProcess(_exe, _exeArgs); return; } File.WriteAllText(cap + "play.log", "STARTS DONE");
             }
             GD.Print("[shot] the exported game has closed"); GetTree().Quit(); return;
         }

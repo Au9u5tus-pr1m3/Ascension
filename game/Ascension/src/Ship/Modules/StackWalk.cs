@@ -38,8 +38,8 @@ public partial class Bench : Station
     void Turn(float x, float y) => _want = new Vector2(Mathf.Clamp(_want.X + x, -Mathf.DegToRad(Yaw), Mathf.DegToRad(Yaw)), Mathf.Clamp(_want.Y + y, -Mathf.DegToRad(Down), Mathf.DegToRad(Up)));
     protected override void Work(float d)
     {
-        var s = Input.GetVector("look_left", "look_right", "look_up", "look_down"); if (s.LengthSquared() > 0.001f) Turn(-s.X * d * 1.8f, -s.Y * d * 1.3f); _look = _look.Lerp(_want, 1 - Mathf.Exp(-d * 9));
+        var s = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down")); if (s.LengthSquared() > 0.001f) Turn(-s.X * d * 1.8f, -s.Y * d * 1.3f); _look = _look.Lerp(_want, 1 - Mathf.Exp(-d * 9));
         // he leans a little the way he looks, further when he looks down over the edge
-        float down = Mathf.Max(0, -_look.Y); var b = _seat.Basis; ViewAt = new Transform3D(b * Basis.FromEuler(new Vector3(_look.Y, _look.X, 0)), _seat.Origin - b.X * _look.X * 0.10f - b.Z * down * 0.20f - b.Y * down * 0.04f); if (Input.IsActionJustPressed("use")) Close();
+        float down = Mathf.Max(0, -_look.Y); var b = _seat.Basis; ViewAt = new Transform3D(b * Basis.FromEuler(new Vector3(_look.Y, _look.X, 0)), _seat.Origin - b.X * _look.X * 0.10f - b.Z * down * 0.20f - b.Y * down * 0.04f); if (Input.IsActionJustPressed(Nm.Of("use"))) Close();
     }
 }

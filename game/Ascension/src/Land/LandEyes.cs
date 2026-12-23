@@ -48,7 +48,7 @@ public abstract partial class LandEyes : Node3D, ILandOne
     }
     protected void See(float d)
     {
-        T += d; Loss = Mathf.MoveToward(Loss, LossTo, d * (LossTo > Loss ? 0.8f : 1.1f)); Open_ = Mathf.MoveToward(Open_, OpenTo, d * 1.3f); Lens.SetShaderParameter("loss", Loss); Lens.SetShaderParameter("clock", T); Lens.SetShaderParameter("open_", Open_ * Open_);
+        T += d; Loss = Mathf.MoveToward(Loss, LossTo, d * (LossTo > Loss ? 0.8f : 1.1f)); Open_ = Mathf.MoveToward(Open_, OpenTo, d * 1.3f); Lens.SetShaderParameter(Nm.Of("loss"), Loss); Lens.SetShaderParameter(Nm.Of("clock"), T); Lens.SetShaderParameter(Nm.Of("open_"), Open_ * Open_);
     }
     protected LandTale Tale(LandEnd end, IEnumerable<Find> got) => new() { How = Kind, End = end, Brought = end == LandEnd.Fell ? new() : got.ToList(), Lost = end == LandEnd.Fell ? got.ToList() : new(), Marked = Things.Where(t => Seen.Contains(t) && !t.Spot.Gone && !t.Spot.Extra).Select(t => t.Spot.Find).ToList(), Met = Run.Met.ToList(), Seconds = Run.Time - _began, Harm = 1 - Mathf.Clamp(Run.Body, 0, 1), Extra = Things.Where(t => t.Spot.Extra).Select(t => t.Spot.Find).ToHashSet() }; protected double _began;
 }
@@ -92,7 +92,7 @@ public partial class LandGuide : LandEyes
 
     void Drive(float d, Vector3 f)
     {
-        var i = Auto ? Script(f, d) : Input.GetVector("left", "right", "fwd", "back"); var stick = Input.GetVector("look_left", "look_right", "look_up", "look_down"); if (stick.LengthSquared() > 0.001f) Turn(-stick.X * d * 2.0f, -stick.Y * d * 1.5f); bool run = Auto || Input.IsActionPressed("hurry"); var want = new Basis(Vector3.Up, Yaw) * new Vector3(i.X, 0, i.Y); float top = D.Crawler.Speed * (run ? 1.75f : 1), climb = 0, wade = 0;
+        var i = Auto ? Script(f, d) : Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")); var stick = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down")); if (stick.LengthSquared() > 0.001f) Turn(-stick.X * d * 2.0f, -stick.Y * d * 1.5f); bool run = Auto || Input.IsActionPressed(Nm.Of("hurry")); var want = new Basis(Vector3.Up, Yaw) * new Vector3(i.X, 0, i.Y); float top = D.Crawler.Speed * (run ? 1.75f : 1), climb = 0, wade = 0;
         if (want.LengthSquared() > 0.01f)
         {
             want = want.Normalized(); var (gx, gz) = R.Grade(f.X, f.Z, 0.9f); climb = gx * want.X + gz * want.Z; float cross = Mathf.Abs(gx * want.Z - gz * want.X); if (climb > 0.95f) { top = 0; if ((_slip -= d) < 0) { _slip = 1.2f; Sight.Hurt(); Run.Sting(0.35f); _shake = 0.02f; LandTalk.Any("lk_steep"); } } else top *= 1 - 0.62f * Mathf.Clamp((climb - 0.20f) / 0.7f, 0, 1); if (cross > 0.8f) top *= 0.6f;
@@ -166,7 +166,7 @@ public partial class LandScout : LandEyes
     }
     void Fly(float d)
     {
-        var i = Auto ? Script(d) : Input.GetVector("left", "right", "fwd", "back"); var stick = Input.GetVector("look_left", "look_right", "look_up", "look_down"); if (stick.LengthSquared() > 0.001f) Turn(-stick.X * d * 1.9f, -stick.Y * d * 1.4f); var look = Basis.FromEuler(new Vector3(Pitch, Yaw, 0)); var want = (look * new Vector3(i.X, 0, i.Y)) * D.Drone.Speed * (Input.IsActionPressed("hurry") ? 1.35f : 1); if (Input.IsActionPressed("confirm") && !Auto) want.Y += D.Drone.Speed * 0.6f;
+        var i = Auto ? Script(d) : Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")); var stick = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down")); if (stick.LengthSquared() > 0.001f) Turn(-stick.X * d * 1.9f, -stick.Y * d * 1.4f); var look = Basis.FromEuler(new Vector3(Pitch, Yaw, 0)); var want = (look * new Vector3(i.X, 0, i.Y)) * D.Drone.Speed * (Input.IsActionPressed(Nm.Of("hurry")) ? 1.35f : 1); if (Input.IsActionPressed(Nm.Of("confirm")) && !Auto) want.Y += D.Drone.Speed * 0.6f;
         // the wind has a say, more and more
         var W = World.Look; float gust = Mathf.Max(0, Run.Wind - 0.35f); want += new Vector3(W.WindWay.X, 0, W.WindWay.Y) * gust * 6 + new Vector3(_n.GetNoise2D(T * 0.9f, 3), _n.GetNoise2D(T * 1.1f, 60) * 0.6f, _n.GetNoise2D(T * 0.8f, 120)) * gust * 9;
         float ground = Mathf.Max(R.Near(_at.X, _at.Z), W.HasSea ? World.SeaNow : -1000), ahead = Mathf.Max(R.Near(_at.X + _v.X * 0.7f, _at.Z + _v.Z * 0.7f), ground), high = _at.Y - Mathf.Max(ground, ahead); if (high < 4) want.Y = Mathf.Max(want.Y, (4 - high) * 4); if (high > 55) want.Y = Mathf.Min(want.Y, (55 - high) * 1.2f); float far = new Vector2(_at.X, _at.Z).Length(); if (far > 430) want += new Vector3(-_at.X, 0, -_at.Z).Normalized() * (far - 430) * 0.7f; _v = _v.Lerp(want, 1 - Mathf.Exp(-d * 2.1f));

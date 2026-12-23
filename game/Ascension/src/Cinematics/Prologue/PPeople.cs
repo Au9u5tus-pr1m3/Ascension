@@ -130,7 +130,7 @@ internal sealed class ProFolk
     public Vector3 Fist(string clip, string side, double s = 0) { var h = Where(clip, "hand_" + side, s); return h.Origin + h.Basis * ProPeople.Fist(J, side); }
     /// <summary>Metres a second at which the clip's feet stand still on the ground.</summary>
     public float Pace(string clip) { var c = ProPeople.Move(clip); return c.Stride.Z * J[0].Y / c.Seconds; }
-    public ShaderMaterial Dress(params (string, Variant)[] p) { var m = PKit.Shade("crowd", p); if (Bones != null) m.SetShaderParameter("bones", Bones); return m; }
+    public ShaderMaterial Dress(params (string, Variant)[] p) { var m = PKit.Shade("crowd", p); if (Bones != null) m.SetShaderParameter(Nm.Of("bones"), Bones); return m; }
 }
 
 /// <summary>A lead: full skeleton, real hair, moved by the edit.</summary>

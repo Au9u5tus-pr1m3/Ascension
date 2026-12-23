@@ -92,7 +92,7 @@ public partial class NoahBody : Node3D
     void Lit(NoahRig r, Transform3D fig)
     {
         var up = fig.Basis; float yaw = up.GetEuler().Y; _stage.GlobalTransform = new Transform3D(new Basis(Vector3.Up, yaw), fig * r.Hips); var land = LandWorld.I; int where = Stance == "pod" ? 0 : land == null ? 1 : 2;
-        if (where != _where) { _where = where; foreach (var m in Skins) { m.SetShaderParameter("cap", where == 0 ? 9f : where == 1 ? 0.90f : 0.80f); m.SetShaderParameter("sky", where == 2 ? 0.75f : 1f); } }
+        if (where != _where) { _where = where; foreach (var m in Skins) { m.SetShaderParameter(Nm.Of("cap"), where == 0 ? 9f : where == 1 ? 0.90f : 0.80f); m.SetShaderParameter(Nm.Of("sky"), where == 2 ? 0.75f : 1f); } }
         float k = Fill * (where == 0 ? 1 : where == 1 ? 0.8f : Ashore * (0.10f + 0.12f * Mathf.Max(land!.Look.Storm, land.Look.Dark))); _key.LightEnergy = 1.5f * k; _rim.LightEnergy = 0.5f * k; _soft.LightEnergy = 0.28f * k;
         for (int s = 0; s < 2; s++) { var t = HeadFree(r); _amber[s].GlobalPosition = fig * (r.P[r.Head] + t * (new Vector3(s == 0 ? -0.088f : 0.088f, 1.655f, -0.045f) - r.RestP[r.Head])); _amber[s].LightEnergy = 0.10f * (1 + _strain); }
     }

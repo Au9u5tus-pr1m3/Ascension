@@ -21,7 +21,7 @@ public partial class PodEyes : Station
 
     public override void _Process(double delta)
     {
-        float d = (float)delta; _t += d; var s = Input.GetVector("look_left", "look_right", "look_up", "look_down"); if (FreeLook) _look = new Vector2(Mathf.Clamp(_look.X - s.X * d * 1.6f, -0.85f, 0.85f), Mathf.Clamp(_look.Y - s.Y * d * 1.2f, -0.75f, 0.55f)); else _look = _look.Lerp(new Vector2(0.02f * Mathf.Sin(_t * 0.5f), 0.02f), 1 - Mathf.Exp(-d * 0.35f));
+        float d = (float)delta; _t += d; var s = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down")); if (FreeLook) _look = new Vector2(Mathf.Clamp(_look.X - s.X * d * 1.6f, -0.85f, 0.85f), Mathf.Clamp(_look.Y - s.Y * d * 1.2f, -0.75f, 0.55f)); else _look = _look.Lerp(new Vector2(0.02f * Mathf.Sin(_t * 0.5f), 0.02f), 1 - Mathf.Exp(-d * 0.35f));
         var b = EyeAt; float breath = Mathf.Sin(_t * 1.15f); ViewAt = new Transform3D(b.Basis * Basis.FromEuler(new Vector3(_look.Y + breath * 0.006f, _look.X, 0.006f * Mathf.Sin(_t * 0.37f))), b.Origin + _off + new Vector3(0, breath * 0.004f, 0) + b.Basis * new Vector3(Mathf.Sin(-_look.X) * 0.05f, 0, 0)); base._Process(delta);
         Living(d); if (_hand is { } h && Noah.I != null) Noah.I.Hand.Reach(_held == "eye" ? b * h : h, _pose);
     }
@@ -34,7 +34,7 @@ public partial class PodEyes : Station
     /// <summary>Wait for the player to do one thing.</summary>
     public async Task Offer(string label)
     {
-        bool clean = Hud.I.Clean; Hud.I.Clean = false; Hud.I.ShowDot = false; Hud.I.Prompt("E", label); _auto = false; do await Frame(); while (!Input.IsActionJustPressed("use") && !Input.IsActionJustPressed("grab") && !_auto); _auto = false; Hud.I.NoPrompt(); Hud.I.Clean = clean; Hud.I.ShowDot = false;
+        bool clean = Hud.I.Clean; Hud.I.Clean = false; Hud.I.ShowDot = false; Hud.I.Prompt("E", label); _auto = false; do await Frame(); while (!Input.IsActionJustPressed(Nm.Of("use")) && !Input.IsActionJustPressed(Nm.Of("grab")) && !_auto); _auto = false; Hud.I.NoPrompt(); Hud.I.Clean = clean; Hud.I.ShowDot = false;
     }
 
     // ---- his hand: held a forearm's length before his eyes, on this side of the glass

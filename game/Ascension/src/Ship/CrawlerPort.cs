@@ -35,7 +35,7 @@ public partial class CrawlerPort : Node3D
         }
         else { Open = Want; _v = 0; _moving = false; }
         if (_lid != null) _lid.Rotation = new Vector3(Mathf.DegToRad(Most * Open), 0, 0);
-        _glow = Mathf.Lerp(_glow, Open > 0.01f || Want > 0 ? 1.15f : 0.22f, 1 - Mathf.Exp(-dt * 4)); float g = _glow * (Want > 0 && Open < 0.99f ? 0.8f + 0.2f * Mathf.Sin(_t * 7) : 1); if (Mathf.Abs(g - _lit) > 0.02f) { _lit = g; _sign?.SetInstanceShaderParameter("level", g); _ring?.SetInstanceShaderParameter("level", 0.3f + g); }
+        _glow = Mathf.Lerp(_glow, Open > 0.01f || Want > 0 ? 1.15f : 0.22f, 1 - Mathf.Exp(-dt * 4)); float g = _glow * (Want > 0 && Open < 0.99f ? 0.8f + 0.2f * Mathf.Sin(_t * 7) : 1); if (Mathf.Abs(g - _lit) > 0.02f) { _lit = g; _sign?.SetInstanceShaderParameter(Nm.Of("level"), g); _ring?.SetInstanceShaderParameter(Nm.Of("level"), 0.3f + g); }
     }
     void Say(string cue, float db) { if (Sfx.I != null && Hearing.Of(Room) > 0.5f) Sfx.I.At(cue, this, db, 0.97f + GD.Randf() * 0.06f, 5); }
 }

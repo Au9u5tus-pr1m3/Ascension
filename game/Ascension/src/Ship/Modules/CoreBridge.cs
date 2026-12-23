@@ -20,7 +20,7 @@ public partial class CoreBridge : ArkModule
 static class StackLook
 {
     /// <summary>Most lamps here only glow, and their light is baked into the model. Turn it up when the few real lamps are off.</summary>
-    public static void Far(Node? n, bool far) { if (n is MeshInstance3D m) m.SetInstanceShaderParameter("far_lamps", far ? 1.15f : 0.62f); if (n != null) foreach (var c in n.GetChildren()) Far(c, far); }
+    public static void Far(Node? n, bool far) { if (n is MeshInstance3D m) m.SetInstanceShaderParameter(Nm.Of("far_lamps"), far ? 1.15f : 0.62f); if (n != null) foreach (var c in n.GetChildren()) Far(c, far); }
     /// <summary>Switch the colliders of one named body on or off.</summary>
     public static void Solid(Node n, string name, bool on, uint layer = 1) { foreach (var c in n.GetChildren()) { if (c is StaticBody3D b && (b.Name.ToString().StartsWith(name) || n.Name.ToString().StartsWith(name))) b.CollisionLayer = on ? layer : 0u; Solid(c, name, on, layer); } }
 }

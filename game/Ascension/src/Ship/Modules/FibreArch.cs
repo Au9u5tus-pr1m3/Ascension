@@ -23,7 +23,7 @@ public partial class FibreArch : ArkModule
         if (Keep.Load<Shader>("res://shaders/ship/fibre.gdshader") is { } sh)
         {
             _glass = new ShaderMaterial { Shader = sh }; _near = new ShaderMaterial { Shader = new Shader { Code = sh.Code.Replace("#define SWAY", "#define CLEAR").Replace("shadows_disabled;", "shadows_disabled, depth_prepass_alpha;") } };   // the twelve near ones are clear, and hold still so their shadows can be kept
-            _near.SetShaderParameter("radius", 0.0034f); _near.SetShaderParameter("spacing", 1.1f); _near.SetShaderParameter("speed", 0.75f); _near.SetShaderParameter("busy", 0.95f); _near.SetShaderParameter("tail", 5.5f); _near.SetShaderParameter("energy", 4.2f);
+            _near.SetShaderParameter(Nm.Of("radius"), 0.0034f); _near.SetShaderParameter(Nm.Of("spacing"), 1.1f); _near.SetShaderParameter(Nm.Of("speed"), 0.75f); _near.SetShaderParameter(Nm.Of("busy"), 0.95f); _near.SetShaderParameter(Nm.Of("tail"), 5.5f); _near.SetShaderParameter(Nm.Of("energy"), 4.2f);
         }
         if (Part("glass_fibres") is MeshInstance3D f && _glass != null) for (int i = 0; i < f.Mesh.GetSurfaceCount(); i++) f.SetSurfaceOverrideMaterial(i, _glass);
         for (int i = 1; i <= Strands; i++)
@@ -70,7 +70,7 @@ public partial class FibreArch : ArkModule
     /// <summary>Join strand i: the plug goes home and the light comes back.</summary>
     public void Join(int i) { SetSeat(i, 1); SetLive(i, 1); if (_plug[i] is { } p) { Sfx.I.At("fibre_join", p, 0, 1, 12); Sfx.I.At("fibre_live", p, -3, 1, 14); } }
     /// <summary>How busy the whole arch is, 0 to 1. Turn it up when the samples are being read.</summary>
-    public void SetTraffic(float busy) => _glass?.SetShaderParameter("busy", Mathf.Clamp(0.25f + 0.7f * busy, 0, 1));
+    public void SetTraffic(float busy) => _glass?.SetShaderParameter(Nm.Of("busy"), Mathf.Clamp(0.25f + 0.7f * busy, 0, 1));
 
     // Pulled out and hanging by its strand: a little below its socket, tail up.
     Vector3 Loose(int i) => _home[i].Basis * new Vector3((i % 3 - 1) * 0.014f, -0.060f, 0.075f);
@@ -81,7 +81,7 @@ public partial class FibreArch : ArkModule
         float s = _seat[i]; var o = Loose(i) * (1 - s) + _off[i];
         p.Transform = new Transform3D(_home[i].Basis * Basis.FromEuler(new Vector3(-0.75f * (1 - s), 0.22f * (i % 3 - 1) * (1 - s), 0)), _home[i].Origin + o);
         if (_strand[i] is not { } g) return;
-        g.SetInstanceShaderParameter("tug", g.Basis.Inverse() * (p.Transform * Tail - _home[i] * Tail));
+        g.SetInstanceShaderParameter(Nm.Of("tug"), g.Basis.Inverse() * (p.Transform * Tail - _home[i] * Tail));
     }
 
     public override void _Process(double delta)
@@ -90,8 +90,8 @@ public partial class FibreArch : ArkModule
         for (int i = 1; i <= Strands; i++)
         {
             _live[i] = Mathf.MoveToward(_live[i], _want[i], d * 1.8f); _mark[i] = Mathf.Lerp(_mark[i], _wantMark[i], 1 - Mathf.Exp(-d * 12f));
-            _strand[i]?.SetInstanceShaderParameter("live", _live[i]); _strand[i]?.SetInstanceShaderParameter("mark", _mark[i]);
-            _ring[i]?.SetInstanceShaderParameter("level", _live[i] * (0.30f + 0.10f * Mathf.Sin(_t * 2.1f + i * 1.9f)) + _mark[i] * 0.8f);
+            _strand[i]?.SetInstanceShaderParameter(Nm.Of("live"), _live[i]); _strand[i]?.SetInstanceShaderParameter(Nm.Of("mark"), _mark[i]);
+            _ring[i]?.SetInstanceShaderParameter(Nm.Of("level"), _live[i] * (0.30f + 0.10f * Mathf.Sin(_t * 2.1f + i * 1.9f)) + _mark[i] * 0.8f);
         }
         foreach (var (n, home, speed, phase) in _rings) n.Basis = home * new Basis(Vector3.Up, Mathf.Sin(_t * speed * 6f + phase) * 0.5f);
         Wander(d);

@@ -101,8 +101,8 @@ public partial class Noah : CharacterBody3D
     public override void _PhysicsProcess(double delta)
     {
         float d = (float)delta;
-        var i = HasControl ? Drive ?? Input.GetVector("left", "right", "fwd", "back") : Vector2.Zero;
-        bool run = DriveHurry || Input.IsActionPressed("hurry");
+        var i = HasControl ? Drive ?? Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")) : Vector2.Zero;
+        bool run = DriveHurry || Input.IsActionPressed(Nm.Of("hurry"));
         var want = new Basis(Vector3.Up, _yaw) * new Vector3(i.X, 0, i.Y) * (run ? HurrySpeed : WalkSpeed);
         // in the air his legs have nothing to push against, so he keeps most of the way he had
         float k = 1 - Mathf.Exp(-d * (Airborne ? 0.8f : want.LengthSquared() > _vel.LengthSquared() ? 7f : 10f));
@@ -126,9 +126,9 @@ public partial class Noah : CharacterBody3D
     public override void _Process(double delta)
     {
         float d = (float)delta;
-        var stick = Input.GetVector("look_left", "look_right", "look_up", "look_down");
+        var stick = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down"));
         if (_station == null && CanLook && stick.LengthSquared() > 0.001f) { _yaw -= stick.X * d * 2.6f; _pitch = Mathf.Clamp(_pitch - stick.Y * d * 1.9f, -1.45f, 1.45f); }
-        if (HasControl && Input.IsActionJustPressed("behind")) Behind = !Behind; Room(d); _busy = _station == null ? 0 : _busy + d;
+        if (HasControl && Input.IsActionJustPressed(Nm.Of("behind"))) Behind = !Behind; Room(d); _busy = _station == null ? 0 : _busy + d;
         if (_station == null) { Eye.GlobalTransform = EyeHome; Eye.Fov = Mathf.Lerp(Eye.Fov, BaseFov, 1 - Mathf.Exp(-d * 6)); }
         // from outside he is seen whole; at a job, once the camera has come in, only the arm that works
         Body.Unseen = _outside > 0.001f && _station == null && Eye.GlobalPosition.DistanceTo(Body.Head.Origin) < 0.55f;      // pressed against a wall, the camera looks past him and not through him
@@ -157,7 +157,7 @@ public partial class Noah : CharacterBody3D
             if (best == null) { Hud.I.NoPrompt(); Hand.Rest(); }
             else { Hud.I.Prompt(Input.GetConnectedJoypads().Count > 0 && _pad ? "A" : "E", best.Label); if (best.Hand is { } h) Hand.Reach(h); }
         }
-        if (_aim != null && Input.IsActionJustPressed("use")) { var u = _aim; _aim = null; Hud.I.NoPrompt(); u.Used?.Invoke(); }
+        if (_aim != null && Input.IsActionJustPressed(Nm.Of("use"))) { var u = _aim; _aim = null; Hud.I.NoPrompt(); u.Used?.Invoke(); }
     }
     bool _pad;
     public override void _Input(InputEvent e) { if (e is InputEventJoypadButton || e is InputEventJoypadMotion { AxisValue: > 0.4f or < -0.4f }) _pad = true; else if (e is InputEventKey) _pad = false; }

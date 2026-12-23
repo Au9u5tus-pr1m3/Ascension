@@ -102,7 +102,7 @@ public partial class LabStation : Station
     {
         if (!_shown) { _shown = true; _layer.Visible = true; if (Now != null && Body == null) Bring(Now.Id); }
         // E is the way out, always. The other mouse button puts a tool back, and so does the tool's own button; on a controller B does the one and then the other.
-        _t += d; Locked = Test != null && Instrument.Pad; if (Test != null && (Input.IsActionJustPressed("cancel") || Input.IsActionJustPressed("grab_alt"))) { Sfx.I.Play("ui_back", -10, 1, "Ui"); PutAway(); }
+        _t += d; Locked = Test != null && Instrument.Pad; if (Test != null && (Input.IsActionJustPressed(Nm.Of("cancel")) || Input.IsActionJustPressed(Nm.Of("grab_alt")))) { Sfx.I.Play("ui_back", -10, 1, "Ui"); PutAway(); }
         var size = GetViewport().GetVisibleRect().Size; var m = GetViewport().GetMousePosition(); Lean = Lean.Lerp(new Vector3((m.X / size.X - 0.5f) * 0.045f, -(m.Y / size.Y - 0.5f) * 0.02f, 0), 1 - Mathf.Exp(-d * 4));
         _load = Mathf.MoveToward(_load, 1, d / 0.9f); if (Test == null && Sending == null) _spin += d * 0.22f; Body?.Spin(_spin);
         if (_hall != null) _hall.Night = _carry >= 0 ? 0 : Test == LabTest.Dark ? 0.5f + 0.5f * (1 - Rig.LampLevel) : 0.5f;
@@ -156,7 +156,7 @@ public partial class LabStation : Station
     /// <summary>The right hand follows the pointer or the stick.</summary>
     void Hand(float d, Vector2 mouse)
     {
-        var b = Body!; _testT += d; var s = Rig.StageAt; bool on = Input.IsActionPressed("grab") || Input.IsActionPressed("confirm"), click = Input.IsActionJustPressed("grab") || Input.IsActionJustPressed("confirm");
+        var b = Body!; _testT += d; var s = Rig.StageAt; bool on = Input.IsActionPressed(Nm.Of("grab")) || Input.IsActionPressed(Nm.Of("confirm")), click = Input.IsActionJustPressed(Nm.Of("grab")) || Input.IsActionJustPressed(Nm.Of("confirm"));
         var stick = Stick; if (mouse.DistanceTo(_mouse) > 0.5f && !Instrument.Pad && PointerOn(new Plane(s.Basis.Z, s.Origin)) is { } p) { var q = s.AffineInverse() * p; _tool = new Vector2(q.X, q.Y); }
         _mouse = mouse; if (stick.LengthSquared() > 0.01f) _tool += new Vector2(stick.X, -stick.Y) * d * 0.34f; if (_testT < 0.35f) on = click = false; b.Target = Rig.ToolTip; float ease = 1 - Mathf.Exp(-d * 6);
         switch (Test)
@@ -264,7 +264,7 @@ public sealed partial class LabSheet : Instrument
     protected override bool Captured => _st.Test != null;
     protected override string Prefer => "testWarm";
     protected override void Digit(int n) { if (n <= 4) _st.Take((LabTest)(n - 1)); }
-    protected override void Think(float d) { if (_st.Test == null) { if (Input.IsActionJustPressed("next")) Step(1); if (Input.IsActionJustPressed("prev")) Step(-1); } _shake = _st.Said is { Sealed: true } ? 1 : Mathf.MoveToward(_shake, 0, d); }
+    protected override void Think(float d) { if (_st.Test == null) { if (Input.IsActionJustPressed(Nm.Of("next"))) Step(1); if (Input.IsActionJustPressed(Nm.Of("prev"))) Step(-1); } _shake = _st.Said is { Sealed: true } ? 1 : Mathf.MoveToward(_shake, 0, d); }
     void Step(int way) { var l = R.S.Samples; if (l.Count < 2) return; int i = l.FindIndex(s => s.Id == _st.Now?.Id); _st.Bring(l[(i + way + l.Count) % l.Count].Id); }
 
     protected override void Paint()

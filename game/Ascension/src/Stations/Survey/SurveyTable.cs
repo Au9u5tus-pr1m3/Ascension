@@ -182,7 +182,7 @@ public partial class SurveyTable : Station
     {
         bool on = Lens >= 0 && _ring != Vector3.Zero; _hoopOn = Mathf.MoveToward(_hoopOn, on || sweep ? 1 : 0, d * 3.5f); _hoop.Visible = _hoopOn > 0.01f && G.World != 3; G.AimWidth = on ? Mathf.Sin(Mathf.DegToRad((float)R.BandHalf)) : 0; G.AimPole = _ring; G.AimHot = _hoopOn; if (!_hoop.Visible) return;
         // a ring that has just been put back is drawn where it was while it fades
-        var pole = sweep ? V(R.S.Pass!) : on ? _ring : _lastRing; if (pole == Vector3.Zero) return; _lastRing = pole; var x = sweep ? _from : Across(pole); if (x == Vector3.Zero) return; var b = new Basis(x, pole, x.Cross(pole)); _hoop.GlobalTransform = new Transform3D((G.Turn * b).Scaled(Vector3.One * G.Radius), G.Middle); _hoopM.SetShaderParameter("level", _hoopOn * (sweep ? 1.0f : _swinging ? 1.1f : 0.65f)); _hoopM.SetShaderParameter("go", sweep ? _go : 1f);
+        var pole = sweep ? V(R.S.Pass!) : on ? _ring : _lastRing; if (pole == Vector3.Zero) return; _lastRing = pole; var x = sweep ? _from : Across(pole); if (x == Vector3.Zero) return; var b = new Basis(x, pole, x.Cross(pole)); _hoop.GlobalTransform = new Transform3D((G.Turn * b).Scaled(Vector3.One * G.Radius), G.Middle); _hoopM.SetShaderParameter(Nm.Of("level"), _hoopOn * (sweep ? 1.0f : _swinging ? 1.1f : 0.65f)); _hoopM.SetShaderParameter(Nm.Of("go"), sweep ? _go : 1f);
     }
     float _hoopOn; Vector3 _lastRing;
 
@@ -212,11 +212,11 @@ public partial class SurveyTable : Station
     protected override void Work(float d)
     {
         if (!_shown) { _shown = true; _layer.Visible = true; } _settle += d; var m = GetViewport().GetMousePosition(); var size = GetViewport().GetVisibleRect().Size; Lean = Lean.Lerp(new Vector3((m.X / size.X - 0.5f) * 0.10f, -(m.Y / size.Y - 0.5f) * 0.06f, 0), 1 - Mathf.Exp(-d * 3)); if (R.S.Finished) { Close(); return; } if (Relief.Open) { _wheel = 0; D!.Hold = true; D.Rush = false; return; }
-        Vector3 o = Cam.ProjectRayOrigin(m), n = Cam.ProjectRayNormal(m); bool free = Sheet.Focus == "" && !Sheet.Covers(m), press = Input.IsActionJustPressed("grab") && !Instrument.Pad, down = Input.IsActionPressed("grab"); if (Input.IsActionJustPressed("grab_alt")) { if (Lens >= 0 || Held != 0) PutBack(); else if (Showing != Card.None && !Asking) Close_(); }
+        Vector3 o = Cam.ProjectRayOrigin(m), n = Cam.ProjectRayNormal(m); bool free = Sheet.Focus == "" && !Sheet.Covers(m), press = Input.IsActionJustPressed(Nm.Of("grab")) && !Instrument.Pad, down = Input.IsActionPressed(Nm.Of("grab")); if (Input.IsActionJustPressed(Nm.Of("grab_alt"))) { if (Lens >= 0 || Held != 0) PutBack(); else if (Showing != Card.None && !Asking) Close_(); }
         if (Lens >= 0) Swing(d, o, n, free, press, down); else if (Held == 0) TurnBy(d, m, free, press, down, G.Hit(o, n) != null);
         _wheel = 0; _under = G.Hit(o, n); (_o, _n) = (o, n);
         // the days wait while a choice is open
-        D!.Hold = Lens >= 0 || Held != 0 || Showing != Card.None; D.Rush = !D.Hold && Input.IsActionPressed("confirm") && Sheet.Focus == "";
+        D!.Hold = Lens >= 0 || Held != 0 || Showing != Card.None; D.Rush = !D.Hold && Input.IsActionPressed(Nm.Of("confirm")) && Sheet.Focus == "";
         // whoever calls is shown as soon as his hands are free
         if (Showing == Card.None && Lens < 0 && Held == 0 && _settle > 0.9f && Sheet.Working == null && D.Asked) { if (R.Waiting.FirstOrDefault(t => t.World == R.S.World) is { } t) Choose(t.Site); else if (R.Waiting.FirstOrDefault() is { } far) Choose(far.Site); else { Showing = Card.Fleet; } }
         if ((Showing == Card.Call || Showing == Card.Event) && (R.TeamAt(Site) is not { } tm || tm.Phase is not (TeamPhase.Calling or TeamPhase.Deciding))) { Close_(); } if (Showing == Card.Fleet && !R.S.Runs.Any(r => r.Event != "")) Close_();
@@ -236,7 +236,7 @@ public partial class SurveyTable : Station
             _wantLat = _lat; _wantLon = _lon; if (_moved) { D!.Touch(); if (dm.Length() > 4) Game.I.S.Flags.Add("sv_turned"); }
         }
         else if (Mathf.Abs(_vLon) + Mathf.Abs(_vLat) > 0.4f) { float f = Mathf.Exp(-d * 3.2f); _vLat *= f; _vLon *= f; _lat = Mathf.Clamp(_lat + _vLat * d, -68, 68); _lon += _vLon * d; _wantLat = _lat; _wantLon = _lon; }
-        var st = Stick; if (Instrument.Pad && Input.GetVector("look_left", "look_right", "look_up", "look_down") is { } lk && lk.Length() > 0.2f) { _wantLon += lk.X * d * 70; _wantLat = Mathf.Clamp(_wantLat - lk.Y * d * 60, -68, 68); }
+        var st = Stick; if (Instrument.Pad && Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down")) is { } lk && lk.Length() > 0.2f) { _wantLon += lk.X * d * 70; _wantLat = Mathf.Clamp(_wantLat - lk.Y * d * 60, -68, 68); }
     }
 
     // ---- the ring
@@ -251,7 +251,7 @@ public partial class SurveyTable : Station
     }
     void Swing(float d, Vector3 o, Vector3 n, bool free, bool press, bool down)
     {
-        if (Instrument.Pad) { var st = Stick; _at = _at.Rotated(Vector3.Up, st.X * d * 0.9f).Normalized(); var side = _at.Cross(Vector3.Up).Normalized(); _at = _at.Rotated(side, st.Y * d * 0.9f * -1).Normalized(); if (Input.IsActionPressed("next")) _angle += d * 60; if (Input.IsActionPressed("prev")) _angle -= d * 60; _ring = PoleOf(_at, _angle); if (Input.IsActionJustPressed("confirm")) Go(_ring); return; }
+        if (Instrument.Pad) { var st = Stick; _at = _at.Rotated(Vector3.Up, st.X * d * 0.9f).Normalized(); var side = _at.Cross(Vector3.Up).Normalized(); _at = _at.Rotated(side, st.Y * d * 0.9f * -1).Normalized(); if (Input.IsActionPressed(Nm.Of("next"))) _angle += d * 60; if (Input.IsActionPressed(Nm.Of("prev"))) _angle -= d * 60; _ring = PoleOf(_at, _angle); if (Input.IsActionJustPressed(Nm.Of("confirm"))) Go(_ring); return; }
         _angle += _wheel * 7; if (_wheel != 0) Sfx.I.Play("ui_tick", -18, 1.1f, "Ui"); bool over = G.Hit(o, n) != null; if (!over && !_swinging) { _ring = Vector3.Zero; if (press && free) PutBack(); return; } var p = G.Near(o, n); if (!_swinging) { _ring = PoleOf(p, _angle); if (press && free) { _swinging = true; _start = p; } return; }
         // pressed: the ring runs through where he took hold and where his hand is now
         if (_start.AngleTo(p) > 0.05f) { var pole = _start.Cross(p).Normalized(); if (pole.Dot(_ring) < 0) pole = -pole; _ring = pole; var e = new Vector3(_start.Z, 0, -_start.X).Normalized(); var t = pole.Cross(_start).Normalized(); _angle = Mathf.RadToDeg(Mathf.Atan2(t.Dot(_start.Cross(e)), t.Dot(e))); } if (!down) { _swinging = false; Go(_ring); }

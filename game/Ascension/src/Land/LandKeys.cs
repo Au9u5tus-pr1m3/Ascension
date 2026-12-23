@@ -10,14 +10,14 @@ public static class LandKeys
     public static void Press() => _click = true; public static void PressDrop() => _drop = true; public static void PressStop() => _stop = true;
     static bool Once(ref bool b) { var v = b; b = false; return v; }
     /// <summary>Right button: the scanner is up.</summary>
-    public static bool Scanning => Auto ? Scan : Input.IsActionPressed("grab_alt");
+    public static bool Scanning => Auto ? Scan : Input.IsActionPressed(Nm.Of("grab_alt"));
     /// <summary>Left button: his right hand.</summary>
-    public static bool Clicked => Auto ? Once(ref _click) : Input.IsActionJustPressed("grab"); public static bool Held => Auto ? Hold : Input.IsActionPressed("grab");
-    public static bool Jets => Auto ? Jet : Input.IsActionPressed("confirm"); public static bool Drop => Auto ? Once(ref _drop) : Input.IsActionJustPressed("alt");
+    public static bool Clicked => Auto ? Once(ref _click) : Input.IsActionJustPressed(Nm.Of("grab")); public static bool Held => Auto ? Hold : Input.IsActionPressed(Nm.Of("grab"));
+    public static bool Jets => Auto ? Jet : Input.IsActionPressed(Nm.Of("confirm")); public static bool Drop => Auto ? Once(ref _drop) : Input.IsActionJustPressed(Nm.Of("alt"));
     /// <summary>He wants to get up from what he is doing.</summary>
-    public static bool Stop => Auto ? Once(ref _stop) : Input.IsActionJustPressed("use") || Input.GetVector("left", "right", "fwd", "back").Length() > 0.6f;
+    public static bool Stop => Auto ? Once(ref _stop) : Input.IsActionJustPressed(Nm.Of("use")) || Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")).Length() > 0.6f;
     /// <summary>E, for whoever has nothing else to use here: get out of it.</summary>
-    public static bool Leave => !Auto && Input.IsActionJustPressed("use");
+    public static bool Leave => !Auto && Input.IsActionJustPressed(Nm.Of("use"));
     public static void Clear() { Auto = Scan = Hold = Jet = _click = _drop = _stop = false; } /// <summary>Forget presses that came too early.</summary>
     public static void Clear_() => _click = _drop = _stop = false;
 }

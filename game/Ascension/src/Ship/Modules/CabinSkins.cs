@@ -15,7 +15,7 @@ static class CabinSkins
     static Material? Wood(string early, string late, float polish = 0.5f, float worn = 0.6f, float vary = 0.3f) => Of("cabin_wood", ("early", C(early)), ("late", C(late)), ("polish", polish), ("worn", worn), ("vary", vary));
     static Material? Cloth(string b, string thread, float tile = 0.18f, float depth = 0.6f, string fuzz = "#d8b48c", float amount = 0.35f, float paper = 0, float blotch = 0.25f) => Of("cabin_cloth", ("base", C(b)), ("thread", C(thread)), ("tile", tile), ("depth", depth), ("fuzz", C(fuzz)), ("fuzz_amount", amount), ("paper", paper), ("blotch", blotch));
     static Material? Hide(string b, string rubbed, float worn = 0.7f, float shine = 0.5f, float relief = 0.40f) => Of("cabin_leather", ("base", C(b)), ("rubbed", C(rubbed)), ("worn", worn), ("shine", shine), ("relief", relief));
-    static Material? Glow(Color c, float e) { var s = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/glow.gdshader") }; s.SetShaderParameter("tint", c); s.SetShaderParameter("energy", e); return s; }
+    static Material? Glow(Color c, float e) { var s = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/glow.gdshader") }; s.SetShaderParameter(Nm.Of("tint"), c); s.SetShaderParameter(Nm.Of("energy"), e); return s; }
 
     static readonly Dictionary<string, Func<Material?>> Skins = new()
     {

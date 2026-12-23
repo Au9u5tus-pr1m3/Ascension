@@ -61,7 +61,7 @@ public abstract partial class Instrument : Control
     // ---------------------------------------------------------------- focus
     static bool Down(string a) => Input.IsActionPressed(a);
     bool Pressing => Down("use") || Down("confirm") && (!_mouse || SpaceFires) || (_mouse && Down("grab"));
-    bool Pressed => Input.IsActionJustPressed("confirm") && (!_mouse || SpaceFires) || (_mouse && Input.IsActionJustPressed("grab"));
+    bool Pressed => Input.IsActionJustPressed(Nm.Of("confirm")) && (!_mouse || SpaceFires) || (_mouse && Input.IsActionJustPressed(Nm.Of("grab")));
     /// <summary>False where the space bar has another use while the mouse is in hand.</summary>
     protected virtual bool SpaceFires => true;
 
@@ -75,7 +75,7 @@ public abstract partial class Instrument : Control
             Focus = best?.Id ?? "";
         }
         var step = new Vector2(Edge("right") - Edge("left"), Edge("back") - Edge("fwd"));
-        var lean = Input.GetVector("left", "right", "fwd", "back"); _repeat -= Delta; if (lean.Length() < 0.4f) _repeat = 0.42; else if (_repeat <= 0) { step = lean; _repeat = 0.16; }
+        var lean = Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")); _repeat -= Delta; if (lean.Length() < 0.4f) _repeat = 0.42; else if (_repeat <= 0) { step = lean; _repeat = 0.16; }
         if (step != Vector2.Zero && !Captured) { _mouse = false; Move(step.Normalized()); }
         if (!_mouse && _hots.Count > 0 && _hots.All(h => h.Id != Focus)) Focus = First()?.Id ?? "";
         if (Focus != was) { _held = 0; if (Focus != "" && _hots.FirstOrDefault(h => h.Id == Focus) is { Quiet: false }) Sfx.I.Play("ui_tick", -17, 1f, "Ui"); }

@@ -30,7 +30,7 @@ public partial class SideJets : Node3D
             // three small bells in a dark plate
             var plate = new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.62f, BottomRadius = 0.70f, Height = 0.16f, RadialSegments = 40 }, MaterialOverride = Mats.Get("dark"), RotationDegrees = new Vector3(90, 0, 0) }; j.Root.AddChild(plate);
             for (int i = 0; i < 3; i++) { float a = i * Mathf.Tau / 3; j.Root.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.17f, BottomRadius = 0.09f, Height = 0.30f, RadialSegments = 28 }, MaterialOverride = Mats.Get("steel"), RotationDegrees = new Vector3(90, 0, 0), Position = new Vector3(Mathf.Cos(a) * 0.30f, Mathf.Sin(a) * 0.30f, 0.16f) }); }
-            j.Gas = new ShaderMaterial { Shader = shader }; j.Gas.SetShaderParameter("reach", Reach); j.Gas.SetShaderParameter("seed", at.X * 0.7f + at.Y);
+            j.Gas = new ShaderMaterial { Shader = shader }; j.Gas.SetShaderParameter(Nm.Of("reach"), Reach); j.Gas.SetShaderParameter(Nm.Of("seed"), at.X * 0.7f + at.Y);
             j.Cones = new[] { (0.20f, 5.2f), (0.12f, 3.0f), (0.06f, 1.3f) }.Select(r => { var c = new MeshInstance3D { Mesh = Cone(r.Item1, r.Item2), MaterialOverride = j.Gas, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Position = new Vector3(0, 0, 0.3f), Visible = false }; j.Root.AddChild(c); return c; }).ToArray();
             j.Light = new OmniLight3D { Position = new Vector3(0, 0, 1.2f), OmniRange = 16, LightEnergy = 0, LightColor = new Color(0.80f, 0.90f, 1f), ShadowEnabled = false, LightVolumetricFogEnergy = 0, Visible = false }; j.Root.AddChild(j.Light); _jets[s] = j;
         }
@@ -56,7 +56,7 @@ public partial class SideJets : Node3D
         foreach (var j in _jets.Values)
         {
             if (j.Age > 6) continue; j.Age += (float)delta; if (j.Age > 6) { foreach (var c in j.Cones) c.Visible = false; j.Light.Visible = false; continue; }
-            j.Gas.SetShaderParameter("age", j.Age); j.Gas.SetShaderParameter("hold", j.Hold); j.Light.LightEnergy = j.Age < j.Hold ? 2.2f : Mathf.MoveToward(j.Light.LightEnergy, 0, (float)delta * 6);
+            j.Gas.SetShaderParameter(Nm.Of("age"), j.Age); j.Gas.SetShaderParameter(Nm.Of("hold"), j.Hold); j.Light.LightEnergy = j.Age < j.Hold ? 2.2f : Mathf.MoveToward(j.Light.LightEnergy, 0, (float)delta * 6);
         }
     }
 }

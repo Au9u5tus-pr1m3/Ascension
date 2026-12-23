@@ -59,7 +59,7 @@ public partial class Stacks : Node3D
     static ShaderMaterial? Of(string name, bool clear = false)
     {
         if (name switch { "stk" => "stacks_tower", "stk_win" => "stacks_window", "stk_lamp" => "stacks_lamp", "stk_rack" => "stacks_rack", "stk_shell" => "stacks_shell", _ => null } is not { } f) return null;
-        var m = Skin(f, clear ? " clear" : ""); if (clear) { m.SetShaderParameter("haze_far", 1e6f); m.SetShaderParameter("haze_gain", 0f); } return m;      // clear: facing space, where there is no air
+        var m = Skin(f, clear ? " clear" : ""); if (clear) { m.SetShaderParameter(Nm.Of("haze_far"), 1e6f); m.SetShaderParameter(Nm.Of("haze_gain"), 0f); } return m;      // clear: facing space, where there is no air
     }
 
     static readonly string[] MetalKeys = { "base", "metal", "rough", "scratch", "grime", "wear", "wear_color", "wear_metal", "wear_rough", "scale", "bump", "pattern", "pattern_scale", "pattern_strength", "vary", "clear", "tex_masks", "tex_scratch_n", "tex_pattern_n" };
@@ -70,11 +70,11 @@ public partial class Stacks : Node3D
         string file = s.Shader.ResourcePath.GetFile(); string twin = file switch { "metal.gdshader" or "bow_chrome.gdshader" => "stacks_walk", "glow.gdshader" => "stacks_glow", _ => "" }; if (twin == "") return s;
         if (file == "bow_chrome.gdshader") s = (ShaderMaterial)Mats.Get("steel"); var m = new ShaderMaterial { Shader = Keep.Load<Shader>($"res://shaders/ship/{twin}.gdshader") };
         foreach (var k in twin == "stacks_glow" ? new[] { "tint", "energy" } : MetalKeys) { var v = s.GetShaderParameter(k); if (v.VariantType != Variant.Type.Nil) m.SetShaderParameter(k, v); }
-        if (name == "deck_rib") { m.SetShaderParameter("pattern", 8); m.SetShaderParameter("pattern_scale", 21f); m.SetShaderParameter("pattern_strength", 1f); m.SetShaderParameter("base", new Color("#1e1b19")); m.SetShaderParameter("wear_color", new Color("#8a7867")); m.SetShaderParameter("rough", 0.38f); }
-        if (name == "glow_lamp") { m.SetShaderParameter("tint", new Color(1f, 0.70f, 0.36f)); m.SetShaderParameter("energy", 4.4f); } else if (name == "glow_amber") m.SetShaderParameter("energy", 2.4f);
+        if (name == "deck_rib") { m.SetShaderParameter(Nm.Of("pattern"), 8); m.SetShaderParameter(Nm.Of("pattern_scale"), 21f); m.SetShaderParameter(Nm.Of("pattern_strength"), 1f); m.SetShaderParameter(Nm.Of("base"), new Color("#1e1b19")); m.SetShaderParameter(Nm.Of("wear_color"), new Color("#8a7867")); m.SetShaderParameter(Nm.Of("rough"), 0.38f); }
+        if (name == "glow_lamp") { m.SetShaderParameter(Nm.Of("tint"), new Color(1f, 0.70f, 0.36f)); m.SetShaderParameter(Nm.Of("energy"), 4.4f); } else if (name == "glow_amber") m.SetShaderParameter(Nm.Of("energy"), 2.4f);
         if (name is "hull" or "hull_pale") foreach (var (k, v) in new[] { ("scale", 0.55f), ("bump", 0.22f), ("pattern_scale", 1.6f), ("scratch", 0.3f), ("vary", 0.34f) }) m.SetShaderParameter(k, v);      // outer plates from close by: finer wear
         // out here iron is browner and rails are old bronze, as in his picture
-        void Look(string body, string worn, float rough = -1) { m.SetShaderParameter("base", new Color(body)); m.SetShaderParameter("wear_color", new Color(worn)); if (rough > 0) m.SetShaderParameter("rough", rough); }
+        void Look(string body, string worn, float rough = -1) { m.SetShaderParameter(Nm.Of("base"), new Color(body)); m.SetShaderParameter(Nm.Of("wear_color"), new Color(worn)); if (rough > 0) m.SetShaderParameter(Nm.Of("rough"), rough); }
         if (name == "brass") Look("#5c4333", "#b08c6e", 0.36f); else if (name == "graphite") Look("#2a2522", "#7c6c5d"); else if (name == "gun") Look("#2f2a26", "#8a7a69"); else if (name == "dark") Look("#191716", "#5d5348");
         return _mat["hazed " + name] = m;
     }
@@ -101,7 +101,7 @@ public partial class Stacks : Node3D
                 if (!mesh.TryGetValue($"{name}_{q}", out var m)) continue; var n = new MeshInstance3D { Name = $"{name}_{i}_{q}", Mesh = m, Transform = at, Layers = Deep, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled };
                 for (int s = 0; s < m.GetSurfaceCount(); s++) { var k = m.SurfaceGetMaterial(s)?.ResourceName ?? ""; n.SetSurfaceOverrideMaterial(s, Of(k, set == "fore") ?? Hazed(k)); }
                 if (q == 0) n.VisibilityRangeEnd = Near; else n.VisibilityRangeBegin = Near;      // no margins: between them neither shape would be drawn
-                into.AddChild(n); n.SetInstanceShaderParameter("seed", seed);
+                into.AddChild(n); n.SetInstanceShaderParameter(Nm.Of("seed"), seed);
             }
         }
         Wells(); Backs(); Shafts(); if (SpaceView.I?.Sun is { } sun) sun.LightCullMask &= ~Deep; GD.Print($"[stacks] {i} pieces"); Shot.Doing = was;
@@ -148,7 +148,7 @@ public partial class Stacks : Node3D
         Veil("p", -13, 2.36f); Veil("s", 13, 2.36f); Veil("p", -13, 93.64f);
         void Pocket(string set, Vector3 a, Vector3 b, float to)
         {
-            if (!_sets.TryGetValue(set, out var n)) return; var m = Skin("stacks_back", set); m.SetShaderParameter("facing", new Vector3(0, 0, Mathf.Sign(to - (a.Z + b.Z) / 2))); m.SetShaderParameter("reach", Mathf.Abs(to)); float far = to > 0 ? b.Z : a.Z;
+            if (!_sets.TryGetValue(set, out var n)) return; var m = Skin("stacks_back", set); m.SetShaderParameter(Nm.Of("facing"), new Vector3(0, 0, Mathf.Sign(to - (a.Z + b.Z) / 2))); m.SetShaderParameter(Nm.Of("reach"), Mathf.Abs(to)); float far = to > 0 ? b.Z : a.Z;
             n.AddChild(new Sheet().Wall(V(a.X, a.Y, far), V(b.X, b.Y, far), to > 0 ? Vector3.Forward : Vector3.Back).Wall(a, V(a.X, b.Y, b.Z), Vector3.Right).Wall(V(b.X, a.Y, a.Z), b, Vector3.Left).Wall(V(a.X, b.Y, a.Z), b, Vector3.Down).Wall(a, V(b.X, a.Y, b.Z), Vector3.Up).Done("back", m));
         }
         Pocket("stern", V(-36, -34, 98.2f), V(36, 34, 142), 142); Pocket("prow", V(-31.2f, -9, -26), V(-20.6f, 4.4f, -2.3f), -26);      // it has to stay inside the prow, clear of the open well beside it
@@ -159,7 +159,7 @@ public partial class Stacks : Node3D
         if (!_sets.TryGetValue("main", out var main)) return; int i = 0;
         foreach (var (x, z, w, h, top, lean) in new[] { (-14f, 66f, 9f, 62f, 40f, 5f), (-10.5f, 24f, 6f, 56f, 40f, -4f), (-16f, 86f, 12f, 60f, 42f, 3f), (13f, 70f, 9f, 62f, 40f, -5f), (12f, 20f, 7f, 56f, 40f, 4f), (16f, 40f, 5f, 50f, 38f, 3f) })
         {
-            var b = Basis.FromEuler(new Vector3(0, 0, Mathf.DegToRad(lean))); var n = new MeshInstance3D { Name = $"shaft_{i}", Mesh = new QuadMesh { Size = Vector2.One }, MaterialOverride = Skin("stacks_shaft"), Layers = Deep, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = 12, Transform = new Transform3D(new Basis(b.X * w, b.Y * h, b.Z), new Vector3(x, top - h / 2, z)) }; main.AddChild(n); n.SetInstanceShaderParameter("seed", i++ * 1.7f);
+            var b = Basis.FromEuler(new Vector3(0, 0, Mathf.DegToRad(lean))); var n = new MeshInstance3D { Name = $"shaft_{i}", Mesh = new QuadMesh { Size = Vector2.One }, MaterialOverride = Skin("stacks_shaft"), Layers = Deep, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = 12, Transform = new Transform3D(new Basis(b.X * w, b.Y * h, b.Z), new Vector3(x, top - h / 2, z)) }; main.AddChild(n); n.SetInstanceShaderParameter(Nm.Of("seed"), i++ * 1.7f);
         }
     }
 }

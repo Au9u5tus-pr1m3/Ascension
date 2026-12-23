@@ -60,7 +60,7 @@ public abstract partial class JobStation : Station
     {
         if (!_layer.Visible) { _layer.Visible = true; Sfx.I.Play("ui_lock", -14, 1, "Ui"); } T += delta;
         // a controller moves the pointer with its sticks
-        var st = Input.GetVector("look_left", "look_right", "look_up", "look_down"); if (st.LengthSquared() > 0.02f) Input.WarpMouse(GetViewport().GetMousePosition() + st * delta * 900); Pointer = GetViewport().GetMousePosition(); Holding = Input.IsActionPressed("grab"); HoldingAlt = Input.IsActionPressed("grab_alt"); Clicked = Input.IsActionJustPressed("grab");
+        var st = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down")); if (st.LengthSquared() > 0.02f) Input.WarpMouse(GetViewport().GetMousePosition() + st * delta * 900); Pointer = GetViewport().GetMousePosition(); Holding = Input.IsActionPressed(Nm.Of("grab")); HoldingAlt = Input.IsActionPressed(Nm.Of("grab_alt")); Clicked = Input.IsActionJustPressed(Nm.Of("grab"));
         if (Test != null)
         {
             // a real mouse cannot leave the picture, so the made-up one may not either, and anything it needs out there is a fault

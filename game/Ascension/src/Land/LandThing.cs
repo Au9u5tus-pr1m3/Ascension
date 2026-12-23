@@ -14,7 +14,7 @@ public partial class LandThing : Node3D
 
     public static LandThing Make(FindSpot s, LandLook look, Relief land)
     {
-        var (file, name, size, tall) = Shapes[s.Find.Form]; var r = new RandomNumberGenerator { Seed = s.Find.Look }; float k = size * r.RandfRange(0.9f, 1.2f); var t = new LandThing { Name = $"Find{s.Id}", Spot = s, Tall = tall * k, PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off }; t._m = look.Make("find"); t._m.SetShaderParameter("nature", (int)s.Find.Nature); t._m.SetShaderParameter("form", (int)s.Find.Form); t._ph = r.Randf() * 6.28f; t._m.SetShaderParameter("beat", t._ph / 6.28f);
+        var (file, name, size, tall) = Shapes[s.Find.Form]; var r = new RandomNumberGenerator { Seed = s.Find.Look }; float k = size * r.RandfRange(0.9f, 1.2f); var t = new LandThing { Name = $"Find{s.Id}", Spot = s, Tall = tall * k, PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off }; t._m = look.Make("find"); t._m.SetShaderParameter(Nm.Of("nature"), (int)s.Find.Nature); t._m.SetShaderParameter(Nm.Of("form"), (int)s.Find.Form); t._ph = r.Randf() * 6.28f; t._m.SetShaderParameter(Nm.Of("beat"), t._ph / 6.28f);
         t.Position = new Vector3(s.X, s.Y, s.Z); var (gx, gz) = land.Grade(s.X, s.Z, 0.5f); float lean = s.Find.Form is Form.Film or Form.Shell or Form.Thread ? 1 : 0.3f; t.Basis = Basis.FromEuler(new Vector3(lean * Mathf.Atan(gz), 0, -lean * Mathf.Atan(gx))) * new Basis(Vector3.Up, s.Yaw);
         if (LandKit.Get(file, name) is { } mesh)
         {
@@ -26,13 +26,13 @@ public partial class LandThing : Node3D
     }
     void Beat(float d)
     {
-        _rate = Mathf.MoveToward(_rate, _held ? 1 : 0, d * 2); _bright = Mathf.MoveToward(_bright, 0, d / 1.1f); _answer = Mathf.MoveToward(_answer, 0, d * 0.7f); bool hot = Spot.Find.Nature == Nature.Danger; _ph += d * Mathf.Lerp(hot ? 3.1f : 1.15f, hot ? 3.4f : 2.7f, _rate); float a = 0.5f + 0.5f * Mathf.Sin(_ph); if (hot) a = Mathf.Clamp(0.5f + 0.5f * Mathf.Sin(_ph) * Mathf.Cos(_ph * 0.37f + 1) + 0.25f * Mathf.Sin(_ph * 2.3f), 0, 1); a = Mathf.Max(a, _bright); Pulse = Mathf.MoveToward(Pulse, a, d * 7); _m.SetShaderParameter("puls_", Lively ? Pulse : 0); _m.SetShaderParameter("answer", _answer);
+        _rate = Mathf.MoveToward(_rate, _held ? 1 : 0, d * 2); _bright = Mathf.MoveToward(_bright, 0, d / 1.1f); _answer = Mathf.MoveToward(_answer, 0, d * 0.7f); bool hot = Spot.Find.Nature == Nature.Danger; _ph += d * Mathf.Lerp(hot ? 3.1f : 1.15f, hot ? 3.4f : 2.7f, _rate); float a = 0.5f + 0.5f * Mathf.Sin(_ph); if (hot) a = Mathf.Clamp(0.5f + 0.5f * Mathf.Sin(_ph) * Mathf.Cos(_ph * 0.37f + 1) + 0.25f * Mathf.Sin(_ph * 2.3f), 0, 1); a = Mathf.Max(a, _bright); Pulse = Mathf.MoveToward(Pulse, a, d * 7); _m.SetShaderParameter(Nm.Of("puls_"), Lively ? Pulse : 0); _m.SetShaderParameter(Nm.Of("answer"), _answer);
     }
     /// <summary>Where the hand goes, in the world.</summary>
     public Vector3 Grip => GlobalPosition + new Vector3(0, Mathf.Clamp(Spot.Find.Form == Form.Lantern ? 0.95f : Tall * 0.6f, 0.05f, 1.1f), 0);
     public Vector3 Heart => GlobalPosition + new Vector3(0, Mathf.Max(0.25f, Tall * 0.6f), 0);
     /// <summary>He has read it: it is drawn with a faint edge of light from then on.</summary>
-    public void Lit(float amount) => _m.SetShaderParameter("read", amount);
+    public void Lit(float amount) => _m.SetShaderParameter(Nm.Of("read"), amount);
     /// <summary>The scanner's call has reached it: it shows itself for a moment.</summary>
     public void Answer() => _answer = 1;
     /// <summary>His hand is at it: its beat quickens.</summary>
@@ -45,7 +45,7 @@ public partial class LandThing : Node3D
     public void Leave() { Use.Enabled = false; _gone = 0.001f; if (_dust != null) _dust.Emitting = false; }
     public override void _Process(double delta)
     {
-        float d = (float)delta; _t += d; Beat(d); if (_gone > 0) { _gone += d / 1.1f; _m.SetShaderParameter("gone", Mathf.Min(1, _gone)); if (_gone > 1.4f) { Visible = false; SetProcess(false); } return; }
+        float d = (float)delta; _t += d; Beat(d); if (_gone > 0) { _gone += d / 1.1f; _m.SetShaderParameter(Nm.Of("gone"), Mathf.Min(1, _gone)); if (_gone > 1.4f) { Visible = false; SetProcess(false); } return; }
         if (_swim.Count == 0) return; var feet = Noah.I != null && IsInstanceValid(Noah.I) ? Noah.I.GlobalPosition : new Vector3(0, -99, 0); float near = feet.DistanceTo(GlobalPosition), fright = Noah.I != null && near < 5 && new Vector2(Noah.I.Velocity.X, Noah.I.Velocity.Z).Length() > 2.6f ? 1 : 0; _shy = Mathf.MoveToward(_shy, fright, d * (fright > 0 ? 3f : 0.25f));
         for (int i = 0; i < _swim.Count; i++) { var (n, a, r, v) = _swim[i]; a += d * v * (1 + 5 * _shy); _swim[i] = (n, a, r, v); float R = r * (1 + 0.9f * _shy); var p = new Vector3(Mathf.Cos(a) * R, Mathf.Max(0.03f, _water * (0.45f + 0.4f * Mathf.Sin(a * 1.7f + i))), Mathf.Sin(a * 1.3f + i) * R); var q = p - n.Position; n.Position = p; if (q.LengthSquared() > 1e-7f) n.Basis = Basis.LookingAt(-q.Normalized(), Vector3.Up).Scaled(n.Scale); }
     }

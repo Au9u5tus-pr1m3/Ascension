@@ -42,7 +42,7 @@ public partial class TitleDriver : Node
         }
         if (go && Game.HasSave) { Drive.Log("pressing Continue"); await Drive.Tap(this, "use"); return; }
         if (Game.HasSave) { await Drive.Tap(this, "back"); await Drive.Wait(this, 0.15); await Drive.Tap(this, "use"); await Drive.Wait(this, 0.6); if (Shot.I.Arg("front") != "") await Drive.Cap(this, "sure"); await Drive.Tap(this, "back"); await Drive.Wait(this, 0.15); }
-        Drive.Log("pressing Begin"); await Drive.Tap(this, "use");
+        Drive.Log("pressing Begin"); for (int i = 0; i < 40 && !Director.I.Busy; i++) { await Drive.Tap(this, "use"); await Drive.Wait(this, 0.5); }      // on the very first start the menu may still be on its way
     }
 }
 

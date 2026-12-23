@@ -43,7 +43,7 @@ internal sealed partial class ProFilm : CanvasLayer
         _halo = new SubViewport { Disable3D = true, UseHdr2D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always, GuiDisableInput = true }; AddChild(_halo);
         _haloMat = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/prologue/halo.gdshader") }; _haloRect = new ColorRect { Material = _haloMat }; _halo.AddChild(_haloRect);
         _grade = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/prologue/grade.gdshader") }; _screen = new ColorRect { Material = _grade, MouseFilter = Control.MouseFilterEnum.Ignore }; AddChild(_screen);
-        Fit(true); _mixMat.SetShaderParameter("pic", Stage.GetTexture()); _haloMat.SetShaderParameter("pic", _accum.GetTexture()); _grade.SetShaderParameter("pic", _accum.GetTexture()); _grade.SetShaderParameter("halo", _halo.GetTexture()); _grade.SetShaderParameter("titles", _titleVp.GetTexture());
+        Fit(true); _mixMat.SetShaderParameter(Nm.Of("pic"), Stage.GetTexture()); _haloMat.SetShaderParameter(Nm.Of("pic"), _accum.GetTexture()); _grade.SetShaderParameter(Nm.Of("pic"), _accum.GetTexture()); _grade.SetShaderParameter(Nm.Of("halo"), _halo.GetTexture()); _grade.SetShaderParameter(Nm.Of("titles"), _titleVp.GetTexture());
         _lens.DofBlurFarEnabled = _lens.DofBlurNearEnabled = true; _lens.DofBlurFarTransition = _lens.DofBlurNearTransition = -1;
     }
 
@@ -53,7 +53,7 @@ internal sealed partial class ProFilm : CanvasLayer
         var win = GetWindow().Size; float s = win.X / Mathf.Max(vis.X, 1); var px = new Vector2I(Mathf.Max(64, Mathf.RoundToInt(Area.Size.X * s)), Mathf.Max(32, Mathf.RoundToInt(Area.Size.Y * s)));
         if (px == _size && !force) return; _size = px; _cut = true;
         Stage.Size = px; if (!Gfx.ShotMode) { float budget = Gfx.Quality switch { Gfx.Level.Ultra => 2.1e6f, Gfx.Level.High => 1.75e6f, Gfx.Level.Medium => 1.2e6f, _ => 0.8e6f }; Stage.Scaling3DScale = Mathf.Clamp(Mathf.Sqrt(budget / (px.X * (float)px.Y)), 0.5f, 1f); } _accum.Size = px; _titleVp.Size = px; _halo.Size = new Vector2I(Mathf.Max(16, px.X / 6), Mathf.Max(8, px.Y / 6)); _mix.Size = px; _haloRect.Size = _halo.Size; Titles.Scale = Vector2.One * (px.Y / 1000f); Titles.Size = new Vector2(px.X / (px.Y / 1000f), 1000);
-        _haloMat.SetShaderParameter("px", new Vector2(1f / _halo.Size.X, 1f / _halo.Size.Y)); _grade.SetShaderParameter("aspect", (float)px.X / px.Y); _grade.SetShaderParameter("lines_v", (float)px.Y);
+        _haloMat.SetShaderParameter(Nm.Of("px"), new Vector2(1f / _halo.Size.X, 1f / _halo.Size.Y)); _grade.SetShaderParameter(Nm.Of("aspect"), (float)px.X / px.Y); _grade.SetShaderParameter(Nm.Of("lines_v"), (float)px.Y);
     }
 
     /// <summary>The next frame starts a new shot: forget the light of the last one.</summary>
@@ -71,7 +71,7 @@ internal sealed partial class ProFilm : CanvasLayer
         var d = (f.At - f.Pos); if (d.LengthSquared() < 1e-6f) d = Vector3.Forward; var b = Basis.LookingAt(d.Normalized(), Mathf.Abs(d.Normalized().Dot(f.Up)) > 0.995f ? Vector3.Forward : f.Up);
         float a = Mathf.DegToRad(f.Shake) * Mathf.Min(1.6f, 40f / f.Lens + 0.35f); b *= Basis.FromEuler(new Vector3(a * N(t, 1), a * N(t, 5), a * 0.6f * N(t, 9) + Mathf.DegToRad(f.Roll))); Eye.GlobalTransform = new Transform3D(b, f.Pos + b * new Vector3(N(t, 13), N(t, 17), 0) * f.Shake * 0.01f * Mathf.Min(3f, f.Focus * 0.5f));
         float px = _size.X / 960f; _lens.DofBlurAmount = f.Blur * px; _lens.DofBlurFarEnabled = _lens.DofBlurNearEnabled = f.Blur > 0.001f; _lens.DofBlurFarDistance = f.Focus * 1.02f; _lens.DofBlurNearDistance = f.Focus * 0.98f;
-        float k = _cut ? 1f : (float)(1 - Math.Exp(-Math.Max(delta, 1e-4) / Math.Max(f.Shutter, 1e-3))); _mixMat.SetShaderParameter("k", k); _cut = false;
+        float k = _cut ? 1f : (float)(1 - Math.Exp(-Math.Max(delta, 1e-4) / Math.Max(f.Shutter, 1e-3))); _mixMat.SetShaderParameter(Nm.Of("k"), k); _cut = false;
         var L = f.ProLook; void P(string n, Variant v) => _grade.SetShaderParameter(n, v);
         P("clock", (float)(t % 1000)); P("smear", f.Smear); P("smear_zoom", f.SmearZoom); P("smear_rot", f.SmearRot); P("ghost", f.Ghost); P("breathe", f.Breathe); P("barrel", f.Barrel); P("fade", f.Fade); P("flash", f.Flash); P("damage", f.Damage); P("loss", f.Loss); P("collapse", f.Collapse);
         P("shadows", L.Shadows); P("mids", L.Mids); P("highs", L.Highs); P("sat", L.Sat); P("contrast", L.Contrast); P("exposure", L.Exposure * f.Gain); P("grain", L.Grain); P("halation", L.Halation); P("vignette", L.Vignette); P("lift", Vector3.One * L.Lift); P("news", L.News); P("fringe", L.Fringe);
@@ -92,7 +92,7 @@ internal sealed partial class ProTitleCard : Control
     void Cursor(int n, float gap, double since) { if (since % 0.5 < 0.28) DrawRect(new Rect2(Left + n * gap + 2, Base - 23, 13, 26), new Color(0.90f, 0.94f, 0.98f, 0.85f)); }
 
     void Note(string text, float y) { var at = new Vector2(Size.X - 330, y); DrawStringOutline(Hud.Sans, at, text, HorizontalAlignment.Left, -1, 23, 9, new Color(0, 0, 0, 0.45f)); DrawString(Hud.Sans, at, text, HorizontalAlignment.Left, -1, 23, new Color(0.97f, 0.95f, 0.91f, 0.95f)); }
-    public void Tick(double t) { T = t; if (_mark != null) { float a = SS(3.2, 4.35, t) * (1 - SS(6.12, 7.44, t)); _mark.Visible = a > 0.001f; ((ShaderMaterial)_mark.Material).SetShaderParameter("a", a); } QueueRedraw(); }
+    public void Tick(double t) { T = t; if (_mark != null) { float a = SS(3.2, 4.35, t) * (1 - SS(6.12, 7.44, t)); _mark.Visible = a > 0.001f; ((ShaderMaterial)_mark.Material).SetShaderParameter(Nm.Of("a"), a); } QueueRedraw(); }
 
     void Skipping() { if (Prologue.SkipHold > 0.02f) { Note("Hold Esc to skip", 926); DrawRect(new Rect2(Size.X - 330, 940, 180, 2), new Color(1, 1, 1, 0.2f)); DrawRect(new Rect2(Size.X - 330, 940, 180 * Prologue.SkipHold, 2), new Color(1f, 0.72f, 0.4f, 0.95f)); } }
     public override void _Draw()

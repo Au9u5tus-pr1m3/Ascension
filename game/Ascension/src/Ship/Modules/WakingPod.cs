@@ -153,7 +153,7 @@ public partial class WakingPod : ArkModule
         if (_drips.Count > 0 && _wiped != null) { for (int i = _drips.Count - 1; i >= 0; i--) { var q = _drips[i]; q.W -= d; q.Y -= q.Z * d * (0.6f + 0.4f * Mathf.Sin(_t * 3 + i * 2)); q.X += 0.004f * d * Mathf.Sin(_t * 2 + i); Smear(q.X, q.Y, 0.0030f, 0.0052f, 0.55f); Smear(q.X, q.Y + 0.004f, 0.0021f, 0.0060f, 0.25f); if (q.W <= 0 || q.Y < -0.25f) _drips.RemoveAt(i); else _drips[i] = q; } ShowWiped(); }
 
         // cold
-        _ice?.SetShaderParameter("frost", _frost); foreach (var n in Cold) if (Part(n) is GeometryInstance3D g) g.SetInstanceShaderParameter("frost", Mathf.Clamp(_frost * 0.52f, 0, 0.6f));
+        _ice?.SetShaderParameter(Nm.Of("frost"), _frost); foreach (var n in Cold) if (Part(n) is GeometryInstance3D g) g.SetInstanceShaderParameter(Nm.Of("frost"), Mathf.Clamp(_frost * 0.52f, 0, 0.6f));
     }
 
     // ---------------------------------------------------------------- the lens
@@ -165,7 +165,7 @@ public partial class WakingPod : ArkModule
     {
         if (_glass is not GeometryInstance3D g) return;
         _wiped = new byte[Fine * Fine]; _wipedTex = ImageTexture.CreateFromImage(Image.CreateFromData(Fine, Fine, false, Image.Format.R8, _wiped));
-        _ice = new ShaderMaterial { Shader = new Shader { Code = Ice } }; _ice.SetShaderParameter("wiped", _wipedTex); _ice.SetShaderParameter("ferns", Ferns());
+        _ice = new ShaderMaterial { Shader = new Shader { Code = Ice } }; _ice.SetShaderParameter(Nm.Of("wiped"), _wipedTex); _ice.SetShaderParameter(Nm.Of("ferns"), Ferns());
         foreach (var (slot, f) in new[] { ("tex_masks", "tex_masks"), ("tex_n", "tex_scratch_n") }) { var p = $"res://assets/textures/{f}.png"; if (ResourceLoader.Exists(p)) _ice.SetShaderParameter(slot, Keep.Load<Texture2D>(p)); }
         g.MaterialOverride = _ice; g.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
     }
@@ -260,7 +260,7 @@ static class StarSide
     public static float Ease(float t) { t = Mathf.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
     /// <summary>Eased progress through the part of t between a and b.</summary>
     public static float Seg(float t, float a, float b) => Ease((t - a) / Mathf.Max(1e-4f, b - a));
-    public static void Level(Node3D? n, float v) { if (n is GeometryInstance3D g) g.SetInstanceShaderParameter("level", v); }
+    public static void Level(Node3D? n, float v) { if (n is GeometryInstance3D g) g.SetInstanceShaderParameter(Nm.Of("level"), v); }
     /// <summary>A turn whose +Y points along a direction.</summary>
     public static Basis AlongY(Vector3 d) { d = d.Normalized(); var u = Mathf.Abs(d.Y) > 0.97f ? Vector3.Right : Vector3.Up; var x = u.Cross(d).Normalized(); return new Basis(x, d, x.Cross(d)); }
     /// <summary>Two-link reach, in degrees: turn, first link from upright, second link from the first.</summary>

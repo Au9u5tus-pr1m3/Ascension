@@ -67,8 +67,8 @@ public partial class LabGlobe : Node3D
     {
         if (set[i] is { } had) return had; var m = new ShaderMaterial { Shader = Keep.Load<Shader>($"res://shaders/lab/{kind}_{Names[i]}.gdshader") }; if (kind == "globe") m.RenderPriority = -20;
         foreach (var n in Needs[Names[i]]) { var p = n.Split('='); var f = $"res://assets/textures/space/{p[^1]}.{(p[^1] == "rings" ? "png" : "jpg")}"; if (ResourceLoader.Exists(f)) m.SetShaderParameter(p[0], Keep.Load<Texture2D>(f)!); }
-        if (kind == "mirror" && ResourceLoader.Exists("res://assets/textures/tex_masks.png")) m.SetShaderParameter("tex_masks", Keep.Load<Texture2D>("res://assets/textures/tex_masks.png")!);
-        var v = SpaceMap.Vantages[i]; m.SetShaderParameter("light_col", v.Tint * v.Light); if (i == 1) m.SetShaderParameter("vents", SpaceMap.Vents); return set[i] = m;
+        if (kind == "mirror" && ResourceLoader.Exists("res://assets/textures/tex_masks.png")) m.SetShaderParameter(Nm.Of("tex_masks"), Keep.Load<Texture2D>("res://assets/textures/tex_masks.png")!);
+        var v = SpaceMap.Vantages[i]; m.SetShaderParameter(Nm.Of("light_col"), v.Tint * v.Light); if (i == 1) m.SetShaderParameter(Nm.Of("vents"), SpaceMap.Vents); return set[i] = m;
     }
 
     /// <summary>Change which world it is, at once.</summary>

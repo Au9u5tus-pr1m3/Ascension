@@ -27,7 +27,7 @@ public partial class MindArchive : ArkModule
         if (Part("glow_pips") is MeshInstance3D pips && Keep.Load<Shader>("res://shaders/ship/fibre.gdshader") is { } sh)
         {
             var m = new ShaderMaterial { Shader = sh };
-            m.SetShaderParameter("mode", 1); m.SetShaderParameter("tint", new Color(0.25f, 0.95f, 0.62f)); m.SetShaderParameter("energy", 10f);
+            m.SetShaderParameter(Nm.Of("mode"), 1); m.SetShaderParameter(Nm.Of("tint"), new Color(0.25f, 0.95f, 0.62f)); m.SetShaderParameter(Nm.Of("energy"), 10f);
             pips.SetSurfaceOverrideMaterial(0, m);
         }
         foreach (var tag in new[] { "a", "b" }) if (Make(tag) is { } p) _pickers.Add(p);
@@ -117,7 +117,7 @@ public partial class MindArchive : ArkModule
     }
     static void Lines(Picker p, float level)
     {
-        p.Lamp.LightEnergy = 0.55f * level; p.Lamp.Visible = level > 0.002f; p.Slit?.SetInstanceShaderParameter("level", 0.12f + 1.5f * level);
-        for (int i = 0; i < p.Trays.Count; i++) p.Trays[i].line?.SetInstanceShaderParameter("level", i == p.Now ? 1.6f * level : 0f);
+        p.Lamp.LightEnergy = 0.55f * level; p.Lamp.Visible = level > 0.002f; p.Slit?.SetInstanceShaderParameter(Nm.Of("level"), 0.12f + 1.5f * level);
+        for (int i = 0; i < p.Trays.Count; i++) p.Trays[i].line?.SetInstanceShaderParameter(Nm.Of("level"), i == p.Now ? 1.6f * level : 0f);
     }
 }

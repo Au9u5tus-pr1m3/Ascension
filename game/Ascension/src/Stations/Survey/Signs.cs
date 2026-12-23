@@ -25,7 +25,7 @@ public static class Signs
             }
         });
         var im = Image.CreateFromData(w, h, false, Image.Format.L8, px); im.GenerateMipmaps(); _tex = ImageTexture.CreateFromImage(im);
-        _shader = Keep.Load<Shader>("res://shaders/lab/sign.gdshader")!; ShaderMaterial M(bool face) { var m = new ShaderMaterial { Shader = _shader, RenderPriority = 10 }; m.SetShaderParameter("atlas", _tex!); m.SetShaderParameter("grid", new Vector2(Cols, _rows)); m.SetShaderParameter("facing", face); return m; } _flat = M(false); _face = M(true); _quad = new QuadMesh { Size = Vector2.One };
+        _shader = Keep.Load<Shader>("res://shaders/lab/sign.gdshader")!; ShaderMaterial M(bool face) { var m = new ShaderMaterial { Shader = _shader, RenderPriority = 10 }; m.SetShaderParameter(Nm.Of("atlas"), _tex!); m.SetShaderParameter(Nm.Of("grid"), new Vector2(Cols, _rows)); m.SetShaderParameter(Nm.Of("facing"), face); return m; } _flat = M(false); _face = M(true); _quad = new QuadMesh { Size = Vector2.One };
     }
 
     /// <summary>A sign of this size in metres. Facing signs turn to the eye; others lie as they are put, drawn on their local x and y.</summary>
@@ -33,7 +33,7 @@ public static class Signs
     {
         Build(); var m = new MeshInstance3D { Mesh = _quad, MaterialOverride = facing ? _face : _flat, Scale = Vector3.One * size, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled, Layers = 1 }; Change(m, name); Set(m, Hud.Amber, 1); return m;
     }
-    public static void Change(MeshInstance3D m, string name) { Build(); int i = _at.TryGetValue(name, out var k) ? k : _at["Unknown"]; m.SetInstanceShaderParameter("cell", new Vector2(i % Cols, i / Cols)); }
+    public static void Change(MeshInstance3D m, string name) { Build(); int i = _at.TryGetValue(name, out var k) ? k : _at["Unknown"]; m.SetInstanceShaderParameter(Nm.Of("cell"), new Vector2(i % Cols, i / Cols)); }
     /// <summary>Its colour, and how brightly it burns: 0 out, 1 plain, more for a glow.</summary>
-    public static void Set(MeshInstance3D m, Color c, float level) { bool on = level > 0.004f; if (m.Visible != on) m.Visible = on; if (!on) return; m.SetInstanceShaderParameter("ink", c); m.SetInstanceShaderParameter("glow", level); }
+    public static void Set(MeshInstance3D m, Color c, float level) { bool on = level > 0.004f; if (m.Visible != on) m.Visible = on; if (!on) return; m.SetInstanceShaderParameter(Nm.Of("ink"), c); m.SetInstanceShaderParameter(Nm.Of("glow"), level); }
 }

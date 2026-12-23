@@ -13,11 +13,11 @@ public partial class LandPanel : Node3D
     public override void _Ready()
     {
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _v = new SubViewport { Size = new Vector2I(W, H), TransparentBg = true, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled, RenderTargetClearMode = SubViewport.ClearMode.Always }; AddChild(_v); _s = new Sheet { P = this, Size = new Vector2(W, H) }; _v.AddChild(_s);
-        _m = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/land/panel.gdshader") }; _m.SetShaderParameter("sheet", _v.GetTexture()); _q = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(1.52f, 1.52f * H / W) }, MaterialOverride = _m, Position = new Vector3(0, LandCraft.Floor + 1.21f, -2.97f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false }; AddChild(_q);
+        _m = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/land/panel.gdshader") }; _m.SetShaderParameter(Nm.Of("sheet"), _v.GetTexture()); _q = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(1.52f, 1.52f * H / W) }, MaterialOverride = _m, Position = new Vector3(0, LandCraft.Floor + 1.21f, -2.97f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false }; AddChild(_q);
     }
     public override void _Process(double delta)
     {
-        float d = (float)delta; _a = Mathf.MoveToward(_a, Shown, d * 0.8f); _q.Visible = _a > 0.01f; if (!_q.Visible) return; _m.SetShaderParameter("power", _a); if ((_wait -= d) > 0) return; _wait = 0.03f; _s.QueueRedraw(); _v.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+        float d = (float)delta; _a = Mathf.MoveToward(_a, Shown, d * 0.8f); _q.Visible = _a > 0.01f; if (!_q.Visible) return; _m.SetShaderParameter(Nm.Of("power"), _a); if ((_wait -= d) > 0) return; _wait = 0.03f; _s.QueueRedraw(); _v.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
     }
     public static string Far(float m) => m >= 100000 ? $"{m / 1000:#,0} km" : m >= 10000 ? $"{m / 1000:0.0} km" : $"{m:#,0} m";
     public static string Fast(float v) => v >= 1000 ? $"{v / 1000:0.00} km/s" : $"{v:0} m/s";

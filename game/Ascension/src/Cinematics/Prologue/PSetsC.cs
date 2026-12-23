@@ -32,7 +32,7 @@ internal sealed partial class ProTownSet : ProFilmSet
     static ShaderMaterial Lamp(Color c, float e)
     {
         var m = new ShaderMaterial { Shader = new Shader { Code = "shader_type spatial; render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled; uniform vec3 tint : source_color; uniform float energy = 6.0; void vertex(){ vec3 p = MODEL_MATRIX[3].xyz; float s = length(MODEL_MATRIX[0].xyz); s = max(s, distance(p, CAMERA_POSITION_WORLD) * 0.0011); VERTEX = (inverse(MODEL_MATRIX) * vec4(p + (INV_VIEW_MATRIX[0].xyz * VERTEX.x + INV_VIEW_MATRIX[1].xyz * VERTEX.y) * s, 1.0)).xyz; } void fragment(){ vec2 u = UV * 2.0 - 1.0; float r = dot(u,u); ALBEDO = tint * energy; ALPHA = clamp(exp(-r * 9.0) + 0.10 * exp(-r * 2.5), 0.0, 1.0) * (1.0 - smoothstep(0.6, 1.0, r)); }" } };
-        m.SetShaderParameter("tint", c); m.SetShaderParameter("energy", e); return m;
+        m.SetShaderParameter(Nm.Of("tint"), c); m.SetShaderParameter(Nm.Of("energy"), e); return m;
     }
     static void Wire(SurfaceTool st, Vector3 a, Vector3 b, float sag, float r)
     {
@@ -83,12 +83,12 @@ internal sealed partial class ProReefSet : ProFilmSet
         var sn = Shade("motes", ("box", V(9, 5, 10)), ("flow", V(0.05f, -0.05f, 0.03f)), ("wander", 0.22f), ("size", 0.0085f), ("tint", L(0.65f, 0.95f, 0.95f)), ("energy", 1.1f), ("flicker", 0.3f)); Cards(this, 900, V(0, 2.4f, -1), sn, new Aabb(V(-8, -6, -8), V(16, 12, 16)), _ => new Color(R.Randf(), R.Randf(), R.Randf(), Rf(0.3f, 1.7f)));
         for (int i = 0; i < 34; i++) _f.Add(new Vector4(Rf(-1, 1), Rf(-0.5f, 0.5f), Rf(-1, 1), Rf(0, 1))); _fish = Many(this, Part("coral", "fish"), _f.Select(_ => Transform3D.Identity).ToList(), null, null, true, 30); _fish.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
         // the surface, seen from below
-        var top = new ShaderMaterial { Shader = new Shader { Code = "shader_type spatial; render_mode unshaded, cull_disabled, shadows_disabled; uniform sampler2D noise : repeat_enable; uniform float clock; varying vec3 w; void vertex(){ w = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz; } void fragment(){ float a = texture(noise, w.xz*0.05+vec2(clock*0.01,0.0)).g; float b = texture(noise, w.xz*0.083-vec2(0.0,clock*0.013)).g; float s = pow(min(a,b)*1.3,5.0); float d = exp(-0.004*dot(w.xz-vec2(1.5,-9.0), w.xz-vec2(1.5,-9.0))); ALBEDO = vec3(0.02,0.16,0.18)*0.7 + vec3(0.5,1.0,0.95)*s*d*3.0 + vec3(0.12,0.42,0.42)*d*0.8; }" } }; top.SetShaderParameter("noise", PKit.Noise); _top = top; Put(this, new PlaneMesh { Size = new Vector2(160, 160) }, At(V(0, 12, -20)), top, false);
+        var top = new ShaderMaterial { Shader = new Shader { Code = "shader_type spatial; render_mode unshaded, cull_disabled, shadows_disabled; uniform sampler2D noise : repeat_enable; uniform float clock; varying vec3 w; void vertex(){ w = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz; } void fragment(){ float a = texture(noise, w.xz*0.05+vec2(clock*0.01,0.0)).g; float b = texture(noise, w.xz*0.083-vec2(0.0,clock*0.013)).g; float s = pow(min(a,b)*1.3,5.0); float d = exp(-0.004*dot(w.xz-vec2(1.5,-9.0), w.xz-vec2(1.5,-9.0))); ALBEDO = vec3(0.02,0.16,0.18)*0.7 + vec3(0.5,1.0,0.95)*s*d*3.0 + vec3(0.12,0.42,0.42)*d*0.8; }" } }; top.SetShaderParameter(Nm.Of("noise"), PKit.Noise); _top = top; Put(this, new PlaneMesh { Size = new Vector2(160, 160) }, At(V(0, 12, -20)), top, false);
     }
     ShaderMaterial _top = null!;
     public override void Tick(double t)
     {
-        _top.SetShaderParameter("clock", (float)t); var mm = _fish.Multimesh; for (int i = 0; i < _f.Count; i++) { var q = _f[i]; float s = (float)(t - 94.04); var p = V(2.6f + s * 1.5f + q.X * 1.5f, 2.5f + q.Y * 0.8f + 0.12f * Mathf.Sin(s * 1.4f + q.W * 6), -6.5f - s * 0.8f + q.Z * 1.2f); float sw = 0.35f * Mathf.Sin((float)t * 11 + q.W * 40); mm.SetInstanceTransform(i, new Transform3D(new Basis(Vector3.Up, Mathf.Pi + 0.45f + sw * 0.35f).Scaled(Vector3.One * (0.16f + 0.07f * q.W)), p)); }
+        _top.SetShaderParameter(Nm.Of("clock"), (float)t); var mm = _fish.Multimesh; for (int i = 0; i < _f.Count; i++) { var q = _f[i]; float s = (float)(t - 94.04); var p = V(2.6f + s * 1.5f + q.X * 1.5f, 2.5f + q.Y * 0.8f + 0.12f * Mathf.Sin(s * 1.4f + q.W * 6), -6.5f - s * 0.8f + q.Z * 1.2f); float sw = 0.35f * Mathf.Sin((float)t * 11 + q.W * 40); mm.SetInstanceTransform(i, new Transform3D(new Basis(Vector3.Up, Mathf.Pi + 0.45f + sw * 0.35f).Scaled(Vector3.One * (0.16f + 0.07f * q.W)), p)); }
     }
 }
 

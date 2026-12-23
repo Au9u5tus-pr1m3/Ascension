@@ -46,7 +46,7 @@ public partial class Sleeper : Station
         while (!_wake && Game.I.Stage == stage)
         {
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (GetTree().Paused) continue; double d = GetProcessDeltaTime() * Say.Pace; t += d; c.Boost = full * Math.Min(1, t / 3) * Say.Pace; _nap = c.Days - _from; _card.Days = _nap; Cabin.Drift = (float)(_nap * 0.010);
-            if (t > 2.5 && Input.IsActionJustPressed("leave")) { _why = "early"; break; } if (t > 90) break;
+            if (t > 2.5 && Input.IsActionJustPressed(Nm.Of("leave"))) { _why = "early"; break; } if (t > 90) break;
         }
         c.Boost = 1; await Over(0.9f, k => Shut(Soft(k))); _card.Leave(); _asleep = false; _in = 1; Cabin.Drift = 0; await Hold(1.0);
         // awake
@@ -77,7 +77,7 @@ public partial class Sleeper : Station
         }
         base._Process(delta);
     }
-    protected override void Work(float d) { if (!_asleep && !Locked && Input.IsActionJustPressed("leave")) _ = Up(); }
+    protected override void Work(float d) { if (!_asleep && !Locked && Input.IsActionJustPressed(Nm.Of("leave"))) _ = Up(); }
 }
 
 /// <summary>His own eyelids, from the inside: dark, soft-edged, a little curved.</summary>
@@ -89,7 +89,7 @@ public sealed partial class Lids : ColorRect
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; ZIndex = -1;
         _m = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ui/lids.gdshader") }; Material = _m;
     }
-    public override void _Process(double d) => _m.SetShaderParameter("shut", Mathf.Clamp(Shut, 0, 1));
+    public override void _Process(double d) => _m.SetShaderParameter(Nm.Of("shut"), Mathf.Clamp(Shut, 0, 1));
 }
 
 /// <summary>The days going by along a thin line, low in the picture.</summary>

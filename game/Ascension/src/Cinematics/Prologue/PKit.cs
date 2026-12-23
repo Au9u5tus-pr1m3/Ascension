@@ -16,7 +16,7 @@ internal static class PKit
     public static void Reset() { Files.Clear(); Cache.Clear(); Clocked.Clear(); }
 
     /// <summary>Every material that moves reads the same clock as the edit.</summary>
-    public static void Clock(double t) { foreach (var m in Clocked) m.SetShaderParameter("clock", (float)t); }
+    public static void Clock(double t) { foreach (var m in Clocked) m.SetShaderParameter(Nm.Of("clock"), (float)t); }
 
     public static ShaderMaterial Shade(string shader, params (string, Variant)[] p)
     {
@@ -25,8 +25,8 @@ internal static class PKit
         foreach (var u in s.GetShaderUniformList())
         {
             var n = u.AsGodotDictionary()["name"].AsString();
-            if (n == "noise") m.SetShaderParameter("noise", Noise);
-            if (n == "cracks") m.SetShaderParameter("cracks", Texture("cracks.png"));
+            if (n == "noise") m.SetShaderParameter(Nm.Of("noise"), Noise);
+            if (n == "cracks") m.SetShaderParameter(Nm.Of("cracks"), Texture("cracks.png"));
             if (n == "clock") Clocked.Add(m);
         }
         foreach (var (k, v) in p) m.SetShaderParameter(k, v);
@@ -107,7 +107,7 @@ internal static class PKit
     public static MeshInstance3D Put(Node3D parent, Mesh mesh, Transform3D t, Material? over = null, bool shadow = true)
     {
         var mi = new MeshInstance3D { Mesh = mesh, Transform = t, MaterialOverride = over, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off };
-        parent.AddChild(mi); mi.SetInstanceShaderParameter("heat", 0f); mi.SetInstanceShaderParameter("frost", 0f); return mi;   // unset values read a neighbour's number
+        parent.AddChild(mi); mi.SetInstanceShaderParameter(Nm.Of("heat"), 0f); mi.SetInstanceShaderParameter(Nm.Of("frost"), 0f); return mi;   // unset values read a neighbour's number
     }
     public static MeshInstance3D Put(Node3D parent, string file, string obj, Transform3D t, Material? over = null, bool shadow = true) => Put(parent, Part(file, obj), t, over, shadow);
 

@@ -58,7 +58,7 @@ internal sealed partial class ProStreetSet : ProFilmSet
     }
     public override void Tick(double t)
     {
-        foreach (var (l, c, red, ph) in _beacons) { float a = (float)((t * 1.55 + ph + (red ? 0.5 : 0)) % 1.0); float e = Mathf.Exp(-Mathf.Pow((a - 0.25f) * 9, 2)) + 0.75f * Mathf.Exp(-Mathf.Pow((a - 0.42f) * 11, 2)); l.LightEnergy = 6.5f * e; c.SetInstanceShaderParameter("level", 0.05f + e); }
+        foreach (var (l, c, red, ph) in _beacons) { float a = (float)((t * 1.55 + ph + (red ? 0.5 : 0)) % 1.0); float e = Mathf.Exp(-Mathf.Pow((a - 0.25f) * 9, 2)) + 0.75f * Mathf.Exp(-Mathf.Pow((a - 0.42f) * 11, 2)); l.LightEnergy = 6.5f * e; c.SetInstanceShaderParameter(Nm.Of("level"), 0.05f + e); }
         float n = 0.80f + 0.20f * Mathf.Sin((float)t * 13.1f) * Mathf.Sin((float)t * 7.7f) + 0.12f * Mathf.Sin((float)t * 23.3f); _fire.LightEnergy = 7.5f * n; _fire.Position = Car + V(0.18f * Mathf.Sin((float)t * 9), 2.1f + 0.15f * Mathf.Sin((float)t * 11), 0.3f); _fire2.LightEnergy = 4 * (1.7f - n * 0.75f);
     }
     /// <summary>Who is on the street for this shot, and how far the runners have come.</summary>
@@ -114,7 +114,7 @@ internal sealed partial class ProHallSet : ProFilmSet
     static StandardMaterial3D Plain2(float v) => new() { AlbedoColor = new Color(v, v, v * 1.05f).LinearToSrgb(), Roughness = 0.8f };
     public override void Tick(double t) { for (int i = 0; i < _blades.Count; i++) _blades[i].Rotation = V(0, 0, -(float)(t * (5.2 + (i * 7 % 5) * 0.35)) - i); }
     /// <summary>Bank by bank the lights come on, from the far end towards us. wave is the z the light has reached.</summary>
-    public void Lit(float wave, bool fans = false, float walker = 99, float dim = 1) { if (_near != null) Near(false); _strip.SetShaderParameter("power", dim); _strip.SetShaderParameter("die_z", wave); _led.SetShaderParameter("die_z", wave + 9f); _led.SetShaderParameter("power", 1f); foreach (var (l, z) in _lights) { float e = SS(3, 0, z - wave) * dim; l.LightEnergy = 8 * e; l.Visible = e > 0.01f; } _fans.Visible = fans; Env.VolumetricFogDensity = fans ? 0.0075f : 0.026f; Env.FogLightEnergy = fans ? 0.12f : 0.5f; Walk(0, walker, walker < 90); }
+    public void Lit(float wave, bool fans = false, float walker = 99, float dim = 1) { if (_near != null) Near(false); _strip.SetShaderParameter(Nm.Of("power"), dim); _strip.SetShaderParameter(Nm.Of("die_z"), wave); _led.SetShaderParameter(Nm.Of("die_z"), wave + 9f); _led.SetShaderParameter(Nm.Of("power"), 1f); foreach (var (l, z) in _lights) { float e = SS(3, 0, z - wave) * dim; l.LightEnergy = 8 * e; l.Visible = e > 0.01f; } _fans.Visible = fans; Env.VolumetricFogDensity = fans ? 0.0075f : 0.026f; Env.FogLightEnergy = fans ? 0.12f : 0.5f; Walk(0, walker, walker < 90); }
     /// <summary>A work light close to the open rack.</summary>
     public void Near(bool on) { if (_near == null) { _near = Spot(this, V(0.15f, 2.25f, 3.5f), V(1.35f, 1.05f, 2.0f), L(1f, 0.84f, 0.64f), 5.5f, 5, 46, true, 0.05f, 0, 0.7f); _near2 = Spot(this, V(-0.5f, 0.5f, 1.2f), V(1.4f, 1.2f, 2.2f), L(0.62f, 0.78f, 1f), 2.4f, 5, 50, false, 0f); } _near.Visible = _near2!.Visible = on; }
     SpotLight3D? _near, _near2;
@@ -157,5 +157,5 @@ internal sealed partial class ProEndlessSet : ProFilmSet
         for (int i = 0; i < 5; i++) Spot(this, V(-26 + i * 13, 34, -60 - i * 26), V(-22 + i * 12, 0, -50 - i * 26), L(0.7f, 0.84f, 1f), 26, 60, 9, false, 2.0f);
     }
     /// <summary>Everything further away than z has gone out.</summary>
-    public void Die(float z) { foreach (var m in new[] { _strip, _led }) { m.SetShaderParameter("die_z", z); m.SetShaderParameter("die_soft", -14f); } foreach (var (l, lz) in _s) { float e = SS(-5, 3, lz - z); l.LightEnergy = 9 * e; l.Visible = e > 0.01f; } }
+    public void Die(float z) { foreach (var m in new[] { _strip, _led }) { m.SetShaderParameter(Nm.Of("die_z"), z); m.SetShaderParameter(Nm.Of("die_soft"), -14f); } foreach (var (l, lz) in _s) { float e = SS(-5, 3, lz - z); l.LightEnergy = 9 * e; l.Visible = e > 0.01f; } }
 }

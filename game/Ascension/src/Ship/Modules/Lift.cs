@@ -92,7 +92,7 @@ public partial class Approach
     {
         // light runs up the wall with his eyes; without him the shaft only glimmers
         float d = (float)delta, on = _busy && _rail > 0.05f ? 1 : 0; _lit = Mathf.MoveToward(_lit, on, d * 1.6f); if (_lamp != null) { _lamp.Visible = _lit > 0.01f && Near; _lamp.LightEnergy = 0.55f * _lit; } float eye = _y + 1.7f;
-        foreach (var (m, y) in _rings) { float q = (y - eye) / 0.62f; m.SetInstanceShaderParameter("level", 0.32f + _lit * (0.25f + 2.1f * Mathf.Exp(-q * q))); }
+        foreach (var (m, y) in _rings) { float q = (y - eye) / 0.62f; m.SetInstanceShaderParameter(Nm.Of("level"), 0.32f + _lit * (0.25f + 2.1f * Mathf.Exp(-q * q))); }
     }
 }
 

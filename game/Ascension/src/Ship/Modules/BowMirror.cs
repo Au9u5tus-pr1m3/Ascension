@@ -36,7 +36,7 @@ public partial class BowMirror : Node
         // a soft wash of the world's own colour over the desks and frames, from its side of the glass
         _shine = new OmniLight3D { Name = "WorldShine", OmniRange = 22, OmniAttenuation = 0.6f, LightEnergy = 0, LightSpecular = 0.2f, LightVolumetricFogEnergy = 0, ShadowEnabled = false, Visible = false, PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off };
         AddChild(_shine);
-        _floor?.SetShaderParameter("mirror", _view.GetTexture()); _floor?.SetShaderParameter("mirror_on", 0f);
+        _floor?.SetShaderParameter(Nm.Of("mirror"), _view.GetTexture()); _floor?.SetShaderParameter(Nm.Of("mirror_on"), 0f);
         CallDeferred(nameof(Mark));
     }
 
@@ -62,10 +62,10 @@ public partial class BowMirror : Node
             var l = _bridge.GlobalTransform.AffineInverse() * eye.GlobalPosition; on = l.Y > 0.02f && l.Y < 6f && Mathf.Abs(l.X) < 7.5f && l.Z > -28f && l.Z < 6f;
         }
         if (on != _on) { _on = on; _view.RenderTargetUpdateMode = on ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled; _look = 0; }
-        _warm = on ? _warm + 1 : 0; _look = Mathf.MoveToward(_look, on && _warm > 4 ? 1 : 0, (float)delta * 6f); _floor?.SetShaderParameter("mirror_on", _look);
+        _warm = on ? _warm + 1 : 0; _look = Mathf.MoveToward(_look, on && _warm > 4 ? 1 : 0, (float)delta * 6f); _floor?.SetShaderParameter(Nm.Of("mirror_on"), _look);
         World();
         if (!on || eye == null) return;
-        var full = GetViewport().GetVisibleRect().Size; float k = 0.5f; var size = new Vector2I(Mathf.Max(64, (int)(full.X * k)), Mathf.Max(36, (int)(full.Y * k))); if (_view.Size != size) { _view.Size = size; _warm = 0; _look = 0; _floor?.SetShaderParameter("mirror_on", 0f); }
+        var full = GetViewport().GetVisibleRect().Size; float k = 0.5f; var size = new Vector2I(Mathf.Max(64, (int)(full.X * k)), Mathf.Max(36, (int)(full.Y * k))); if (_view.Size != size) { _view.Size = size; _warm = 0; _look = 0; _floor?.SetShaderParameter(Nm.Of("mirror_on"), 0f); }
         var t = eye.GetCameraTransform(); float floor = _bridge.GlobalPosition.Y; static Vector3 Flip(Vector3 v) => new(v.X, -v.Y, v.Z);
         _cam.GlobalTransform = new Transform3D(new Basis(Flip(t.Basis.X), -Flip(t.Basis.Y), Flip(t.Basis.Z)), new Vector3(t.Origin.X, 2 * floor - t.Origin.Y, t.Origin.Z));
         _cam.Fov = eye.Fov; _cam.Near = Mathf.Max(0.02f, eye.Near); _cam.Far = eye.Far;
@@ -76,7 +76,7 @@ public partial class BowMirror : Node
     {
         if (SpaceView.I is not { } sv) return;
         var c = sv.WorldShine; float e = Mathf.Max(c.R, Mathf.Max(c.G, c.B)); var d = sv.WorldDirection.Normalized();
-        _chrome?.SetShaderParameter("world_dir", d); _chrome?.SetShaderParameter("world_shine", new Vector3(c.R, c.G, c.B) * Mathf.Min(1f, 2.6f));
+        _chrome?.SetShaderParameter(Nm.Of("world_dir"), d); _chrome?.SetShaderParameter(Nm.Of("world_shine"), new Vector3(c.R, c.G, c.B) * Mathf.Min(1f, 2.6f));
         _shine.Visible = _on && e > 0.004f; if (!_shine.Visible) return;
         _shine.LightColor = new Color(c.R / e, c.G / e, c.B / e).Lerp(Colors.White, 0.18f); _shine.LightEnergy = Mathf.Min(1.1f, 2.4f * e);
         _shine.GlobalPosition = _bridge.GlobalTransform * new Vector3(0, 1.2f, -13f) + new Vector3(d.X, d.Y * 0.8f, d.Z) * 13f;

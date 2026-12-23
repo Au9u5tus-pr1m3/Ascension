@@ -57,11 +57,11 @@ public partial class HangarJob : JobStation
     void Turn(int s) { for (int k = 0; k < 4; k++) { int f = Mathf.PosMod((int)_fit[_at] + s * (k + 1), 4); if (Used - Cost(_fit[_at]) + Cost((CraftFit)f) <= Hands_) { _fit[_at] = (CraftFit)f; G.PullLever(_at + 1, f); G.ShowFit(_at + 1, _fit[_at]); _moved = 1; return; } } _nag = 1.6f; Sfx.I.Play("ui_back", -10, 0.8f, "Ui"); }
     protected override void Do(float d)
     {
-        _nag -= d; _moved = Mathf.Max(0, _moved - d * 2); int was = _at; if (Input.IsActionJustPressed("left")) _at = Mathf.PosMod(_at - 1, 4); if (Input.IsActionJustPressed("right")) _at = Mathf.PosMod(_at + 1, 4); if (Input.IsActionJustPressed("fwd")) Turn(1); if (Input.IsActionJustPressed("back")) Turn(-1);
+        _nag -= d; _moved = Mathf.Max(0, _moved - d * 2); int was = _at; if (Input.IsActionJustPressed(Nm.Of("left"))) _at = Mathf.PosMod(_at - 1, 4); if (Input.IsActionJustPressed(Nm.Of("right"))) _at = Mathf.PosMod(_at + 1, 4); if (Input.IsActionJustPressed(Nm.Of("fwd"))) Turn(1); if (Input.IsActionJustPressed(Nm.Of("back"))) Turn(-1);
         if (Clicked) for (int i = 0; i < _hit.Count; i++) if (_hit[i].HasPoint(Pointer)) { if (i % 5 == 4) _at = i / 5; else { _at = i / 5; int f = i % 5; if (Used - Cost(_fit[_at]) + Cost((CraftFit)f) <= Hands_) { _fit[_at] = (CraftFit)f; G.PullLever(_at + 1, f); G.ShowFit(_at + 1, _fit[_at]); _moved = 1; } else { _nag = 1.6f; Sfx.I.Play("ui_back", -10, 0.8f, "Ui"); } } }
         if (_at != was) { Sfx.I.Play("ui_move", -12, 1, "Ui"); Aim(); } _look = Mathf.Lerp(_look, (_at - 1.5f) * -0.13f, 1 - Mathf.Exp(-d * 3)); ViewAt = _wide with { Basis = new Basis(Vector3.Up, _look) * _wide.Basis };
         if (Auto && T > 1.5f) { _fit[0] = CraftFit.Armoured; _fit[1] = CraftFit.DeepSampler; _fit[2] = CraftFit.LongStay; for (int i = 0; i < 4; i++) G.ShowFit(i + 1, _fit[i]); }
-        if (Input.IsActionJustPressed("confirm") || (Auto && T > 3)) { Game.I.S.Jobs.Craft = _fit.ToList(); Finish(1); }
+        if (Input.IsActionJustPressed(Nm.Of("confirm")) || (Auto && T > 3)) { Game.I.S.Jobs.Craft = _fit.ToList(); Finish(1); }
     }
     protected override TestHands.Next? Coach()
     {

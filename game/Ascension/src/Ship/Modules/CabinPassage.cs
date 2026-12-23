@@ -61,7 +61,7 @@ static class PortSide
     static ShaderMaterial? _pane, _amberPane;
     /// <summary>Quiet glass for real windows, and amber glass for the shielded ones.</summary>
     public static Material? Pane(string n) => n switch { "glass" => _pane ??= Shade("cabin_pane"), "glass_warm" => _amberPane ??= Shade("cabin_pane", ("tint", new Color(1f, 0.80f, 0.50f)), ("body", 0.55f), ("haze", 0.014f)), _ => null };
-    public static void Level(Node3D? n, float v) { if (n is GeometryInstance3D g) g.SetInstanceShaderParameter("level", v); }
+    public static void Level(Node3D? n, float v) { if (n is GeometryInstance3D g) g.SetInstanceShaderParameter(Nm.Of("level"), v); }
 
     static QuadMesh? _puff; static ShaderMaterial? _mist;
     /// <summary>Cold breath that spills and sinks. Nothing solid, cheap, and it fades where it meets a surface.</summary>

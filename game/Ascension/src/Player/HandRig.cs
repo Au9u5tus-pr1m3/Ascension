@@ -27,9 +27,9 @@ public static class FineMats
         foreach (var c in root.GetChildren()) Dress(c, fine, bump, tone);
     }
     /// <summary>How much dust lies on machines dressed with these settings.</summary>
-    public static void Dust(float fine, float bump, float tone, float dust) => Multi(fine, bump, tone).SetShaderParameter("dust", dust);
+    public static void Dust(float fine, float bump, float tone, float dust) => Multi(fine, bump, tone).SetShaderParameter(Nm.Of("dust"), dust);
     /// <summary>How knocked about the paint is: 0 as the ship's own panels, 0.1 a working machine.</summary>
-    public static void Nicks(float fine, float bump, float tone, float amount) => Multi(fine, bump, tone).SetShaderParameter("nicks", amount);
+    public static void Nicks(float fine, float bump, float tone, float amount) => Multi(fine, bump, tone).SetShaderParameter(Nm.Of("nicks"), amount);
     static ShaderMaterial Multi(float fine, float bump, float tone)
     {
         if (Cache.TryGetValue((fine, bump, tone), out var hit)) return hit;
@@ -49,7 +49,7 @@ public static class FineMats
             a[i] = new(q.R * tone, q.G * tone, q.B * tone, F("metal")); b[i] = new(F("rough", 0.5f), F("scratch", 0.5f) * (paint ? paintWear : 1f), F("grime", 0.5f), F("wear", 1) * (paint ? paintWear : 1f)); c[i] = new(w.R * tone, w.G * tone, w.B * tone, F("wear_metal", 1));
             d[i] = new(F("wear_rough", 0.3f), F("scale", 1) * fine, F("bump", 0.6f) * bump, F("vary", 0.1f)); e[i] = new(F("pattern"), F("pattern_scale", 1) * fine, F("pattern_strength") * bump, F("clear"));
         }
-        m.SetShaderParameter("m_base", a); m.SetShaderParameter("m_surf", b); m.SetShaderParameter("m_worn", c); m.SetShaderParameter("m_more", d); m.SetShaderParameter("m_pat", e);
+        m.SetShaderParameter(Nm.Of("m_base"), a); m.SetShaderParameter(Nm.Of("m_surf"), b); m.SetShaderParameter(Nm.Of("m_worn"), c); m.SetShaderParameter(Nm.Of("m_more"), d); m.SetShaderParameter(Nm.Of("m_pat"), e);
         foreach (var (slot, file) in new[] { ("tex_masks", "tex_masks"), ("tex_scratch_n", "tex_scratch_n"), ("tex_pattern_n", "pat_cast_n") }) { var f = $"res://assets/textures/{file}.png"; if (ResourceLoader.Exists(f)) m.SetShaderParameter(slot, Keep.Load<Texture2D>(f)); }
         return m;
     }

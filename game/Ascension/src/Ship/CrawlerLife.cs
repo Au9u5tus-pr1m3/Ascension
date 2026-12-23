@@ -38,7 +38,7 @@ public partial class Carrier : Node3D
         var x = _fwd.Cross(_up).Normalized(); GlobalTransform = new Transform3D(new Basis(x, _up, x.Cross(_up)), _at); _roll += _v * dt / 0.026f; foreach (var w in _wheels) w.Basis = new Basis(Vector3.Right, -_roll);
         _pitch = Mathf.Lerp(_pitch, Mathf.Clamp((_v - before) / Mathf.Max(dt, 1e-3f) * 0.03f, -0.05f, 0.05f), 1 - Mathf.Exp(-dt * 8)); _body!.Transform = new Transform3D(new Basis(Vector3.Right, _pitch), _bodyHome + new Vector3(0, Mathf.Sin(_t * 31) * 0.0005f * _v / 0.6f, 0));
         float up = _handle > 0 ? Mathf.SmoothStep(0, 0.5f, HandleTime - _handle) * Mathf.SmoothStep(0, 0.5f, _handle) : 0; if (_tray != null) _tray.Position = _trayHome + new Vector3(0, 0.055f * up, 0);
-        float glow = up > 0.5f ? 1.6f + 0.8f * Mathf.Sin(_t * 23) * Mathf.Sin(_t * 7.3f) : 0.55f; if (Mathf.Abs(glow - _level) > 0.03f) { _level = Mathf.Lerp(_level, glow, 1 - Mathf.Exp(-dt * 12)); _slab?.SetInstanceShaderParameter("level", _level); }
+        float glow = up > 0.5f ? 1.6f + 0.8f * Mathf.Sin(_t * 23) * Mathf.Sin(_t * 7.3f) : 0.55f; if (Mathf.Abs(glow - _level) > 0.03f) { _level = Mathf.Lerp(_level, glow, 1 - Mathf.Exp(-dt * 12)); _slab?.SetInstanceShaderParameter(Nm.Of("level"), _level); }
         float yaw = 0.4f * Mathf.Sin(_t * 0.7f) * Mathf.Sin(_t * 1.9f); if (Watch is { } e && e.DistanceTo(_at) < 3) { var q = GlobalTransform.AffineInverse() * e; yaw = Mathf.Clamp(Mathf.Atan2(-q.X, -q.Z), -0.7f, 0.7f); }
         _look = Mathf.Lerp(_look, yaw, 1 - Mathf.Exp(-dt * 8)); if (_eye != null) _eye.Basis = new Basis(Vector3.Up, _look);
     }

@@ -51,18 +51,18 @@ public partial class LandDressing : Node3D
     }
     public ShaderMaterial Skin(string s, float far = 0)
     {
-        if (_m.TryGetValue(s, out var m)) return m; if (s.StartsWith("ice")) return _m[s] = Icy(s, far); string file = s switch { "rock_small" or "columns" or "wall" => "rock", "shelf" => "shelf", _ => s }; m = _l.Make(file); _m[s] = m; if (file == "rock") Stone(m); if (far > 0) m.SetShaderParameter("far_out", far);
-        if (s == "sail" && LandLook.Pic<Texture2D>("web.png") is { } w) m.SetShaderParameter("web", w); if (s == "columns") { m.SetShaderParameter("beds", 0f); m.SetShaderParameter("columns", 1f); m.SetShaderParameter("size", 0.7f); m.SetShaderParameter("alive", 0.5f); } if (s == "rock_small") { m.SetShaderParameter("beds", 0f); m.SetShaderParameter("size", 0.42f); } if (s == "rock") { m.SetShaderParameter("beds", 0f); m.SetShaderParameter("size", 0.8f); } if (s == "wall") m.SetShaderParameter("size", 0.9f); return m;
+        if (_m.TryGetValue(s, out var m)) return m; if (s.StartsWith("ice")) return _m[s] = Icy(s, far); string file = s switch { "rock_small" or "columns" or "wall" => "rock", "shelf" => "shelf", _ => s }; m = _l.Make(file); _m[s] = m; if (file == "rock") Stone(m); if (far > 0) m.SetShaderParameter(Nm.Of("far_out"), far);
+        if (s == "sail" && LandLook.Pic<Texture2D>("web.png") is { } w) m.SetShaderParameter(Nm.Of("web"), w); if (s == "columns") { m.SetShaderParameter(Nm.Of("beds"), 0f); m.SetShaderParameter(Nm.Of("columns"), 1f); m.SetShaderParameter(Nm.Of("size"), 0.7f); m.SetShaderParameter(Nm.Of("alive"), 0.5f); } if (s == "rock_small") { m.SetShaderParameter(Nm.Of("beds"), 0f); m.SetShaderParameter(Nm.Of("size"), 0.42f); } if (s == "rock") { m.SetShaderParameter(Nm.Of("beds"), 0f); m.SetShaderParameter(Nm.Of("size"), 0.8f); } if (s == "wall") m.SetShaderParameter(Nm.Of("size"), 0.9f); return m;
     }
     ShaderMaterial Icy(string s, float far)
     {
-        var m = _l.Make("iceblock"); LandIceSkin.Give(m, LandWorld.I!); var (size, glassy, rime, beds, thin) = s switch { "ice_small" => (0.16f, 0.50f, 0.8f, 0, 1f), "ice_plate" => (0.42f, 0.78f, 0.9f, 0, 1.25f), "ice_tooth" => (0.30f, 0.62f, 0.25f, 0, 1.35f), "ice_choir" => (0.22f, 1.0f, 0.10f, 0, 1.5f), "iceslab" => (1.3f, 0.70f, 1f, 1, 0.9f), _ => (0.34f, 0.45f, 1f, 0, 0.9f) }; m.SetShaderParameter("size", size); m.SetShaderParameter("glassy", glassy); m.SetShaderParameter("rime", rime); m.SetShaderParameter("beds", (float)beds); m.SetShaderParameter("thin", thin); if (far > 0) m.SetShaderParameter("far_out", far); return m;
+        var m = _l.Make("iceblock"); LandIceSkin.Give(m, LandWorld.I!); var (size, glassy, rime, beds, thin) = s switch { "ice_small" => (0.16f, 0.50f, 0.8f, 0, 1f), "ice_plate" => (0.42f, 0.78f, 0.9f, 0, 1.25f), "ice_tooth" => (0.30f, 0.62f, 0.25f, 0, 1.35f), "ice_choir" => (0.22f, 1.0f, 0.10f, 0, 1.5f), "iceslab" => (1.3f, 0.70f, 1f, 1, 0.9f), _ => (0.34f, 0.45f, 1f, 0, 0.9f) }; m.SetShaderParameter(Nm.Of("size"), size); m.SetShaderParameter(Nm.Of("glassy"), glassy); m.SetShaderParameter(Nm.Of("rime"), rime); m.SetShaderParameter(Nm.Of("beds"), (float)beds); m.SetShaderParameter(Nm.Of("thin"), thin); if (far > 0) m.SetShaderParameter(Nm.Of("far_out"), far); return m;
     }
     /// <summary>The choir wakes, 0 to 1.</summary>
-    public void Sing(float k) { if (_m.TryGetValue("ice_choir", out var m)) m.SetShaderParameter("sing", k); }
+    public void Sing(float k) { if (_m.TryGetValue("ice_choir", out var m)) m.SetShaderParameter(Nm.Of("sing"), k); }
     public static void Stone(ShaderMaterial m)
     {
-        m.SetShaderParameter("tex_a", LandLook.Pic<CompressedTexture2DArray>("living_a.jpg")!); m.SetShaderParameter("tex_n", LandLook.Pic<CompressedTexture2DArray>("living_n.jpg")!); m.SetShaderParameter("tile", new float[] { 4f, 6f, 1.8f, 2.4f, 2.6f, 1.8f, 2.2f }); m.SetShaderParameter("rough_of", new float[] { 0.80f, 0.82f, 0.62f, 0.86f, 0.95f, 0.85f, 0.5f });
+        m.SetShaderParameter(Nm.Of("tex_a"), LandLook.Pic<CompressedTexture2DArray>("living_a.jpg")!); m.SetShaderParameter(Nm.Of("tex_n"), LandLook.Pic<CompressedTexture2DArray>("living_n.jpg")!); m.SetShaderParameter(Nm.Of("tile"), new float[] { 4f, 6f, 1.8f, 2.4f, 2.6f, 1.8f, 2.2f }); m.SetShaderParameter(Nm.Of("rough_of"), new float[] { 0.80f, 0.82f, 0.62f, 0.86f, 0.95f, 0.85f, 0.5f });
     }
     void One((string File, string Name, int Takes, string Skin, float Far, bool Shadow) k, int take, Transform3D t, Stand s)
     {
@@ -94,7 +94,7 @@ public partial class LandDressing : Node3D
     /// <summary>A model that stands once: the arch, a stack, the hollow. Its rough twin (name_col) is what one can touch.</summary>
     public MeshInstance3D? Great(string file, string name, Transform3D t, float grain, bool solid = true, string? of = null)
     {
-        if (LandKit.Get(file, name) is not { } mesh) return null; string skin = of ?? "great" + grain; if (of != null) Skin(of); if (!_m.TryGetValue(skin, out var m)) { m = _l.Make("rock"); Stone(m); m.SetShaderParameter("size", grain); _m[skin] = m; } var rough = LandKit.Get(file, name + "_col"); var n = new MeshInstance3D { Name = name, Mesh = mesh, Transform = t, MaterialOverride = m, LodBias = 0.55f, CastShadow = rough != null ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On }; AddChild(n); if (rough != null) AddChild(new MeshInstance3D { Mesh = rough, Transform = t.ScaledLocal(Vector3.One * 0.995f), CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly });
+        if (LandKit.Get(file, name) is not { } mesh) return null; string skin = of ?? "great" + grain; if (of != null) Skin(of); if (!_m.TryGetValue(skin, out var m)) { m = _l.Make("rock"); Stone(m); m.SetShaderParameter(Nm.Of("size"), grain); _m[skin] = m; } var rough = LandKit.Get(file, name + "_col"); var n = new MeshInstance3D { Name = name, Mesh = mesh, Transform = t, MaterialOverride = m, LodBias = 0.55f, CastShadow = rough != null ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On }; AddChild(n); if (rough != null) AddChild(new MeshInstance3D { Mesh = rough, Transform = t.ScaledLocal(Vector3.One * 0.995f), CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly });
 if (solid) Rough(file, name, t); return n;
     }
 }

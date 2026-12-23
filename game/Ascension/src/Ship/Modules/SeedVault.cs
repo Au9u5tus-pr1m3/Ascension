@@ -20,7 +20,7 @@ public partial class SeedVault : ArkModule
         {
             if (Part($"mv_drawer_{i}") is not { } n || Mark($"drawer_{i}") is not { } m) continue;
             var o = m.At.Basis * Vector3.Forward; var x = new Drawer { Node = n, Home = n.Position, Out = o * m.F("out", 0.6f), Timer = 1.5f + i * 4.7f, Mesh = n as GeometryInstance3D };
-            x.Mesh?.SetInstanceShaderParameter("frost", 0.34f);
+            x.Mesh?.SetInstanceShaderParameter(Nm.Of("frost"), 0.34f);
             var at = new Transform3D(m.At.Basis, m.At.Origin - o * 0.12f + Vector3.Up * 0.03f);
             x.Mist = PortSide.Mist(this, at, new Vector3(0.40f, 0.03f, 0.05f), 22, 3.2f, 0.42f, new Vector3(0, -0.06f, -0.17f), 0.15f); x.Spill = PortSide.Mist(n, new Transform3D(Basis.Identity, m.At.Origin - n.Position - o * 0.45f + Vector3.Up * 0.06f), new Vector3(0.34f, 0.02f, 0.34f), 26, 3.6f, 0.36f, new Vector3(0, 0.012f, 0), 0.11f);
             x.Light = GetNodeOrNull<OmniLight3D>($"omni_vault_{i}"); x.LightFull = x.Light?.LightEnergy ?? 0; x.Mist.AmountRatio = 0.15f; x.Spill.AmountRatio = 0.1f; _d.Add(x);
@@ -50,7 +50,7 @@ public partial class SeedVault : ArkModule
             float v = x.Want > x.Open ? 0.42f : 0.36f; x.Open = Mathf.MoveToward(x.Open, x.Want, d * v); float k = PortSide.Ease(x.Open);
             // it arrives a little fast and settles
             float settle = Mathf.Sin(Mathf.Clamp(x.Open * 1.0f, 0, 1) * Mathf.Pi) * 0.012f; x.Node.Position = x.Home + x.Out * (k + settle);
-            if (x.Mist != null) x.Mist.AmountRatio = Mathf.Lerp(0.12f, 1f, k); if (x.Spill != null) x.Spill.AmountRatio = Mathf.Lerp(0.08f, 1f, k); if (x.Light != null) x.Light.LightEnergy = x.LightFull * (0.25f + 0.75f * k); x.Mesh?.SetInstanceShaderParameter("frost", Mathf.Lerp(0.30f, 0.46f, k));
+            if (x.Mist != null) x.Mist.AmountRatio = Mathf.Lerp(0.12f, 1f, k); if (x.Spill != null) x.Spill.AmountRatio = Mathf.Lerp(0.08f, 1f, k); if (x.Light != null) x.Light.LightEnergy = x.LightFull * (0.25f + 0.75f * k); x.Mesh?.SetInstanceShaderParameter(Nm.Of("frost"), Mathf.Lerp(0.30f, 0.46f, k));
         }
     }
 }

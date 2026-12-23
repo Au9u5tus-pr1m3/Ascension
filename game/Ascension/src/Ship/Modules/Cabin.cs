@@ -32,7 +32,7 @@ public partial class Cabin : ArkModule
     protected override void Built()
     {
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; if (Model == null) return; PortSide.Reskin(Model, CabinSkins.Get);
-        var win = At("win_mid").Origin; foreach (var m in CabinSkins.Lit) m.SetShaderParameter("win_at", win);
+        var win = At("win_mid").Origin; foreach (var m in CabinSkins.Lit) m.SetShaderParameter(Nm.Of("win_at"), win);
         _lumen = Part("glow_lumen"); foreach (var p in Parts("mv_").Concat(Parts("glow_chair"))) Layer(p, Movers); if (Part("by_window") is VisualInstance3D by) by.Layers |= Gleam; foreach (var p in Parts("glass_")) if (p is GeometryInstance3D g) g.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         foreach (var c in Model.FindChildren("*", "MeshInstance3D", true, false)) if (c is MeshInstance3D mi) mi.LodBias = 64;      // the light lies on the points of the model: none may be left out
         foreach (var p in Parts("mv_blind_")) { var q = p.Name.ToString().Split('_'); _slats.Add((p, p.Position, int.Parse(q[2]), int.Parse(q[3]))); }
@@ -172,7 +172,7 @@ public partial class Cabin : ArkModule
     {
         bool on = Station >= 0 && _here; _tune = Mathf.MoveToward(_tune, 0, d * 1.6f); _heard = Mathf.MoveToward(_heard, on ? 1 : 0, d * 0.7f); if (_bus < 0) { _bus = AudioServer.GetBusIndex("Music"); if (_bus >= 0) _busDb = AudioServer.GetBusVolumeDb(_bus); }
         if (_bus >= 0 && (_heard > 0 || _held)) { if (!_held) _busDb = AudioServer.GetBusVolumeDb(_bus); _held = _heard > 0; AudioServer.SetBusVolumeDb(_bus, Mathf.Lerp(_busDb, -50, PortSide.Ease(_heard))); }
-        if (CabinSkins.Radio is { } r) { r.SetShaderParameter("level", Station < 0 ? 0f : 0.45f + 0.35f * Mathf.Sin(_t * 2.3f) * Mathf.Sin(_t * 0.9f + 1) + _tune); r.SetShaderParameter("power", Mathf.Lerp(0.25f, 1f, Station < 0 ? 0.55f : 1)); r.SetShaderParameter("station", (float)Mathf.Max(0, Station)); }
+        if (CabinSkins.Radio is { } r) { r.SetShaderParameter(Nm.Of("level"), Station < 0 ? 0f : 0.45f + 0.35f * Mathf.Sin(_t * 2.3f) * Mathf.Sin(_t * 0.9f + 1) + _tune); r.SetShaderParameter(Nm.Of("power"), Mathf.Lerp(0.25f, 1f, Station < 0 ? 0.55f : 1)); r.SetShaderParameter(Nm.Of("station"), (float)Mathf.Max(0, Station)); }
     }
     bool _held;
     /// <summary>He has gone: the radio stops and the ship's music may be heard again.</summary>

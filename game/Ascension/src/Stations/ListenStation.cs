@@ -95,7 +95,7 @@ public partial class ListenStation : Station
     {
         if (!_inside) { _inside = true; _layer.Visible = true; Sfx.I.Play("ui_lock", -12, 1, "Ui"); _tone = Sfx.I.Bed("ui_scan_loop", -60, "Ui"); }
         if (Cam != null) { var p = Cam.GlobalPosition + GateDir() * 1000; GateOnScreen = Cam.IsPositionBehind(p) ? null : Cam.UnprojectPosition(p); }
-        bool use = Input.IsActionJustPressed("grab") || Input.IsActionJustPressed("confirm") || _auto; _auto = false;
+        bool use = Input.IsActionJustPressed(Nm.Of("grab")) || Input.IsActionJustPressed(Nm.Of("confirm")) || _auto; _auto = false;
         switch (Now)
         {
             case Step.Gather:
@@ -151,7 +151,7 @@ public sealed partial class ListenSheet : Control
         bool band = _s.Now is ListenStation.Step.Match or ListenStation.Step.Name; _open = Mathf.MoveToward(_open, band ? 1 : 0, (float)delta * 0.7f); _name = Mathf.MoveToward(_name, _s.Now == ListenStation.Step.Name ? 1 : 0, (float)delta * 1.2f); _band.Visible = _open > 0.001f;
         var b = Band(); _band.Position = b.Position; _band.Size = b.Size;
         var g = new Vector4[24]; int n = 0; for (int e = 0; e < ListenStation.Count; e++) foreach (var l in ListenStation.LinesOf(e)) if (n < 24) g[n++] = new Vector4(l.nm + _s.Shift, l.depth, l.width, 1);
-        _mat.SetShaderParameter("gaps", g); _mat.SetShaderParameter("signal", Mathf.Clamp(_s.Signal, 0.05f, 1)); _mat.SetShaderParameter("reveal", _open); _mat.SetShaderParameter("dim", Mathf.Lerp(1f, 0.55f, _name)); QueueRedraw();
+        _mat.SetShaderParameter(Nm.Of("gaps"), g); _mat.SetShaderParameter(Nm.Of("signal"), Mathf.Clamp(_s.Signal, 0.05f, 1)); _mat.SetShaderParameter(Nm.Of("reveal"), _open); _mat.SetShaderParameter(Nm.Of("dim"), Mathf.Lerp(1f, 0.55f, _name)); QueueRedraw();
     }
     void T(string s, Vector2 p, int size, Color c, HorizontalAlignment a = HorizontalAlignment.Left, Font? f = null, float w = -1)
     {

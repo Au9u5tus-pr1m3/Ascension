@@ -83,7 +83,7 @@ public partial class LabWindows : ArkModule
 
     static ShaderMaterial? _floor;
     /// <summary>The hall's floor: the ship's deck, polished by nobody ever walking on it.</summary>
-    static ShaderMaterial Floor { get { if (_floor != null) return _floor; _floor = (ShaderMaterial)Mats.Get("deck").Duplicate(); _floor.SetShaderParameter("base", new Color("#24221f")); _floor.SetShaderParameter("rough", 0.24f); _floor.SetShaderParameter("scratch", 0.45f); _floor.SetShaderParameter("grime", 0.30f); _floor.SetShaderParameter("clear", 0.35f); return _floor; } }
+    static ShaderMaterial Floor { get { if (_floor != null) return _floor; _floor = (ShaderMaterial)Mats.Get("deck").Duplicate(); _floor.SetShaderParameter(Nm.Of("base"), new Color("#24221f")); _floor.SetShaderParameter(Nm.Of("rough"), 0.24f); _floor.SetShaderParameter(Nm.Of("scratch"), 0.45f); _floor.SetShaderParameter(Nm.Of("grime"), 0.30f); _floor.SetShaderParameter(Nm.Of("clear"), 0.35f); return _floor; } }
 
     // ------------------------------------------------ the sky in the windows
     /// <summary>Where the edge of the world stands in the windows: compass (0 bow, -90 straight out), height of the edge there, how it falls to the right, and where the star stands round it.</summary>

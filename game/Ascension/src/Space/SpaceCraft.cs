@@ -58,7 +58,7 @@ public partial class SpaceCraft : Node3D
             f.Body.GlobalPosition = p; var ahead = At(f, Mathf.Clamp(k + (f.Down ? 0.004f : -0.004f), 0, 1), ground, up, out _) - p;
             if (ahead.LengthSquared() > 1e-6f && Mathf.Abs(ahead.Normalized().Dot(Vector3.Up)) < 0.995f) f.Body.Basis = Basis.LookingAt(ahead, Vector3.Up);
             var sm = (ShaderMaterial)f.Spark.MaterialOverride; f.Spark.Visible = !gone; float lit = Mathf.Clamp(t * 14, 0, 1) * (f.Down ? 1 - Mathf.SmoothStep(0.965f, 1f, t) : Mathf.SmoothStep(0f, 0.04f, t));
-            sm.SetShaderParameter("power", lit * Mathf.Lerp(2.4f, 9f, heat)); sm.SetShaderParameter("tint", new Vector3(0.72f, 0.86f, 1f).Lerp(new Vector3(1f, 0.62f, 0.26f), Mathf.Clamp(heat * 1.6f, 0, 1))); sm.SetShaderParameter("size", Mathf.Lerp(1.3f, 2.3f, heat)); sm.SetShaderParameter("glow_m", 1.5f);
+            sm.SetShaderParameter(Nm.Of("power"), lit * Mathf.Lerp(2.4f, 9f, heat)); sm.SetShaderParameter(Nm.Of("tint"), new Vector3(0.72f, 0.86f, 1f).Lerp(new Vector3(1f, 0.62f, 0.26f), Mathf.Clamp(heat * 1.6f, 0, 1))); sm.SetShaderParameter(Nm.Of("size"), Mathf.Lerp(1.3f, 2.3f, heat)); sm.SetShaderParameter(Nm.Of("glow_m"), 1.5f);
             if (!gone && (f.Path.Count == 0 || f.Path[^1].P.DistanceTo(local) > 0.0016f)) { f.Path.Add((local, 0, heat)); if (f.Path.Count > 400) f.Path.RemoveAt(0); }
             Ribbon(f, cam.GlobalPosition, d, turn);
             if (gone && f.After > 7f) { f.Body.QueueFree(); f.Trail.QueueFree(); _flights.RemoveAt(i); }
