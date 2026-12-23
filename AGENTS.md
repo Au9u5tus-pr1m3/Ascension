@@ -6,11 +6,11 @@ Read this file at the start of **every** session, before anything else. Then rea
 
 | Who | Role |
 |---|---|
-| **Astra** | Builds the whole game: code, scenes, models, shaders, VFX, UI, audio hooks, tests. Works only inside `game/`, `tracking/` and the places section 6 allows. |
-| **Praj** | Owner. Plays each phase, gives feedback, approves or rejects it in `tracking/REVIEW.md`. |
-| **Claude** | Writes and maintains the specs with Praj: `docs/`, `phases/`, this file. Reviews on request. Does not write game code. |
+| **Praj** | Owner. Plays the build, gives feedback, decides. |
+| **Claude** | Builds the whole game and keeps the specs with Praj: `game/`, `docs/`, `phases/`, `tracking/`, this file. Praj gave Claude the build on 23 Dec 2026 (approved 01:39). |
+| **Astra** | Built the earlier version. It is kept, untouched, on `main` and `codex/helios-first-light`. Astra does not build on this branch unless Praj says so. |
 
-Astra never edits `docs/`, `phases/`, `AGENTS.md` or `concepts/`. If a spec is wrong, unclear or impossible, say so in `tracking/STATE.md` under "Questions for Praj" and carry on with what does not depend on it.
+**What this branch is.** `claude/first-expedition` is Claude's rebuild of the first expedition. The game is in `game/Ascension/`. Where a rule further down says "Astra", read "whoever is building". The phase gates in section 4 did not apply to the overnight build: Praj approved the first expedition as one piece, from `docs/design/blueprint-first-expedition.md`. Phases 1 to 9 are therefore covered in part by that build; `tracking/STATE.md` says how far.
 
 ## 2. The project in brief
 
@@ -79,7 +79,7 @@ docs/            what to build (specs). Read only for Astra.
 phases/          one file per phase. Read only for Astra.
 tracking/        Astra's memory and Praj's reviews
 concepts/        reference images from Praj. Read only. Mood and proportion, never to copy.
-game/            the Godot project. Astra owns everything in here.
+game/            the Godot project is game/Ascension/ (its map is in docs/build/PLAN.md)
 update.bat       Praj's one-click pull and build
 ```
 

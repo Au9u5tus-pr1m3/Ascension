@@ -64,4 +64,4 @@ r.lamps([(-1, 2.0), (-1, 5.4), (-1, 9.0), (1, 12.3)]); m.mark('spot_key', (.3, 4
 def aim(name, at, to, **k):
     d = unit(np.asarray(to, float) - at); m.mark(name, at, (math.degrees(math.asin(d[1])), math.degrees(math.atan2(-d[0], -d[2])), 0), **k)
 aim('spot_a', np.array([.2, 4.5, 4.6]), C, energy=5.5, range=8, angle=46, color='#ffeedc'); aim('spot_b', np.array([1.2, 4.7, 10.4]), C + [0, -.4, -.4], energy=3.5, range=8, angle=44, color='#ffdcb6'); aim('spot_c', np.array([4.2, .5, 7]), C, energy=1.6, range=5, angle=60, color='#ffc890')
-m.mark('probe_a', (.6, 1.9, 7), size=[12, 7, 14]); m.mark('use_gyro', (-.75, 0, 7), (0, -90, 0)); m.mark('hand_gyro', (-.05, .78, 7.05), (0, -90, 0)); m.mark('view_gyro', (-1.25, 1.75, 7), (-3, -90, 0)); m.mark('snd_gyro', C, cue='hum_gyro', db=0, range=16); m.save()
+m.mark('probe_a', (.6, 1.9, 7), size=[12, 7, 14]); m.mark('use_gyro', (-.75, 0, 7), (0, -90, 0)); m.mark('hand_gyro', (-.05, .78, 7.05), (0, -90, 0)); m.mark('view_gyro', (-1.25, 1.75, 7), (2, -90, 0), fov=72); m.mark('snd_gyro', C, cue='hum_gyro', db=0, range=16); m.save()

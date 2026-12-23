@@ -12,7 +12,7 @@ uniform vec3 sun_a = vec3(-0.4, 0.8, 0.4);
 uniform vec3 sun_b = vec3(-0.6, 0.7, 0.0);
 uniform vec3 sun_c = vec3(-0.3, 0.8, -0.5);
 varying vec3 lp; varying vec3 wp;
-void vertex() { lp = VERTEX; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { lp = VERTEX; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; if (VIEWPORT_SIZE.x == VIEWPORT_SIZE.y && VIEWPORT_SIZE.x > 32.0) VERTEX = vec3(0.0); }
 void fragment() {
 	if (fill < 0.02) discard; vec2 g = vec2(0.0); float t = TIME;
 	for (int i = 0; i < 4; i++) { float k = float(i); float per = 2.3 + k * 0.9; float n = floor(t / per + k * 0.37); float age = fract(t / per + k * 0.37) * per; vec2 c = (vec2(fract(sin(n * 12.98 + k * 7.0) * 437.5), fract(sin(n * 78.2 + k * 3.0) * 137.7)) - 0.5) * 0.22; vec2 d = lp.xz - c; float r = length(d); float x = r - age * 0.075; g += normalize(d + 1e-5) * cos(x * 420.0) * exp(-x * x * 9000.0) * exp(-age * 1.5) * 0.22; }

@@ -1,5 +1,7 @@
 # Ark layout v2 (approved by Praj, 16 Dec 2026)
 
+> **Replaced for the first expedition (23 Dec 2026).** The Ark is now a thinking ship with no rooms except Noah's cabin and the glass bridge: narrow paths carved between machines, with workstations along them. The map in use is in `docs/build/PLAN.md`; the reasons are in `docs/design/blueprint-first-expedition.md`. This file is kept for the parts not built yet.
+
 **Status: approved.** Rendered plan: `docs/ark_floor_plan_v2.png`. The rules drawn from this are in `docs/mechanics/ark.md`. The earlier v1 plan is on the branch `archive/v1-build`.
 
 ## Why it changed

@@ -11,6 +11,8 @@ public partial class BowMirror : Node
 {
     /// <summary>Extra drawing layer for what the floor may show.</summary>
     public const uint Seen = 1u << 12;
+    /// <summary>The floor glass has a layer to itself: reflection probes must not draw it, because they are drawn before the mirror picture of that frame exists.</summary>
+    public const uint FloorOnly = 1u << 13; int _warm;
     readonly ArkModule _bridge; SubViewport _view = null!; Camera3D _cam = null!; ShaderMaterial? _floor, _chrome; OmniLight3D _shine = null!; bool _on; float _look;
 
     public BowMirror(ArkModule bridge) { _bridge = bridge; Name = "Mirror"; }
@@ -41,7 +43,7 @@ public partial class BowMirror : Node
     /// <summary>Choose what the floor shows: everything on the bridge but the glass and what lies under it, and the sky.</summary>
     void Mark()
     {
-        if (_bridge.Model != null) Tag(_bridge.Model);
+        if (_bridge.Model != null) { Tag(_bridge.Model); foreach (var f in _bridge.Model.FindChildren("mv_floor_glass*", "VisualInstance3D", true, false).OfType<VisualInstance3D>()) f.Layers = FloorOnly; }
         if (_bridge is GlassBridge { Helm: { } h }) Tag(h);
         if (SpaceView.I?.GetNodeOrNull<VisualInstance3D>("Sky") is { } sky) sky.Layers |= Seen;
     }
@@ -60,10 +62,10 @@ public partial class BowMirror : Node
             var l = _bridge.GlobalTransform.AffineInverse() * eye.GlobalPosition; on = l.Y > 0.02f && l.Y < 6f && Mathf.Abs(l.X) < 7.5f && l.Z > -28f && l.Z < 6f;
         }
         if (on != _on) { _on = on; _view.RenderTargetUpdateMode = on ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled; _look = 0; }
-        _look = Mathf.MoveToward(_look, on ? 1 : 0, (float)delta * 6f); _floor?.SetShaderParameter("mirror_on", _look);
+        _warm = on ? _warm + 1 : 0; _look = Mathf.MoveToward(_look, on && _warm > 4 ? 1 : 0, (float)delta * 6f); _floor?.SetShaderParameter("mirror_on", _look);
         World();
         if (!on || eye == null) return;
-        var full = GetViewport().GetVisibleRect().Size; float k = 0.5f; var size = new Vector2I(Mathf.Max(64, (int)(full.X * k)), Mathf.Max(36, (int)(full.Y * k))); if (_view.Size != size) _view.Size = size;
+        var full = GetViewport().GetVisibleRect().Size; float k = 0.5f; var size = new Vector2I(Mathf.Max(64, (int)(full.X * k)), Mathf.Max(36, (int)(full.Y * k))); if (_view.Size != size) { _view.Size = size; _warm = 0; _look = 0; _floor?.SetShaderParameter("mirror_on", 0f); }
         var t = eye.GetCameraTransform(); float floor = _bridge.GlobalPosition.Y; static Vector3 Flip(Vector3 v) => new(v.X, -v.Y, v.Z);
         _cam.GlobalTransform = new Transform3D(new Basis(Flip(t.Basis.X), -Flip(t.Basis.Y), Flip(t.Basis.Z)), new Vector3(t.Origin.X, 2 * floor - t.Origin.Y, t.Origin.Z));
         _cam.Fov = eye.Fov; _cam.Near = Mathf.Max(0.02f, eye.Near); _cam.Far = eye.Far;

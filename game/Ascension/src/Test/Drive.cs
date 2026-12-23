@@ -63,6 +63,22 @@ public partial class SaveTour : Node
     }
 }
 
+/// <summary>"--loop 8" begins a new game again and again, prologue and all, to catch anything that only goes wrong now and then.</summary>
+public partial class LoopTest : Node
+{
+    public override async void _Ready()
+    {
+        ProcessMode = ProcessModeEnum.Always; await Drive.Wait(this, 4); int n = int.Parse(Shot.I.Arg("loop"));
+        for (int i = 1; i <= n; i++)
+        {
+            if (GetTree().CurrentScene is not TitleScene) { Director.I.Goto("res://scenes/title.tscn"); await Drive.Until(this, () => GetTree().CurrentScene is TitleScene && !Director.I.Busy, 25, "the title"); await Drive.Wait(this, 0.6 + 0.3 * (i % 3)); }
+            var t = Time.GetTicksMsec(); Director.I.StartNew(); if (!await Drive.Until(this, () => ArkScene.I != null && Ark.I is { Here: not "" } && !Director.I.Busy, 60, "the ship after the prologue")) break; await Drive.Wait(this, 1.2);
+            Drive.Log($"round {i}: prologue to pod in {(Time.GetTicksMsec() - t) / 1000.0:0.0}s, stage {Game.I.Stage}, video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB, objects {Performance.GetMonitor(Performance.Monitor.ObjectNodeCount):0}");
+        }
+        Drive.Finish(this, "LOOP DONE");
+    }
+}
+
 /// <summary>Goes through the things that sit on top of the game: map, sled, outside view, pause, settings, time keys, the chair and the bunk.</summary>
 public partial class UiTour : Node
 {

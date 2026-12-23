@@ -21,7 +21,7 @@ public partial class ArkScene : Node3D
         Fly = new Flight { Name = "Flight" }; AddChild(Fly); Story = new Expedition { Name = "Story", Ark = Ark, Space = Space, Fly = Fly }; AddChild(Story);
         AddChild(new Outside { Name = "Outside" }); AddChild(new Exterior { Name = "Exterior" }); AddChild(new ShipMap { Name = "Map" }); AddChild(new PauseMenu { Name = "Pause" }); AddChild(new Sleeper { Name = "Sleeper" }); AddChild(new Jobs { Name = "Jobs" });
         if (Shot.I.Arg("nocrawl") == "") AddChild(new CrawlerLife { Name = "Crawlers" });
-        Ark.Entered += p => Bed(p); if (Shot.I.Arg("play") != "" && Shot.I.Arg("saves") == "" && Shot.I.Arg("ui") == "" && Shot.I.Arg("perf") == "") AddChild(new Playthrough { Name = "Playthrough" });
+        Ark.Entered += p => Bed(p); if (Shot.I.Arg("play") != "" && Shot.I.Arg("saves") == "" && Shot.I.Arg("ui") == "" && Shot.I.Arg("perf") == "" && Shot.I.Arg("loop") == "") AddChild(new Playthrough { Name = "Playthrough" });
         Callable.From(Story.Run).CallDeferred();
     }
 

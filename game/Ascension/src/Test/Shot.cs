@@ -24,9 +24,12 @@ public partial class Shot : Node
         for (int i = 0; i < a.Count; i++) if (a[i].StartsWith("--")) Args[a[i][2..]] = i + 1 < a.Count && !a[i + 1].StartsWith("--") ? a[++i] : "1";
         if (Args.TryGetValue("exe", out var exe))
         {
-            // try the finished, exported game: start it as our own child, wait for it, and end when it does
-            var c = new List<string> { "--" }; for (int i = 0; i < a.Count; i++) { if (a[i] == "--exe") { i++; continue; } c.Add(a[i]); } c.AddRange(new[] { "--out", ProjectSettings.GlobalizePath("res://captures"), "--parent", OS.GetProcessId().ToString() });
-            _child = OS.CreateProcess(ProjectSettings.GlobalizePath("res://") + exe, c.ToArray()); GD.Print($"[shot] started {exe} as {_child}"); Args.Clear(); Args["idle"] = "1"; _t0 = Time.GetTicksMsec(); return;
+            // try the finished, exported game (or "--exe self": this same project) as our own child, wait for it, and end when it does.
+            // Its saves and caches go to a test folder beside the project, away from real saves and off drive C.
+            var here = ProjectSettings.GlobalizePath("res://"); var data = Path.GetFullPath(here + Arg("data", "../test_data")); Directory.CreateDirectory(data); OS.SetEnvironment("APPDATA", data);
+            var c = new List<string>(); if (exe == "self") c.AddRange(new[] { "--path", here }); c.AddRange(new[] { "--log-file", here + "captures/game.log", "--" });
+            for (int i = 0; i < a.Count; i++) { if (a[i] is "--exe" or "--data") { i++; continue; } c.Add(a[i]); } c.AddRange(new[] { "--out", here + "captures", "--parent", System.Environment.ProcessId.ToString() });
+            _child = OS.CreateProcess(exe == "self" ? OS.GetExecutablePath() : here + exe, c.ToArray()); GD.Print($"[shot] started {exe} as {_child}"); Args.Clear(); Args["idle"] = "1"; _t0 = Time.GetTicksMsec(); return;
         }
         if (Args.TryGetValue("parent", out var par)) try { _parent = System.Diagnostics.Process.GetProcessById(int.Parse(par)); } catch { GetTree().Quit(); }
         _dieAt = Args.ContainsKey("gpu") || Args.ContainsKey("play") || Args.ContainsKey("shot") || Args.ContainsKey("views") ? F(Arg("max", "170")) : 0;
@@ -40,8 +43,10 @@ public partial class Shot : Node
     void ForceStage(int s) => Game.I.S.Stage = (Stage)s;
     public override void _Ready()
     {
+        if (Args.ContainsKey("disk")) { DiskCheck.Run(); SaveLog("res://captures/live.png"); SaveLog("res://captures/play.png"); GetTree().Quit(); return; }
         Gfx.Apply(GetViewport(), Gfx.Level.High); GetTree().Root.SizeChanged += () => Gfx.Apply(GetTree().Root, Gfx.Quality);
         if (Args.ContainsKey("gpu")) DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        if (DisplayServer.GetName() == "headless") GetTree().Root.Size = new Vector2I(1920, 1080);
         if (Args.TryGetValue("window", out var w)) { DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed); var p = w.Split('x'); DisplayServer.WindowSetSize(new Vector2I(int.Parse(p[0]), int.Parse(p[1]))); }
     }
     public static double F(string s) => double.Parse(s, CultureInfo.InvariantCulture);

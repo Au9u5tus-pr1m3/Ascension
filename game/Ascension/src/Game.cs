@@ -42,17 +42,23 @@ public partial class Game : Node
 
     public void NewGame() { S = new GameState(); }
 
-    public static bool HasSave => Godot.FileAccess.FileExists(SavePath);
+    // A save goes to the game's own folder in Windows. When that drive is full it goes beside the game instead, and whichever is newer is the one that opens.
+    static string Beside => OS.HasFeature("editor") ? ProjectSettings.GlobalizePath("res://captures/save.json") : Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()) ?? ".", "save.json");
+    static string[] Places => new[] { ProjectSettings.GlobalizePath(SavePath), Beside };
+    /// <summary>The newest save, wherever it is.</summary>
+    public static string? SaveFile { get { try { return Places.Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault(); } catch { return null; } } }
+    public static bool HasSave => SaveFile != null;
+    ulong _said;
 
     public void Save()
     {
-        try
+        string text; try { text = JsonSerializer.Serialize(S, Json); } catch (Exception e) { GD.PushWarning($"Save failed: {e.Message}"); return; }
+        foreach (var p in Places)
         {
-            var tmp = ProjectSettings.GlobalizePath(SavePath) + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(S, Json));
-            File.Move(tmp, ProjectSettings.GlobalizePath(SavePath), true);
+            try { File.WriteAllText(p + ".tmp", text); File.Move(p + ".tmp", p, true); return; }
+            catch (Exception e) { GD.PushWarning($"Save failed: {e.Message}"); try { File.Delete(p + ".tmp"); } catch { } }
         }
-        catch (Exception e) { GD.PushWarning($"Save failed: {e.Message}"); }
+        if (_said == 0 || Time.GetTicksMsec() - _said > 180000) { _said = Time.GetTicksMsec(); Hud.I?.Toast("Your progress could not be saved. Is the drive full?", 9); }
     }
 
     /// <summary>A save read and written again, to check nothing is lost on the way.</summary>
@@ -62,8 +68,8 @@ public partial class Game : Node
     {
         try
         {
-            if (!HasSave) return false;
-            var s = JsonSerializer.Deserialize<GameState>(File.ReadAllText(ProjectSettings.GlobalizePath(SavePath)), Json);
+            if (SaveFile is not { } f) return false;
+            var s = JsonSerializer.Deserialize<GameState>(File.ReadAllText(f), Json);
             if (s == null) return false;
             S = s;
             return true;

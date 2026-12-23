@@ -95,7 +95,7 @@ public partial class ArkModule : Node3D
                 AddChild(o); _lights.Add(o);
             }
             else if (m.Name.StartsWith("probe_"))
-                AddChild(new ReflectionProbe { Name = m.Name, Transform = new Transform3D(Basis.Identity, m.At.Origin), Size = m.V("size", new Vector3(10, 6, 12)), Interior = true, BoxProjection = true, EnableShadows = false, UpdateMode = ReflectionProbe.UpdateModeEnum.Once, AmbientMode = ReflectionProbe.AmbientModeEnum.Color, AmbientColor = new Color(0.5f, 0.38f, 0.27f), AmbientColorEnergy = 0.05f, Intensity = m.F("intensity", 1.5f), MaxDistance = 30, BlendDistance = 1.5f });
+                AddChild(new ReflectionProbe { Name = m.Name, Transform = new Transform3D(Basis.Identity, m.At.Origin), Size = m.V("size", new Vector3(10, 6, 12)), Interior = true, BoxProjection = true, EnableShadows = false, UpdateMode = ReflectionProbe.UpdateModeEnum.Once, AmbientMode = ReflectionProbe.AmbientModeEnum.Color, AmbientColor = new Color(0.5f, 0.38f, 0.27f), AmbientColorEnergy = 0.05f, Intensity = m.F("intensity", 1.5f), MaxDistance = 30, BlendDistance = 1.5f, CullMask = 0xFFFFF & ~BowMirror.FloorOnly });
             else if (m.Name.StartsWith("snd_")) { var n = new Node3D { Name = m.Name, Transform = m.At }; AddChild(n); Sfx.I.Loop(m.S("cue"), n, m.F("db", 0), m.F("range", 12)); }
         }
     }

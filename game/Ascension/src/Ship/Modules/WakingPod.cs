@@ -218,7 +218,7 @@ uniform sampler2D ferns : hint_default_black, filter_linear_mipmap, repeat_disab
 uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform float frost : hint_range(0.0, 1.0) = 1.0;
 varying vec3 lp;
-void vertex() { lp = VERTEX; }
+void vertex() { lp = VERTEX; if (VIEWPORT_SIZE.x == VIEWPORT_SIZE.y && VIEWPORT_SIZE.x > 32.0) VERTEX = vec3(0.0); }
 vec3 through(vec2 p, float lod, float wide, float turn, float asp) {
 	vec3 c = vec3(0.0);
 	for (int i = 0; i < 12; i++) { float a = float(i) * 2.399 + turn; float r = sqrt((float(i) + 0.5) / 12.0) * wide; c += textureLod(screen, p + vec2(cos(a), sin(a) * asp) * r, lod).rgb; }

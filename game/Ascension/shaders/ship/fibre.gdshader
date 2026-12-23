@@ -83,7 +83,7 @@ void fragment() {
 #ifdef CLEAR
 		// close to, it is a clear rod: the room behind shows through it upside down, and light rides in its core
 		vec2 aspect = vec2(VIEWPORT_SIZE.y / VIEWPORT_SIZE.x, 1.0);
-		vec3 room = textureLod(screen, SCREEN_UV - vec2(NORMAL.x, -NORMAL.y) * aspect * 0.045, 1.0).rgb;
+		vec3 room = VIEWPORT_SIZE.x == VIEWPORT_SIZE.y ? vec3(0.02) : textureLod(screen, SCREEN_UV - vec2(NORMAL.x, -NORMAL.y) * aspect * 0.045, 1.0).rgb;
 		float core = pow(nv, 1.5);
 		ALBEDO = tone * mix(0.10, 0.22, live) * (0.3 + 0.7 * fres);
 		BACKLIGHT = vec3(0.0);

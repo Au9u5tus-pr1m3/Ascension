@@ -41,10 +41,10 @@ public abstract partial class JobStation : Station
     /// <summary>What a person would do next here.</summary>
     protected virtual TestHands.Next? Coach() => null;
     protected static Vector2 Go(Vector2? p) => p ?? new Vector2(960, 540);
-    protected JobSheet Sheet = null!; CanvasLayer _layer = null!; protected float T; bool _over; float _fov = 54; protected Vector2 Pointer; protected bool Holding, HoldingAlt, Clicked;
+    protected JobSheet Sheet = null!; CanvasLayer _layer = null!; protected float T; bool _over; int _far; float _fov = 54; protected Vector2 Pointer; protected bool Holding, HoldingAlt, Clicked;
     public bool Wanted => Game.I.Stage is Stage.Cruise or Stage.Braking && !Game.I.S.Jobs.Done(Kind);
     public override void _Ready() { _layer = new CanvasLayer { Layer = 20, Visible = false }; AddChild(_layer); Sheet = new JobSheet(this); _layer.AddChild(Sheet); }
-    public virtual void Begin() { if (Active) return; _over = false; T = 0; var m = Stop.Mark("view_" + UseName); _fov = m?.F("fov", 54) ?? 54; Open(Stop.At("view_" + UseName), _fov, 1.1f); }
+    public virtual void Begin() { if (Active) return; _over = false; T = 0; _far = 0; var m = Stop.Mark("view_" + UseName); _fov = m?.F("fov", 54) ?? 54; Open(Stop.At("view_" + UseName), _fov, 1.1f); }
     /// <summary>How far captions move up to clear what this job draws along the bottom.</summary>
     protected virtual float Lift => 0;
     protected override void Opened() { Game.I.HoldClock = true; Hud.I.Clean = true; Hud.I.Lift = Lift; Start(); Say.I.Queue(Words.how); }
@@ -60,7 +60,11 @@ public abstract partial class JobStation : Station
         if (!_layer.Visible) { _layer.Visible = true; Sfx.I.Play("ui_lock", -14, 1, "Ui"); } T += delta;
         // a controller moves the pointer with its sticks
         var st = Input.GetVector("look_left", "look_right", "look_up", "look_down"); if (st.LengthSquared() > 0.02f) Input.WarpMouse(GetViewport().GetMousePosition() + st * delta * 900); Pointer = GetViewport().GetMousePosition(); Holding = Input.IsActionPressed("grab"); HoldingAlt = Input.IsActionPressed("grab_alt"); Clicked = Input.IsActionJustPressed("grab");
-        if (Test != null) { Test.Step(delta, _over ? null : Coach()); Pointer = Test.At; Holding = Test.Down; HoldingAlt = Test.Alt; Clicked = Test.Pressed; }
+        if (Test != null)
+        {
+            // a real mouse cannot leave the picture, so the made-up one may not either, and anything it needs out there is a fault
+            var n = _over ? null : Coach(); var vr = GetViewport().GetVisibleRect(); if (n is { } q && q.Act != TestHands.Act.Key && !vr.Grow(-12).HasPoint(q.At) && _far++ == 0) Shot.I.Log($"PROBLEM: {Kind}: the hand has to reach {q.At:0}, which is outside the picture {vr.Size:0}");
+            Test.Step(delta, n); Test.At = Test.At.Clamp(vr.Position + Vector2.One, vr.End - Vector2.One); Pointer = Test.At; Holding = Test.Down; HoldingAlt = Test.Alt; Clicked = Test.Pressed; }
         if (!_over) Do(delta);
     }
     /// <summary>The work is done. Say so, bank the result, and give him back his feet.</summary>

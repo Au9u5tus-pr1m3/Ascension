@@ -7,7 +7,7 @@ uniform float power = 1.75;
 uniform float radius = 0.172;
 uniform vec3 shine : source_color = vec3(1.0, 0.90, 0.74);
 varying vec3 c_view; varying vec3 lp; varying vec3 wn;
-void vertex() { lp = VERTEX; c_view = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
+void vertex() { lp = VERTEX; c_view = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); if (VIEWPORT_SIZE.x == VIEWPORT_SIZE.y && VIEWPORT_SIZE.x > 32.0) VERTEX = vec3(0.0); }
 void fragment() {
 	vec4 c = PROJECTION_MATRIX * vec4(c_view, 1.0); vec2 cs = clamp(c.xy / c.w * 0.5 + 0.5, vec2(0.0), vec2(1.0)); vec2 d = SCREEN_UV - cs; float r = clamp(length(lp.yz) / radius, 0.0, 1.0); float away = clamp((-c_view.z - 0.25) / 1.6, 0.0, 1.0);
 	float p = mix(power, 1.12, r * r * r) ; p = mix(p, 1.15, away * 0.5); vec4 a = texture(tex_masks, lp.yz * 2.2); vec2 warp = (a.rb - 0.5) * 0.0012; vec3 col; col.r = textureLod(screen, cs + d / (p * (1.0 + 0.004 * r)) + warp, 0.0).r; col.g = textureLod(screen, cs + d / p + warp, 0.0).g; col.b = textureLod(screen, cs + d / (p * (1.0 - 0.004 * r)) + warp, 0.0).b;

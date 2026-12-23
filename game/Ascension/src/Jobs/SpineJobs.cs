@@ -38,7 +38,7 @@ public partial class SwitchgearJob : JobStation
         if (_c[2] < 0.97f) return new(TestHands.Act.Drag, Go(OnScreen(At(2, _c[2]))), Go(OnScreen(At(2, 1)))); return _isoWant < 0.5f ? new(TestHands.Act.Click, Go(OnScreen(Iso))) : null;
     }
     bool _touched; void Toggle() { _isoWant = _isoWant > 0.5f ? 0 : 1; if (_isoWant < 0.5f) _touched = true; Sfx.I.At("lever", G, -2, _isoWant > 0.5f ? 1.05f : 0.9f); }
-    void Robot(float d) { _wait -= d; if (_wait > 0) return; if (_step == 0) { Toggle(); _step = 1; _wait = 1; } else if (_step == 1) { _v[2] = 2.4f; _step = 2; _wait = 1.6f; } else if (_step == 2) { Toggle(); _step = 3; } }
+    void Robot(float d) { _wait -= d; if (_wait > 0) return; if (_step == 0) { Toggle(); _step = 1; _wait = 1; } else if (_step == 1) { _v[2] = 2.4f; _step = 2; _wait = 1.6f; } else if (_step == 2) { if (_c[2] < 0.97f) { _step = 1; _wait = 0.6f; return; } Toggle(); _step = 3; } }
     public override void Paint(JobSheet s)
     {
         if (OnScreen(Iso) is { } p0) s.Tag(p0, _iso > 0.5f ? "Isolator: live" : "Isolator: safe", "", _on == 0 || (!_touched && T % 1.2f < 0.6f)); for (int i = 1; i <= 3; i++) if (OnScreen(At(i, _c[i])) is { } p) s.Tag(p, Names[i], Subs[i], _on == i || _drag == i);

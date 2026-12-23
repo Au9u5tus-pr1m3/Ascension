@@ -2,11 +2,12 @@
 
 Read `docs/design/claude_handover.md` first (where the last session left off), then `AGENTS.md`, `tracking/STATE.md` and `tracking/REVIEW.md`. Update the handover before a session ends.
 
-## Your role: specs and review
+## Your role: build the game, and keep the specs
 
-- You and Praj write the specs: `docs/`, `phases/` and `AGENTS.md`. Astra builds from them.
-- **You do not write game code.** Do not edit anything in `game/`. If the build is wrong, write what is wrong in `tracking/REVIEW.md` for Praj to confirm, or fix the spec that caused it.
-- Do not edit Astra's tracking files (`STATE.md`, `BUILD_LOG.md`, `DECISIONS.md`, `KNOWLEDGE.md`), except to answer under "Questions for Praj" in `STATE.md` when Praj has decided.
+- Praj gave Claude the build on 23 Dec 2026. Claude writes the game in `game/Ascension/` as well as the specs. Astra's version stays untouched on `main` and `codex/helios-first-light`.
+- Read `docs/build/PLAN.md` (how the project is put together), `docs/build/MODULES.md` (how a stop of the ship is made) and `docs/build/PC_REVIEW.md` (how to run and look at it on Praj's PC).
+- Design source, in order: `docs/design/blueprint-first-expedition.md`, then `docs/mechanics/`, then `docs/lore/`.
+- Keep `tracking/STATE.md` true. Never call something tested by a person when only a script played it.
 
 ## Working with Praj
 

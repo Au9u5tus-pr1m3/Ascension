@@ -63,7 +63,7 @@ public partial class Playthrough : Node
     /// <summary>Keep the save made at each stage, and check that nothing is lost when it is read back.</summary>
     static string Kept(Stage s)
     {
-        if (s == Stage.Waking) return ""; Game.I.Save(); var p = ProjectSettings.GlobalizePath("user://save.json"); if (!File.Exists(p)) return ", PROBLEM: no save"; var a = File.ReadAllText(p); File.WriteAllText(ProjectSettings.GlobalizePath($"user://snap_{s}.json"), a); var b = Game.Again(a);
+        if (s == Stage.Waking) return ""; Game.I.Save(); var p = Game.SaveFile; if (p == null) return ", PROBLEM: no save"; var a = File.ReadAllText(p); File.WriteAllText(ProjectSettings.GlobalizePath($"user://snap_{s}.json"), a); var b = Game.Again(a);
         if (a == b) return $", save ok ({a.Length / 1024} KB)"; var x = a.Split('\n'); var y = b.Split('\n'); int i = 0; while (i < x.Length && i < y.Length && x[i] == y[i]) i++; return $", PROBLEM: the save changes when read back at line {i}: {x.ElementAtOrDefault(i)?.Trim()} / {y.ElementAtOrDefault(i)?.Trim()}";
     }
 
@@ -142,6 +142,6 @@ public partial class Playthrough : Node
     }
     async Task Grove()
     {
-        await Cap("grove"); await Until(() => UsePoint.All.Any(u => u.Label == "Plant it"), 40, "the planting place"); var u = UsePoint.All.First(x => x.Label == "Plant it"); u.Name = "use_plant"; await Use(A.Places["grove"], "plant"); await Wait(12); await Cap("growing"); await Wait(12); await Cap("grown"); await Until(() => Game.I.Stage != Stage.Grove, 120, "the ending"); 
+        await Cap("grove"); await Until(() => UsePoint.All.Any(u => u.Label == "Plant it"), 40, "the planting place"); var u = UsePoint.All.First(x => x.Label == "Plant it"); u.Name = "use_plant"; await Use(A.Places["grove"], "plant"); await Wait(12); await Cap("growing"); await Wait(12); await Cap("grown"); await Until(() => Hud.I.GetChildren().OfType<EndCard>().Any() || Game.I.Stage != Stage.Grove, 90, "the closing card"); await Wait(9); await Cap("card"); await Until(() => Game.I.Stage != Stage.Grove, 120, "the ending"); 
     }
 }
