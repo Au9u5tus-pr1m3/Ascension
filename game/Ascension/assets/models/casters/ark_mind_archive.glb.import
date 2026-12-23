@@ -1,0 +1,17 @@
+[remap]
+
+importer="scene"
+type="PackedScene"
+
+[deps]
+
+source_file="res://assets/models/casters/ark_mind_archive.glb"
+
+[params]
+
+meshes/ensure_tangents=false
+meshes/generate_lods=false
+meshes/create_shadow_meshes=false
+meshes/light_baking=0
+meshes/force_disable_compression=false
+animation/import=false

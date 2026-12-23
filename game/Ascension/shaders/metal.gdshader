@@ -28,6 +28,13 @@ varying vec3 ln;
 
 void vertex() { lp = VERTEX; ln = NORMAL; }
 
+// Smooth noise for rime. A stored picture shows its little squares when it is stretched this far, a hand's breadth before his eyes.
+float rime_h(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float rime_n(vec3 p) {
+	vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(rime_h(i), rime_h(i + vec3(1.0, 0.0, 0.0)), f.x), mix(rime_h(i + vec3(0.0, 1.0, 0.0)), rime_h(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+		mix(mix(rime_h(i + vec3(0.0, 0.0, 1.0)), rime_h(i + vec3(1.0, 0.0, 1.0)), f.x), mix(rime_h(i + vec3(0.0, 1.0, 1.0)), rime_h(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
+}
 
 void fragment() {
 	vec3 n = normalize(ln);
@@ -76,7 +83,9 @@ void fragment() {
 	m *= 1.0 - dirt * 0.45;
 
 	if (frost > 0.0) {
-		float fr = smoothstep(1.0 - frost, 1.0 - frost + 0.35, fine.r * 0.6 + big.r * 0.4 + COLOR.g * 0.25 + (1.0 - COLOR.r) * 0.2);
+		vec3 q = p + 11.0; float cover = 0.5 + (rime_n(q * 8.0) * 0.46 + rime_n(q * 21.0) * 0.30 + rime_n(q * 57.0) * 0.16 + rime_n(q * 151.0) * 0.08 - 0.5) * 1.5;
+		float fr = smoothstep(1.0 - frost, 1.0 - frost + 0.40, cover + COLOR.g * 0.25 + (1.0 - COLOR.r) * 0.2);
+		fr = max(fr, 0.26 * smoothstep(0.05, 0.45, frost) * (0.7 + 0.6 * (cover - 0.5)));      // a thin film where the rime has not grown yet: cold metal, never a black hole
 		col = mix(col, vec3(0.78, 0.84, 0.88), fr * 0.85); r = mix(r, 0.75, fr); m *= 1.0 - fr;
 		g += (fine.rgb - 0.5) * fr * 0.8;
 	}

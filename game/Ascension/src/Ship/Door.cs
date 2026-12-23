@@ -74,7 +74,7 @@ public partial class Door : Node3D
         Face("line_frame", Side.Frame, _lines); Face("frame", Side.Frame); Face("wall", Side.Wall); Face("node", Side.Lining);
         foreach (var g in _near.Concat(_far)) g.GIMode = GeometryInstance3D.GIModeEnum.Static; if (_pins is GeometryInstance3D pg) pg.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         SpotLight3D Wash(float z) { var s = new SpotLight3D { Position = new Vector3(0, 2.21f, z), RotationDegrees = new Vector3(z > 0 ? -82 : -98, 0, 0), SpotRange = 2.7f, SpotAngle = 58, SpotAngleAttenuation = 0.7f, SpotAttenuation = 1.1f, LightColor = new Color("#ffb873"), LightEnergy = 0.7f, LightSpecular = 0.7f, LightVolumetricFogEnergy = 0.5f, ShadowEnabled = false }; AddChild(s); return s; }
-        if (Plus.HasFlag(Side.Frame)) _washB = Wash(0.42f); if (Minus.HasFlag(Side.Frame)) _washA = Wash(-0.42f);
+        if (Plus.HasFlag(Side.Frame)) _washB = Wash(0.42f); if (Minus.HasFlag(Side.Frame)) _washA = Wash(-0.42f); Casters.Give(model, "ark_door");
     }
 
     /// <summary>Draw only the faces that can be seen: which of its two places are drawn now.</summary>

@@ -54,7 +54,7 @@ public partial class ArkModule : Node3D
         var json = $"res://assets/models/ark/{Id}.json";
         if (Godot.FileAccess.FileExists(json)) ReadMarkers(Godot.FileAccess.GetFileAsString(json));
         MakeLights();
-        Built();
+        Built(); if (Model != null) Casters.Give(Model, "ark_" + Id);
     }
 
     void Index(Node n)

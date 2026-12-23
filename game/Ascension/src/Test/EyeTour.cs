@@ -114,7 +114,7 @@ public partial class EyeTour : Node
     }
 
     void Camera(Func<Transform3D> at, float fov) { if (_cam == null || !IsInstanceValid(_cam)) { _cam = new Camera3D { Near = 0.03f, Far = 120000, PhysicsInterpolationMode = Node.PhysicsInterpolationModeEnum.Off }; GetTree().CurrentScene.AddChild(_cam); } _by = at; _cam.Fov = fov; _cam.GlobalTransform = at(); _cam.MakeCurrent(); }
-    async Task Tap(string action) { Input.ActionPress(action); await Frame(); await Frame(); Input.ActionRelease(action); await Frame(); }
+    async Task Tap(string action) { await Frame(); Input.ActionPress(action); await Frame(); await Frame(); Input.ActionRelease(action); await Frame(); }
     async Task Gaze(Vector2 to, float secs) { var from = N.Look; if (secs <= 0) { N.Look = to; return; } for (double t = 0; t < secs; t += GetProcessDeltaTime()) { float k = Mathf.SmoothStep(0, 1, (float)(t / secs)); N.Look = new Vector2(Mathf.LerpAngle(from.X, to.X, k), Mathf.Lerp(from.Y, to.Y, k)); await Frame(); } N.Look = to; }
     static HBoxContainer? _box; static bool Asked => (_box ??= Hud.I.FindChildren("*", nameof(HBoxContainer), true, false).OfType<HBoxContainer>().FirstOrDefault()) is { Visible: true };
     static Vector3 Point(UsePoint u) => u.Hand?.Origin ?? u.GlobalPosition + new Vector3(0, 1.2f, 0);

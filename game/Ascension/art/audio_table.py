@@ -235,13 +235,13 @@ def _beat(r, y, t0, g=1.):
 @cue("jar_fill", "table", -26, takes=5, win=.4, db=-2, note="4.6 s, once for each of the five: water, light, heat, depth, dark. The glass fills from below, something in it has a pulse, and it finds its note.")
 def jar_fill(c):
     r = rng(c["name"]); k = c["take"]; n = ns(4.8); t = tt(n); y = np.zeros(n); fill = smooth(t / 2.1); e = smooth(t / .25) * smooth((2.35 - t) / .8); hi, lo = JAR[k]
-    air = 343 / (4 * (.150 - .105 * fill)); lap = unit(paint(n, lambda q, f: np.interp(q, t, e) * hump(f, np.interp(q, t, air), .26), r, 1, 1024)) * e; y += (.050, .026, .022, .040, .020)[k - 1] * lap                    # the column of air over what rises gets shorter
+    air = 343 / (4 * (.150 - .105 * fill)); through = lambda x: tvf(x, lambda q, f: .16 + hump(f, np.interp(q, t, air), .40), 1024)      # drops heard through the column of air over them, which gets shorter. No breath in it
     wall = top(bank(*_glass(r, 1250, 5, .5), .7)); add(y, conv(contact(r, .010, .005, .006, 6, .1), wall)[:ns(.7)], .02, .16)
-    if k == 1: y += .62 * _round(top(bubbles(n, 30 * e + .02, r, 480, 1700, False, .16)), 8, .03); add(y, top(bubbles(ns(1.2), 9, r, 700, 1500, False, .2)) * np.linspace(1, 0, ns(1.2)), 2.5, .10)
+    if k == 1: y += .66 * _round(top(through(bubbles(n, 34 * e + .02, r, 480, 1900, False, .16))), 8, .03); add(y, top(bubbles(ns(1.2), 9, r, 700, 1500, False, .2)) * np.linspace(1, 0, ns(1.2)), 2.5, .10)
     if k == 2:
         for a in np.sort(2.3 * r.beta(1.6, 1.2, 44)): f = r.choice([880, 1318.5, 1760, 2349.3]) * (1 + .003 * r.standard_normal()); h = top(conv(pulse(.0008), bank(*_glass(r, f, 2, r.uniform(.15, .5)), .6))); add(y, h, a, .07 + .11 * r.random() ** 2)
     if k == 3: y += .36 * top(conv(dust(n, 16 * e + .02, r, spread=.9), conv(pulse(.0010), _ir(r, 240, 1300, 20, .012)))[:n]); y += .13 * unit(harm(n, hz("A2"), [0, -4, -9, -15, -22], r, .4, .002, (.4, 3))) * smooth(t / 1.6) * smooth((4.2 - t) / 1.8)
-    if k == 4: y += .62 * top(bubbles(n, 6.5 * e + .01, r, 190, 520, False, .20, .2)); y += .16 * unit(drone(n, (np.array([73.4, 110, 146.8]), 1.6, np.array([1, .7, .5])), r)) * smooth(t / 1.4) * smooth((4.3 - t) / 1.6)
+    if k == 4: y += .62 * top(bubbles(n, 6.5 * e + .01, r, 190, 520, False, .20, .2)) + .22 * _round(top(through(bubbles(n, 12 * e + .01, r, 520, 1500, False, .18))), 8, .03); y += .16 * unit(drone(n, (np.array([73.4, 110, 146.8]), 1.6, np.array([1, .7, .5])), r)) * smooth(t / 1.4) * smooth((4.3 - t) / 1.6)
     if k == 5:
         for i, a in enumerate((.35, 1.0, 1.62)): add(y, _soft(r, _glass(r, hz(("A3", "D4", "E4")[i]), 5, 1.6), .005, .0022, 1.9), a, .34 + .04 * i)
     _beat(r, y, 1.95, .8); _beat(r, y, 2.95, .6); _beat(r, y, 3.92, .35)

@@ -41,7 +41,7 @@ public partial class LabTable : Node3D
     public override void _Ready()
     {
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; const string path = "res://assets/models/ark/lab_windows_table";
-        if (ResourceLoader.Exists(path + ".glb") && Keep.Load<PackedScene>(path + ".glb") is { } s) { var m = s.Instantiate<Node3D>(); AddChild(m); Index(m); } else GD.Print("[lab] no table yet");
+        if (ResourceLoader.Exists(path + ".glb") && Keep.Load<PackedScene>(path + ".glb") is { } s) { var m = s.Instantiate<Node3D>(); AddChild(m); Index(m); Callable.From(() => Casters.Give(m, "ark_lab_windows_table")).CallDeferred(); } else GD.Print("[lab] no table yet");
         if (Godot.FileAccess.FileExists(path + ".json"))
         {
             using var d = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(path + ".json"));
@@ -124,6 +124,6 @@ public partial class CraftPiece : Node3D
     public override void _Ready()
     {
         const string path = "res://assets/models/ark/lab_windows_craft.glb"; if (_scene == null && ResourceLoader.Exists(path)) _scene = Keep.Load<PackedScene>(path); if (_scene == null) return;
-        var all = _scene.Instantiate<Node3D>(); if (all.FindChild("mv_craft_" + Names[(int)Kind], true, false) is MeshInstance3D m) { m.Owner = null; m.GetParent().RemoveChild(m); AddChild(m); m.Transform = Transform3D.Identity; Mats.Dress(m); m.GIMode = GeometryInstance3D.GIModeEnum.Disabled; m.Layers |= LabTable.Casts; m.LodBias = 4; _m = m; } all.Free();
+        var all = _scene.Instantiate<Node3D>(); if (all.FindChild("mv_craft_" + Names[(int)Kind], true, false) is MeshInstance3D m) { m.Owner = null; m.GetParent().RemoveChild(m); AddChild(m); m.Transform = Transform3D.Identity; Mats.Dress(m); m.GIMode = GeometryInstance3D.GIModeEnum.Disabled; m.Layers |= LabTable.Casts; m.LodBias = 4; _m = m; Casters.Give(m, "ark_lab_windows_craft"); } all.Free();
     }
 }

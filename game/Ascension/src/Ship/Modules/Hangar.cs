@@ -97,7 +97,7 @@ public partial class Hangar : ArkModule
     /// <summary>One craft, engines cold, wings folded up so it fits between its neighbours.</summary>
     static Node3D Make(PackedScene scene, bool racked)
     {
-        var n = scene.Instantiate<Node3D>(); Mats.Dress(n); Still(n, racked);
+        var n = scene.Instantiate<Node3D>(); Mats.Dress(n); Still(n, racked); Casters.Give(n, "props_descender");
         if (n.FindChild("mv_wing_s", true, false) is Node3D s) s.RotateZ(Mathf.DegToRad(96)); if (n.FindChild("mv_wing_p", true, false) is Node3D p) p.RotateZ(Mathf.DegToRad(-96)); if (n.FindChild("mv_dish", true, false) is Node3D d) d.Scale = Vector3.One * 0.5f;
         if (racked) foreach (var f in new[] { "mv_fit_armour", "mv_fit_drill", "mv_fit_tanks" }) if (n.FindChild(f, true, false) is Node3D x) x.Visible = false; return n;
     }

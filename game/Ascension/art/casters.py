@@ -16,7 +16,7 @@ A = os.path.dirname(os.path.abspath(__file__)); M = os.path.join(A, '..', 'asset
 FILES = {**{f'ark/{n}': .004 for n in 'airlock approach cabin cabin_passage chair core_bridge crawler_bay crown door fabrication fibre_arch fuel_tanks gallery glass_bridge grove gyroscope hangar heat_exchange hull_bridge lab_windows lab_windows_craft lab_windows_table magnetic_spine mind_archive node reactor_shield scrap_recovery seed_vault stack_walk switchgear waking_pod well_aft well_fore'.split()},
          'props/crawler': .003, 'props/carrier': .003, 'props/descender': .006, 'ext/ark_prows': .03, 'ext/ark_trench': .03}
 # surfaces light goes through, and those that a shader bends (the thing and its shadow must bend alike)
-CLEAR = ('glass', 'mirror', 'glow_'); BENT = ('life', 'fibre_', 'soil.life', 'pool', 'crystal', 'store')
+CLEAR = ('glass',); BENT = ('life', 'fibre_', 'soil.life', 'pool', 'crystal', 'store')
 LEAST = 500      # smaller things keep their own shape
 def lib():
     src = [os.path.join(A, 'meshopt', f) for f in ('simplifier.cpp', 'vcacheoptimizer.cpp', 'vfetchoptimizer.cpp', 'indexgenerator.cpp', 'allocator.cpp')]; so = os.path.join(tempfile.gettempdir(), 'casters_' + hashlib.md5(b''.join(open(s, 'rb').read() for s in src)).hexdigest()[:10] + '.so')

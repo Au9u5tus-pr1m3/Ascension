@@ -14,7 +14,7 @@ public partial class Carrier : Node3D
     {
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; const string path = "res://assets/models/props/carrier.glb";
         if (!ResourceLoader.Exists(path) || Keep.Load<PackedScene>(path) is not { } p) { _dead = true; return; }
-        var m = p.Instantiate<Node3D>(); AddChild(m); FineMats.Dress(m, 2.4f, 0.45f, 0.70f); FineMats.Dust(2.4f, 0.45f, 0.70f, 0.22f);
+        var m = p.Instantiate<Node3D>(); AddChild(m); FineMats.Dress(m, 2.4f, 0.45f, 0.70f); FineMats.Dust(2.4f, 0.45f, 0.70f, 0.22f); Casters.Swap(m, "props_carrier");
         _body = m.FindChild("mv_body", true, false) as Node3D; _tray = m.FindChild("mv_tray", true, false) as Node3D; _eye = m.FindChild("mv_eye", true, false) as Node3D; _slab = m.FindChild("glow_slab", true, false) as MeshInstance3D;
         for (int i = 1; i <= 4; i++) if (m.FindChild($"mv_wheel{i}", true, false) is Node3D w) _wheels.Add(w);
         if (_tray != null) _trayHome = _tray.Position; if (_body != null) _bodyHome = _body.Position; else _dead = true; _t = GD.Randf() * 20;

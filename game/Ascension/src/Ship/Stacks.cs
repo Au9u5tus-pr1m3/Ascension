@@ -114,7 +114,7 @@ public partial class Stacks : Node3D
         {
             var p = $"res://assets/models/ark/{model}.glb"; if (!ResourceLoader.Exists(p) || Keep.Load<PackedScene>(p) is not { } s) continue; bool star = x > 0;
             var n = new Node3D { Name = "well_" + place, Visible = false, Transform = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(star ? 90 : -90)) * Basis.FromScale(new Vector3(star ? -1 : 1, 1, 1)), new Vector3(x, 0, z)) }; AddChild(n); _sets[n.Name] = n;
-            var m = s.Instantiate<Node3D>(); n.AddChild(m); Air(m); Lit(m); StackLook.Far(m, true);
+            var m = s.Instantiate<Node3D>(); n.AddChild(m); Air(m); Lit(m); StackLook.Far(m, true); Casters.Give(m, "ark_" + model);
         }
         static void Lit(Node n) { if (n is MeshInstance3D m) { m.Layers = 1; m.GIMode = GeometryInstance3D.GIModeEnum.Disabled; if (n.Name.ToString().Contains("glass")) m.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; } foreach (var c in n.GetChildren()) Lit(c); }
     }

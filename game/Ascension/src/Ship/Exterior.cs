@@ -68,7 +68,7 @@ public partial class Exterior : Node3D
         var a = s.Instantiate<Node3D>(); AddChild(a); Dress(a); to.Add(a);
         var b = new Node3D { Name = file + "_port", Scale = new Vector3(-1, 1, 1) }; AddChild(b); to.Add(b); int n = 0;
         foreach (var c in a.GetChildren()) if (c is Node3D d && (both(d.Name) || d.Name.ToString().StartsWith("glow_jet"))) { b.AddChild(d.Duplicate()); n++; }
-        if (n == 0) { to.Remove(b); b.QueueFree(); }
+        if (n == 0) { to.Remove(b); b.QueueFree(); } Casters.Give(a, "ext_" + file); Casters.Give(b, "ext_" + file);
     }
 
     /// <summary>Work lamps on the hull that wash the plates near the glass. Each has a fitting in the model; both sides get one.</summary>

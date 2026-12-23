@@ -108,7 +108,7 @@ public partial class Crawler : Node3D
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _r.Randomize(); _clock = _r.RandfRange(0, 60); _nextChirp = _r.RandfRange(3, 14);
         const string path = "res://assets/models/props/crawler.glb";
         if (!ResourceLoader.Exists(path) || Keep.Load<PackedScene>(path) is not { } scene) { GD.Print("[crawler] no model yet"); _dead = true; return; }
-        var m = scene.Instantiate<Node3D>(); AddChild(m); FineMats.Dress(m, 1.8f, 0.45f, 0.70f); FineMats.Dust(1.8f, 0.45f, 0.70f, 0.22f); FineMats.Nicks(1.8f, 0.45f, 0.70f, 0.05f);
+        var m = scene.Instantiate<Node3D>(); AddChild(m); FineMats.Dress(m, 1.8f, 0.45f, 0.70f); FineMats.Dust(1.8f, 0.45f, 0.70f, 0.22f); FineMats.Nicks(1.8f, 0.45f, 0.70f, 0.05f); Casters.Swap(m, "props_crawler");
         _body = m.FindChild("mv_body", true, false) as Node3D; _eye = m.FindChild("mv_eye", true, false) as Node3D; _t1 = m.FindChild("mv_tool_1", true, false) as Node3D; _t2 = m.FindChild("mv_tool_2", true, false) as Node3D; _glowEye = m.FindChild("glow_eye", true, false) as MeshInstance3D;
         if (_body == null) { _dead = true; return; }
         if (_t1 != null) _tool = _t1.Position; if (_t2 != null) _t2Home = _t2.Transform;
