@@ -61,7 +61,7 @@ public partial class LabStation : Station
     protected override void Opened()
     {
         if (SurveyDirector.I is not { Begun: true }) { GD.PushWarning("[lab] no survey is running"); return; }
-        _clean = Hud.I.Clean; Hud.I.Clean = true; D.Hold = true; Rig.InUse = true; _shown = false; Test = null; Said = null; Sending = null; Answer = null; Gift = null; _idle = 0; ViewAt = _view; ViewFov = _fov;
+        Noah.I.Hand.Rest(); _clean = Hud.I.Clean; Hud.I.Clean = true; D.Hold = true; Rig.InUse = true; _shown = false; Test = null; Said = null; Sending = null; Answer = null; Gift = null; _idle = 0; ViewAt = _view; ViewFov = _fov;
         if (!D.Once("sv_lab_first", "sv_lab_open_1", "sv_lab_teach_1", "sv_lab_teach_2", "sv_lab_teach_3") && R.S.Samples.Count > 0) D.Line("lab_open", true); if (Now == null || R.Sample(Now.Id) == null) Next();
     }
     protected override void Closing() { if (_hall is { Table.Wait: true } h) h.Table.Wait = false; Gift = null; Answer = null; Hud.I.Clean = _clean; _layer.Visible = false; if (SurveyDirector.I is { } d) d.Hold = false; PutAway(); if (Rig != null) { Rig.LampLevel = 1; Rig.Seal(false); Rig.InUse = false; } }
@@ -294,11 +294,11 @@ public sealed partial class LabSheet : Instrument
         {
             var t = (LabTest)i; var o = new Vector2(x, y0 + i * 112); bool done = s.Done.Contains(t), risky = left == 0 && !done && t != LabTest.Dark; string id = "test" + t; bool hot = Spot(id, o, 44, () => _st.Take(t), risky ? 0.7f : 0), on = _st.Test == t; float f = Ease(id, on ? 1 : hot ? 0.8f : 0, 12), hold = HoldShare(id); var c = risky ? Alert : on || done ? Amber : Mix(Dim, Pale, 0.45f + 0.55f * f);
             Dark(o, 45); if (f > 0.02f) Bloom(o, 46, Amber, 0.2f * f); Ring(o, 32, c with { A = 0.95f }, done || on ? 2.2f : 1.6f); if (f > 0.02f) Ring(o, 38, Amber with { A = f * 0.6f }, 1.1f); if (hold > 0) Arc(o, 42, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * hold, Alert, 4); Glyph(t.ToString(), o, 33, c, 1.9f); if (!Pad && !done) Text(o + new Vector2(-40, -24), (i + 1).ToString(), Hud.Mono, 15, Dim, HorizontalAlignment.Center, false);
-            if (done && !on) { var got = R.Read(s, t); string words = Said(t, got); Plate(new Rect2(o + new Vector2(44, -36), new Vector2(Mathf.Max(190, Wide(words, Hud.Sans, 18) + 26), 74)), 0.55f); Record(t, s, new Rect2(o + new Vector2(56, -30), new Vector2(168, 36))); Text(o + new Vector2(56, 28), words, Hud.Sans, 18, Ink_(got)); }
-            else if (!on && _st.Test == null) { if (f > 0.02f) Plate(new Rect2(o + new Vector2(44, -30), new Vector2(214, 62)), 0.55f * f); Text(o + new Vector2(56, Mathf.Lerp(7, -2, f)), TestNames[i], f > 0.5f ? Hud.SansBold : Hud.Sans, f > 0.5f ? 23 : 21, Mix(Dim, Pale, f)); if (f > 0.02f) Text(o + new Vector2(56, 22), t == LabTest.Dark ? "harms nothing" : risky ? "it won't stand another" : $"{R.TestDays:0} {(R.TestDays < 1.5 ? "day" : "days")}", Hud.Sans, 18, (risky ? Alert : Amber) with { A = f }); }
+            if (done && !on) { var got = R.Read(s, t); string words = Said(t, got); Back(new Rect2(o + new Vector2(44, -36), new Vector2(Mathf.Max(190, Wide(words, Hud.Sans, 18) + 26), 74)), 0.55f); Record(t, s, new Rect2(o + new Vector2(56, -30), new Vector2(168, 36))); Text(o + new Vector2(56, 28), words, Hud.Sans, 18, Ink_(got)); }
+            else if (!on && _st.Test == null) { Back(new Rect2(o + new Vector2(44, Mathf.Lerp(-18, -30, f)), new Vector2(Mathf.Lerp(Wide(TestNames[i], Hud.Sans, 21) + 24, 214, f), Mathf.Lerp(36, 62, f))), Mathf.Lerp(0.42f, 0.66f, f)); Text(o + new Vector2(56, Mathf.Lerp(7, -2, f)), TestNames[i], f > 0.5f ? Hud.SansBold : Hud.Sans, f > 0.5f ? 23 : 21, Mix(Pale with { A = 0.72f }, Pale, f)); if (f > 0.02f) Text(o + new Vector2(56, 22), t == LabTest.Dark ? "harms nothing" : risky ? "it won't stand another" : $"{R.TestDays:0} {(R.TestDays < 1.5 ? "day" : "days")}", Hud.Sans, 18, (risky ? Alert : Amber) with { A = f }); }
         }
         // how much more it can stand
-        var p = new Vector2(x - 24, y0 + n * 112 - 22); Plate(new Rect2(p + new Vector2(-18, -18), new Vector2(172, 36)), 0.5f); int most = R.Data.Forms[s.Form].Nerve; for (int i = 0; i < most; i++) { var q = p + new Vector2(i * 24, 0); var d = new[] { q + new Vector2(0, -8), q + new Vector2(7, 0), q + new Vector2(0, 8), q + new Vector2(-7, 0) }; if (i < left) Fill(d, Amber); Path(d.Append(d[0]).ToArray(), i < left ? Amber : Dim, 1.4f); }
+        var p = new Vector2(x - 24, y0 + n * 112 - 22); Back(new Rect2(p + new Vector2(-18, -18), new Vector2(172, 36)), 0.5f); int most = R.Data.Forms[s.Form].Nerve; for (int i = 0; i < most; i++) { var q = p + new Vector2(i * 24, 0); var d = new[] { q + new Vector2(0, -8), q + new Vector2(7, 0), q + new Vector2(0, 8), q + new Vector2(-7, 0) }; if (i < left) Fill(d, Amber); Path(d.Append(d[0]).ToArray(), i < left ? Amber : Dim, 1.4f); }
         Text(p + new Vector2(most * 24 - 4, 6), left == 0 ? "no more" : "can stand", Hud.Sans, 17, left == 0 ? Alert : Dim);
     }
 
@@ -333,7 +333,7 @@ public sealed partial class LabSheet : Instrument
         var l = _st.Trace; if (l.Count > 2) { var p = new Vector2[l.Count]; for (int i = 0; i < l.Count; i++) p[i] = new Vector2(r.End.X - (l.Count - 1 - i) * r.Size.X / 330f, mid - l[i] * r.Size.Y * 0.62f); Path(p, Amber, 2.4f); Dot(p[^1], 4, Pale); }
         // how hard, beside the arm
         if (_st.OnScreen(new Vector3(0.16f, _st.Body?.Top ?? 0.1f, 0)) is { } a && _st.OnScreen(new Vector3(0.16f, 0.01f, 0)) is { } b) { Line(a, b, Pale with { A = 0.4f }, 1.3f); for (int i = 0; i <= 10; i++) { var q = a.Lerp(b, i / 10f); Line(q, q + new Vector2(i % 5 == 0 ? 14 : 8, 0), Pale with { A = 0.5f }, 1.1f, 0.3f); } for (float k = 0.86f; k < 1; k += 0.05f) { var q = a.Lerp(b, k); Line(q + new Vector2(3, 5), q + new Vector2(13, -1), Alert, 2, 0.2f); } var m = a.Lerp(b, Mathf.Clamp(_st.Depth, 0, 1)); Line(a + new Vector2(-4, 0), m + new Vector2(-4, 0), Mix(Amber, Alert, (_st.Depth - 0.7f) * 4), 5); Fill(new[] { m + new Vector2(-9, 0), m + new Vector2(-21, -7), m + new Vector2(-21, 7) }, Pale); }
-        if (!_st.Begun) Plate(new Rect2(W / 2 - 130, H - 230, 260, 36), 0.5f); Text(new Vector2(W / 2, H - 206), "press down, then let go", Hud.Sans, 20, Pale, HorizontalAlignment.Center);
+        if (!_st.Begun) Back(new Rect2(W / 2 - 130, H - 230, 260, 36), 0.5f); Text(new Vector2(W / 2, H - 206), "press down, then let go", Hud.Sans, 20, Pale, HorizontalAlignment.Center);
     }
 
     /// <summary>A strip of light with its dark lines.</summary>
@@ -351,7 +351,7 @@ public sealed partial class LabSheet : Instrument
         var r = new Rect2(W * 0.5f - 340, H - 262, 680, 58); Band(r, _st.Begun ? _st.Seen : Reading.Murky, _st.Shift, false, _st.Matched); DrawRect(r, Pale with { A = 0.4f * Alpha }, false, 1.2f, true); var c = _st.Matched ? Pale : Amber; float y = r.Position.Y - 22, x0 = r.Position.X + r.Size.X * (Teeth[_st.Tooth][0] + _st.Comb), x1 = r.Position.X + r.Size.X * (Teeth[_st.Tooth][^1] + _st.Comb);
         Line(new Vector2(x0 - 14, y), new Vector2(x1 + 14, y), c, 3); foreach (var t in Teeth[_st.Tooth]) { float x = r.Position.X + r.Size.X * (t + _st.Comb); Line(new Vector2(x, y), new Vector2(x, r.Position.Y - 2), c, 2.2f); Line(new Vector2(x, r.Position.Y), new Vector2(x, r.End.Y + 10), c with { A = _st.Matched ? 0.25f : 0.8f }, 1.4f, 0.2f); }
         // the two combs
-        Plate(new Rect2(W * 0.5f - 190, y - 64, 330, 48), 0.6f); for (int i = 0; i < 2; i++) { var o = new Vector2(W * 0.5f + (i == 0 ? -66 : 66), y - 40); bool on = _st.Tooth == i; Glyph(i == 0 ? "Frond" : "Crystal", o + new Vector2(-30, 0), 22, on ? Amber : Dim, 1.7f); Text(o + new Vector2(-12, 6), i == 0 ? "living" : "stone", Hud.Sans, 20, on ? Pale : Dim); if (on) Line(o + new Vector2(-42, 17), o + new Vector2(36, 17), Amber, 1.8f); }
+        Back(new Rect2(W * 0.5f - 190, y - 64, 330, 48), 0.6f); for (int i = 0; i < 2; i++) { var o = new Vector2(W * 0.5f + (i == 0 ? -66 : 66), y - 40); bool on = _st.Tooth == i; Glyph(i == 0 ? "Frond" : "Crystal", o + new Vector2(-30, 0), 22, on ? Amber : Dim, 1.7f); Text(o + new Vector2(-12, 6), i == 0 ? "living" : "stone", Hud.Sans, 20, on ? Pale : Dim); if (on) Line(o + new Vector2(-42, 17), o + new Vector2(36, 17), Amber, 1.8f); }
         KeyCap(new Vector2(W * 0.5f - 148, y - 40), Pad ? "A" : "click", Dim);
     }
 
@@ -369,9 +369,9 @@ public sealed partial class LabSheet : Instrument
                 if (shut) Glyph("Cross", o, 30, Alert, 3); else if (c!.Pieces.Count == 0) Glyph("Cradle", o, 27, k, 1.8f);
             }
             else { Ring(o, 36, k, 1.6f); Glyph(place.ToString(), o, 34, k, 1.8f); }
-            if (here) Ring(o, 48 + 3 * Mathf.Sin(Now * 3), Amber with { A = 0.35f + 0.25f * Mathf.Sin(Now * 3) }, 1.4f); string name = cradle ? "Cradle" : place == Place.Archive ? "Archive" : "Furnace"; if (f < 0.95f && _st.Test == null) Text(o + new Vector2(-68, 6), name, Hud.Sans, 21, Dim with { A = Dim.A * (1 - f) }, HorizontalAlignment.Right);
+            if (here) Ring(o, 48 + 3 * Mathf.Sin(Now * 3), Amber with { A = 0.35f + 0.25f * Mathf.Sin(Now * 3) }, 1.4f); string name = cradle ? "Cradle" : place == Place.Archive ? "Archive" : "Furnace"; if (f < 0.95f && _st.Test == null) Back(new Rect2(o + new Vector2(-80 - Wide(name, Hud.Sans, 21), -19), new Vector2(Wide(name, Hud.Sans, 21) + 24, 36)), 0.42f * (1 - f)); if (f < 0.95f && _st.Test == null) Text(o + new Vector2(-68, 6), name, Hud.Sans, 21, Pale with { A = 0.72f * (1 - f) }, HorizontalAlignment.Right);
             if (f <= 0.05f || _st.Test != null) continue; var al = Alpha; Alpha = al * f; var t = o + new Vector2(-68, -4); bool full = cradle && no == "" && s != null; string odds = ""; double risk = 0; if (full) { (risk, var why) = R.StillHidden(s!); odds = risk > 0.004 ? $"{why}: 1 in {Math.Max(2, Math.Round(1 / risk)):0} it isn't" : why; }
-            float pw = Mathf.Max(196, Wide(odds, Hud.Sans, 19) + 28), ph = full ? c!.Pieces.Count > 0 ? 124 : 98 : 66; Plate(new Rect2(t + new Vector2(12 - pw, -32), new Vector2(pw, ph)), 0.6f); Text(t, name, Hud.SansBold, 25, Pale, HorizontalAlignment.Right);
+            float pw = Mathf.Max(196, Wide(odds, Hud.Sans, 19) + 28), ph = full ? c!.Pieces.Count > 0 ? 124 : 98 : 66; Back(new Rect2(t + new Vector2(12 - pw, -32), new Vector2(pw, ph)), 0.6f); Text(t, name, Hud.SansBold, 25, Pale, HorizontalAlignment.Right);
             if (no != "") Text(t + new Vector2(0, 25), no, Hud.Sans, 19, Alert, HorizontalAlignment.Right);
             else if (full)
             {
@@ -388,12 +388,12 @@ public sealed partial class LabSheet : Instrument
         {
             var form = R.Data.Forms[s.Form].Name; string a = char.ToUpper(form[0]) + form[1..], b = R.SiteName(s.Site); double left = s.Wilts > 0 ? s.Wilts - R.Today : 999; var want = R.SampleWants(s).ToList(); var free = want.Where(q => R.Filled(q) == null).ToList();
             string more = s.Spoiled ? "dead" : left < R.C.WiltWarn ? $"dying, {left:0} days" : free.Count > 0 ? $"for {string.Join(" or ", free.Select(q => q.ToString().ToLowerInvariant()))}, if it lives" : want.Count > 0 ? "that place at the table is filled" : ""; bool bad = s.Spoiled || left < R.C.WiltWarn;
-            float g = want.Count * 40, wa = Wide(a, Hud.SansBold, 27) + 16 + Wide(b, Hud.Sans, 21), wm = Wide(more, Hud.Sans, 19), w = Mathf.Max(wa, wm), x = W * 0.5f - (w + g) / 2; Plate(new Rect2(x - 22, y - 30, w + g + 44, 68), 0.5f);
+            float g = want.Count * 40, wa = Wide(a, Hud.SansBold, 27) + 16 + Wide(b, Hud.Sans, 21), wm = Wide(more, Hud.Sans, 19), w = Mathf.Max(wa, wm), x = W * 0.5f - (w + g) / 2; Back(new Rect2(x - 22, y - 30, w + g + 44, 68), 0.5f);
             for (int i = 0; i < want.Count; i++) { bool open = free.Contains(want[i]) && !bad; var o = new Vector2(x + 14 + i * 40, y + 4); if (open) Bloom(o, 26, Amber, 0.22f); Glyph("Want" + want[i], o, 28, open ? Amber : Dim, 1.9f); }
             x += g + (g > 0 ? 6 : 0); float x1 = x + Text(new Vector2(x, y), a, Hud.SansBold, 27, Pale) + 16; Text(new Vector2(x1, y), b, Hud.Sans, 21, Pale with { A = 0.8f }); if (more != "") Text(new Vector2(x, y + 26), more, Hud.Sans, 19, bad ? Alert : free.Count > 0 ? Amber : Dim);
         }
         // the rest of the tray
-        var l = R.S.Samples; float tx = W * 0.5f - (l.Count - 1) * 21; if (l.Count > 0) Plate(new Rect2(tx - 32, H - 66, (l.Count - 1) * 42 + 64, 56), 0.6f); for (int i = 0; i < l.Count; i++) { var q = l[i]; var o = new Vector2(tx + i * 42, H - 40); bool on = q.Id == s?.Id; int id = q.Id; bool hot = _st.Test == null && _st.Sending == null && Spot("tray" + id, o, 20, () => _st.Bring(id)); float f = Ease("tray" + id, on ? 1 : hot ? 0.6f : 0, 12); double left = q.Wilts > 0 ? q.Wilts - R.Today : 999; Glyph(q.Form.ToString(), o, 21 + 5 * f, q.Spoiled ? Dim : left < R.C.WiltWarn ? Alert : Mix(Dim, Amber, 0.4f + 0.6f * f), 1.6f); if (on) Line(o + new Vector2(-13, 20), o + new Vector2(13, 20), Amber, 2); }
+        var l = R.S.Samples; float tx = W * 0.5f - (l.Count - 1) * 21; if (l.Count > 0) Back(new Rect2(tx - 32, H - 66, (l.Count - 1) * 42 + 64, 56), 0.6f); for (int i = 0; i < l.Count; i++) { var q = l[i]; var o = new Vector2(tx + i * 42, H - 40); bool on = q.Id == s?.Id; int id = q.Id; bool hot = _st.Test == null && _st.Sending == null && Spot("tray" + id, o, 20, () => _st.Bring(id)); float f = Ease("tray" + id, on ? 1 : hot ? 0.6f : 0, 12); double left = q.Wilts > 0 ? q.Wilts - R.Today : 999; Glyph(q.Form.ToString(), o, 21 + 5 * f, q.Spoiled ? Dim : left < R.C.WiltWarn ? Alert : Mix(Dim, Amber, 0.4f + 0.6f * f), 1.6f); if (on) Line(o + new Vector2(-13, 20), o + new Vector2(13, 20), Amber, 2); }
         if (l.Count == 0 && _st.Said == null) Text(new Vector2(W / 2, H - 236), "Nothing is waiting.", Hud.Sans, 24, Pale, HorizontalAlignment.Center);
         var t2 = new Vector2(W - 60, 74); Text(t2, R.DaysLeft >= 365.25 ? $"{(int)(R.DaysLeft / 365.25)} y {(int)(R.DaysLeft % 365.25)} d" : $"{R.DaysLeft:0} d", Hud.Mono, 22, R.S.WarnedEarly ? Alert : Amber, HorizontalAlignment.Right, false); if (!R.S.Finished && R.Waiting.FirstOrDefault() is { } call) Text(t2 + new Vector2(0, 28), R.SiteName(call.Site) + " is calling", Hud.Sans, 19, Alert with { A = 0.6f + 0.4f * Mathf.Sin(Now * 5) }, HorizontalAlignment.Right);
     }
@@ -402,13 +402,13 @@ public sealed partial class LabSheet : Instrument
     void Seen()
     {
         float f = Ease("seen", _st.Answer != null ? 1 : 0, 9, 0); if (_st.Answer is not { } got || f < 0.02f) return; string words = Said(got.test, got.got); var at = _st.OnScreen(new Vector3(0, (_st.Body?.Top ?? 0.1f) + 0.045f, 0)) ?? new Vector2(W / 2, H * 0.36f); float y = Mathf.Max(120, at.Y - 26 - 8 * f), w = Wide(words, Hud.SansBold, 30);
-        var was = Alpha; Alpha = was * f; Plate(new Rect2(at.X - w / 2 - 24, y - 34, w + 48, 50), 0.5f); Text(new Vector2(at.X, y), words, Hud.SansBold, 30, Ink_(got.got) with { A = 1 }, HorizontalAlignment.Center); Alpha = was;
+        var was = Alpha; Alpha = was * f; Back(new Rect2(at.X - w / 2 - 24, y - 34, w + 48, 50), 0.5f); Text(new Vector2(at.X, y), words, Hud.SansBold, 30, Ink_(got.got) with { A = 1 }, HorizontalAlignment.Center); Alpha = was;
     }
 
     /// <summary>One of the five places has just been filled.</summary>
     void Filled(Want w)
     {
-        if (R.Filled(w) is not { } p) return; int n = R.FilledCount; float y = H * 0.80f; Plate(new Rect2(W / 2 - 230, y - 44, 460, 92), 0.45f); Text(new Vector2(W / 2, y), p.Name, Hud.SansBold, 38, Pale, HorizontalAlignment.Center); Text(new Vector2(W / 2, y + 31), n == 5 ? "All five places are filled" : $"{w} is filled. {n} of five", Hud.Sans, 22, Life, HorizontalAlignment.Center);
+        if (R.Filled(w) is not { } p) return; int n = R.FilledCount; float y = H * 0.80f; Back(new Rect2(W / 2 - 230, y - 44, 460, 92), 0.45f); Text(new Vector2(W / 2, y), p.Name, Hud.SansBold, 38, Pale, HorizontalAlignment.Center); Text(new Vector2(W / 2, y + 31), n == 5 ? "All five places are filled" : $"{w} is filled. {n} of five", Hud.Sans, 22, Life, HorizontalAlignment.Center);
         for (int i = 0; i < 5; i++) { var q = (Want)i; bool on = R.Filled(q) != null; var o = new Vector2(W / 2 + (i - 2) * 46, y - 74); if (q == w) Bloom(o, 30, Life, 0.4f); Glyph("Want" + q, o, q == w ? 34 : 26, on ? Life : Dim, 2); }
     }
 

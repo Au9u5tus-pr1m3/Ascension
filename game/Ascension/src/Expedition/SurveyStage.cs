@@ -20,7 +20,7 @@ public partial class Expedition
         _dir = new SurveyDirector { Name = "Survey" }; GetParent().AddChild(_dir); _dir.Begin(); Survey_Lab(); if (_table == null) { await Until(() => _dir.Finished); return; } _own = null; _jobDay = 0; Open.Remove(Job.Hangar); _table.GoingDown += OwnCraft;
         while (!_dir.Finished)
         {
-            await Frame(); bool lab = Ark.Here == "lab_windows"; if (lab && !_table.Woken && N.GlobalPosition.DistanceTo(_table.T.GlobalPosition) < 7.5f) { _table.Wake(); if (First("sv_table")) Say.Queue("sv_table_1"); }
+            await Frame(); if (Landing.Away) continue; bool lab = Ark.Here == "lab_windows"; if (lab && !_table.Woken && N.GlobalPosition.DistanceTo(_table.T.GlobalPosition) < 7.5f) { _table.Wake(); if (First("sv_table")) Say.Queue("sv_table_1"); }
             if (_table.Active || _lab is { Active: true }) { Ark.Goal = ""; if (Hud.I.ObjectiveNow != "") Hud.I.Objective(""); continue; } Work(); Guide(lab);
         }
         _table.GoingDown -= OwnCraft; if (_table is { Active: true }) _table.Close(); if (_lab is { Active: true }) _lab.Close(); await Until(() => _table is not { Active: true } && _lab is not { Active: true }); Open.Remove(Job.Hangar); Hud.I.Objective("");

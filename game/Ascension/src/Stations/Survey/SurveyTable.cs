@@ -49,10 +49,10 @@ public partial class SurveyTable : Station
     }
 
     // ------------------------------------------------ the eyes
-    const float FaceYaw = 8.5f; float _near, _side, _fovNow = 40;
+    const float FaceYaw = 8.5f; float _near, _side, _fovNow = 45;
     Transform3D View()
     {
-        var at = LabWindows.TableAt + new Vector3(Mathf.Lerp(3.30f, 3.16f, _near), Mathf.Lerp(2.55f, 2.52f, _near), 0); return Hall.GlobalTransform * new Transform3D(Basis.FromEuler(new Vector3(Mathf.DegToRad(Mathf.Lerp(-20f, -20.4f, _near)), Mathf.DegToRad(90 - FaceYaw * _side), 0)), at);
+        var at = LabWindows.TableAt + new Vector3(Mathf.Lerp(3.30f, 3.16f, _near), Mathf.Lerp(2.55f, 2.52f, _near), 0); return Hall.GlobalTransform * new Transform3D(Basis.FromEuler(new Vector3(Mathf.DegToRad(Mathf.Lerp(-23.2f, -23.5f, _near)), Mathf.DegToRad(90 - FaceYaw * _side), 0)), at);
     }
     /// <summary>The place the globe is turned towards: where the eyes are while he works.</summary>
     Vector3 EyeAt => Hall.GlobalTransform * (LabWindows.TableAt + new Vector3(3.30f, 2.55f, 0));
@@ -60,7 +60,7 @@ public partial class SurveyTable : Station
 
     protected override void Opened()
     {
-        Hud.I.Clean = true; Hall.Hush = 1; Sheet.Begin(); _face = true; AimHome(); Sfx.I.Play("tray_slide", -12, 0.7f, "Ui"); _settle = 0;
+        Noah.I.Hand.Rest(); Hud.I.Clean = true; Hall.Hush = 1; Sheet.Begin(); _face = true; AimHome(); Sfx.I.Play("tray_slide", -12, 0.7f, "Ui"); _settle = 0;
         if (Noah.I.Behind && NoahBody.Real) { var spot = Hall.GlobalTransform * (LabWindows.TableAt + LabTable.P(LabTable.StandAt, -128)); var to = Hall.GlobalTransform * LabWindows.TableAt; float yaw = Mathf.RadToDeg(Mathf.Atan2(-(to.X - spot.X), -(to.Z - spot.Z))); _leanAt = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(yaw)), spot with { Y = Hall.GlobalPosition.Y + 0.02f }); _leaning = 1; }
         if (R.S.Samples.Count == 0) D!.Once("sv_five", "sv_teach_five_1", "sv_teach_ring_1");
     }
@@ -200,7 +200,7 @@ public partial class SurveyTable : Station
     public override void _Process(double delta)
     {
         base._Process(delta); float d = (float)Math.Min(delta, 0.1); if (Hall == null || !On || !Hall.IsVisibleInTree()) return; Sync(d);
-        float q = 1 - Mathf.Exp(-d * 3.4f); _near = Mathf.Lerp(_near, Showing != Card.None ? 1 : 0, q); _side = Mathf.Lerp(_side, Showing != Card.None ? 1 : 0, q); _fovNow = Mathf.Lerp(40, 39.4f, _near); if (Active && !Leaving) { ViewAt = View(); ViewFov = _fovNow; }
+        float q = 1 - Mathf.Exp(-d * 3.4f); _near = Mathf.Lerp(_near, Showing != Card.None ? 1 : 0, q); _side = Mathf.Lerp(_side, Showing != Card.None ? 1 : 0, q); _fovNow = Mathf.Lerp(45, 44.4f, _near); if (Active && !Leaving) { ViewAt = View(); ViewFov = _fovNow; }
         if (_leaning == 1 && Active && _shown) { _leaning = 2; Noah.I.Body.Take("table", _leanAt, 0.01f); Noah.I.Place(_leanAt.Origin, Mathf.RadToDeg(_leanAt.Basis.GetEuler().Y)); }
         if (!Active) _shown = false;
     }

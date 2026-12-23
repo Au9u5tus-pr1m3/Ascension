@@ -64,8 +64,8 @@ public partial class ShellTest : Node3D
     async Task Pics()
     {
         Noah.I.CanMove = false; var cam = new Camera3D { Near = 0.03f, Far = 120000 }; cam.CullMask &= ~(uint)NoahBody.Seen; AddChild(cam); cam.AddChild(new BodyLamp());          // the camera stands inside his head
-        async Task Stand(Vector3 at, float pitch, float yaw, float fov) { cam.Position = at; cam.RotationDegrees = new Vector3(pitch, yaw, 0); cam.Fov = fov; cam.ResetPhysicsInterpolation(); cam.MakeCurrent(); var floor = at with { Y = at.Y > 5 ? 5.22f : 0.02f }; if (Noah.I.GlobalPosition.DistanceTo(floor) > 1.2f) Noah.I.Place(floor, yaw, 0); await Wait(1.5); }
-        async Task Take(string name) { await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/{name}.jpg"); Say_($"{name}   he is in {Ark.I!.Here} at {Noah.I.GlobalPosition:0.00}, drawn: {string.Join(' ', Ark.I.Drawn)}"); }
+        async Task Stand(Vector3 at, float pitch, float yaw, float fov) { cam.Position = at; cam.RotationDegrees = new Vector3(pitch, yaw, 0); cam.Fov = fov; cam.ResetPhysicsInterpolation(); cam.MakeCurrent(); var floor = Path(at); if (Noah.I.GlobalPosition.DistanceTo(floor) > 0.3f) Noah.I.Place(floor, yaw, 0); await Wait(1.5); }
+        async Task Take(string name) { if (DisplayServer.GetName() != "headless") { await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/{name}.jpg"); } Say_($"{name}   he is in {Ark.I!.Here} at {Noah.I.GlobalPosition:0.00}, drawn: {string.Join(' ', Ark.I.Drawn)}"); }
         if (Shot.I.Arg("doorpics") != "0")
         {
             Ark.I!.Goal = ""; foreach (var d in Door.All) { d.Auto = false; d.Want = false; } await Stand(new Vector3(26, 1.62f, -0.9f), -4, 180, 62); await Take("door_dim");
@@ -77,6 +77,13 @@ public partial class ShellTest : Node3D
         { var p = line.Split(' '); var v = p[0].Split(',').Select(x => (float)Shot.F(x)).ToArray(); if (v.Length < 6 || p.Length < 2) continue; await Stand(new Vector3(v[0], v[1], v[2]), v[3], v[4], v[5]); await Take(p[1]); }
     }
 
+    /// <summary>The nearest place he can stand: the camera may hang at a window, he may not.</summary>
+    static Vector3 Path(Vector3 at)
+    {
+        Vector3 best = at with { Y = at.Y > 5 ? 5.22f : 0.02f }; if (at.Y > 5) return best; float bd = float.MaxValue;
+        foreach (var s in Ark.Map) { if (Ark.I!.Places[s.Key].Model == null || s.Id is "crown") continue; var l = s.Id == "glass_bridge" ? new List<Vector3> { s.At + new Vector3(0.9f, 0, -1.5f), s.At + new Vector3(0.9f, 0, -9), s.At + new Vector3(1.6f, 0, -16) } : s.Id == "waking_pod" ? new List<Vector3> { s.At + new Vector3(0, 0, -2) } : Along(s.Key, at); foreach (var q in l) { float d = new Vector2(q.X - at.X, q.Z - at.Z).Length(); if (d < bd) { bd = d; best = q + new Vector3(0, 0.02f, 0); } } }
+        return best;
+    }
     /// <summary>What the last round of the garbage collector was about.</summary>
     static string Heap(double ms) { if (ms < 1) return ""; var i = GC.GetGCMemoryInfo(GCKind.Any); return $" (generation {i.Generation}{(i.Concurrent ? ", side by side" : "")}: heap {i.HeapSizeBytes / 1e6:0} MB, {i.PromotedBytes / 1e6:0.0} MB kept, {i.PinnedObjectsCount} pinned, {i.FinalizationPendingCount} to finish, pauses {string.Join(" + ", i.PauseDurations.ToArray().Select(p => $"{p.TotalMilliseconds:0.0}"))} ms)"; }
     async Task Walk()

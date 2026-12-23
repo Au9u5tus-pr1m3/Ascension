@@ -53,25 +53,32 @@ public partial class WorldBead : Node3D
     }
 }
 
-/// <summary>The real craft, seen through the lab's windows: down from the bay, past the glass with its engines lit, and away towards the place it is going to. Or back.</summary>
+/// <summary>The real craft, seen through the lab's windows: out from under the bow, past the glass with its engines lit, behind the globe, and away over the face of the world until it is one more spark. Or back.</summary>
 public partial class LanderPass : Node3D
 {
-    Node3D? _ship; OmniLight3D _glow = null!; float _t; bool _down; float _dur; Vector3 _far; Vector3 _was; bool _spoke;
+    Node3D? _ship; OmniLight3D _glow = null!; readonly Spark[] _burn = new Spark[2]; float _t; bool _down; float _dur; Vector3 _far;
     /// <summary>Start one. site is the direction of the place in the room's own sky.</summary>
-    public static void Fly(LabWindows hall, Vector3 site, bool down) { var p = new LanderPass { _down = down, _far = site.Normalized(), _dur = down ? 9.5f : 9f, Name = "Lander" }; hall.AddChild(p); }
+    public static void Fly(LabWindows hall, Vector3 site, bool down) { var p = new LanderPass { _down = down, _far = site.Normalized(), _dur = down ? 11f : 10.5f, Name = "Lander" }; hall.AddChild(p); }
     public override void _Ready()
     {
-        PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _ship = Exterior.Ship("descender", _down ? 0.75f : 0.6f); if (_ship == null) { QueueFree(); return; } AddChild(_ship); _glow = new OmniLight3D { LightColor = new Color("#a9c8ff"), LightEnergy = 0, OmniRange = 19, OmniAttenuation = 0.8f, ShadowEnabled = false, LightVolumetricFogEnergy = 0.5f, Position = new Vector3(0, 0, 4.5f) }; _ship.AddChild(_glow); _was = At(0); Move(0);
+        PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _ship = Exterior.Ship("descender", _down ? 0.75f : 0.6f); if (_ship == null) { QueueFree(); return; } AddChild(_ship);
+        _glow = new OmniLight3D { LightColor = new Color("#a9c8ff"), LightEnergy = 0, OmniRange = 44, OmniAttenuation = 0.6f, ShadowEnabled = false, LightVolumetricFogEnergy = 0.4f, Position = new Vector3(0, 0, 4.5f) }; _ship.AddChild(_glow); for (int i = 0; i < 2; i++) AddChild(_burn[i] = new Spark()); Move(0);
     }
-    /// <summary>In the hall's own space. It leaves from over the bow side, falls past the second window and shrinks towards the ground.</summary>
-    Vector3 At(float k)
+    // as he sees it from the table: how far to the right of the middle window, how high, how far away
+    static readonly (float at, float az, float el, float far)[] Way = { (0, 38, 8, 24), (0.13f, 31.5f, 1.5f, 25), (0.27f, 26, -3.0f, 28), (0.41f, 18.5f, -5.4f, 38), (0.54f, 8, -6.6f, 70), (0.66f, -5, -7.0f, 150), (0.78f, -15, -7.2f, 330), (0.90f, -20, -7.6f, 800), (1, -22.5f, -8.2f, 1700) };
+    static float Bend(float a, float b, float c, float d, float t) => 0.5f * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+    /// <summary>In the hall's own space.</summary>
+    static Vector3 At(float k)
     {
-        Vector3 a = new(-15.5f, 10.5f, -7.5f), b = new(-19f, 3.0f, 0.5f), c = new(-46f, -7f, 7f), d = new Vector3(-6, 1.6f, 7.9f) + _far * 900; float u = Mathf.Pow(k, 1.55f), v = Mathf.Pow(k, 5.5f); var p = a * ((1 - u) * (1 - u)) + b * (2 * u * (1 - u)) + c * (u * u); return p.Lerp(d, v);
+        int i = 0; while (i < Way.Length - 2 && k > Way[i + 1].at) i++; var (a, b, c, d) = (Way[Math.Max(0, i - 1)], Way[i], Way[i + 1], Way[Math.Min(Way.Length - 1, i + 2)]); float t = Mathf.Clamp((k - b.at) / (c.at - b.at), 0, 1);
+        float az = Mathf.DegToRad(Bend(a.az, b.az, c.az, d.az, t)), el = Mathf.DegToRad(Bend(a.el, b.el, c.el, d.el, t)), far = Mathf.Exp(Bend(Mathf.Log(a.far), Mathf.Log(b.far), Mathf.Log(c.far), Mathf.Log(d.far), t)); return LabWindows.TableAt + new Vector3(3.30f, 2.55f, 0) + new Vector3(-Mathf.Cos(el) * Mathf.Cos(az), Mathf.Sin(el), -Mathf.Cos(el) * Mathf.Sin(az)) * far;
     }
     void Move(float d)
     {
-        _t += d; float k = Mathf.Clamp(_t / _dur, 0, 1); if (!_down) k = 1 - k; var p = At(k); var v = (At(Mathf.Min(1, k + 0.004f)) - At(Mathf.Max(0, k - 0.004f))) * (_down ? 1 : -1); if (v.LengthSquared() < 1e-6f) v = Vector3.Forward; v = v.Normalized(); var up = (Vector3.Up + v.Cross(Vector3.Up) * 0.25f).Normalized();
-        _ship!.Transform = new Transform3D(Basis.LookingAt(v, Mathf.Abs(v.Dot(up)) > 0.98f ? Vector3.Right : up), p); float near = Mathf.Clamp(1.3f - (p - new Vector3(-9.4f, 2, 7.9f)).Length() / 30f, 0, 1); _glow.LightEnergy = 5.5f * near * Mathf.Clamp(_t * 1.5f, 0, 1) * Mathf.Clamp((_dur - _t) * 2, 0, 1);
+        _t += d; float s = Mathf.Clamp(_t / _dur, 0, 1), k = _down ? s : 1 - s; var p = At(k); var v = (At(Mathf.Min(1, k + 0.004f)) - At(Mathf.Max(0, k - 0.004f))) * (_down ? 1 : -1); if (v.LengthSquared() < 1e-6f) v = Vector3.Forward; v = v.Normalized(); var up = (Vector3.Up + v.Cross(Vector3.Up) * 0.35f).Normalized();
+        _ship!.Transform = new Transform3D(Basis.LookingAt(v, Mathf.Abs(v.Dot(up)) > 0.98f ? Vector3.Right : up), p); float dist = p.DistanceTo(new Vector3(-9.4f, 2, 7.9f)), show = Mathf.Clamp(_t * 1.5f, 0, 1) * Mathf.Clamp((_dur - _t) * 1.4f, 0, 1); _glow.LightEnergy = 2.6f * Mathf.Clamp(1.35f - dist / 40f, 0, 1) * show;
+        // from far off the engines are all there is to see
+        var back = GlobalTransform * (p - v * 4.3f); float flick = 1 + 0.12f * Mathf.Sin(_t * 41) + 0.08f * Mathf.Sin(_t * 67); _burn[0].Set(back, Mathf.Max(2.4f, dist * 0.030f) * flick, new Color("#bcd4ff"), 1.5f * show); _burn[1].Set(back, Mathf.Max(0.9f, dist * 0.010f), new Color("#ffffff"), 2.6f * show); _ship.Visible = dist < 500;
     }
     public override void _Process(double delta) { if (_ship == null) return; Move((float)delta); if (_t >= _dur) QueueFree(); }
 }

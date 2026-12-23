@@ -10,7 +10,7 @@ public partial class NoahBody
 {
     sealed class HandState
     {
-        public Transform3D? Want; public Transform3D Last = Transform3D.Identity; public string Pose = "rest"; public float Reach, Time = 0.35f, Press; public bool Far, Shut; public readonly float[] Now = new float[21], From = new float[21], To = new float[21]; public float T = 1, Dur = 0.25f; public Node3D? Thing; public string How = "raise"; public float Hold;
+        public Transform3D? Want; public Transform3D Last = Transform3D.Identity; public string Pose = "rest"; public float Reach, Time = 0.35f, Press; public bool Far, Shut; public readonly float[] Now = new float[21], From = new float[21], To = new float[21]; public float T = 1, Dur = 0.25f; public float[]? Curl; public Node3D? Thing; public string How = "raise"; public float Hold;
     }
     readonly HandState[] _h = { new(), new() }; float _lookYaw, _lookPitch, _breath, _blink = 2, _shut; double _clock;
 
@@ -29,7 +29,9 @@ public partial class NoahBody
     /// His arms never stretch: he leans and turns to get there, and leaves it alone when it is out of reach.</summary>
     public void HandTo(bool left, Transform3D? at, string pose = "rest_on", float seconds = 0.35f) { var h = _h[left ? 0 : 1]; h.Want = at; if (at is { } a) { h.Last = a.Orthonormalized(); HandPose(left, pose); } else if (h.Thing == null) HandPose(left, "rest"); h.Time = Mathf.Max(0.02f, seconds); }
     /// <summary>Change how the fingers are held, without moving the hand.</summary>
-    public void HandPose(bool left, string pose, float seconds = 0.25f) { var h = _h[left ? 0 : 1]; pose = Known(pose); if (pose == h.Pose && h.T >= 1) return; if (pose == h.Pose) return; h.Pose = pose; Array.Copy(h.Now, h.From, 21); Array.Copy(Holds[pose], h.To, 21); h.T = 0; h.Dur = Mathf.Max(0.02f, seconds); }
+    public void HandPose(bool left, string pose, float seconds = 0.25f) { var h = _h[left ? 0 : 1]; pose = Known(pose); if (pose == h.Pose && h.T >= 1) return; if (pose == h.Pose) return; h.Pose = pose; h.Curl = null; Array.Copy(h.Now, h.From, 21); Array.Copy(Holds[pose], h.To, 21); h.T = 0; h.Dur = Mathf.Max(0.02f, seconds); }
+    /// <summary>Each finger for itself, thumb first: 0 open, 1 closed. Holds until the hand is given another pose, or null.</summary>
+    public void Curl(bool left, params float[]? five) => _h[left ? 0 : 1].Curl = five;
     /// <summary>A push or a squeeze on top of the pose, 0 to 1.</summary>
     public void HandPress(bool left, float k) => _h[left ? 0 : 1].Press = Mathf.Clamp(k, 0, 1);
     /// <summary>True when that hand has arrived.</summary>
@@ -103,6 +105,7 @@ public partial class NoahBody
     void Fingers(NoahRig r, int s, float d)
     {
         var h = _h[s]; if (h.T < 1) { h.T = Mathf.Min(1, h.T + d / h.Dur); for (int i = 0; i < 21; i++) { float late = i < 16 ? i / 4 * 0.07f : 0.04f; h.Now[i] = Mathf.Lerp(h.From[i], h.To[i], Ease(Mathf.Clamp((h.T - late) / 0.75f, 0, 1))); } }
+        if (h.Curl is { Length: 5 } own) { var open = Holds["open"]; var shut = Holds["fist"]; for (int i = 0; i < 21; i++) h.Now[i] = Mathf.Lerp(open[i], shut[i], own[i < 16 ? i / 4 + 1 : 0]); }
         float w = Mathf.Max(Ease(h.Reach), h.Hold); if (w < 0.001f) return; float side = s == 0 ? 1 : -1; bool one = h.Pose is "point" or "pinch", all = h.Pose is "grip" or "lever" or "fist";
         for (int f = 0; f < 4; f++) { int o = f * 4; float sq = all ? h.Press * 5 : one && f == 0 ? h.Press * 5 : 0; void Set(int j, Quaternion q) { int b = _fin[s, f + 1, j]; r.Q[b] = NoahRig.Mix(r.Q[b], r.RestTurn[b] * q, w); } Set(0, NoahRig.Rz(h.Now[o + 1] * side) * NoahRig.Rx(h.Now[o] + sq)); Set(1, NoahRig.Rx(h.Now[o + 2] + sq)); Set(2, NoahRig.Rx(h.Now[o + 3] + sq)); }
         { void Set(int j, Quaternion q) { int b = _fin[s, 0, j]; r.Q[b] = NoahRig.Mix(r.Q[b], r.RestTurn[b] * q, w); } Set(0, NoahRig.Ry(h.Now[18] * -side) * NoahRig.Rz(h.Now[17] * 0.8f * side) * NoahRig.Rx(h.Now[16] * 0.8f)); Set(1, NoahRig.Rx(h.Now[19] + h.Press * 4)); Set(2, NoahRig.Rx(h.Now[20] + h.Press * 4)); }

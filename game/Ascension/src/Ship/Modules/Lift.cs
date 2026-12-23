@@ -48,7 +48,7 @@ public partial class Approach
         _hold = new Basis(Vector3.Up, yaw - 0.85f) * Vector3.Forward; _holds = NoahBody.Real; _held = false;
         Sfx.I.At(up ? "lift_up" : "lift_down", _pad ?? this, 0, 1, 14); await Slide(to, n, Seconds, yaw); Sfx.I.At("lift_seat", _pad ?? this); if (_held) n.Body.HandTo(false, null, "rest", 0.4f); _holds = _held = false; _railWant = false; Sfx.I.At("lift_rail_down", _pad ?? this, -5);
         // down onto its locks: a few millimetres, felt more than seen
-        for (float t = 0; t < 0.5f;) { t += await Tick(); float k = Mathf.Min(t / 0.5f, 1); _dip = -0.007f * Mathf.Sin(Mathf.Pi * k) * (1 - k); Hold(n, to, yaw); } _dip = 0; Hold(n, to, yaw);
+        for (float t = 0; t < 0.6f;) { t += await Tick(); float k = Mathf.Min(t / 0.6f, 1); _dip = -0.007f * Mathf.Sin(Mathf.Pi * k) * (1 - k); Hold(n, to, yaw); } _dip = 0; Hold(n, to, yaw);
         if (NoahBody.Real) n.Body.Free(0.4f); n.Place(n.GlobalPosition, Mathf.RadToDeg(n.Look.X), Mathf.RadToDeg(n.Look.Y)); n.SetPhysicsProcess(true); n.CanMove = n.CanUse = true; _fresh = true; _since = 0; while (_rail > 0.02f) await Tick(); _busy = false;
     }
     static float Flat(Vector3 v) => new Vector2(v.X, v.Z).Length();
@@ -76,7 +76,7 @@ public partial class Approach
     {
         float d = (float)(delta * Say.Pace); _since += delta; _rail = Mathf.MoveToward(_rail, _railWant ? 1 : 0, d / 0.9f);
         // the floor closes behind the pad and is out of its way in time; the iris opens before his head is there and shuts when it is past
-        bool lid = _way > 0 ? _y > 0.62f : _way < 0 ? _y > 2.35f : _y > 0.3f, open = _way > 0 ? _y > 1.15f : _way < 0 ? _y > Rise - 2.35f : _y > Rise - 0.3f, way = _way == 0 && _y > Rise - 0.02f && !_railWant; float was = Iris;
+        bool lid = _way > 0 ? _y > 0.62f : _way < 0 ? _y > 2.35f : _y > 0.3f, open = _way > 0 ? _y > 1.15f : _way < 0 ? _y > Rise - 2.35f : _y > Rise - 0.3f, way = _way >= 0 && _y > Rise - 0.6f && (_way > 0 || !_railWant); float was = Iris;
         _lidUp = Mathf.MoveToward(_lidUp, lid ? 1 : 0, d / 1.0f); Iris = Mathf.MoveToward(Iris, open ? 0 : 1, d / 1.35f); Gate = Mathf.MoveToward(Gate, way ? 0 : 1, d / 1.0f); if (Crown.I is { } c && IsInstanceValid(c)) { if (was is 0 or 1 && Iris != was) Sfx.I.At("lift_iris", c.Part("mv_gate") ?? c, was == 1 ? -4 : -7, was == 1 ? 1 : 0.96f, 9); c.Lift(Iris * IrisShut, 1 - Gate); } Pose();
     }
     void Pose()

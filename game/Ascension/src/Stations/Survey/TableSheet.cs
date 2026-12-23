@@ -11,7 +11,7 @@ namespace Ascension;
 public partial class TableSheet : Instrument
 {
     readonly SurveyTable _t = null!; public TableSheet() { } public TableSheet(SurveyTable t) => _t = t;
-    static SurveyDirector D => SurveyDirector.I!; static SurveyRules R => D.R; float _a, _cardA, _sayT; string _say = ""; SurveyTable.Card _was; Rect2 _card; StyleBoxFlat? _box; string _main = "";
+    static SurveyDirector D => SurveyDirector.I!; static SurveyRules R => D.R; float _a, _cardA, _sayT; string _say = ""; SurveyTable.Card _was; Rect2 _card; string _main = "";
     /// <summary>What his hand is over on the rim: a jar, a lens, a craft, by number, or -1. Hover is the place under a craft he holds, by id.</summary>
     public int Jar { get; private set; } = -1; public int Lens { get; private set; } = -1; public int Craft { get; private set; } = -1; public int Hover { get; private set; }
     /// <summary>Set while something is being done below that has no ground to show yet.</summary>
@@ -45,7 +45,6 @@ public partial class TableSheet : Instrument
     {
         float w = Mathf.Max(Wide(head, Hud.SansBold, 22), sub == "" ? 0 : Wide(sub, Hud.Sans, 19)), h = sub == "" ? 34 : 60; float x = al == HorizontalAlignment.Center ? at.X - w / 2 : al == HorizontalAlignment.Right ? at.X - w : at.X; x = Mathf.Clamp(x, 24, Size.X - w - 24); float y = Mathf.Clamp(at.Y, 24, Size.Y - h - 60); Back(new Rect2(x - 14, y - 4, w + 28, h), 0.60f); Text(new Vector2(x, y + 21), head, Hud.SansBold, 22, c); if (sub != "") Text(new Vector2(x, y + 47), sub, Hud.Sans, 19, Pale with { A = 0.85f });
     }
-    void Back(Rect2 r, float a, bool edge = false) { _box ??= new StyleBoxFlat { ShadowSize = 10, ShadowColor = new Color(0, 0, 0, 0.35f) }; _box.SetCornerRadiusAll(7); _box.SetBorderWidthAll(edge ? 1 : 0); _box.BorderColor = Amber with { A = 0.22f * Alpha }; _box.BgColor = new Color(0.014f, 0.012f, 0.010f, a * Alpha); _box.ShadowColor = new Color(0, 0, 0, 0.35f * Alpha); DrawStyleBox(_box, r); }
     static Color Fear(double r) => r >= 0.18 ? Alert : r >= 0.08 ? Amber : Pale;
     static string Share(double lo, double hi) { int a = (int)Math.Round(lo * 100), b = (int)Math.Round(hi * 100); return b - a <= 2 ? $"{(a + b) / 2}%" : a <= 1 ? $"up to {b}%" : $"{a} to {b}%"; }
 

@@ -134,6 +134,9 @@ public abstract partial class Instrument : Control
     protected void Path(Vector2[] p, Color c, float w = 1.6f, float under = 0.5f) { if (p.Length < 2) return; if (under > 0) DrawPolyline(p, A(Under(under * c.A)), w + 3f, true); DrawPolyline(p, A(c), w, true); }
     protected void Fill(Vector2[] p, Color c) { if (p.Length >= 3) DrawColoredPolygon(p, A(c)); }
     protected void Plate(Rect2 r, float strength = 0.62f) => DrawRect(r, A(Ink with { A = strength }), true);
+    StyleBoxFlat? _box;
+    /// <summary>A dark backing with soft corners, so that words can be read over anything.</summary>
+    protected void Back(Rect2 r, float a, bool edge = false) { _box ??= new StyleBoxFlat { ShadowSize = 10, ShadowColor = new Color(0, 0, 0, 0.35f) }; _box.SetCornerRadiusAll(7); _box.SetBorderWidthAll(edge ? 1 : 0); _box.BorderColor = Amber with { A = 0.22f * Alpha }; _box.BgColor = new Color(0.014f, 0.012f, 0.010f, a * Alpha); _box.ShadowColor = new Color(0, 0, 0, 0.35f * Alpha); DrawStyleBox(_box, r); }
     /// <summary>Short ticks round part of a circle.</summary>
     protected void Ticks(Vector2 o, float r, float from, float to, int n, float len, Color c, float w = 1.2f) { for (int i = 0; i <= n; i++) { float a = Mathf.Lerp(from, to, i / (float)n); var d = Vector2.FromAngle(a); Line(o + d * r, o + d * (r + len), c, w, 0.35f); } }
     /// <summary>A soft pool of light behind something.</summary>

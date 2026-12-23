@@ -1,7 +1,7 @@
 """Bodies for the film's people: the MakeHuman base mesh and its shapes (CC0), stood in a natural pose. Godot space: metres, Y up, facing +Z, +X is their left.
-Used by prologue_people.py. MH is a folder with base.obj, rig.default.json, weights.default.json and targets.npz (from the makehuman package on PyPI)."""
+Used by prologue_people.py. The data is in mh/ beside this file."""
 import os, json, numpy as np
-MH = os.environ.get('MH', '/home/claude/w_pro/mh')
+MH = os.environ.get('MH', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mh'))
 _V, _G, g = [], {}, None
 for l in open(os.path.join(MH, 'base.obj')):
     if l.startswith('v '): _V.append([float(x) for x in l.split()[1:4]])

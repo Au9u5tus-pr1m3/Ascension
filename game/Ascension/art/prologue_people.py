@@ -1,6 +1,8 @@
 """The film's people, second version. Bodies: MakeHuman (CC0), stood at ease. Clothes are sewn loose and dropped onto them (prologue_wear.py), hair is grown and
-falls (prologue_hair.py). Nobody shows a clear face: they are seen from behind, in profile against the light, hooded or in the dark.
-   python3 prologue_people.py <folder for the .glb files> [names]        needs numpy, gcc and MH=<MakeHuman data>, see prologue_body.py"""
+falls (prologue_hair.py), and for the shots that stay close the clothes fall a second time, onto the body as it stands in that scene ("cloth_hold", "cloth_talk").
+Nobody shows a clear face: they are seen from behind, in profile against the light, hooded or in the dark.
+   python3 prologue_people.py <folder for the .glb files> [names]        needs numpy and gcc
+The leads (lead_he, lead_she, she_white, lead_coat) can be made in two sittings: PASS=1 dresses them, PASS=2 adds the scenes. patient lies on recliner.glb."""
 import sys, os, time, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from prologue_hair import *; from prologue_hair import _ear

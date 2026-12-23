@@ -26,7 +26,7 @@ public partial class LabWindows : ArkModule
     {
         public readonly Node3D?[] J = new Node3D?[3]; public readonly Transform3D[] Rest = new Transform3D[3]; public Node3D? JawA, JawB; public Vector3 S, E, W, T; public float A, B, C; public Vector3 Goal, At, Dir = Vector3.Down, Want = Vector3.Down; public float Grip, GripWant; public bool Mine; public Node3D? Handle; public Basis Handle0; public bool Ok; public float Speed = 2.2f; public Vector3 Pole; public Vector3 JawA0, JawB0; public Vector3 GripAxis;
     }
-    readonly Arm[] _arm = new Arm[2]; Node3D? _shutter, _stage, _turret; Vector3 _shut0; float _seal, _sealWant, _cell = 1, _cellNow = 1; SpotLight3D? _key; OmniLight3D? _fill; float _key0, _fill0, _t; readonly RandomNumberGenerator _r = new() { Seed = 73 }; readonly float[] _idle = new float[2];
+    readonly Arm[] _arm = new Arm[2]; Node3D? _shutter, _stage, _turret; Vector3 _shut0; float _seal, _sealWant, _cell = 1, _cellNow = 1; SpotLight3D? _key; OmniLight3D? _fill; float _key0, _fill0, _t, _work; Color _keyInk; readonly RandomNumberGenerator _r = new() { Seed = 73 }; readonly float[] _idle = new float[2];
     const float Drop = 1.16f;
     /// <summary>Hands off: while true the cell does nothing by itself.</summary>
     public bool InUse { get; set; }
@@ -60,7 +60,7 @@ public partial class LabWindows : ArkModule
     {
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; if (Model != null) { PortSide.Reskin(Model, PortSide.Pane); PortSide.Reskin(Model, n => n == "deck.hall" ? Floor : null); }
         AddChild(Table = new LabTable { Name = "Table", Position = TableAt });
-        _shutter = Part("mv_shutter_1"); if (_shutter is { } s) _shut0 = s.Position; _stage = Part("mv_stage"); _turret = Part("mv_turret"); _key = GetNodeOrNull<SpotLight3D>("spot_cell_1"); _fill = GetNodeOrNull<OmniLight3D>("omni_cell_1"); _key0 = _key?.LightEnergy ?? 0; _fill0 = _fill?.LightEnergy ?? 0; PortSide.Level(Part("glow_seal_1"), 0.02f);
+        _shutter = Part("mv_shutter_1"); if (_shutter is { } s) _shut0 = s.Position; _stage = Part("mv_stage"); _turret = Part("mv_turret"); _key = GetNodeOrNull<SpotLight3D>("spot_cell_1"); _fill = GetNodeOrNull<OmniLight3D>("omni_cell_1"); _key0 = _key?.LightEnergy ?? 0; _keyInk = _key?.LightColor ?? Colors.White; _fill0 = _fill?.LightEnergy ?? 0; PortSide.Level(Part("glow_seal_1"), 0.02f);
         for (int k = 0; k < 2; k++)
         {
             string t = k == 0 ? "l" : "r"; var a = _arm[k] = new Arm(); for (int i = 0; i < 3; i++) a.J[i] = Part($"mv_arm_{t}_{i + 1}"); a.JawA = Part($"mv_jaw_{t}_a"); a.JawB = Part($"mv_jaw_{t}_b"); a.Handle = Part($"mv_handle_{t}"); if (a.Handle != null) a.Handle0 = a.Handle.Basis;
@@ -135,7 +135,7 @@ public partial class LabWindows : ArkModule
         // the shutter falls like a weight, bounces once, and is winched back slowly
         _seal = Mathf.MoveToward(_seal, _sealWant, d * (_sealWant > _seal ? 1.9f : 0.35f)); float f = _seal; float y = _sealWant > 0.5f ? Mathf.Min(1, f * f * 1.35f) - (f is > 0.86f and < 1 ? 0.03f * Mathf.Sin((f - 0.86f) / 0.14f * Mathf.Pi) : 0) : PortSide.Ease(f); if (_shutter is { } s) s.Position = _shut0 - new Vector3(0, Drop * y, 0);
         PortSide.Level(Part("glow_seal_1"), 0.02f + f * (0.75f + 0.35f * Mathf.Sin(_t * 5f)));
-        _cellNow = Mathf.Lerp(_cellNow, _cell * (1 - 0.85f * f), 1 - Mathf.Exp(-d * 4)); if (_key is { } key) key.LightEnergy = _key0 * _cellNow; if (_fill is { } o) o.LightEnergy = _fill0 * _cellNow; PortSide.Level(Part("glow_cell_1"), 0.02f + 0.20f * _cellNow);
+        _cellNow = Mathf.Lerp(_cellNow, _cell * (1 - 0.85f * f), 1 - Mathf.Exp(-d * 4)); _work = Mathf.MoveToward(_work, InUse ? 1 : 0, d * 1.2f); if (_key is { } key) { key.LightEnergy = _key0 * _cellNow * (1 + 0.35f * _work); key.SpotAngle = Mathf.Lerp(62, 33, _work); key.LightColor = _keyInk.Lerp(new Color("#f4f6ff"), _work); } if (_fill is { } o) o.LightEnergy = _fill0 * _cellNow * (1 - 0.72f * _work); PortSide.Level(Part("glow_cell_1"), 0.02f + 0.20f * _cellNow);
         for (int q = 0; q < 2; q++)
         {
             var a = _arm[q]; if (a is not { Ok: true }) continue; if (!a.Mine && !InUse) Idle(a, q, d);

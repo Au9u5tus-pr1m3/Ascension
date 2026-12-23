@@ -156,6 +156,12 @@ def works(m, c):
         z0, z1 = z + r.uniform(-.62, .62), z + r.uniform(-.62, .62); xa, xb = x0 + r.uniform(.10, .42), x0 + r.uniform(.10, .42); P = np.array([(xa, 3.83, z0), (xa + r.uniform(-.05, .05), 4.08, z0 + r.uniform(-.06, .06)), ((xa + xb) / 2, 4.30, (z0 + z1) / 2 + r.uniform(-.12, .12)), (xb, 4.55, z1 + r.uniform(-.06, .06)), (xb, 4.79, z1)]); m.add(tube(P, r.uniform(.0035, .0065), 7, .16, 6), 'glow_fibre' if i % 3 else 'copper')
     for y in (3.845, 4.755): m.add(rbox(.42, .035, 1.36, .006), 'gun', (x0 + .27, y, z)); [m.add(rbox(.016, .012, .060, .002, 1), 'brass', (x0 + .07, y + (.022 if y < 4 else -.022), zz)) for zz in np.arange(z - .6, z + .61, .10)]
 
+def way_in(m, c):
+    """The invisible wall along the path would hold him off the pad: open it over 1.6 m, and lay a floor under the step between path and pad."""
+    w = m.parts.get('walls-colonly')
+    for mt, l in (w.by.items() if w else ()):
+        k = [(cut(p, c + [.95, 0, 0], .82, .04, 3.2), r, q) for p, r, q in l]; l[:] = [t for t in k if t[0] is not None]
+    m.solid(Piece([(c[0] - .1, 0, c[2] - .97), (c[0] - .1, 0, c[2] + .97), (c[0] + 1.25, 0, c[2] + .97), (c[0] + 1.25, 0, c[2] - .97)], [(0, 1, 2), (0, 2, 3)]))
 def low(m, c):
     """Everything of the lift that belongs to the approach."""
     c = np.asarray(c, float); n = clear(m, c, .80, -1.12, -.02) + clear(m, c, 1.02, 2.27, 5.30) + clear(m, c + [1.11, 0, 0], .97, 2.47, 4.83)

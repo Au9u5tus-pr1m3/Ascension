@@ -140,6 +140,9 @@ void fragment() {
 	EMISSION = glow_col * (glow * (0.4 + 1.6 * (0.5 + 0.5 * sin(clock * 1.7 + r1 * 1.4))) + wake * 0.12) * (1.0 - dead) + vec3(1.0, 0.33, 0.1) * lunge * 1.4 + vec3(1.0, 0.4, 0.1) * burn * 6.0;
 }" };
 
+    /// <summary>Darker skin, for a place where the lamps are strong.</summary>
+    public void Shade(float k) { foreach (var m in _mats) foreach (var n in new[] { "skin", "deep" }) if (m.GetShaderParameter(n) is { VariantType: Variant.Type.Color } v) { var c = v.AsColor(); m.SetShaderParameter(n, new Color(c.R * k, c.G * k, c.B * k, c.A)); } }
+
     ShaderMaterial Skin(Shader s, int mode, params (string k, Variant v)[] more)
     {
         var m = new ShaderMaterial { Shader = s }; m.SetShaderParameter("mode", mode); m.SetShaderParameter("skin", _skin); m.SetShaderParameter("deep", _deep); m.SetShaderParameter("glow_col", _glowC); m.SetShaderParameter("noise_tex", Noise()); foreach (var (k, v) in more) m.SetShaderParameter(k, v); _mats.Add(m); return m;
