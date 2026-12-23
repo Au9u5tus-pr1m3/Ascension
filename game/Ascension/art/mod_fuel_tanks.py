@@ -110,9 +110,14 @@ for z, s in ((ZW0, 1), (ZW1, -1)):
     seal(m, 2.0, z0=0.0, x=5.45) if s > 0 else [m.add(rbox(.08, 7.4, 2.0, .01, 1), 'dark', (sx * 5.45, 1.23, 21)) for sx in (-1, 1)] + [m.add(rbox(10.9, .08, 2.0, .01, 1), 'dark', (0, 4.95, 21)), m.add(rbox(10.9, .06, 2.0, .01, 1), 'black', (0, -2.48, 21))]
 for sx in (-1, 1):       # the hall itself
     for k, z in enumerate(np.arange(ZW0 + 1.12, ZW1, 2.24)): m.add(prism(octo(2.2, 14.6, .2), .12, .02), 'dark', (sx * 8.2, .4, z), rot=(0, -90 * sx, 0)); m.add(rail([(sx * 8.0, -6.6, z + 1.12), (sx * 8.0, 6.2, z + 1.12), (sx * 6.4, 7.6, z + 1.12)], .3, .34, .03, .4), 'dark')
-m.add(rbox(16.6, .1, 18.2, .02, 1), 'dark', (0, 7.75, 11)); m.add(rbox(16.6, .1, 18.2, .02, 1), 'black', (0, -6.9, 11))
+m.add(rbox(16.6, .1, 18.2, .02, 1), 'dark', (0, 7.75, 11)); m.add(rbox(16.6, .1, 18.2, .02, 1), 'dark', (0, -6.9, 11))
 
-husk_box(m, -8.6, 8.6, -7.2, 8.1, 1.9, 20.1)
+burn(m, 1)          # outside of it all: sides, roof and floor. The two ends are the bulkheads the passages go through, and stay open there
+for x_ in (-1, 1): m.add(rbox(.08, 15.3, 18.2, 0, 1), 'dark', (x_ * 8.6, .45, 11), rnd=.4)
+for y_ in (-7.24, 8.14): m.add(rbox(17.3, .08, 18.2, 0, 1), 'dark', (0, y_, 11), rnd=.5)
+for z_ in (2.06, 19.94): m.add(rbox(17.3, 1.6, .06, 0, 1), 'dark', (0, -6.55, z_), rnd=.6)          # below the bulkheads
+for k_, z_ in enumerate(np.arange(3.2, 19.5, 2.6)): m.add(rbox(16.2, .34, .10, .012, 1), 'graphite', (0, -6.68, z_), rnd=(k_ * .37) % 1); m.add(rbox(16.2, .04, .26, .008, 1), 'graphite', (0, -6.50, z_), rnd=(k_ * .37) % 1)
+for x_, r_, mt_ in ((-5.2, .30, 'dark'), (-2.1, .16, 'steel'), (.9, .22, 'graphite'), (3.4, .12, 'copper'), (5.9, .26, 'dark')): m.add(tube([(x_, -6.48 + r_, 2.0), (x_, -6.48 + r_, 20.0)], r_, 14, 0), mt_, rnd=.3)
 # ---- lamps, lights, markers
 m.lamp(edge(-1, 0, .5, .035, .165), -90); m.lamp(edge(1, 7, .5, .035, .165), 90)
 def head(n, p, to, **k):

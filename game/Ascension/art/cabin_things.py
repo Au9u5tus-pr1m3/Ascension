@@ -203,18 +203,25 @@ def bed(m, x0, x1, z0, z1, H, g):
     pw, pl = w - .16, l - .10; m.add(gbox(pw, .185, pl, .006, 0.36, 2, g), 'wood.case', (cx, .0925, cz - .03)); m.add(rbox(pw + .02, .02, pl + .02, .004), 'dark', (cx, .010, cz - .03))
     for s in (-1, 1): m.strip((cx + s * (w / 2 - .035), RH - .134, z0 + .15), (cx + s * (w / 2 - .035), RH - .134, z1 - .05), (-s * .18, -1, 0), 2, .85, w=.014, reach=1.6)
     m.strip((cx - w / 2 + .06, RH - .134, z1 - .030), (cx + w / 2 - .06, RH - .134, z1 - .030), (0, -1, -.18), 2, .85, w=.014, reach=1.6); m.add(rbox(w - .02, .03, l - .02, .004), 'dark', (cx, RH - .02, cz))
-    MT = slab(w - .055, l - .045, .230, .075, .018, 34, lump=.006, seed=31); m.add(MT, 'cloth.sheet', (cx, RH + .095, cz - .012), R=rotm(-90, 0, 0)); top = RH + .095 + .115 + .010
-    # pillows: a big one propped against the back, another leaning on it
-    for wd, ht, th, at, rot, sd in ((.80, .54, .245, (cx - .17, top + .235, z0 + .160), (64, 3, 4), 3), (.82, .56, .265, (cx + .12, top + .175, z0 + .400), (34, -4, -3), 8)): m.add(pillow(wd, ht, th, sd), 'cloth.pillow', at, R=rotm(*rot))
+    MT = slab(w - .055, l - .045, .230, .075, .018, 34, lump=.006, seed=31); m.add(MT, 'cloth.sheet', (cx, RH + .090, cz - .012), R=rotm(-90, 0, 0)); top = RH + .095 + .115 + .010
+    # pillows: a big one propped against the back, another leaning on it; both give where they rest
+    for wd, ht, th, at, rot, sd in ((.80, .54, .245, (cx - .17, top + .215, z0 + .160), (64, 3, 4), 3), (.82, .56, .265, (cx + .12, top + .140, z0 + .400), (34, -4, -2), 8)):
+        p = pillow(wd, ht, th, sd).moved(at, rotm(*rot)); V = np.asarray(p.V, float).copy(); f = top - .002; V[:, 1] = f + .016 * np.logaddexp(0, (V[:, 1] - f) / .016); V[:, 2] = z0 - .055 + .014 * np.logaddexp(0, (V[:, 2] - z0 + .055) / .014); m.add(Piece(V, p.T, None, None, p.U), 'cloth.pillow')
     d = np.load(CLOTH); C = {}
-    for n in ('sheet', 'blanket'): V, T, U = d[n + '_V'], d[n + '_T'], d[n + '_U']; k = len(V) // 3; C[n] = (V + [0, .008 if n == 'blanket' else 0, 0], T[~((T >= k) & (T < 2 * k)).all(1)], U, k)
-    # where the wool lies on the linen, the linen is left out: the two would only fight for the same place
+    for n in ('sheet', 'blanket'):
+        V, T, U = d[n + '_V'], d[n + '_T'], d[n + '_U']; k = len(V) // 3; inner = ((T >= k) & (T < 2 * k)).all(1); nx, ny = d[n + '_n']
+        if n == 'blanket': inner &= ((T - k) // nx < (d['blanket_fold'][0] - .03) * (ny - 1)).all(1)          # where the wool is folded back its underside is what one sees
+        C[n] = (V + [0, .003 if n == 'blanket' else 0, 0], T[~inner], U, k)
+    # the linen well under the wool is never seen: leave it out
     from mathutils.kdtree import KDTree
-    V, T, U, k = C['blanket']; edge = np.zeros(len(V), bool); e = np.sort(np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1); edge[2 * k:] = True; kt = KDTree(k); [kt.insert(v, i) for i, v in enumerate(V[:k].tolist())]; kt.balance(); ke = KDTree(len(V) - 2 * k); hem = np.unique(T[(T >= 2 * k).any(1)]); hem = hem[hem < k]; ke = KDTree(len(hem)); [ke.insert(V[i].tolist(), j) for j, i in enumerate(hem)]; ke.balance()
-    Vs, Ts, Us, ks = C['sheet']; hit = [kt.find(v) for v in Vs.tolist()]; dist = np.array([h[2] for h in hit]); hemd = np.array([ke.find(v)[2] for v in Vs.tolist()]); near = (dist < .05) & (hemd > .075)
-    # and towards the hem it dives under, smoothly
-    Np = Piece(V, T).N; q = np.array([h[1] for h in hit]); w = np.clip((.15 - dist) / .11, 0, 1); w = w * w * (3 - 2 * w); over = ((Vs - V[q]) * Np[q]).sum(1); Vs = Vs - Np[q] * ((np.clip(over, -.02, .03) + .024) * w * (over > -.03))[:, None]; C['sheet'] = (Vs, Ts[~near[Ts].all(1)], Us, ks)
+    V, T, U, k = C['blanket']; kt = KDTree(k); [kt.insert(v, i) for i, v in enumerate(V[:k].tolist())]; kt.balance(); nx, ny = d['blanket_n']; j = int(d['blanket_fold'][0] * (ny - 1)); hem = np.unique(np.r_[T[(T >= 2 * k).any(1)].ravel(), np.arange((j - 1) * nx, (j + 3) * nx)]); hem = hem[hem < k]; ke = KDTree(len(hem)); [ke.insert(V[i].tolist(), j) for j, i in enumerate(hem)]; ke.balance()
+    Vs, Ts, Us, ks = C['sheet']; near = np.array([kt.find(v)[2] < .05 and ke.find(v)[2] > .11 for v in Vs.tolist()]); C['sheet'] = (Vs, Ts[~near[Ts].all(1)], Us, ks)
     for n, mt in (('sheet', 'cloth.sheet'), ('blanket', 'cloth.blanket')): V, T, U, _ = C[n]; m.add(Piece(V, T, None, None, U), mt, (cx, 0, cz))
+    # the wool's edge is sewn over with yarn
+    V, T, U, k = C['blanket']; nx, ny = d['blanket_n']; G = V[:3 * k].reshape(3, ny, nx, 3).astype(float); face = G[1] if G[1, -4:, :, 1].mean() > G[0, -4:, :, 1].mean() else G[0]; E, I = G[2, -1], face[-3]; mid = face[-1]; ln = np.r_[0, np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1))]; at = np.arange(.012, ln[-1] - .008, .0165); pick = lambda A, s: np.stack([np.interp(s, ln, A[:, c]) for c in range(3)], 1); o = np.array([cx, 0, cz]); up = np.array([0, .0012, 0])
+    e, q, n = pick(E, at), pick(I, at), pick(mid, at); out = e - n; out /= np.linalg.norm(out, axis=1, keepdims=True) + 1e-9
+    for a_, b_, c_ in zip(e + out * .001, n + up, q + up): m.add(tube([a_, b_ + out[0] * .001, (b_ + c_) / 2 + up, c_ - up * 2], .0017, 5, 0), 'cloth.yarn', o)
+    m.add(tube(pick(E, np.linspace(0, ln[-1], 150)) + np.array([0, .0008, 0]), .0024, 6, 0), 'cloth.yarn', o)
     return top
 
 # ---------------------------------------------------------------- the rug
@@ -258,7 +265,7 @@ def cabinet(m, XE, z0, z1, g):
 def bedside(m, x, z, g):
     """A small walnut shelf in the niche by the pillow: a round lamp, a book, a glass of water."""
     m.add(gbox(.30, .030, .21, .007, .08, 0, g), 'wood.case', (x, 1.02, z)); [m.add(tube([(x + s * .10, 1.008, z - .10), (x + s * .10, .93, z - .098), (x + s * .10, 1.006, z + .06)], .006, 10, .03), 'brass.rail') for s in (-1, 1)]
-    c = np.array([x - .075, 1.036, z - .02]); m.add(lathe([(0, 0), (.040, 0), (.043, .005), (.036, .014), (.024, .020), (0, .020)], 36, .002), 'brass.rail', c); old = m.cur; m.part('glow_bed'); Mod.add(m, ball(.050, 30, 18), 'glow_globe', c + Y * .064); m.cur = old; m.light([c + Y * .064 + np.array(o) * .035 for o in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, 0, 1))], None, 2, .085, 2.6)
+    c = np.array([x - .075, 1.036, z - .02]); m.add(lathe([(0, 0), (.040, 0), (.043, .005), (.036, .014), (.024, .020), (0, .020)], 36, .002), 'brass.rail', c); old = m.cur; m.part('glow_bed'); Mod.add(m, ball(.050, 30, 18), 'glow_globe', c + Y * .064); m.cur = old; m.light([c + Y * .064 + np.array(o) * .035 for o in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, 0, 1))], None, 2, .046, 2.6)
     k, pg = volume(.024, .20, .14, 9, .005); R = rotm(0, 14, 0) @ rotm(0, 0, 90); m.add(k, 'leather.book', (x + .075, 1.048, z + .055), R=R, rnd=.38); m.add(pg, 'cloth.paper', (x + .075, 1.048, z + .055), R=R)
 def build(m, W, RW, E1, NI, XE, ZR, quick):
     g = np.random.default_rng(12); m.body()

@@ -11,7 +11,7 @@ public sealed class NoahLook
     public NoahLook()
     {
         Head = Make("pearl"); Tex(Head, "masks", "head_m"); Tex(Head, "slopes", "head_s_n"); Tex(Head, "face", "head_c"); Skin = Make("pearl"); Tex(Skin, "masks", "body_m"); Tex(Skin, "slopes", "body_s_n");
-        Glow = Make("pearl_glow"); Eye = Make("pearl_eye"); Hair = Make("pearl_hair"); Silver = Make("pearl_wire"); Gold = Make("pearl_wire"); Gold.SetShaderParameter("tint", new Color("#e0a04a")); Gold.SetShaderParameter("rough", 0.24f); Gold.SetShaderParameter("metal", 0.85f); Gold.SetShaderParameter("lift", 0.02f);
+        Glow = Make("pearl_glow"); Eye = Make("pearl_eye"); Hair = Make("pearl_hair"); Silver = Make("pearl_wire"); Gold = Make("pearl_wire"); Gold.SetShaderParameter("tint", new Color("#e0a04a")); Gold.SetShaderParameter("rough", 0.24f); Gold.SetShaderParameter("metal", 0.85f); Gold.SetShaderParameter("lift", 0.05f);
     }
     public Material For(string name) => name switch { "noah_skin_head" => Head, "noah_skin_body" => Skin, "noah_glow" => Glow, "noah_silver" => Silver, "noah_gold" => Gold, "noah_hair" => Hair, "noah_eye" => Eye, _ => Skin };
     /// <summary>Harm, 0 to 1: the seams heat and the light behind his jaw rises.</summary>

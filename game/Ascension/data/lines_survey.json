@@ -1,74 +1,206 @@
 [
  {
-  "id": "sv_open_1",
+  "id": "sv_table_1",
   "who": "ATLAS",
-  "text": "There it is, Commander, and nobody has ever looked at it before. I suggest we start by looking.",
-  "note": "First time the survey opens. Bright, ready to work."
+  "text": "There. That is the world below us, down to the last cloud. Take hold of it, Commander.",
+  "note": "He comes up to the table for the first time and the world gathers over it. Proud, trying not to show it."
  },
  {
-  "id": "sv_open_2",
+  "id": "sv_teach_five_1",
   "who": "ATLAS",
-  "text": "Every ring you can see is a place we could put a craft down. At the moment, that is all I can tell you about any of them.",
-  "note": "First time the survey opens. Bright, ready to work."
+  "text": "Five places, and the Grove needs something living in each: water, light, heat, depth and dark.",
+  "note": "First time at the table. The five jars light up one after another."
  },
  {
-  "id": "sv_teach_scan_1",
+  "id": "sv_teach_ring_1",
   "who": "ATLAS",
-  "text": "We have four ways of looking, and each one sees something the others miss. They all cost time and a little fuel, so choose the ones you need.",
-  "note": "Teaching the four passes."
+  "text": "Take a lens and swing its ring over the globe. We look wherever the ring goes, and it costs us fuel and days.",
+  "note": "Teaching the passes."
  },
  {
-  "id": "sv_teach_site_1",
+  "id": "sv_teach_trace_1",
   "who": "ATLAS",
-  "text": "That has filled in some of the rings. Pick one and I will show you what I know about it, and what I don't.",
-  "note": "After the first pass."
+  "text": "There is something there. One more way of looking, and we will know whether we can land on it.",
+  "note": "The first trace of a place."
  },
  {
-  "id": "sv_teach_craft_1",
+  "id": "sv_teach_land_1",
   "who": "ATLAS",
-  "text": "The craft are fitted differently, so choose one that suits the ground. The number beside it is the chance of something going wrong.",
-  "note": "First time a site is chosen."
+  "text": "Two layers agree, so that is ground we can trust. Take a craft from the tray and set it down there.",
+  "note": "The first place where a craft can land."
+ },
+ {
+  "id": "sv_teach_fit_1",
+  "who": "ATLAS",
+  "text": "Each of them is good at something. Hold one over a place and I will tell you the odds.",
+  "note": "First craft in his hand."
+ },
+ {
+  "id": "sv_teach_storm_1",
+  "who": "ATLAS",
+  "text": "The broken line is where that storm is going. I would rather our people weren't under it.",
+  "note": "The first time a storm is going to cross a place he is looking at."
+ },
+ {
+  "id": "sv_teach_launch_1",
+  "who": "ATLAS",
+  "text": "Look up, Commander. There she goes.",
+  "note": "The first craft drops past the windows."
+ },
+ {
+  "id": "sv_teach_scout_1",
+  "who": "ATLAS",
+  "text": "The scout could fly over it first. It costs next to nothing, and it finds out what would have gone wrong.",
+  "note": "A place that looks dangerous."
+ },
+ {
+  "id": "sv_teach_guide_1",
+  "who": "ATLAS",
+  "text": "You could take the next stretch yourself, through the crawler's eyes. They say you have the hands for it.",
+  "note": "The first time guiding a team is offered."
+ },
+ {
+  "id": "sv_teach_worlds_1",
+  "who": "ATLAS",
+  "text": "Not everything we need lives down there. Those smaller worlds behind it are real too, and we can go and see.",
+  "note": "When one of the five can only be found on another world."
+ },
+ {
+  "id": "sv_teach_harvest_1",
+  "who": "ATLAS",
+  "text": "The giant is mostly fuel, if you don't mind the weather. A Harvester could be there and back while we work.",
+  "note": "First time fuel is worth thinking about."
+ },
+ {
+  "id": "sv_teach_run_1",
+  "who": "ATLAS",
+  "text": "Nothing needs you for a moment. Hold Space, and I will let the days run.",
+  "note": "First quiet moment with teams down."
+ },
+ {
+  "id": "sv_teach_job_1",
+  "who": "ATLAS",
+  "text": "One of the ship's machines would like a pair of hands, when you have a moment.",
+  "note": "A ship job is waiting during the survey."
+ },
+ {
+  "id": "sv_fill_1",
+  "who": "ATLAS",
+  "text": "That is one of the five, Commander. It suits the table.",
+  "note": "Something living goes into its jar."
+ },
+ {
+  "id": "sv_fill_2",
+  "who": "ATLAS",
+  "text": "Another place filled. I have stopped pretending not to count.",
+  "note": "Something living goes into its jar."
+ },
+ {
+  "id": "sv_fill_3",
+  "who": "ATLAS",
+  "text": "There. The table looks better already.",
+  "note": "Something living goes into its jar."
+ },
+ {
+  "id": "sv_five_1",
+  "who": "ATLAS",
+  "text": "That is all five. We can go home whenever you say, and I would like to be there when they are planted.",
+  "note": "All five places are filled. Quietly delighted."
+ },
+ {
+  "id": "sv_scan_none_1",
+  "who": "ATLAS",
+  "text": "There was nothing along that line. I have crossed it off, which is also progress.",
+  "note": "A pass that crossed no place worth landing."
+ },
+ {
+  "id": "sv_scan_none_2",
+  "who": "ATLAS",
+  "text": "An empty strip, Commander. It was a very thorough look at nothing.",
+  "note": "A pass that crossed no place worth landing."
+ },
+ {
+  "id": "sv_scouted_1",
+  "who": "ATLAS",
+  "text": "The scout is back. It has marked what it liked, and what it didn't.",
+  "note": "The scout drone has been over a place."
+ },
+ {
+  "id": "sv_scouted_2",
+  "who": "ATLAS",
+  "text": "That is the whole place, seen from above. I feel better about it already.",
+  "note": "The scout drone has been over a place."
+ },
+ {
+  "id": "sv_guided_1",
+  "who": "ATLAS",
+  "text": "The crew say they could have done that themselves. They were very quiet while you did it, though.",
+  "note": "He has guided a team well."
+ },
+ {
+  "id": "sv_guided_2",
+  "who": "ATLAS",
+  "text": "Good hands, Commander. The crawler sends its regards.",
+  "note": "He has guided a team well."
+ },
+ {
+  "id": "sv_guidedbad_1",
+  "who": "ATLAS",
+  "text": "The crawler has seen better days. So have the crew, and they send their regards all the same.",
+  "note": "He has guided a team badly."
+ },
+ {
+  "id": "sv_back_1",
+  "who": "ATLAS",
+  "text": "Welcome home, Commander. Please mind the floor, that is somebody's planet.",
+  "note": "He has come back up from a world himself."
+ },
+ {
+  "id": "sv_back_2",
+  "who": "ATLAS",
+  "text": "There you are. The hangar is counting your fingers.",
+  "note": "He has come back up from a world himself."
+ },
+ {
+  "id": "sv_fell_1",
+  "who": "ATLAS",
+  "text": "That was a good body, Commander. The new one is the same, only cleaner.",
+  "note": "He fell on the ground below and woke in the pod."
+ },
+ {
+  "id": "sv_go_1",
+  "who": "ATLAS",
+  "text": "I have her fuelled and warm for you. Starboard side, down in the hangar.",
+  "note": "He has chosen to go down himself."
  },
  {
   "id": "sv_teach_call_1",
   "who": "ATLAS",
-  "text": "They are calling in, Commander. They will tell you what they have and what they can see, and then they will do exactly as you say.",
+  "text": "They are calling in, Commander. Once more, wait, or up: they will do exactly as you say.",
   "note": "First call from a team. Slightly formal."
- },
- {
-  "id": "sv_teach_wait_1",
-  "who": "ATLAS",
-  "text": "Nothing needs you for a while. I can run the clock on until somebody does.",
-  "note": "First quiet moment with teams down."
  },
  {
   "id": "sv_teach_lab_1",
   "who": "ATLAS",
-  "text": "The first cases are aboard, Commander. They are waiting for you at the lab windows, and some of them won't wait for ever.",
+  "text": "The first cases are aboard. They are at the window behind you, and some of them won't wait for ever.",
   "note": "First samples aboard."
- },
- {
-  "id": "sv_teach_upkeep_1",
-  "who": "ATLAS",
-  "text": "The outer planet is mostly fuel, if you don't mind the weather. A Harvester could be there and back while we work.",
-  "note": "First time fuel is worth thinking about."
  },
  {
   "id": "sv_scan_air_1",
   "who": "ATLAS",
-  "text": "The air is mapped. I can see the storms now, and which sites have something breathing.",
+  "text": "That strip is read. I can tell you where something is breathing, and where the air would bite.",
   "note": "The air pass is finished."
  },
  {
   "id": "sv_scan_air_2",
   "who": "ATLAS",
-  "text": "That is the air done. If a storm is on its way to one of these sites, you will see it coming before they do.",
+  "text": "The air along that line is done. Some of it is poison, and some of it is alive.",
   "note": "The air pass is finished."
  },
  {
   "id": "sv_scan_air_3",
   "who": "ATLAS",
-  "text": "I have read the air from top to bottom. Some of it is weather, some of it is poison, and some of it is alive.",
+  "text": "I have read it from top to bottom, Commander. Nothing in it surprised me, which is how I like my air.",
   "note": "The air pass is finished."
  },
  {
@@ -80,13 +212,13 @@
  {
   "id": "sv_scan_heat_2",
   "who": "ATLAS",
-  "text": "That is the heat map finished. I would treat the bright patches with some respect.",
+  "text": "That is the heat along that line. I would treat the bright patches with some respect.",
   "note": "The heat pass is finished."
  },
  {
   "id": "sv_scan_heat_3",
   "who": "ATLAS",
-  "text": "I have the warmth of the whole face of it. There is more going on under some of those sites than I would like.",
+  "text": "I have the warmth of it. There is more going on under some of that than I would like.",
   "note": "The heat pass is finished."
  },
  {
@@ -98,13 +230,13 @@
  {
   "id": "sv_scan_radio_2",
   "who": "ATLAS",
-  "text": "The radio pass is finished. There are no voices down there, only depth, and now we know how much of it.",
+  "text": "There are no voices down there, only depth, and now we know how much of it.",
   "note": "The radio pass is finished. No civilisation."
  },
  {
   "id": "sv_scan_radio_3",
   "who": "ATLAS",
-  "text": "It is quiet on every band, Commander. The echoes tell me where the ice is thin and how far the sea comes in.",
+  "text": "It is quiet on every band. The echoes tell me where the ice is thin and how far the sea comes in.",
   "note": "The radio pass is finished. No civilisation."
  },
  {
@@ -116,7 +248,7 @@
  {
   "id": "sv_scan_night_2",
   "who": "ATLAS",
-  "text": "I have been round the dark side of it. Some of those lights are moving, and some of what I saw was moving in front of them.",
+  "text": "I have been round the dark side. Some of those lights are moving, and some of what I saw was moving in front of them.",
   "note": "The night side pass is finished."
  },
  {
@@ -134,7 +266,7 @@
  {
   "id": "sv_scan_blur_2",
   "who": "ATLAS",
-  "text": "It isn't as sharp as I should like in places. A second pass would clear it up, or a team could go and see.",
+  "text": "It isn't as sharp as I should like in places. Another pass would clear it up, or a team could go and see.",
   "note": "Part of the pass came back blurred."
  },
  {
@@ -254,7 +386,7 @@
  {
   "id": "sv_call_6",
   "who": "ATLAS",
-  "text": "Somebody down there needs a decision, and you are the one with the chair.",
+  "text": "Somebody down there needs a decision, and you are the one with the table.",
   "note": "A team calls in at the end of a round."
  },
  {

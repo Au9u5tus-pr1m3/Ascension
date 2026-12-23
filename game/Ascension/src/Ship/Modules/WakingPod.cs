@@ -29,18 +29,17 @@ public partial class WakingPod : ArkModule
     public Transform3D StandOutside => At("stand_pod");
     public bool PodIsOpen => _pod > 0.5f;
 
-    Node3D? _door, _glass, _handle, _arm, _a1, _a2, _a3, _body, _left, _right; readonly Node3D?[] _latch = new Node3D?[4]; readonly Basis[] _latchHome = new Basis[4]; Vector3 _leftHome, _rightHome;
-    float _t, _frost = 1, _light = 1, _pod, _podKick, _handleTurn, _back, _slide, _steamRate; readonly float[] _claw = new float[4]; bool _slideWas, _awayRun, _releaseRun;
-    readonly List<GpuParticles3D> _steam = new(); GpuParticles3D? _breath; OmniLight3D? _ring, _inside; SpotLight3D? _key, _bodyLight, _room; float _keyE, _bodyE, _insideE, _roomE; readonly List<float> _lampE = new(); ShaderMaterial? _ice; byte[]? _wiped; ImageTexture? _wipedTex; readonly List<Vector4> _drips = new(); CollisionShape3D? _block;
+    Node3D? _door, _glass, _handle, _arm, _a1, _a2, _a3, _body; readonly Node3D?[] _latch = new Node3D?[4]; readonly Basis[] _latchHome = new Basis[4];
+    float _t, _frost = 1, _light = 1, _pod, _podKick, _handleTurn, _back, _steamRate; readonly float[] _claw = new float[4]; bool _awayRun, _releaseRun;
+    readonly List<GpuParticles3D> _steam = new(); GpuParticles3D? _breath; OmniLight3D? _ring, _inside; SpotLight3D? _key, _bodyLight, _room; float _keyE, _bodyE, _insideE, _roomE; readonly List<float> _lampE = new(); ShaderMaterial? _ice; byte[]? _wiped; ImageTexture? _wipedTex; readonly List<Vector4> _drips = new();
     (float yaw, float a1, float a2) _work, _fold; Basis _headWork = Basis.Identity, _headFold = Basis.Identity;
     static readonly string[] Cold = ["mv_pod_door", "cold_rim", "cold_lines", "mv_pod_handle", "mv_pod_latch_1", "mv_pod_latch_2", "mv_pod_latch_3", "mv_pod_latch_4"];
 
     protected override void Built()
     {
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
-        _door = Part("mv_pod_door"); _glass = Part("mv_pod_glass"); _handle = Part("mv_pod_handle"); _arm = Part("mv_arm"); _a1 = Part("mv_arm_1"); _a2 = Part("mv_arm_2"); _a3 = Part("mv_arm_3"); _body = Part("mv_body"); _left = Part("mv_room_door_l"); _right = Part("mv_room_door_r");
+        _door = Part("mv_pod_door"); _glass = Part("mv_pod_glass"); _handle = Part("mv_pod_handle"); _arm = Part("mv_arm"); _a1 = Part("mv_arm_1"); _a2 = Part("mv_arm_2"); _a3 = Part("mv_arm_3"); _body = Part("mv_body");
         for (int i = 0; i < 4; i++) { _latch[i] = Part($"mv_pod_latch_{i + 1}"); _latchHome[i] = _latch[i]?.Basis ?? Basis.Identity; }
-        _leftHome = _left?.Position ?? default; _rightHome = _right?.Position ?? default;
         _key = GetNodeOrNull<SpotLight3D>("spot_key"); _bodyLight = GetNodeOrNull<SpotLight3D>("spot_body"); _room = GetNodeOrNull<SpotLight3D>("spot_room"); _roomE = _room?.LightEnergy ?? 0; _inside = GetNodeOrNull<OmniLight3D>("omni_pod"); _keyE = _key?.LightEnergy ?? 0; _bodyE = _bodyLight?.LightEnergy ?? 0; _insideE = _inside?.LightEnergy ?? 0; foreach (var l in Lamps) _lampE.Add(l.Energy);
         // the arm: where it works, and how it folds away against the dome
         if (Mark("arm_pose") is { } p) { _work = (p.F("yaw"), p.F("a1"), p.F("a2")); _fold = (-142f, 84f, 170f); }
@@ -48,7 +47,6 @@ public partial class WakingPod : ArkModule
         MakeIce();
         for (int i = 1; i <= 3; i++) if (Mark($"fx_steam_{i}") is { } m) { var s = StarSide.Steam(this, m.At.Origin, i == 3 ? new Vector3(0, -0.6f, 0.9f) : new Vector3(Mathf.Sign(m.At.Origin.X) * 0.3f, 0.15f, 1f), 0.9f, 34, 1.9f, 0.34f, 0.20f); s.Emitting = false; _steam.Add(s); }
         _breath = StarSide.Steam(this, new Vector3(0, 0.14f, -4.45f), new Vector3(0, -0.05f, 0.5f), 0.16f, 22, 3.6f, 0.42f, 0.10f, new Vector3(0.36f, 0.02f, 0.06f));
-        var wall = new StaticBody3D { Name = "leaf_block" }; _block = new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(1.5f, 2.2f, 0.12f) }, Position = new Vector3(0, 1.1f, -0.3f) }; wall.AddChild(_block); AddChild(wall);
         // a game picked up later starts with him already out
         if (Game.I != null && Game.I.Stage is > Stage.Waking || Shot.I.Arg("pod") == "open") Awake(); if (Shot.I.Arg("pod") == "tour") Rehearse(); Pose(0);
     }
@@ -117,9 +115,7 @@ public partial class WakingPod : ArkModule
         float d = Mathf.Min((float)delta, 0.1f); _t += d; float h = d * (float)Say.Pace;
         _frost = Mathf.MoveToward(_frost, Mathf.Clamp(Frost, 0, 1), h * 0.30f); _light = Mathf.MoveToward(_light, Mathf.Clamp(RoomLight, 0, 1), h * 0.38f); _steamRate = Mathf.MoveToward(_steamRate, 0, h * 0.2f);
         if (RoomDoorFree && Noah.I != null && IsInstanceValid(Noah.I)) { var q = GlobalTransform.AffineInverse() * Noah.I.GlobalPosition; bool near = Mathf.Abs(q.X) < 1.6f && q.Z > -2.35f && q.Z < 1.9f; RoomDoorOpen = near; }
-        if (RoomDoor is { } rd) { rd.Auto = RoomDoorFree; rd.Want = RoomDoorOpen; _slideWas = RoomDoorOpen; if (_left is { Visible: true }) { _left.Visible = false; if (_right != null) _right.Visible = false; } if (_block != null) _block.Disabled = true; }
-        if (RoomDoorOpen != _slideWas) { _slideWas = RoomDoorOpen; if (_left != null && IsVisibleInTree()) Sfx.I.At(RoomDoorOpen ? "door_open" : "door_close", _left, -3); }
-        _slide = Mathf.MoveToward(_slide, RoomDoorOpen ? 1 : 0, h / 1.05f); if (_block != null && RoomDoor == null) _block.Disabled = _slide > 0.55f;
+        if (RoomDoor is { } rd) { rd.Auto = RoomDoorFree; rd.Want = RoomDoorOpen; }
         if (_test && GetViewport().GetCamera3D() is { } cam) foreach (var c in cam.GetChildren()) if (c is BodyLamp b) b.Visible = false;
         Pose(d);
     }
@@ -136,7 +132,6 @@ public partial class WakingPod : ArkModule
         float k = StarSide.Ease(_pod), settle = _pod >= 1 ? 0 : Mathf.Sin(Mathf.Clamp((_pod - 0.72f) / 0.28f, 0, 1) * Mathf.Pi) * 0.030f; if (_door != null) _door.Basis = new Basis(Vector3.Right, -Mathf.DegToRad(2.4f * _podKick * (1 - k) + 88f * k) - settle);
         if (_handle != null) _handle.Basis = new Basis(Vector3.Right, Mathf.DegToRad(52f * _handleTurn));
         for (int i = 0; i < 4; i++) if (_latch[i] is { } l) l.Basis = _latchHome[i] * new Basis(Vector3.Up, -Mathf.DegToRad(104f * _claw[i]));
-        if (_left != null) _left.Position = _leftHome + new Vector3(0.755f * StarSide.Ease(_slide), 0, 0); if (_right != null) _right.Position = _rightHome - new Vector3(0.755f * StarSide.Ease(_slide), 0, 0);
         if (_body != null) _body.Rotation = _body.Rotation with { X = 0.010f * Mathf.Sin(_t * 0.61f), Z = 0.012f * Mathf.Sin(_t * 0.47f + 1) };
 
         // the arm

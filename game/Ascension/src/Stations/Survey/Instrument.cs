@@ -60,8 +60,10 @@ public abstract partial class Instrument : Control
 
     // ---------------------------------------------------------------- focus
     static bool Down(string a) => Input.IsActionPressed(a);
-    bool Pressing => Down("use") || Down("confirm") || (_mouse && Down("grab"));
-    bool Pressed => Input.IsActionJustPressed("confirm") || (_mouse && Input.IsActionJustPressed("grab"));
+    bool Pressing => Down("use") || Down("confirm") && (!_mouse || SpaceFires) || (_mouse && Down("grab"));
+    bool Pressed => Input.IsActionJustPressed("confirm") && (!_mouse || SpaceFires) || (_mouse && Input.IsActionJustPressed("grab"));
+    /// <summary>False where the space bar has another use while the mouse is in hand.</summary>
+    protected virtual bool SpaceFires => true;
 
     void Steer()
     {

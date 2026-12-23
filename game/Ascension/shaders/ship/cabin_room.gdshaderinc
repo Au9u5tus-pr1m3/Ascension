@@ -5,7 +5,7 @@ uniform vec3 sky = vec3(0.30, 0.55, 1.0);
 uniform vec3 win_at = vec3(-13.5, 1.6, 9.0);
 uniform sampler2D tex_masks : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_scratch_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-const vec3 CEIL = vec3(21.0, 13.4, 7.4); const vec3 SHELF = vec3(6.6, 3.75, 1.75); const vec3 BED = vec3(6.0, 3.6, 1.8);
+const vec3 CEIL = vec3(21.0, 13.4, 7.4); const vec3 SHELF = vec3(6.6, 3.75, 1.75); const vec3 BED = vec3(4.4, 2.8, 1.5);
 varying vec4 baked; varying float shade; varying vec3 lp; varying vec3 ln; varying vec3 wp; varying vec3 wn;
 #define CARRY lp = VERTEX; ln = NORMAL; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); baked = vec4(UV2, CUSTOM0.xy); shade = COLOR.r;
 // light on a surface; nw is its normal with all its relief, in world space

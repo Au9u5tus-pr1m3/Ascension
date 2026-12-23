@@ -55,7 +55,7 @@ public partial class Cabin : ArkModule
         Add(new OmniLight3D { OmniRange = 7f, OmniAttenuation = 1.0f, ShadowEnabled = true, LightSize = 0.3f, ShadowBias = 0.05f }, new Transform3D(Basis.Identity, new Vector3(-4.7f, 3.15f, 6.2f)), "#ffbe82", 0.75f, 0, Move);
         if (Mark("door2") is { } w) Add(new SpotLight3D { SpotRange = 5f, SpotAngle = 50, SpotAngleAttenuation = 0.7f, SpotAttenuation = 0.9f, ShadowEnabled = false }, new Transform3D(Basis.LookingAt(new Vector3(-0.50f, -0.62f, -0.60f)), w.At * new Vector3(0.3f, 3.35f, -2.1f)), "#ffc993", 1.5f, 0, 1 | Move);
         if (Mark("niche") is { } n) Add(new OmniLight3D { OmniRange = 3.4f, OmniAttenuation = 1.2f, ShadowEnabled = false }, n.At, "#ffb672", 0.6f, 2, Move);
-        if (Mark("lamp_chair_at") is { } h && Part("mv_chair") is { } chair) { var s = new SpotLight3D { SpotRange = 2.2f, SpotAngle = 52, SpotAngleAttenuation = 0.8f, LightColor = new Color("#ffc489"), LightEnergy = 1.1f, LightVolumetricFogEnergy = 0.06f, ShadowEnabled = true, ShadowBias = 0.03f }; chair.AddChild(s); s.GlobalTransform = GlobalTransform * h.At; _lights.Add((s, 1.1f, 1)); }
+        if (Mark("lamp_chair_at") is { } h && Part("mv_chair") is { } chair) { var s = new SpotLight3D { SpotRange = 2.2f, SpotAngle = 52, SpotAngleAttenuation = 0.8f, LightColor = new Color("#ffc489"), LightEnergy = 0.5f, LightSpecular = 0.3f, LightSize = 0.05f, LightVolumetricFogEnergy = 0.06f, ShadowEnabled = true, ShadowBias = 0.03f }; chair.AddChild(s); s.GlobalTransform = GlobalTransform * h.At; _lights.Add((s, 0.5f, 1)); }
     }
 
     // ------------------------------------------------ the sky in the windows

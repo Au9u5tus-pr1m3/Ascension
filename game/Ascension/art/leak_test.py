@@ -42,7 +42,7 @@ def model(id):
 def placed(parts, R, t, tag): R = R.astype(np.float32); t = np.asarray(t, np.float32); return [(tag + '/' + n, mt, V @ R.T + t, T, N @ R.T, C) for n, mt, V, T, N, C in parts]
 def shown(key, part):
     if key in PLAN and part.startswith(('mv_blank_', 'mv_window_')): o, w = PLAN[key]; s = part[-1]; return s not in o and (s in w) == ('window' in part)
-    return not (key == 'waking_pod' and part.startswith('mv_room_door') and HAVE_DOORS)
+    return True
 HAVE_DOORS = os.path.exists(ARK + 'door.glb') and '--old' not in sys.argv
 def stop(key): m = M[key]; return placed([p for p in model(m['id']) if shown(key, p[0])], yawm(m['yaw']), m['at'], key)
 def ports(m):
@@ -54,7 +54,7 @@ def ports(m):
     return [P(0, 0, 0, -1), P(0, L, 0, 1)] + ([P(-1.7, 7, -1, 0)] if i == 'cabin_passage' else []) + ([P(2, 11, 1, 0), P(-2, 11, -1, 0)] if i == 'hull_bridge' else [])
 def gates():
     """The same list as Ark.Gates: (a, b, place, yaw, what stands on the -z face, what on the +z face)."""
-    def round_(i, beyond): return 'node' if i in ('node', 'waking_pod') else '' if i == 'glass_bridge' or beyond == 'glass_bridge' else 'frame' if i in ('hull_bridge', 'core_bridge', 'stack_walk', 'gallery', 'cabin') or beyond == 'cabin' else 'frame wall'
+    def round_(i, beyond): return 'node' if i in ('node', 'waking_pod') else '' if i == 'glass_bridge' or beyond == 'glass_bridge' else 'frame' if i in ('hull_bridge', 'stack_walk', 'cabin') or beyond == 'cabin' else 'frame wall'
     out = []
     for k, s in M.items():
         for q in s['next']:

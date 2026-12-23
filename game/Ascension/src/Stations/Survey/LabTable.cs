@@ -95,7 +95,7 @@ public partial class LabTable : Node3D
         if (_star != null) _star.Rotation = new Vector3(0, -Mathf.DegToRad(Swing), 0); var at = new Basis(Vector3.Up, -Mathf.DegToRad(Swing)) * _starAt; _starLight.Position = at; _flare.Position = at; var to = (at - new Vector3(0, GlobeY, 0)).Normalized(); Globe.Star = (GlobalBasis * to).Normalized();
         foreach (var j in Jars)
         {
-            j.Level = Mathf.Lerp(j.Level, j.Want, q); j.Fill = Mathf.MoveToward(j.Fill, j.Life != null ? 1 : 0, d * 0.5f); float f = j.Fill * j.Fill * (3 - 2 * j.Fill); Signs.Set(j.Sign, j.Ink, j.Level * (1 - f)); Signs.Set(j.Base, f > 0.5f ? Life : j.Ink, Mathf.Max(0.30f * j.Level, f * 0.9f)); j.Ring?.SetInstanceShaderParameter("level", 0.10f + 0.55f * j.Level + 0.4f * f); if (j.Lamp != null) { j.Lamp.LightEnergy = 0.09f * f; j.Lamp.Visible = f > 0.01f; } if (j.Life != null) { j.Life.Wake = f; j.Life.Glow = 0.06f * f; j.Life.Spin(_t * 0.15f); }
+            j.Level = Mathf.Lerp(j.Level, j.Want, q); j.Fill = Mathf.MoveToward(j.Fill, j.Life != null ? 1 : 0, d * 0.5f); float f = j.Fill * j.Fill * (3 - 2 * j.Fill); Signs.Set(j.Sign, j.Ink, j.Level * (1 - f)); Signs.Set(j.Base, f > 0.5f ? Life : j.Ink, Mathf.Max(0.30f * j.Level, f * 0.9f)); j.Ring?.SetInstanceShaderParameter("level", 0.10f + 0.55f * j.Level + 0.4f * f); if (j.Lamp != null) { j.Lamp.LightEnergy = 0.09f * f; j.Lamp.Visible = f > 0.01f; } if (j.Life != null) { j.Life.Wake = 0.12f * f; j.Life.Glow = 0.03f * f; j.Life.Spin(_t * 0.15f); }
             if (j.Bell != null) j.Bell.Visible = true;
         }
         foreach (var l in Lenses) { l.Level = Mathf.Lerp(l.Level, l.Want, q); Signs.Set(l.Sign, Hud.Amber, l.Level); l.Ring?.SetInstanceShaderParameter("level", 0.06f + 0.6f * l.Level * l.Level); }

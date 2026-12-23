@@ -31,7 +31,7 @@ void fragment() {
 	float nv = clamp(dot(view_n, VIEW), 0.0, 1.0), fz = pow(1.0 - nv, 2.6), shade = mix(0.35, 1.0, open);
 	ALBEDO = col * (0.82 + 0.36 * n.r) * (0.90 + 0.2 * k.a) * mix(0.62, 1.0, open); ROUGHNESS = r; SPECULAR = sp * shade; RIM = wears ? fuzz : 0.0; RIM_TINT = 0.5;
 	AO = open; AO_LIGHT_AFFECT = 0.45;
-	if (flesh) { SSS_STRENGTH = 0.30; BACKLIGHT = blood * (0.05 + 0.75 * worn); }
+	if (flesh) { SSS_STRENGTH = 0.30; BACKLIGHT = blood * (0.015 + 0.10 * worn); }
 	EMISSION = inside_color * lit_from_inside * mix(0.25 + 1.6 * fz, 1.15, blank) * (flesh ? 1.5 : 1.0) * shade;
 	if (flesh && face_glow > 0.0) EMISSION += inside_color * face_glow * smoothstep(chin - 0.05, chin + 0.05, rest.y) * (0.55 + 0.45 * smoothstep(0.1, 0.8, nv));
 	if (spirit > 0.0) { float w = texture(noise, vec2(rest.x + rest.z, rest.y * 0.35 - clock * 0.12) * 0.9).g; EMISSION = mix(EMISSION, inside_color * (0.40 + 2.5 * smoothstep(0.05, 0.95, nv)) * (0.75 + 0.5 * w), spirit); ALBEDO *= 1.0 - 0.7 * spirit; RIM *= 1.0 - spirit; }

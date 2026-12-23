@@ -67,6 +67,7 @@ public sealed partial class SurveyRules
             if (w.Index < Data.SiteCounts.Length && Data.SiteCounts[w.Index] > 0) ws.Sites = SiteMaker.Make(_g.Seed, w, Data, () => s.NextId++);
         }
         var fits = _g.Jobs.Done(Job.Hangar) && _g.Jobs.Craft.Count > 0 ? _g.Jobs.Craft : new List<CraftFit> { CraftFit.Standard, CraftFit.Armoured, CraftFit.DeepSampler, CraftFit.LongStay };
+        if (!_g.Jobs.Done(Job.Hangar)) _g.Jobs.Craft = fits.ToList();      // the hangar starts from what they carry now
         foreach (var f in fits.Take(C.MaxCraft)) s.Craft.Add(new CraftState { Id = s.NextId++, Fit = f, Status = CraftStatus.Ready });
         s.Cradles.Add(new CradleState()); s.Cradles.Add(new CradleState());
     }
@@ -409,11 +410,12 @@ public sealed partial class SurveyRules
     {
         if (Free() is { Ok: false } no) return no;
         if (Run(who) != null) return Act.No("She is already out.");
+        if (who == "harvester" && S.Harvests >= C.HarvestRuns) return Act.No("Her scoops are worn through. That was all she had in her.");
         // A Harvester is the way out of low fuel, so it may dip into the margin, though never below the journey home.
         if (!CanAfford(fuel)) { if (who != "harvester" || _g.Stores.Fuel < Stores.ReturnFuel) return Burn(fuel); fuel = 0; }
         _g.Stores.Fuel -= fuel; FuelCheck();
         var r = Roll(who); double call = r.Chance(0.6) ? _now + days * r.Range(0.35, 0.65) : 0;
-        S.Runs.Add(new FleetRun { Who = who, From = _now, Due = _now + days, CallDay = call }); return Act.Yes;
+        S.Runs.Add(new FleetRun { Who = who, From = _now, Due = _now + days, CallDay = call }); if (who == "harvester") S.Harvests++; return Act.Yes;
     }
     void FleetCall(FleetRun r)
     {

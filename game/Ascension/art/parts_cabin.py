@@ -191,7 +191,10 @@ class Room(Mod):
         for _ in range(3): sm = np.stack([total[:, c] + np.bincount(e[:, 0], total[e[:, 1], c], len(V)) * .5 + np.bincount(e[:, 1], total[e[:, 0], c], len(V)) * .5 for c in range(4)], 1); total = total * .35 + sm / w[:, None] * .65
         total = total.astype(np.float32); print(f'  {m_:,} patches', end='')
         shade = np.clip(1 - occ / rays * 1.12, .02, 1) ** 1.05; out = {}
-        for n, (o0, k) in own.items(): parts[n][3][:, 0] = shade[o0:o0 + k]; out[n] = total[o0:o0 + k] if n in still else None
+        for n, (o0, k) in own.items():
+            parts[n][3][:, 0] = shade[o0:o0 + k]; out[n] = total[o0:o0 + k] if n in still else None
+            for mt, t in parts[n][5]:
+                if mt.endswith('.ship'): i = np.unique(t); parts[n][3][i, 0] = .55 + .45 * parts[n][3][i, 0]      # a small thing full of corners would go black
         print(f'  light: {len(V):,} points, {cnt / 1e6:.1f}M rays from lamps in {t1 - t0:.0f}s, {bounces} bounces in {time.time() - t1:.0f}s; middle values {np.round(np.percentile(total, 90, axis=0), 3)}', flush=True); return out
 
 def write_glb2(path, parts, info, light):

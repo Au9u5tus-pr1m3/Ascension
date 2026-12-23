@@ -349,4 +349,4 @@ def seed_hull(m, name, q):
     for i in range(nu + 1):
         z = -math.cos(i / nu * math.pi); k = max(0., 1 - abs(z) ** 6) ** (1 / 3.6)
         for j in range(nv): t = j / nv * tau; V.append((18 * pw(math.cos(t), .94) * k, 12 * pw(math.sin(t), .94) * k, z * 14.3))
-    p = Piece(V, [t for i in range(nu) for j in range(nv) for t in ((i * nv + j, i * nv + (j + 1) % nv, (i + 1) * nv + (j + 1) % nv), (i * nv + j, (i + 1) * nv + (j + 1) % nv, (i + 1) * nv + j))]); p = Piece(p.V, p.T[:, ::-1]) if (p.N * p.V).sum(1).mean() < 0 else p; m.add(p, 'stk_shell')
+    p = Piece(V, [t for i in range(nu) for j in range(nv) for t in ((i * nv + j, i * nv + (j + 1) % nv, (i + 1) * nv + (j + 1) % nv), (i * nv + j, (i + 1) * nv + (j + 1) % nv, (i + 1) * nv + j))]); p = Piece(p.V, p.T[:, ::-1]) if (p.N * p.V).sum(1).mean() < 0 else p; T = p.T[(p.V[p.T][:, :, 0] > 6.5).any(1)]; k = np.unique(T); at = np.zeros(len(p.V), int); at[k] = np.arange(len(k)); p = Piece(p.V[k], at[T], p.N[k]); m.add(p, 'stk_shell')          # only the side that shows: the rest would stand in the rooms behind it

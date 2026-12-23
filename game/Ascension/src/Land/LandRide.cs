@@ -1,0 +1,135 @@
+using Ascension.Core;
+using Ascension.Core.Land;
+using Godot;
+
+namespace Ascension;
+
+/// <summary>A smooth way through space: places and turns at given seconds, joined without a corner.</summary>
+public sealed class LandPath
+{
+    readonly List<(float T, Vector3 P, Quaternion Q)> _k = new(); public float Length => _k.Count > 0 ? _k[^1].T : 0;
+    public LandPath To(float t, Vector3 p, Basis b) { var q = b.Orthonormalized().GetRotationQuaternion().Normalized(); if (_k.Count > 0 && _k[^1].Q.Dot(q) < 0) q = new Quaternion(-q.X, -q.Y, -q.Z, -q.W); _k.Add((t, p, q)); return this; }
+    public LandPath To(float t, Vector3 p, float pitch, float yaw, float roll = 0) => To(t, p, Basis.FromEuler(new Vector3(Mathf.DegToRad(pitch), Mathf.DegToRad(yaw), Mathf.DegToRad(roll))));
+    public Transform3D At(float t)
+    {
+        if (_k.Count == 1 || t <= _k[0].T) return new Transform3D(new Basis(_k[0].Q), _k[0].P); if (t >= _k[^1].T) return new Transform3D(new Basis(_k[^1].Q), _k[^1].P); int i = _k.FindIndex(k => k.T > t) - 1; var a = _k[i]; var b = _k[i + 1]; var z = _k[Math.Max(i - 1, 0)]; var c = _k[Math.Min(i + 2, _k.Count - 1)]; float h = b.T - a.T, u = (t - a.T) / h;
+        Vector3 va = i == 0 ? (b.P - a.P) / h * 0.4f : (b.P - z.P) / (b.T - z.T), vb = i + 2 >= _k.Count ? (b.P - a.P) / h * 0.25f : (c.P - a.P) / (c.T - a.T); float u2 = u * u, u3 = u2 * u; var p = (2 * u3 - 3 * u2 + 1) * a.P + (u3 - 2 * u2 + u) * h * va + (-2 * u3 + 3 * u2) * b.P + (u3 - u2) * h * vb; var q = a.Q.SphericalCubicInterpolateInTime(b.Q, z.Q, c.Q, u, h, i == 0 ? 0 : z.T - a.T, i + 2 >= _k.Count ? h : c.T - a.T).Normalized(); return new Transform3D(new Basis(q), p);
+    }
+}
+
+/// <summary>
+/// The way down and the way back up, seen from his seat, in one piece: the launch bay, the ship from outside, the world growing, fire on the glass, cloud, the ground.
+/// The ship's own space is swapped for the ground while the glass burns, and back again inside the cloud.
+/// </summary>
+public partial class LandRide : Node3D
+{
+    public LandCraft Craft = null!; public Landing Home = null!; float _t, _shake, _shakeTo, _fire, _fireTo, _cloud, _cloudTo, _bob; Vector3 _lean, _leanV, _was, _vWas; bool _seated, _skip, _canSkip; float _held; AudioStreamPlayer? _engine, _air; float _engineDb = -60, _airDb = -60, _engineTo = -60, _airTo = -60; GpuParticles3D? _dust; readonly FastNoiseLite _n = new() { Frequency = 1 }; Label? _hint; Noah N => Noah.I;
+    /// <summary>Where his eyes would be over the world below while the craft itself stays near the ship. Null leaves the space outside as it is.</summary>
+    Vector3? _far; Node _after = null!;
+    public bool Skipped => _skip;
+
+    public override void _Ready() { ProcessPriority = 30; PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _after = new LandFar { Do = Far, ProcessPriority = 620 }; AddChild(_after); _engine = Sfx.I.Bed("land_engine", -60, "Fx"); _air = Sfx.I.Bed("land_rush", -60, "Fx"); }
+    public override void _ExitTree() { foreach (var p in new[] { _engine, _air }) if (p != null && IsInstanceValid(p)) p.QueueFree(); }
+
+    // ------------------------------------------------ in the seat
+    /// <summary>He sits down and the belts close.</summary>
+    public async Task Sit(float seconds = 1.3f)
+    {
+        var n = N; n.CanMove = n.CanUse = false; n.CanLook = true; var from = n.Eye.GlobalTransform; n.SetPhysicsProcess(false); n.Body.Take("sit", Craft.SeatAt, seconds); float yaw = Mathf.AngleDifference(Yaw(Craft.GlobalBasis), n.Look.X), pit = n.Look.Y; _seated = true; for (float u = 0; u < 1; u += D / seconds) { float k = Smooth(u); n.Look = new Vector2(Mathf.LerpAngle(yaw, 0, k), Mathf.Lerp(pit, -0.05f, k)); _from = from; _in = k; await Frame(); } _in = 1; Craft.Belt = true; Sfx.I.Play("land_belt", -6);
+    }
+    /// <summary>He gets up and stands behind his seat.</summary>
+    public async Task Stand(float seconds = 1.2f)
+    {
+        Craft.Belt = false; Sfx.I.Play("land_belt", -8, 0.9f); await Wait(0.7f); var n = N; var at = Craft.GlobalTransform * new Vector3(0, LandCraft.Floor + 0.02f, -0.55f); float yaw = Yaw(Craft.GlobalBasis) + n.Look.X; n.Place(at, Mathf.RadToDeg(yaw), Mathf.RadToDeg(n.Look.Y)); n.Body.Free(seconds); _from = EyeNow; var look = n.Look; for (float u = 0; u < 1; u += D / seconds) { _in = -Smooth(u); await Frame(); } _seated = false; _in = 0; n.SetPhysicsProcess(true); n.CanMove = n.CanLook = n.CanUse = true;
+    }
+    static float Yaw(Basis b) { var f = -b.Z; return Mathf.Atan2(-f.X, -f.Z); }
+    Transform3D _from; float _in; static float Smooth(float x) { x = Mathf.Clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+    Transform3D EyeNow { get { var n = N; var l = n.Look; l = new Vector2(Mathf.Clamp(l.X, -2.7f, 2.7f), Mathf.Clamp(l.Y, -1.0f, 1.1f)); if (l != n.Look) n.Look = l; float s = _shake; var tr = new Vector3(_n.GetNoise2D(_t * 23, 0), _n.GetNoise2D(_t * 26, 50), _n.GetNoise2D(_t * 19, 90)) * s; var ro = new Vector3(_n.GetNoise2D(_t * 17, 10), _n.GetNoise2D(_t * 14, 60), _n.GetNoise2D(_t * 15, 30)) * s * 0.55f; return Craft.EyesAt * new Transform3D(Basis.FromEuler(new Vector3(l.Y, l.X, 0) + ro), tr + _lean); } }
+    float D => (float)GetProcessDeltaTime(); SignalAwaiter Frame() => ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+    public async Task Wait(float s) { while (s > 0 && !_skip) { s -= D; await Frame(); } }
+    async Task Run(float seconds, Action<float> f) { float t = 0; while (t < seconds && !_skip) { t = Mathf.Min(seconds, t + D); f(t); await Frame(); } }
+
+    public override void _Process(double delta)
+    {
+        float d = Mathf.Min((float)delta, 0.05f); _t += d; _shake = Mathf.Lerp(_shake, _shakeTo, 1 - Mathf.Exp(-d * 2.5f)); _fire = Mathf.MoveToward(_fire, _fireTo, d * 0.34f); _cloud = Mathf.MoveToward(_cloud, _cloudTo, d * 0.62f); Craft.Glass.SetShaderParameter("fire", _fire); Craft.Glass.SetShaderParameter("cloud", _cloud); Craft.Alarm = Mathf.Clamp(_fire * 1.4f - 0.3f, 0, 1);
+        void Level(AudioStreamPlayer? p, ref float db, float to, float pitch) { db = Mathf.MoveToward(db, to, d * (to > db ? 26 : 18)); if (p == null || !IsInstanceValid(p)) return; p.VolumeDb = db; p.PitchScale = pitch; } Level(_engine, ref _engineDb, _engineTo, 0.75f + 0.45f * Craft.Thrust); Level(_air, ref _airDb, _airTo, 0.8f + 0.4f * _fire + 0.1f * _cloud);
+        // his head lags a little behind every push
+        var v = (Craft.GlobalPosition - _was) / Mathf.Max(d, 0.001f); _was = Craft.GlobalPosition; var push = Craft.GlobalBasis.Inverse() * (v - _vWas); _vWas = v; if (push.Length() < 60 * d * 10) { _leanV += (-push * 0.5f - _lean * 40 - _leanV * 9) * d; _lean = (_lean + _leanV * d).LimitLength(0.06f); }
+        if (!_seated || N == null) return; if (N.Body.Stance != "") N.Body.Carry(Craft.SeatAt); N.GlobalPosition = Craft.GlobalTransform * new Vector3(0, LandCraft.Floor, -1.6f); var e = EyeNow; if (_in < 1 && _in >= 0) e = _from.InterpolateWith(e, _in); else if (_in < 0) e = _from.InterpolateWith(N.EyeHome, -_in); if (!N.Behind || true) { N.Eye.GlobalTransform = e; N.Eye.Fov = Mathf.Lerp(N.Eye.Fov, 66, 1 - Mathf.Exp(-d * 4)); }
+        if (_canSkip) { _held = LandKeys.Jets ? _held + d : 0; if (_held > 0.9f) { _skip = true; _canSkip = false; } }
+        Hud.I.Hint(_canSkip ? "Hold Space to skip the ride" : "");
+    }
+
+    // ------------------------------------------------ the space outside
+    Vector3 _farAt; void Far()
+    {
+        if (_far is not { } eye || SpaceView.I is not { } s || s.GetNodeOrNull<MeshInstance3D>("Sky")?.MaterialOverride is not ShaderMaterial m) return; m.SetShaderParameter("world_at", (s.WorldCentre - eye) / s.GlobeRadius);
+    }
+    public void NoFar() => _far = null;
+
+    /// <summary>From the launch bay to the ground. bay is where the craft hangs now; up is the way out of the ground at the landing place, seen in the ship's space.</summary>
+    public async Task Down(Transform3D bay, Vector3 up, bool seen, bool shipThere)
+    {
+        _canSkip = seen; var s = SpaceView.I; Craft.Thrust = 0; _shakeTo = 0; Vector3 x = -bay.Basis.Z, o = bay.Origin; if (shipThere)
+        {
+            Atlas("ld_clamps_1"); if (Hangar.I is { } h) { h.DoorHeld = true; h.BayDoor = 1; } await Wait(3.2f); Sfx.I.Play("cradle_clear", 0); _shake = 0.03f; Exterior.I?.ShowFor(true); Home.Outside_(true); Craft.Lamps = 0.35f;
+        }
+        // out through the door, then she turns to let him see what he lives in, and turns away
+        var side = Vector3.Up; float yaw0 = Mathf.RadToDeg(Yaw(bay.Basis)); var path = new LandPath().To(0, o, bay.Basis).To(2.6f, o + x * 2.2f, 0, yaw0).To(5.6f, o + x * 15, 0, yaw0).To(8.5f, o + x * 38 + side * -5, -3, yaw0 + 8, -4).To(12.5f, o + x * 84 + side * -13, 2, yaw0 + 88, -7).To(16.5f, o + x * 126 + side * -17, 9, yaw0 + 152, -3).To(21, o + x * 165 + side * -21, 8, yaw0 + 172, 3).To(24.5f, o + x * 196 + side * -30, -6, yaw0 + 158, 14);
+        if (shipThere) { bool said = false; await Run(24.5f, t => { Craft.GlobalTransform = path.At(t); Craft.Thrust = t < 2.6f ? 0.12f : t < 10 ? 0.45f : 0.25f; _engineTo = t < 1 ? -40 : t < 10 ? -10 : -17; _shakeTo = t < 10 ? 0.0035f : 0.0012f; if (t > 13 && !said) { said = true; Atlas("ld_ship_1"); } }); }
+        // the long fall: the world comes to meet him
+        if (s != null && !_skip)
+        {
+            var c = s.WorldCentre; float R = s.GlobeRadius; var e0 = Craft.EyesAt.Origin; var toMe = (e0 - c).Normalized(); up = up.Normalized(); float off = Mathf.Acos(Mathf.Clamp(up.Dot(toMe), -1, 1)); if (off > 0.95f) up = toMe.Slerp(up, 0.95f / off).Normalized(); var end = c + up * R * 1.011f; var along = (end - e0); along = (along - up * along.Dot(up)).Normalized(); if (along.LengthSquared() < 0.5f) along = up.Cross(Vector3.Right).Normalized(); var mid = c + up * R * 1.16f - along * R * 0.62f; var b0 = Craft.GlobalBasis.GetRotationQuaternion().Normalized(); var home = Craft.GlobalPosition; bool said = false, lit = false; Atlas("ld_burn_1"); const float T = 21;
+            await Run(T, t =>
+            {
+                float k = t / T, u = 1 - Mathf.Pow(1 - Smooth(k * 0.5f) * 2 * 0.5f, 1); u = Mathf.Pow(k, 2.1f) * (1 - k) + k * (1 - Mathf.Pow(1 - k, 1.6f)); var p = e0.Lerp(mid, u).Lerp(mid.Lerp(end, u), u); var q = e0.Lerp(mid, u + 0.01f).Lerp(mid.Lerp(end, u + 0.01f), u + 0.01f); _far = p; var way = (q - p).Normalized(); float low = Smooth((k - 0.45f) / 0.45f); var nose = way.Slerp((along + up * 0.05f).Normalized(), low).Normalized(); var top = Craft.GlobalBasis.Y.Lerp(up, 0.02f + 0.05f * low).Normalized(); var want = Basis.LookingAt(nose, top.Lerp(up, Smooth(k * 1.6f)).Normalized()).GetRotationQuaternion().Normalized(); Craft.GlobalTransform = new Transform3D(new Basis(b0.Slerp(want, Smooth(t / 6.5f))), home + x * t * 6);
+                Craft.Thrust = t < 9 ? Smooth(t / 1.5f) : Mathf.Lerp(1, 0.12f, Smooth((t - 9) / 3)); _engineTo = t < 10 ? -5 : -20; _shakeTo = t < 10 ? 0.005f : 0.0015f; if (t > 6 && Home.ShipSeen) Home.ShipSeen = false; if (t > T - 9.5f) { _fireTo = Mathf.Clamp((t - (T - 9.5f)) / 8f, 0, 1); _airTo = -22 + 18 * _fireTo; _shakeTo = 0.003f + 0.020f * _fireTo; if (!lit) { lit = true; Sfx.I.Play("land_entry", -4); } if (!said && t > T - 7) { said = true; Atlas("ld_fire_1"); } }
+            });
+        }
+        if (_skip) await Hud.I.Fade(1, 0.35f); else { _fireTo = 1; _shakeTo = 0.022f; _airTo = -2; while (_fire < 0.99f) await Frame(); await Wait(1.2f); }
+        // behind the fire the ship's space goes out and the ground is put in its place
+        _far = null; await Home.ToGround(); var pad = Home.Pad; bool wasSkip = _skip; if (_skip) { _fire = _fireTo = _cloud = _cloudTo = 0; Craft.GlobalTransform = pad; Craft.Thrust = 0; _engineTo = _airTo = -60; _shake = _shakeTo = 0; await Settle(false); return; }
+        var way = Approach(pad); _cloud = 1; _cloudTo = 1; Craft.GlobalTransform = way.At(0); _was = Craft.GlobalPosition; bool a = false, b = false, dusty = false; Craft.Thrust = 0.2f; _engineTo = -22; float g = pad.Origin.Y;
+        await Run(way.Length, t =>
+        {
+            var p = way.At(t); Craft.GlobalTransform = p; float high = p.Origin.Y - g; _fireTo = t < 1.6f ? 0.8f : 0; if (t > 1.6f) _fire = Mathf.MoveToward(_fire, 0, D * 0.4f); _cloudTo = high > 1250 ? 1 : high > 1020 ? 0.72f + 0.2f * Mathf.Sin(t * 2.3f) : 0; _airTo = high > 1000 ? -10 : Mathf.Lerp(-32, -14, Mathf.Clamp(high / 600, 0, 1)); _shakeTo = high > 1000 ? 0.008f : high > 200 ? 0.0028f : 0.004f; if (!a && t > 4) { a = true; Atlas("ld_cloud_1"); } if (!b && high < 760) { b = true; Atlas("ld_ground_1"); }
+            Craft.Thrust = high > 420 ? 0.22f : high > 120 ? 0.55f : high > 1.5f ? 0.86f : 0.45f; _engineTo = high > 420 ? -20 : high > 120 ? -9 : -4; if (high < 24) { if (!dusty) { dusty = true; Blow(true); } if (_dust != null) _dust.AmountRatio = Mathf.Clamp(1.1f - high / 26, 0.05f, 1); Craft.Glass.SetShaderParameter("dust", Mathf.Clamp(0.62f - high / 24, 0, 0.55f)); }
+        });
+        if (_skip) { await Hud.I.Fade(1, 0.35f); _fire = _fireTo = _cloud = _cloudTo = 0; Craft.GlobalTransform = pad; }
+        await Settle(true);
+    }
+    /// <summary>In over the sea, past the arch, nose to the hills: the view waits behind him until the ramp goes down.</summary>
+    static LandPath Approach(Transform3D pad) { var o = pad.Origin; return new LandPath().To(0, o + new Vector3(420, 2500, 3300), -9, 9, 6).To(5, o + new Vector3(330, 1800, 2380), -11, 9, 4).To(10, o + new Vector3(214, 1160, 1560), -12, 9, -3).To(15, o + new Vector3(118, 640, 900), -13, 9, -8).To(20, o + new Vector3(48, 270, 430), -10, 7, -5).To(24.5f, o + new Vector3(12, 86, 142), 3, 3, 0).To(29, o + new Vector3(1, 25, 30), 7, 0, 0).To(33, o + new Vector3(0, 8, 4), 2, 0, 0).To(36.5f, o + new Vector3(0, 1.4f, 0.3f), 0.5f, 0, 0).To(38.2f, o, 0, 0, 0); }
+
+    async Task Settle(bool felt)
+    {
+        _shakeTo = 0; _engineTo = _airTo = -60; Craft.Thrust = 0; Craft.GlobalTransform = Home.Pad; Blow(false); _skip = false; _canSkip = false; if (felt) { _shake = 0.035f; Sfx.I.Play("land_touch", 0); } await Hud.I.Fade(0, 0.8f); for (float t = 0; t < 3.4f; t += D) { Craft.Glass.SetShaderParameter("dust", Mathf.Max(0, 0.55f - t * 0.17f) * (felt ? 1 : 0)); Craft.Lamps = Mathf.MoveToward(Craft.Lamps, 1, D * 0.4f); await Frame(); } Craft.Glass.SetShaderParameter("dust", 0f); Craft.Glass.SetShaderParameter("fire", 0f); Atlas("ld_touch_1"); await Wait(1.4f);
+    }
+    void Blow(bool on)
+    {
+        if (!on) { if (_dust is { } q) { q.Emitting = false; _dust = null; GetTree().CreateTimer(6).Timeout += () => { if (IsInstanceValid(q)) q.QueueFree(); }; } return; }
+        if (Home.Fx is not { } fx) return; _dust = fx.Puffs(130, 2.6f, 1.6f, 7.5f, 7, 15, 86, Vector3.Up, 0.2f, 1.6f, Home.World.Kind switch { WorldKind.Ice => new Color(0.66f, 0.74f, 0.80f), WorldKind.Ember => new Color(0.10f, 0.09f, 0.085f), _ => new Color(0.27f, 0.235f, 0.19f) }, 0.55f, false, 1.4f, null, 1.2f, 2.6f); Home.AddChild(_dust); _dust.GlobalPosition = Home.Pad.Origin + new Vector3(0, 0.5f, 0);
+    }
+
+    /// <summary>From the ground back to the bay. Leaves the screen black.</summary>
+    public async Task Up(Transform3D bay, Vector3 up, bool seen, bool shipThere)
+    {
+        _canSkip = seen; var pad = Home.Pad; var o = pad.Origin; Atlas("ld_up_1"); Craft.Ramp = 0; Sfx.I.Play("land_ramp", -4, 1.05f); float wait = 0; while (Craft.RampAt > 0.02f && wait < 6 && !_skip) { wait += D; await Frame(); } Craft.Solid = false; Craft.Thrust = 0.3f; _engineTo = -10; _shakeTo = 0.003f; await Wait(1.2f); Blow(true); if (_dust != null) _dust.AmountRatio = 1;
+        var way = new LandPath().To(0, o, 0, 0).To(2.4f, o + new Vector3(0, 2.2f, 0), 1, 0).To(6, o + new Vector3(0, 22, 2), 4, -4, 2).To(10, o + new Vector3(8, 96, -24), 12, -22, 8).To(14.5f, o + new Vector3(-30, 340, -190), 24, -40, 10).To(19, o + new Vector3(-190, 860, -560), 32, -44, 4).To(23, o + new Vector3(-420, 1700, -1080), 38, -44, 0).To(26, o + new Vector3(-640, 2600, -1560), 42, -44, 0); bool air = false;
+        await Run(way.Length, t => { var p = way.At(t); Craft.GlobalTransform = p; float high = p.Origin.Y - o.Y; Craft.Thrust = high < 60 ? 0.9f : 1; _engineTo = -3; _airTo = high < 100 ? -40 : -14; float rough = Home.World.Look.Storm; _shakeTo = 0.004f + 0.012f * rough * Smooth(high / 200) + (high > 900 ? 0.004f : 0); _cloudTo = high > 1000 - 500 * rough ? 1 : 0; Craft.Glass.SetShaderParameter("dust", Mathf.Clamp(0.5f - high / 40, 0, 0.5f)); if (high > 40) Blow(false); Craft.Glass.SetShaderParameter("wet", Home.World.Look.Rain * Smooth(1 - high / 1200)); });
+        if (_skip) await Hud.I.Fade(1, 0.35f); else { _cloudTo = 1; while (_cloud < 0.99f) await Frame(); } Craft.Glass.SetShaderParameter("wet", 0f); Craft.Glass.SetShaderParameter("dust", 0f); await Home.ToShip(); if (_skip || SpaceView.I is not { } s) { await Hud.I.Fade(1, 0.4f); Quiet(); return; }
+        // out of the top of the cloud: black sky, the edge of the world, and a light that is the ship
+        var c = s.WorldCentre; float R = s.GlobeRadius; Vector3 x = -bay.Basis.Z, near = bay.Origin + x * 210 + Vector3.Up * -36, e1 = near; var toMe = (e1 - c).Normalized(); up = up.Normalized(); float off = Mathf.Acos(Mathf.Clamp(up.Dot(toMe), -1, 1)); if (off > 0.95f) up = toMe.Slerp(up, 0.95f / off).Normalized(); var from = c + up * R * 1.02f; var along = e1 - from; along = (along - up * along.Dot(up)).Normalized(); var mid = c + up * R * 1.30f + along * R * 0.25f; const float T = 13; float yawIn = Mathf.RadToDeg(Yaw(bay.Basis)) + 180; var facing = Basis.FromEuler(new Vector3(0.05f, Mathf.DegToRad(yawIn), 0)); _cloudTo = 0; Craft.Lamps = 0.35f;
+        await Run(T, t => { float k = t / T, u = Smooth(k); var p = from.Lerp(mid, u).Lerp(mid.Lerp(e1, u), u); var q = from.Lerp(mid, u + 0.01f).Lerp(mid.Lerp(e1, u + 0.01f), u + 0.01f); _far = p; var nose = (q - p).Normalized(); var w = Basis.LookingAt(nose, up.Lerp(Vector3.Up, Smooth(k * 1.3f)).Normalized()).GetRotationQuaternion().Normalized(); var f = w.Slerp(facing.GetRotationQuaternion().Normalized(), Smooth((k - 0.45f) / 0.5f)); Craft.GlobalTransform = new Transform3D(new Basis(f), near + x * 260 * (1 - u) + Vector3.Up * -60 * (1 - u)); Craft.Thrust = k < 0.5f ? 1 - k : 0.2f; _engineTo = k < 0.5f ? -8 : -20; _airTo = -60; _shakeTo = 0.002f * (1 - k); if (!air) { air = true; Atlas("ld_up_air_1"); } if (k > 0.55f && !Home.ShipSeen) Home.ShipSeen = true; });
+        if (!_skip) { _far = null; var home = new LandPath().To(0, near, facing).To(5, bay.Origin + x * 120 + Vector3.Up * -14, 1, yawIn).To(10, bay.Origin + x * 46 + Vector3.Up * -3, 0, yawIn).To(15, bay.Origin + x * 13, 0, yawIn); bool said = false; await Run(13.5f, t => { Craft.GlobalTransform = home.At(t); Craft.Thrust = 0.18f; _engineTo = -19; _shakeTo = 0.001f; if (!said && t > 2) { said = true; Atlas("ld_up_dock_1"); } if (t > 11.6f && !_fading) { _fading = true; _ = Hud.I.Fade(1, 1.8f); } }); }
+        if (!_fading) await Hud.I.Fade(1, 0.5f); _fading = false; Quiet();
+    }
+    bool _fading; void Quiet() { _far = null; _skip = false; _canSkip = false; _fire = _fireTo = _cloud = _cloudTo = 0; _engineTo = _airTo = -60; _shake = _shakeTo = 0; Craft.Thrust = 0; Sfx.I.Play("cradle_seal", -3); Hud.I.Hint(""); }
+    static void Atlas(string id) => LandTalk.Once(id);
+    /// <summary>Let go of him, wherever he is.</summary>
+    public void Release() { _seated = false; _in = 0; if (N is { } n) { n.SetPhysicsProcess(true); n.Body.Free(0.01f); } Hud.I.Hint(""); }
+}
+
+/// <summary>Does one thing late in every frame, after the space outside has been drawn up.</summary>
+public partial class LandFar : Node { public Action? Do; public override void _Process(double delta) => Do?.Invoke(); }

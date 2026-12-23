@@ -15,8 +15,27 @@ class Sheet:
         """slope of a height sheet along T and B (metres a metre), from each triangle's own unrolling"""
         P,U=s.a['p'][s.f].astype(np.float64),s.uv[s.f]*s.size; e1,e2=P[:,1]-P[:,0],P[:,2]-P[:,0]; d1,d2=U[:,1]-U[:,0],U[:,2]-U[:,0]; det=d1[:,0]*d2[:,1]-d2[:,0]*d1[:,1]; det=np.where(np.abs(det)<1e-9,1e-9,det)[:,None]; Pu=((e1*d2[:,1:2]-e2*d1[:,1:2])/det).astype(np.float32); Pv=((e2*d1[:,:1]-e1*d2[:,:1])/det).astype(np.float32)
         y,x=np.nonzero(s.ok); n=s.size-1; hu=(H[y,np.minimum(x+1,n)]-H[y,np.maximum(x-1,0)])*.5; hv=(H[np.minimum(y+1,n),x]-H[np.maximum(y-1,0),x])*.5; del y,x; pu,pv=Pu[s.i],Pv[s.i]; a,b=(pu*T).sum(1),(pu*B).sum(1); del pu; c,d=(pv*T).sum(1),(pv*B).sum(1); del pv; q=a*d-b*c; q=np.where(np.abs(q)<1e-14,1e-14,q); return (hu*d-hv*b)/q,(a*hv-c*hu)/q
+def paint(s,B,name):
+    """the colour of his face over the pearl: rose on the lips, a shadow under the brow hairs, dark lash lines, warm eye hollows. Drawn in the portrait, thrown on through its camera"""
+    k=3; w,h=1122*k,1402*k; blank=lambda:np.zeros((h,w),np.float32); P=lambda pts:np.round(np.array(pts)*k*16).astype(np.int32); cam=B['cs'][0]; p=s.get('p').astype(np.float64); q=p*np.where(p[:,:1]>0,mesh_mirror,1.); px,_=proj(cam,q); px=(px*k).astype(np.float32); at=lambda im:ndi.map_coordinates(im,[px[:,1],px[:,0]],order=1,mode='constant')
+    face=(p[:,1]>1.62)&(p[:,2]>.075); near=lambda y0,y1:np.where(face,np.clip(np.minimum(p[:,1]-y0,y1-p[:,1])/.003,0,1),0)[:,None]; col=np.ones((len(p),3),np.float32)
+    def lay(m,tint,a=1.): nonlocal col; m=np.clip(m,0,1)[:,None]*a; col=col*(1-m)+col*np.array(tint,np.float32)*m
+    lip=blank(); cv2.fillPoly(lip,[P(LIPS)],1.,shift=4); lip=cv2.GaussianBlur(lip,(0,0),1.9*k); up=blank(); cv2.fillPoly(up,[P(LIPLINE+[(670,560),(528,560)])],1.,shift=4); up=cv2.GaussianBlur(up,(0,0),.8*k); L_=at(lip)*near(1.655,1.712)[:,0]; U_=at(up); lay(L_*U_,(.70,.46,.41)); lay(L_*(1-U_),(.93,.62,.59)); ln=blank(); cv2.polylines(ln,[P(LIPLINE)],False,1.,int(1.6*k),shift=4); ln=cv2.GaussianBlur(ln,(0,0),1.1*k); lay(at(ln)*1.5*near(1.655,1.712)[:,0],(.36,.22,.19))
+    e=blank(); cv2.ellipse(e,(int(500*k),int(388*k)),(int(66*k),int(27*k)),6,0,360,1.,-1); e=cv2.GaussianBlur(e,(0,0),15*k); lay(at(e)*near(1.72,1.80)[:,0],(.80,.66,.59)); c=blank(); cv2.polylines(c,[P(CREASE)],False,1.,int(2.4*k),shift=4); c=cv2.GaussianBlur(c,(0,0),1.5*k); lay(at(c)*1.3*near(1.735,1.80)[:,0],(.55,.40,.34))
+    b=blank(); br=np.array(BROW,float); u=np.linspace(0,1,60); t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(br,axis=0),axis=1))]; t/=t[-1]; bx,by=np.interp(u,t,br[:,0]),np.interp(u,t,br[:,1]); wd=np.interp(u,[0,.12,.45,.75,1],[5.5,8.5,9,6.2,1.6])
+    for x,y,r in zip(bx,by,wd): cv2.circle(b,(int(x*k),int(y*k)),int(r*k),1.,-1)
+    b=cv2.GaussianBlur(b,(0,0),2.6*k); lay(at(b)*near(1.74,1.80)[:,0],(.42,.32,.27),.55)
+    for sd,(ce,mg) in zip((1,-1),B['lids']):
+        M_=B['Y'][mg]; up_=M_[:,1]>np.interp(M_[:,0]*sd,[.018,.042],[1.7455,1.7505])
+        for part,r,tint in ((M_[up_],.0014,(.16,.10,.08)),(M_[~up_],.0008,(.50,.33,.29))):
+            i=np.nonzero(np.linalg.norm(p-ce,axis=1)<.026)[0]; o=part[np.argsort(part[:,0]*sd)]; cv,_=smooth_curve(o,160); d=cKDTree(cv).query(p[i])[0]; m=np.zeros(len(p)); m[i]=np.exp(-(d/r)**2); lay(m,tint)
+    im=np.zeros((s.size,s.size,3),np.uint8)
+    for ch in range(3): im[:,:,2-ch]=s.full(np.clip(col[:,ch],0,1)**(1/2.2)*255+.5,np.uint8)
+    cv2.imwrite(f'{TEX}{name}_c.png',cv2.resize(im,None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA)); print('   painted',flush=True)
+mesh_mirror=np.array([-1.,1,1])
 def skin(parts,mat,size,B,name,tag=''):
     t=time.time(); s=Sheet(parts,mat,size); body=mat=='noah_skin_body'; R,Fl=B['R'],B['flow']; print(name,'texels',len(s.i),'%.0f%%'%(100*s.ok.mean()),flush=True); p=s.get('p').astype(np.float64); out=np.zeros((3,len(p)),np.float32)
+    if not body: paint(s,B,name)
     # hands sit far from the head on the same sheet: each gets its own lattice
     for g in ([np.ones(len(p),bool)] if body else [p[:,1]>1.45,(p[:,1]<=1.45)&(p[:,0]>0),(p[:,1]<=1.45)&(p[:,0]<=0)]):
         if not g.any(): continue

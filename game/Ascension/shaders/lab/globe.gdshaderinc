@@ -92,7 +92,7 @@ vec3 paint(vec3 col, vec3 q, float nv, float px, bool fine) {
 	// where that would live: a dust of small lights, thicker where it is likelier
 	if (like_show > 0.0) {
 		float d = texture(like_map, globe(q)).r; vec3 s, r, r2;
-		for (int j = 0; j < 2; j++) if (d > 0.01 && sky_cell(q, j == 0 ? 54.0 : 83.0, 401 + j * 40, min(d * 1.25, 1.0), s, r, r2)) { float e = length(q - s); col += mix(AMBER, vec3(1.0, 0.90, 0.72), r.z) * exp(-sq(e / max(0.0042, px * 1.1))) * (0.7 + 0.5 * sin(clock * (1.1 + r.z) + r.x * 40.0)) * 2.2 * like_show * edge; }
+		for (int j = 0; j < 2; j++) if (d > 0.01 && sky_cell(q, j == 0 ? 54.0 : 83.0, 401 + j * 40, min(d * 0.62, 1.0), s, r, r2)) { float e = length(q - s); col += mix(AMBER, vec3(1.0, 0.90, 0.72), r.z) * exp(-sq(e / max(0.0042, px * 1.1))) * (0.7 + 0.5 * sin(clock * (1.1 + r.z) + r.x * 40.0)) * 1.25 * like_show * edge; }
 		col += AMBER * d * 0.035 * like_show;
 	}
 	// storms: how far each one reaches now, and the way it is going

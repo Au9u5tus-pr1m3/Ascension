@@ -3,7 +3,7 @@ Pieces for the starboard stops: local frames, ports onto space, curved shells, f
 gauges, jointed arms, a mechanical hand, torn hull scrap and pressed cubes.
 """
 from kit import *
-from parts_shell import hull, tidy, burn, kept
+from parts_shell import hull, tidy, burn, kept, plating
 from dress import Route
 X, Y, Z = np.eye(3)
 LZ, LX = rotm(90, 0, 0), look(X)          # turned parts that face +z, or lie along x

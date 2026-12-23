@@ -47,14 +47,14 @@ def silver(B,sk):
     R,g=B['R'],B['g']; st=Strokes(B['Z'],B['ZN'],B['arm'],B['leg']); parts=[]; curves=[]
     for nm,(txt,closed,w,h) in SEAMS.items():
         ids=[any_pick(st,t,B['arm'] if nm!='shoulder' else None) for t in txt.split(',')]; P=R[ids]*np.where(R[ids][:,:1]<0,M,1.); P,L=smooth_curve(P,int(sum(np.linalg.norm(np.diff(P,axis=0),axis=1))/.0042),closed); m=len(P); k=np.arange(m)/(m-1); tp=np.ones(m) if closed else np.clip(np.minimum(k,1-k)*L/.012,.18,1)**.6
-        pt=wire(sk,P,w*1e-3*tp,h*1e-3*tp,closed); parts+=[pt,mirrored(pt,g)]; curves+=[sk.at(P)[0],sk.at(P)[0]*M]
+        pt=wire(sk,P,w*1e-3*tp,h*1e-3*tp,closed); parts+=[pt,mirrored(pt,g)]; curves+=[np.c_[sk.at(P)[0],np.broadcast_to(w*1e-3*tp,m)],np.c_[sk.at(P)[0]*M,np.broadcast_to(w*1e-3*tp,m)]]
     for s in ('.L','.R'):      # round the wrist, a little aslant
         i=g.i['hand'+s]; j=g.i['fore2'+s]; ax=g.R[j][:,1]; c=g.P[i]-ax*.012; x=norm(np.cross(ax,[0,1,.2])); y=np.cross(ax,x); th=np.linspace(0,2*np.pi,61)[:-1]; near=np.nonzero(np.linalg.norm(R-c,axis=1)<.055)[0]; near=near[(B['W'][near][:,[k for k,n_ in enumerate(g.n) if n_.endswith(s)]].sum(1)>.5)]; q=R[near]-c; P=[]
         for a in th: d=x*np.cos(a)+y*np.sin(a)+ax*.22*np.cos(a+.6); d=norm(d); perp=np.linalg.norm(q-np.outer(q@d,d),axis=1); ok=(q@d>0); P.append(R[near[ok][np.argmin(perp[ok])]])
         P=np.array(P); 
         for _ in range(8): P=.5*P+.25*np.roll(P,1,0)+.25*np.roll(P,-1,0); P=sk.at(P)[0]
-        P,_=smooth_curve(P,44,True); parts.append(wire(sk,P,.00125,.0009,True)); curves.append(P)
-    ids=[any_pick(st,t) for t in 'B .05 160.6,B .05 152,B .05 142,B .05 132,B .05 122,B .05 116,B .05 112.4'.split(',')]; P=R[ids]*[0,1,1]; P,L=smooth_curve(P,120); u=np.linspace(0,1,120); w=np.interp(u,[0,.08,.22,.45,.8,.95,1],[.7,1.5,3.4,4.5,4.3,2.4,.6])*1e-3; parts.append(wire(sk,P,w,w*.36,sides=9)); curves.append(sk.at(P)[0])
+        P,_=smooth_curve(P,44,True); parts.append(wire(sk,P,.00125,.0009,True)); curves.append(np.c_[P,np.full(len(P),.00125)])
+    ids=[any_pick(st,t) for t in 'B .05 160.6,B .05 152,B .05 142,B .05 132,B .05 122,B .05 116,B .05 112.4'.split(',')]; P=R[ids]*[0,1,1]; P,L=smooth_curve(P,120); u=np.linspace(0,1,120); w=np.interp(u,[0,.08,.22,.45,.8,.95,1],[.7,1.5,3.4,4.5,4.3,2.4,.6])*1e-3; parts.append(wire(sk,P,w,w*.36,sides=9)); curves.append(np.c_[sk.at(P)[0],w])
     return join(parts),curves
 def gold(B,sk,cam):
     T2=tris(B['q2']); R=B['R']; sel=T2[(R[T2].mean(1)[:,1]>1.66)&(R[T2].mean(1)[:,0]<.01)]; parts=[]; pxm=None; curves=[]
@@ -81,12 +81,12 @@ def hairs(B,sk,cam,eyes):
     c,L=smooth_curve(np.array(line),60)
     for s in (1,-1):
         cc=c*[s,1,1]; tg=norm(np.gradient(cc,axis=0)); q,n,W=sk.at(cc); up=norm(np.cross(n,tg)); up*=np.sign(up[:,1:2])
-        for i in range(430):
+        for i in range(640):
             u=rng.beta(1.05,1.15); a=u*59; j=int(a); wd=np.interp(u,[0,.12,.45,.75,1],[.0024,.0031,.0032,.0022,.0006]); v=rng.uniform(-1,1); v=np.sign(v)*abs(v)**.8; p=cc[j]+(cc[min(j+1,59)]-cc[j])*(a-j)+up[j]*v*wd; rise=np.interp(u,[0,.10,.3,.6,1],[1.35,.95,.55,.22,.0])-.38*v*np.interp(u,[0,.4,1],[.4,1,1]); d=norm(tg[j]*np.cos(rise)+up[j]*np.sin(rise)+rng.normal(0,.10,3)); e=norm(tg[j]*np.cos(rise*.35)+up[j]*np.sin(rise*.35)-up[j]*max(v,0)*.25); p_,n_,w_=sk.at(p[None]); strand(p_[0],d,e,rng.uniform(.0052,.0088)*np.interp(u,[0,.15,1],[.75,1,.85]),rng.uniform(.00007,.000115),n_[0],w_[0],.10)
     g=B['g']
     for s,(ce,mg) in zip((1,-1),eyes):
         P=B['Y'][mg]; up_=P[P[:,1]>np.interp(P[:,0]*s,[.018,.042],[1.7455,1.7505])]; lo_=P[P[:,1]<=np.interp(P[:,0]*s,[.018,.042],[1.7455,1.7505])]
-        for part,cnt,Ln,sg in ((up_,95,.0082,1),(lo_,60,.0046,-1)):
+        for part,cnt,Ln,sg in ((up_,150,.0066,1),(lo_,70,.0036,-1)):
             part=part[np.argsort(part[:,0]*s)]; cv,_=smooth_curve(part,80)
             for i in range(cnt):
                 u=.10+.88*(i+rng.uniform(-.4,.4))/cnt; p=cv[int(np.clip(u,0,1)*79)]; n=norm(p-ce); out=np.array([s*np.interp(u,[0,.5,1],[-.35,.12,.75]),0,0]); d0=norm(n*.9+np.array([0,-.15*sg,0])+out*.5); d1=norm(n*.35+np.array([0,1.0*sg,0])+out); w=np.zeros(len(g.n)); nm=('lidU' if sg>0 else 'lidD')+('.L' if s>0 else '.R'); w[g.i[nm]]=1; b=norm(np.cross(d1,n)); strand(p+n*.0004,d0,d1,Ln*np.interp(u,[0,.55,.85,1],[.45,.9,1.05,.8])*rng.uniform(.8,1.12),rng.uniform(.00008,.00012),norm(np.cross(b,d1)+n*.2),w,0)

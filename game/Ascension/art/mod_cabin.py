@@ -179,7 +179,7 @@ def floor():
 def shell():
     F = Face(m, W(-8.62), E1); F.add(gbox(1.24, 4.2, .05, .004, .36), 'graphite.panel', -.40, 2.1, -.03); F.cloth(.80, 1.9, -.50, 1.62, .0, frame=.045, cut=.05, seed=50); plates(F, -.98, -.02, .10, .60, 1); plates(F, -.98, -.02, 2.64, 3.30, 1)
     # thin dark boxes behind everything: nothing outside may shine in except through glass
-    m.add(clip(rbox(10.2, .06, 13.2, .01, 1).moved((-7.0, 4.34, 6.6)), W(0, 0, .30), NI), 'dark'); addw(rbox(9.2, .56, .05, .01, 1), 'dark', -4.3, .24, -.42); addw(rbox(12.4, .7, .06, .01, 1), 'dark', -5.4, 4.0, .72, R=rotm(-38, 0, 0)); m.add(rbox(5.4, 4.6, .06, .01, 1), 'dark', (-4.35, 2.1, 11.16)); addw(rbox(.06, 4.6, 1.2, .01, 1), 'dark', -8.72, 2.1, .72)
+    m.add(clip(rbox(10.2, .06, 13.2, .01, 1).moved((-7.0, 4.34, 6.6)), W(0, 0, .30), NI), 'dark'); addw(rbox(9.2, .56, .05, .01, 1), 'dark', -4.3, .24, -.42); addw(rbox(9.4, .7, .06, .01, 1), 'dark', -3.95, 4.0, .72, R=rotm(-38, 0, 0)); m.add(rbox(5.4, 4.6, .06, .01, 1), 'dark', (-4.35, 2.1, 11.16)); sil([(-.40, .0), (1.04, .0), (1.04, 4.3), (.98, 4.3), (.76, 3.46), (-.32, .60)], .06, 'dark', -8.70)
 
 # ---------------------------------------------------------------- the wash room behind the second door: small, dark stone, one warm line of light
 def wash():
@@ -191,7 +191,8 @@ def wash():
         for j in range(3): F.add(gbox(D1 - D0 + .04, H / 3 - .006, .03, .004, .3), 'ceramic.wall', 0, (j + .5) * H / 3, -.015)
     I = Face(m, W(D0 + .02), E1); [I.add(gbox(w, H, .03, .004, .3), 'graphite.panel', a, H / 2, -.015) for a, w in ((-(S0 + .19), .38), (-(S1 - .19), .38))]; I.add(gbox(S1 - S0, .28, .03, .004, .3), 'graphite.panel', -mid, H - .12, -.015)
     for i in range(7): addw(gbox((D1 - D0) + .02, .02, (S1 - S0) / 7 - .005, .003, (.3, 9, .3), 0, g2), 'wood.ceil', (D0 + D1) / 2, H + .01, S0 + (i + .5) * (S1 - S0) / 7)
-    addw(gbox(D1 - D0 + .1, .06, S1 - S0 + .1, .006, .4), 'dark', (D0 + D1) / 2, H + .06, mid); m.strip(W(D1 - .07, H - .012, S0 + .12), W(D1 - .07, H - .012, S1 - .12), RW @ [-.25, -.97, 0], 0, 1.35, w=.022, reach=3.2)
+    addw(gbox(D1 - D0 + .1, .06, S1 - S0 + .1, .006, .4), 'dark', (D0 + D1) / 2, H + .06, mid); m.strip(W(D1 - .07, H - .012, S0 + .12), W(D1 - .07, H - .012, S1 - .12), RW @ [-.25, -.97, 0], 0, .95, w=.022, reach=3.2)
+    for a_, y_, s_, w_, h_, d_ in ((D1 + .05, H / 2, mid, .05, H + .3, S1 - S0 + .3), ((D0 + D1) / 2, H / 2, S0 - .05, D1 - D0 + .2, H + .3, .05), ((D0 + D1) / 2, H / 2, S1 + .05, D1 - D0 + .2, H + .3, .05), ((D0 + D1) / 2, -.09, mid, D1 - D0 + .2, .05, S1 - S0 + .3)): addw(gbox(w_, h_, d_, .004, .8), 'dark', a_, y_, s_)        # no light through the joints
     # floor: one slab, and a grate where the water goes
     addw(gbox(D1 - D0, .03, 1.22, .004, .2), 'ceramic.wall', (D0 + D1) / 2, -.017, S0 + .61); addw(gbox(D1 - D0, .02, S1 - S0 - 1.22, .003, .4), 'black.room', (D0 + D1) / 2, -.05, (S0 + 1.22 + S1) / 2); [addw(gbox(D1 - D0 - .02, .018, .022, .004, .3), 'brass.dull', (D0 + D1) / 2, -.011, S0 + 1.245 + i * .0385) for i in range(30)]
     # a walnut slab with a stone bowl, a spout from the wall, polished steel to look into

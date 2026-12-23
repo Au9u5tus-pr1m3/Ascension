@@ -31,7 +31,7 @@ internal sealed partial class ProFilm : CanvasLayer
     {
         Layer = 1; ProcessMode = ProcessModeEnum.Always;
         _black = new ColorRect { Color = Colors.Black }; _black.SetAnchorsPreset(Control.LayoutPreset.FullRect); AddChild(_black);
-        Stage = new SubViewport { OwnWorld3D = true, UseHdr2D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always, HandleInputLocally = false, GuiDisableInput = true, PositionalShadowAtlasSize = Gfx.ShotMode ? 2048 : 6144, PhysicsObjectPicking = false, MeshLodThreshold = 2f };
+        Stage = new SubViewport { OwnWorld3D = true, UseHdr2D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always, HandleInputLocally = false, GuiDisableInput = true, PositionalShadowAtlasSize = Gfx.ShotMode ? 2048 : 6144, PhysicsObjectPicking = false, MeshLodThreshold = 3f };
         Stage.PositionalShadowAtlasQuad0 = Viewport.PositionalShadowAtlasQuadrantSubdiv.Subdiv1; Stage.PositionalShadowAtlasQuad1 = Viewport.PositionalShadowAtlasQuadrantSubdiv.Subdiv4; Stage.PositionalShadowAtlasQuad2 = Viewport.PositionalShadowAtlasQuadrantSubdiv.Subdiv4; Stage.PositionalShadowAtlasQuad3 = Viewport.PositionalShadowAtlasQuadrantSubdiv.Subdiv16;
         if (Gfx.ShotMode) Stage.ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Fxaa;
         else { Stage.Msaa3D = Gfx.Quality >= Gfx.Level.High ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled; Stage.ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Smaa; Stage.Scaling3DMode = Viewport.Scaling3DModeEnum.Fsr; Stage.FsrSharpness = 0.6f; }

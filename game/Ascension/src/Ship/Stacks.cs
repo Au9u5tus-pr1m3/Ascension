@@ -36,8 +36,8 @@ public partial class Stacks : Node3D
     /// <summary>Called by Ark with every place that is drawn now.</summary>
     public static void Show(HashSet<string> places)
     {
-        // the rooms at the bow look back along the ship from outside: for them the armoured trench stays, and the hollows are shut away
-        bool bow = Ark.I?.Here is "glass_bridge" or "crown" or "approach"; Exterior.I?.Trench(bow); if (bow) { I?.See(None); return; }
+        // the rooms at the bow look back along the ship from outside: for them the armoured trench stays, and the hollows are shut away. The viewing rooms look out through the hull
+        bool bow = Ark.I?.Here is "glass_bridge" or "crown" or "approach"; Exterior.I?.Trench(bow); if (bow || Ark.I?.Here is "gallery_p" or "gallery_s") { I?.See(None); return; }
         if (I == null && Ark.I is { } ark && places.Any(Looks)) ark.AddChild(new Stacks { Name = "Stacks" });
         I?.See(places);
     }
@@ -76,10 +76,10 @@ public partial class Stacks : Node3D
         if (name == "brass") Look("#5c4333", "#b08c6e", 0.36f); else if (name == "graphite") Look("#2a2522", "#7c6c5d"); else if (name == "gun") Look("#2f2a26", "#8a7a69"); else if (name == "dark") Look("#191716", "#5d5348");
         return _mat["hazed " + name] = m;
     }
-    /// <summary>Give a stop's model the air of the hollows, or take it back.</summary>
+    /// <summary>Give a stop's model the air of the hollows, or take it back. The Sun never falls on it.</summary>
     public static void Air(Node? n, bool on = true)
     {
-        if (n is MeshInstance3D mi && mi.Mesh != null) for (int i = 0; i < mi.Mesh.GetSurfaceCount(); i++) { var k = mi.Mesh.SurfaceGetMaterial(i)?.ResourceName; if (!string.IsNullOrEmpty(k)) mi.SetSurfaceOverrideMaterial(i, on ? Hazed(k) : Mats.Get(k)); }
+        if (n is MeshInstance3D mi && mi.Mesh != null) { mi.Layers = on ? Deep : 1u; for (int i = 0; i < mi.Mesh.GetSurfaceCount(); i++) { var k = mi.Mesh.SurfaceGetMaterial(i)?.ResourceName; if (!string.IsNullOrEmpty(k)) mi.SetSurfaceOverrideMaterial(i, on ? Hazed(k) : Mats.Get(k)); } }
         if (n != null) foreach (var c in n.GetChildren()) Air(c, on);
     }
 
@@ -126,8 +126,9 @@ public partial class Stacks : Node3D
     }
     void Backs()
     {
-        const float X = 31.5f, Y = 49; var slot = new[] { -1, 1 }.Select(s => (new Vector2(Mathf.Min(s * 5.5f, s * 20.5f), -1.25f), new Vector2(Mathf.Max(s * 5.5f, s * 20.5f), 3.45f))).ToArray(); Vector3 V(float x, float y, float z) => new(x, y, z);
-        if (_sets.TryGetValue("main", out var main)) main.AddChild(new Sheet().Wall(V(-X, -Y, 1.9f), V(X, Y, 1.9f), Vector3.Back, slot).Wall(V(-X, -Y, 94.1f), V(X, Y, 94.1f), Vector3.Forward, slot[0]).Wall(V(-X, -Y, 1.9f), V(-X, Y, 94.1f), Vector3.Right).Wall(V(X, -Y, 1.9f), V(X, Y, 94.1f), Vector3.Left).Wall(V(-X, Y, 1.9f), V(X, Y, 94.1f), Vector3.Down).Wall(V(-X, -Y, 1.9f), V(X, -Y, 94.1f), Vector3.Up).Done("back", Skin("stacks_back")));
+        // the sides are left open where the stops of the outer hulls stand: nothing can be seen there from the hollows, and the viewing rooms reach through
+        const float X = 31.5f, Y = 49, Under = -6.6f, Over_ = 8.6f; var slot = new[] { -1, 1 }.Select(s => (new Vector2(Mathf.Min(s * 5.5f, s * 20.5f), -1.25f), new Vector2(Mathf.Max(s * 5.5f, s * 20.5f), 3.45f))).ToArray(); Vector3 V(float x, float y, float z) => new(x, y, z);
+        if (_sets.TryGetValue("main", out var main)) main.AddChild(new Sheet().Wall(V(-X, -Y, 1.9f), V(X, Y, 1.9f), Vector3.Back, slot).Wall(V(-X, -Y, 94.1f), V(X, Y, 94.1f), Vector3.Forward, slot[0]).Wall(V(-X, -Y, 1.9f), V(-X, Under, 94.1f), Vector3.Right).Wall(V(-X, Over_, 1.9f), V(-X, Y, 94.1f), Vector3.Right).Wall(V(X, -Y, 1.9f), V(X, Under, 94.1f), Vector3.Left).Wall(V(X, Over_, 1.9f), V(X, Y, 94.1f), Vector3.Left).Wall(V(-X, Y, 1.9f), V(X, Y, 94.1f), Vector3.Down).Wall(V(-X, -Y, 1.9f), V(X, -Y, 94.1f), Vector3.Up).Done("back", Skin("stacks_back")));
         // a veil hangs in the slot where a glazed crossing lies: it puts the same distance on the crossing and on the stars behind it
         void Veil(string set, float x, float z) { if (_sets.TryGetValue(set, out var n)) { var v = new Sheet().Wall(V(x - 7.5f, -1.25f, z), V(x + 7.5f, 3.45f, z), z < 48 ? Vector3.Back : Vector3.Forward).Done("veil", Skin("stacks_veil")); v.SortingOffset = -20; n.AddChild(v); } }
         Veil("p", -13, 2.36f); Veil("s", 13, 2.36f); Veil("p", -13, 93.64f);

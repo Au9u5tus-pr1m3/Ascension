@@ -136,14 +136,16 @@ internal sealed class ProFolk
 /// <summary>A lead: full skeleton, real hair, moved by the edit.</summary>
 internal sealed partial class ProLead : Node3D
 {
-    Skeleton3D? _sk; readonly Vector3[] _j = new Vector3[ProPeople.N]; readonly int[] _b = new int[ProPeople.N]; readonly Basis[] _g = new Basis[ProPeople.N]; public ShaderMaterial Body = null!, Hair = null!; float _sole; readonly Dictionary<string, float> _lift = new();
+    Skeleton3D? _sk; readonly Vector3[] _j = new Vector3[ProPeople.N]; readonly int[] _b = new int[ProPeople.N]; readonly Basis[] _g = new Basis[ProPeople.N]; public ShaderMaterial Body = null!, Hair = null!; float _sole; readonly Dictionary<string, float> _lift = new(); readonly Dictionary<string, List<MeshInstance3D>> _worn = new(); string _scene = "?";
     public ProLead(string name, params (string, Variant)[] p)
     {
         Body = PKit.Shade("figure", p); Hair = PKit.Shade("hair");
         var ps = Keep.Load<PackedScene>($"res://assets/models/prologue/{name}.glb"); if (ps == null) { GD.PushWarning($"[prologue] missing person {name}"); return; } var root = ps.Instantiate<Node3D>(); AddChild(root); _sk = root.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().First();
         for (int i = 0; i < ProPeople.N; i++) { _b[i] = _sk.FindBone(ProPeople.Names[i]); var r = _sk.GetBoneGlobalRest(_b[i]); _j[i] = r.Origin; _g[i] = r.Basis; }
-        foreach (var mi in root.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()) { mi.MaterialOverride = mi.Name.ToString().StartsWith("hair") ? Hair : Body; mi.ExtraCullMargin = 1; if (!mi.Name.ToString().StartsWith("hair")) _sole = Mathf.Max(_sole, -mi.Mesh.GetAabb().Position.Y); }
+        foreach (var mi in root.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()) { mi.MaterialOverride = mi.Name.ToString().StartsWith("hair") ? Hair : Body; mi.ExtraCullMargin = 1; var nm = mi.Name.ToString(); if (nm.StartsWith("cloth")) { var k = nm.Length > 6 ? nm[6..] : ""; if (!_worn.TryGetValue(k, out var l)) _worn[k] = l = new(); l.Add(mi); } if (!mi.Name.ToString().StartsWith("hair")) _sole = Mathf.Max(_sole, -mi.Mesh.GetAabb().Position.Y); } Wear("");
     }
+    /// <summary>Clothes hang differently in every scene: "cloth_talk" is worn when a talk clip plays, "cloth" when there is nothing better.</summary>
+    void Wear(string clip) { var k = clip.Split('_')[0]; if (k == _scene) return; _scene = k; bool own = _worn.ContainsKey(k); foreach (var (n, l) in _worn) foreach (var m in l) m.Visible = n == (own ? k : ""); }
     float Lift(ProMove m) => _lift.TryGetValue(m.Name, out var l) ? l : _lift[m.Name] = ProPeople.Lift(_j, _sole, m);
     /// <summary>Where a joint is at a moment of a clip, in the lead's own space.</summary>
     public Transform3D Joint(string n, string clip, double s) { var c = ProPeople.Move(clip); int i = ProPeople.Index[n]; var m = ProPeople.Solve(_j, c.At(s), Lift(c))[i]; return new Transform3D(m.Basis, m * _j[i]); }
@@ -153,7 +155,7 @@ internal sealed partial class ProLead : Node3D
     public Vector3 Rest(string n) => _j[ProPeople.Index[n]];
     public float Pace(string clip) { var c = ProPeople.Move(clip); return c.Stride.Z * _j[0].Y / c.Seconds; }
     /// <summary>Plays a clip from a moment of it. more: small turns on top, in degrees.</summary>
-    public void Play(string clip, double s, string more = "", float k = 1) { var c = ProPeople.Move(clip); var p = c.At(s); Take(more == "" ? p : p.With(more, k), Lift(c)); }
+    public void Play(string clip, double s, string more = "", float k = 1) { Wear(clip); var c = ProPeople.Move(clip); var p = c.At(s); Take(more == "" ? p : p.With(more, k), Lift(c)); }
     public ProPose Reach(ProPose p, float lift, string side, Vector3 wrist, Vector3 elbow, Vector3? fingers = null, Vector3? back = null) => ProPeople.Reach(_j, p, lift, side, wrist, elbow, fingers, back);
     /// <summary>Sole on the floor for a pose that was made by hand.</summary>
     public float Sole => _sole;

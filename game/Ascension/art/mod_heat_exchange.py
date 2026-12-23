@@ -20,7 +20,7 @@ for i, a in enumerate(np.arange(A0, A1 - 1, 17.5)):
     if i in (2, 5): f2.add(rbox(.035, .30, .006, .002, 1), 'amber', (-.30, .02, .012), rot=(2, 0, 8))
 rim([(RD + .235, .015), (RD + .26, .015), (RD + .26, .07), (RD + .235, .07)], 'steel'); rim([(RD - .06, .885), (RD + .015, .875), (RD + .015, .925), (RD - .06, .94)], 'steel')
 # finned body: thin plates standing on end, wrapped in rails
-R1 = RD - .30; m.add(lathe([(0, .7), (R1 - .20, .7), (R1 - .20, 3.9), (0, 3.9)], 96, .01), 'black', C)
+R1 = RD - .30; m.add(lathe([(0, .7), (R1 - .20, .7), (R1 - .20, 3.9), (0, 3.9)], 96, .01), 'dark', C)
 fin = prism([(-.11, 0), (0, 0), (.012, .02), (.012, 2.86), (0, 2.90), (-.11, 2.90)], .0045, .0012, 1)
 for i, p in enumerate(np.arange(A0, A1, .86)): m.add(fin, 'gun' if i % 9 else 'steel', az(p, R1 - .01, .94), rot=(0, p - 90, 0), wear=.7)
 def rail_set(y, n=2, rad=R1 + .045): [m.add(tube(arc(rad + (.0 if k % 2 == 0 else .012), y + k * .052), .020, 10, 0), 'steel') for k in range(n)]
@@ -111,7 +111,7 @@ r.lamps([(1, s_(1.2)), (1, s_(4.9)), (1, s_(9.75)), (-1, s_(13.0))]); q = face(6
 aim(m, 'spot_board', B(0, 2.36, .02), B(0, 1.2, -.3), energy=4.2, range=3.2, angle=66, color='#ffdcb4'); aim(m, 'spot_drum', (.55, 3.45, 3.0), az(66, R1, 1.5), energy=6.0, range=6, angle=40, color='#ffe6cc', fog=.18); aim(m, 'spot_drum2', (.6, 3.5, 11.0), az(118, R1, 1.6), energy=4.5, range=6, angle=38, color='#ffd2a0', fog=.18); aim(m, 'spot_foil', (-.35, 3.3, .7), E(2.4, .5, 1.5), energy=4.5, range=5, angle=44, color='#ffe2c0', fog=.2)
 for z, x, tgt in ((3.0, .55, az(66, R1, 1.5)), (11.0, .6, az(118, R1, 1.6))): f = F(m, (x, 3.52, z), R=look(np.asarray(tgt) - [x, 3.5, z])); f.add(lathe([(0, -.14), (.07, -.14), (.10, -.05), (.12, .05), (.10, .05), (.08, -.0), (0, -.02)], 28, .005), 'graphite'); q = F(m, f.p, R=f.R, part=f'glow_drum_{int(z)}'); q.add(disc(.078, .01, 28), 'glow_lamp', (0, .0, 0))
 m.mark('probe_a', (-.4, 1.8, 7), size=[10, 5.4, 14]); m.mark('snd_heat', (-1.6, 1.4, 7), cue='hum_heat', db=1, range=15)
-m.mark('use_heat', (.95, 0, Z0), (0, -90, 0)); m.mark('view_heat', (.22, 1.50, Z0), (-2, -90, 0)); m.mark('fx_steam_1', B(.3, .9, -.1), kind='steam'); m.mark('fx_steam_2', az(92, R1 + .2, 3.3), kind='steam')
+m.mark('use_heat', (1.22, 0, Z0), (0, -90, 0)); m.mark('view_heat', (.22, 1.50, Z0), (-2, -90, 0)); m.mark('fx_steam_1', B(.3, .9, -.1), kind='steam'); m.mark('fx_steam_2', az(92, R1 + .2, 3.3), kind='steam')
 m.mark('weld_a', az(80, R1 + .15, 1.2), euler(look(az(80, 1) - C))); m.mark('weld_b', B(-1.3, 1.3, -.33)); m.mark('perch_01', az(150, RD + .1, .93))
 ways(m, 'a', [(-.5, .02, .4), (.05, .02, 2.2), (.55, .02, 4.6), (.58, .02, 7), (.50, .02, 9.4), (.1, .02, 11.8), (-.5, .02, 13.6)]); ways(m, 'b', [az(50, RD + .16, .5), az(75, RD + .16, .5), az(100, RD + .16, .5), az(128, RD + .16, .5)], 'wall', np.array([az(p, 1) - C for p in (50, 75, 100, 128)]))
 chunk(m); m.save()

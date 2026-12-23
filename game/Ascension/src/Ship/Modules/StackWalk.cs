@@ -9,13 +9,16 @@ namespace Ascension;
 [Module("stack_walk")]
 public partial class StackWalk : ArkModule
 {
-    Bench? _bench;
+    Bench? _bench; public Bench Seat => _bench!;
     protected override void Built()
     {
         Stacks.Air(Model); StackLook.Solid(this, "footing", true, NoahBody.Footing); StackLook.Far(Model, false);
         // crawler points on the towers beside the walk differ from side to side: keep our own
         string other = Name == "stacks_s" ? "way_tower_p" : "way_tower_s"; foreach (var k in Markers.Keys.Where(k => k.StartsWith(other)).ToList()) Markers.Remove(k);
-        AddChild(_bench = new Bench(this, "bench")); if (AddUse("bench", "Sit", _bench.Sit, 1.5f) is { } u) u.When = () => !_bench.Active;
+        // to port the door is at the head of the steps and the gap in the rail at the far end; to starboard it is the other way about
+        bool port = Name != "stacks_s"; foreach (var (part, on) in new[] { ("head_hull", port), ("end_core", port), ("head_core", !port), ("end_hull", !port) }) if (Part(part) is { } n) n.Visible = on;
+        if (GetNodeOrNull<SpotLight3D>(port ? "spot_d" : "spot_c") is { } spare) { spare.LightEnergy = 0; spare.SpotRange = 0.01f; spare.ShadowEnabled = false; }
+        AddChild(_bench = new Bench(this, "bench")); if (AddUse("bench", "Sit", _bench.Sit, 1.7f) is { } u) u.When = () => !_bench.Active;
     }
     public override void SetNear(bool near, bool visible) { base.SetNear(near, visible); StackLook.Far(Model, !near); }
 }

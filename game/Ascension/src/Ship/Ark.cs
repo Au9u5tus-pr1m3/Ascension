@@ -107,7 +107,7 @@ public partial class Ark : Node3D
     static Gateway[] FindGates()
     {
         // glazed crossings, the walks and the rooms bring their own walls; a stop between bulkheads gets one with the door
-        static Door.Side Round(string id, string beyond) => id is "node" or "waking_pod" ? Door.Side.Lining : id is "glass_bridge" || beyond == "glass_bridge" ? Door.Side.None : id is "hull_bridge" or "core_bridge" or "stack_walk" or "gallery" or "cabin" || beyond == "cabin" ? Door.Side.Frame : Door.Side.Frame | Door.Side.Wall;
+        static Door.Side Round(string id, string beyond) => id is "node" or "waking_pod" ? Door.Side.Lining : id is "glass_bridge" || beyond == "glass_bridge" ? Door.Side.None : id is "hull_bridge" or "stack_walk" or "cabin" || beyond == "cabin" ? Door.Side.Frame : Door.Side.Frame | Door.Side.Wall;
         var l = new List<Gateway>();
         foreach (var s in Map) foreach (var k in s.Next)
         {
@@ -131,8 +131,8 @@ public partial class Ark : Node3D
 
     // ------------------------------------------------ where he is
     static readonly (Slot S, Transform3D In)[] Homes = Map.Select(s => (s, new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(s.Yaw)), s.At).AffineInverse())).ToArray();
-    /// <summary>Which place a point is in.</summary>
-    public string Locate(Vector3 p)
+    /// <summary>Which place a point is in. Where two overlap (a doorway, the thickness of a wall) it stays with the one he was in, so a room can never vanish round him.</summary>
+    public string Locate(Vector3 p, string keep = "")
     {
         string best = ""; float bd = float.MaxValue;
         foreach (var (s, into) in Homes)
@@ -140,8 +140,8 @@ public partial class Ark : Node3D
             var l = into * p; float half = s.Id switch { "glass_bridge" => 8, "grove" => 4, "node" => 2, "crown" => 3, "waking_pod" => 3, "stack_walk" => 5.5f, "gallery" => 4.5f, _ => 2.2f };
             (float z0, float z1) = s.Id switch { "node" => (-2f, 2f), "glass_bridge" => (-28f, 0f), "waking_pod" => (-6f, 0f), "crown" => (-3f, 3f), "cabin" => (0.6f, 13.4f), _ => (0f, s.Length) };
             (float y0, float y1) = s.Id switch { "stack_walk" => (-4.6f, 3f), "cabin" => (-1f, 4.2f), _ => (-3f, 3f) };
-            float dz = Mathf.Max(0, Mathf.Max(z0 - l.Z, l.Z - z1)), dx = s.Id == "cabin" ? Mathf.Max(0, Mathf.Max(l.X + 1.75f, -13f - l.X)) : Mathf.Max(0, Mathf.Abs(l.X) - half);
-            float dd = dx * dx + dz * dz + (l.Y < y0 || l.Y > y1 ? 50 : 0); if (dd < bd) { bd = dd; best = s.Key; }
+            float dz = Mathf.Max(0, Mathf.Max(z0 - l.Z, l.Z - z1)), dx = s.Id == "cabin" ? Mathf.Max(0, Mathf.Max(l.X + 1.75f, -13f - l.X)) : s.Id == "cabin_passage" ? Mathf.Max(0, Mathf.Max(l.X - 2.2f, -1.75f - l.X)) : s.Id == "lab_windows" ? Mathf.Max(0, Mathf.Max(l.X - 2.2f, -9.7f - l.X)) : Mathf.Max(0, Mathf.Abs(l.X) - half);
+            float dd = dx * dx + dz * dz + (l.Y < y0 || l.Y > y1 ? 50 : 0); if (dd < bd || dd == bd && s.Key == keep) { bd = dd; best = s.Key; }
         }
         return best;
     }
@@ -149,7 +149,7 @@ public partial class Ark : Node3D
     public override void _Process(double delta)
     {
         if (Noah.I == null || !IsInstanceValid(Noah.I)) return;
-        var here = Locate(Noah.I.GlobalPosition); bool moved = here != Here; Here = here; var t = Time.GetTicksUsec(); Draw(moved); Took = (Time.GetTicksUsec() - t) / 1000.0; if (moved) Entered?.Invoke(here);
+        var here = Locate(Noah.I.GlobalPosition, Here); bool moved = here != Here; Here = here; var t = Time.GetTicksUsec(); Draw(moved); Took = (Time.GetTicksUsec() - t) / 1000.0; if (moved) Entered?.Invoke(here);
         Lead((float)delta);
     }
 
@@ -175,7 +175,7 @@ public partial class Ark : Node3D
         if (Bare) { if (!now) return; _lit.Add(Here); _lit.UnionWith(Slots[Here].Next); foreach (var k in _lit) { _seen.Add(k); _seen.UnionWith(Slots[k].Next); } foreach (var (k, m) in Places) { m.SetNear(_lit.Contains(k), _seen.Contains(k)); m.Kindle(999); } return; }
         Flood(Here);
         // a camera behind his shoulder, or at a station, may stand in the stop before
-        string eye = Here; if (!outside && GetViewport()?.GetCamera3D() is { } c && c.GlobalPosition.DistanceTo(Noah.I.GlobalPosition) < 12) Flood(eye = Locate(c.GlobalPosition));
+        string eye = Here; if (!outside && GetViewport()?.GetCamera3D() is { } c && c.GlobalPosition.DistanceTo(Noah.I.GlobalPosition) < 12) Flood(eye = Locate(c.GlobalPosition, Here));
         foreach (var k in _lit) { _seen.Add(k); if ((k == Here || k == eye || k.StartsWith("bridge_")) && Glass.TryGetValue(k, out var l)) _seen.UnionWith(l); _seen.UnionWith(Stacks.Across(k)); } if (outside) _seen.UnionWith(FromOutside);
         if (now || !_seen.SetEquals(_was) || !_lit.SetEquals(_litWas))
         {

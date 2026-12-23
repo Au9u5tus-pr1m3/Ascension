@@ -242,7 +242,7 @@ for k in range(-2, 3):
     window(k, k * BAY)
     with fine(m): coffers(k * BAY, BAY, k)
 ledge(-UA, UA); ledge(UA, NAVE, 3); ledge(-NAVE, -UA, 4)
-for u in (-UA, -1.5 * BAY, -.5 * BAY, .5 * BAY, 1.5 * BAY, UA): rib(u, 7.02, lamp=abs(abs(u) - UA) < .1)
+for u in (-UA, -1.5 * BAY, -.5 * BAY, .5 * BAY, 1.5 * BAY, UA): rib(u, 7.02, lamp=False)
 for u in (-NAVE, NAVE): rib(u, SM + .01, lamp=False)
 for sg in (-1, 1): rib(sg * (END - .16), SM + .01)
 cornice(-END, END)
@@ -261,8 +261,7 @@ def overhead(z0, z1):
 for s0, s1, e in ((0, 2.28, 0), (13.52, 16, 1)): [r.skirt(s, s0, s1) for s in (-1, 1)]; [r.wall(s, s0, s1) for s in (-1, 1)]; overhead(s0, s1)
 r.lamps([(1, 1.45), (-1, 14.75)])
 def footlamp(u, e=1.0): R = sit(u, .2); p = pt(u, .20, .60); m.lamp(p, math.degrees(math.atan2(-R[0, 2], -R[2, 2])), energy=e)
-for u in (-UA, UA): footlamp(u, .22)
-for s in (-1, 1): m.lamp((1.245, .20, CZ + s * 1.90), 90, energy=.55)
+for s in (-1, 1): m.lamp((1.245, .20, CZ + s * 1.90), 90, energy=.30)
 # lamps with a body: two over the working side of the table, one over the cell
 for i, s in enumerate((-1, 1)):
     p = np.array([-1.32, 4.18, CZ + s * 1.75]); to = C0 + [.80, .95, s * .34]; d = unit(to - p); m.add(lathe([(0, -.16), (.050, -.16), (.062, -.13), (.066, .03), (.078, .06), (.070, .06), (.056, .0), (0, .0)], 32, .004), 'gun', p, R=look(d)); m.add(face(.056), 'glow_lamp', p + d * .012, R=look(d)); m.add(tube([p - d * .10, p + [.04, .22, 0], p + [.12, .46, s * -.02]], .014, 10, .05), 'steel'); m.add(band(.080, .008, .016, 32, .002), 'brass', p + d * .045, R=look(d)); aim(m, f'spot_table_{i + 1}', p + d * .09, to, energy=5.2, range=7.5, angle=19, color='#ffdcb4', fog=.25)

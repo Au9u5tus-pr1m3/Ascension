@@ -33,3 +33,10 @@ public sealed class LandingResult
     /// <summary>One sentence about how it went, or empty.</summary>
     public string News { get; set; } = "";
 }
+
+/// <summary>Where the two meet. The landing puts itself here when its scene code has loaded; until then the survey uses <see cref="SurveyRules.StandIn"/>.</summary>
+public static class Landfall
+{
+    /// <summary>Take the player to a place and come back with what happened. The landing owns the camera, the controls and the picture from the moment this is called until it returns, and leaves the screen black at both ends.</summary>
+    public static Func<SiteState, How, Task<LandingResult>>? Go;
+}

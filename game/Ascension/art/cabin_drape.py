@@ -59,18 +59,20 @@ def pil():
 def finish(n, V, T, U, t):
     N = normals(V, T); T = T if N[:, 2].mean() > 0 else T[:, ::-1]; V, T, U = solid(V, T, U, t); vv, tt, uu = out(V, T, U); save(**{n + '_V': vv, n + '_T': tt, n + '_U': uu}); print(n, len(tt), V.min(0).round(3), V.max(0).round(3), flush=True)
 def linen():
-    r = np.random.default_rng(7)
-    # linen: lies from under the pillows to the foot, its top turned back over the wool
-    s = clear(); frame(); pil(); wd, ln = W + .50, 1.62; nx, ny = 92, 76
-    def f(u, v): x = (u - .5) * wd; y = L / 2 + .02 - v * ln; z = TOP + .05 + .02 * np.sin(u * 9) * np.sin(v * 7) + .01 * r.random(u.shape) + np.clip(np.abs(x) - W / 2, 0, 1) * -.2; return np.stack([x, y, z], -1)
-    P, F, u, v = sheet(nx, ny, f); o = obj('linen', P, F); m = cloth(o, .22, 12, .25, 4, .005, False, 6); V = run(s, 46, o); T = quads(F); U = np.stack([u * wd, v * ln], 1); V = smooth(V, T, 1, .35); lin = (V, T, U)
-    save(raw_V=V, raw_F=np.array(F)); finish('sheet', V, T, U, .004)
+    """Lies from under the pillows to the foot, a little too big for the bed, so that it creases."""
+    r = np.random.default_rng(7); s = clear(); frame(); wd, ln = W + .50, 1.66; nx, ny = 132, 110
+    K = [(r.uniform(9, 34), r.uniform(0, 6.3), r.uniform(0, 6.3)) for _ in range(9)]                                # long creases in every direction, none of them sharp
+    def f(u, v): x = (u - .5) * wd; y = L / 2 + .02 - v * ln; z = TOP + .05 + sum(.0045 * np.sin(k * (x * math.cos(a) + y * math.sin(a)) + p) for k, a, p in K) + np.clip(np.abs(x) - W / 2, 0, 1) * -.2; return np.stack([x + .012 * np.sin(v * 11), y + .010 * np.sin(u * 14 + 1), z], -1)
+    P, F, u, v = sheet(nx, ny, f); o = obj('linen', P, F); m = cloth(o, .22, 12, .55, 4, .005, False, 6); m.settings.shrink_min = -.030; V = run(s, 50, o); T = quads(F); U = np.stack([u * wd, v * ln], 1); V = smooth(V, T, 1, .35)
+    save(raw_V=V, raw_F=np.array(F), sheet_n=np.array([nx, ny])); finish('sheet', V, T, U, .004)
 def wool():
     """Heavier: thrown over the lower two thirds, slipping off towards the room, its top edge folded back."""
-    d = np.load(OUT); r = np.random.default_rng(7); s = clear(); frame(); pil(); q = obj('linen', d['raw_V'], d['raw_F']); hard(q, .006, 60); wd, ln, back = W + .62, 1.74, .30; nx, ny = 80, 70
+    d = np.load(OUT); r = np.random.default_rng(7); s = clear(); frame(); lf = d['raw_F']; lf = lf if normals(d['raw_V'], quads(lf))[:, 2].mean() > 0 else lf[:, ::-1]; q = obj('linen', d['raw_V'], lf); hard(q, .009, 70)        # the solver pushes cloth out the way a collider faces: up
+    wd, ln, back = W + .64, 1.76, .30; nx, ny = 100, 88
     def g(u, v):
-        x = (u - .5) * wd + .05 + .05 * (v - .5); w = v * ln; flat = ln - back; y = np.where(w < flat, L / 2 + .20 - w, L / 2 + .20 - flat + (w - flat)); up = np.where(w < flat, 0, .030 + .012 * np.clip((w - flat) / .05, 0, 1)); th = .10 * (u - .5); return np.stack([x + th * (y - .2) * .8, y + th * x * .3, TOP + .065 + up + .016 * np.sin(u * 7 + v * 3) * np.sin(v * 6) + .02 * np.exp(-((u - .32 - .22 * v) / .035) ** 2) + .03 * np.exp(-((u - .62 + .15 * v) / .045) ** 2) + .006 * r.random(u.shape)], -1)
-    P, F, u, v = sheet(nx, ny, g); o = obj('wool', P, F); m = cloth(o, .55, 14, 2.2, 6, .009, True, 5); t0 = time.time(); V = run(s, 44, o, lambda f: print(f, f'{time.time() - t0:.0f}s', flush=True) if f % 10 == 0 else None); T = quads(F); U = np.stack([u * wd, v * ln], 1); V = smooth(V, T, 1, .4); V, T, U = finer(V, nx, ny, U); finish('blanket', V, T, U, .013)
+        x = (u - .5) * wd + .05 + .05 * (v - .5); w = v * ln; flat = ln - back; y = np.where(w < flat, L / 2 + .20 - w, L / 2 + .20 - flat + (w - flat)); up = np.where(w < flat, 0, .030 + .012 * np.clip((w - flat) / .05, 0, 1)); th = .10 * (u - .5); fade = 1 - np.clip((v - .42) / .30, 0, 1) ** 2 * (3 - 2 * np.clip((v - .42) / .30, 0, 1)); fold = lambda c, k, q, h: h * fade * np.exp(-((u - c - k * v) / q) ** 2)
+        return np.stack([x + th * (y - .2) * .8, y + th * x * .3, TOP + .085 + up + .016 * np.sin(u * 7 + v * 3) * np.sin(v * 6) + fold(.30, .24, .030, .050) + fold(.46, .10, .026, .040) + fold(.66, -.16, .032, .055) + fold(.83, .05, .028, .035) + .006 * r.random(u.shape)], -1)
+    P, F, u, v = sheet(nx, ny, g); o = obj('wool', P, F); m = cloth(o, .55, 14, 1.8, 6, .009, True, 5); m.settings.shrink_min = -.032; t0 = time.time(); V = run(s, 48, o, lambda f: print(f, f'{time.time() - t0:.0f}s', flush=True) if f % 10 == 0 else None); T = quads(F); U = np.stack([u * wd, v * ln], 1); V = smooth(V, T, 1, .3); V, T, U = finer(V, nx, ny, U); save(blanket_n=np.array([2 * nx - 1, 2 * ny - 1]), blanket_fold=np.array([(ln - back) / ln])); finish('blanket', V, T, U, .013)
 def finer(V, nx, ny, U):
     """Twice as many points, on smooth curves through the old ones."""
     def up(A, ax):

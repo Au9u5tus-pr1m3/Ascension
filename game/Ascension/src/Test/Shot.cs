@@ -69,6 +69,9 @@ public partial class Shot : Node
         if (Args.ContainsKey("disk")) { DiskCheck.Run(); SaveLog("res://captures/live.png"); SaveLog("res://captures/play.png"); GetTree().Quit(); return; }
         Gfx.Apply(GetViewport(), Gfx.Level.High); GetTree().Root.SizeChanged += () => Gfx.Apply(GetTree().Root, Gfx.Quality);
         if (Args.ContainsKey("gpu")) DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        // The engine throws away a sound's old settings two frames after they change, and the sound thread may still be reading them if frames are only a millisecond or two long
+        // (a covered window, a loading screen). That ends the game without a word. A cap keeps two frames longer than any mixing step.
+        else if (DisplayServer.GetName() != "headless") Engine.MaxFps = 200;
         if (DisplayServer.GetName() == "headless") GetTree().Root.Size = new Vector2I(1920, 1080);
         if (Args.TryGetValue("window", out var w)) { DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed); var p = w.Split('x'); DisplayServer.WindowSetSize(new Vector2I(int.Parse(p[0]), int.Parse(p[1]))); }
     }

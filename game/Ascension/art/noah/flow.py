@@ -19,9 +19,9 @@ def flow(B):
         if nm.startswith(('clav','delt')): base+=W[:,i:i+1]*(np.array([.75 if nm.endswith('L') else -.75,-.45,0])-ax[i])
     F0=norm(base-N*(base*N).sum(1,keepdims=True)); num=np.zeros((n,3)); den=np.zeros(n); tr=cKDTree(Zm[left])
     # the dipole of the head: out of the nose bridge, over the skull and down the cheeks, into the nape and the slot
-    src=np.array([0,1.757,.150]); y=R[:,1]; hd=smooth(1.60,1.66,y+.28*np.clip(R[:,2],-.05,.12)); Rm=R*np.where(R[:,:1]<0,M,1.)
+    src=np.array([0,1.757,.150]); y=R[:,1]; hd=smooth(1.655,1.697,y+.28*np.clip(R[:,2],-.05,.12)); Rm=R*np.where(R[:,:1]<0,M,1.)
     def pull(p,c,k): v=p-c; return v/np.maximum((v**2).sum(1,keepdims=True),1e-5)**(k/2)
-    H=pull(R,src,2.6)*.02-pull(R,np.array([0,1.70,-.075]),2)*.010; sd=np.sign(R[:,:1]+1e-9); H-=pull(R,np.c_[sd*.066,np.full(n,1.708),np.full(n,.012)],2)*.0045
+    H=pull(R,src,2.6)*.02-pull(R,np.array([0,1.70,-.075]),2)*.010; sd=np.sign(R[:,:1]+1e-9)
     H=norm(H-N*(H*N).sum(1,keepdims=True))
     chin=np.exp(-(((Rm-np.array([0,1.655,.142]))/np.array([.022,.018,.02]))**2).sum(1)); v=np.stack([np.zeros(n),-np.ones(n),np.zeros(n)],1); H=norm(H*(1-chin[:,None])+v*chin[:,None])
     F=norm(F0*(1-hd[:,None])+H*hd[:,None])

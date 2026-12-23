@@ -15,13 +15,16 @@ public sealed class LandLook
     {
         ("land_star", RenderingServer.GlobalShaderParameterType.Vec4), ("land_star_col", RenderingServer.GlobalShaderParameterType.Vec4), ("land_haze", RenderingServer.GlobalShaderParameterType.Vec4), ("land_mist", RenderingServer.GlobalShaderParameterType.Vec4),
         ("land_wind", RenderingServer.GlobalShaderParameterType.Vec4), ("land_cam", RenderingServer.GlobalShaderParameterType.Vec4), ("land_feet", RenderingServer.GlobalShaderParameterType.Vec4), ("land_sea", RenderingServer.GlobalShaderParameterType.Vec4), ("land_cloud", RenderingServer.GlobalShaderParameterType.Vec4), ("land_clock", RenderingServer.GlobalShaderParameterType.Float),
+        ("land_pulse", RenderingServer.GlobalShaderParameterType.Vec4), ("land_mood", RenderingServer.GlobalShaderParameterType.Vec4), ("land_front", RenderingServer.GlobalShaderParameterType.Vec4),
     };
 
     public Vector3 Star = new(0.3f, 0.2f, 0.9f); public Color StarColour = Colors.White; public float StarWide = 0.0056f, StarShare = 1;
     /// <summary>Haze: thickness per metre, one over its height, share of plain grey, level it starts from. Mist: the same for the low layer.</summary>
-    public Vector4 Haze = new(6e-5f, 1f / 1300, 0, 0), Mist = new(5e-4f, 1f / 16, 0, 0);
+    public Vector4 Haze = new(8.5e-5f, 1f / 1300, 0, 0), Mist = new(9e-4f, 1f / 15, 0, 0);
     public Vector2 WindWay = new(0.8f, -0.6f); public float Wind = 0.35f, Blown; public Vector3 Eye, Feet; public float EyeUp = 1.7f, HasFeet;
     public float Sea = -1000, Swell = 0.6f, WetLine = 0.5f; public bool HasSea; public Vector2 CloudAt; public float Cover = 0.45f, Storm; public double Clock;
+    /// <summary>The weather's other numbers, 0 to 1: rain on the ground, thick air, darkness, frost, and a flash of lightning. Pulse is the scanner's ring: where, how wide by now, how bright.</summary>
+    public float Rain, Murk, Dark, Chill, Flash; public Vector4 Pulse; public Vector4 Front;
 
     public LandLook()
     {
@@ -33,6 +36,8 @@ public sealed class LandLook
     {
         var m = new ShaderMaterial { Shader = Keep.Load<Shader>(Shaders + shader + ".gdshader") }; _all.Add(m); foreach (var (k, t) in _tex) if (t != null) m.SetShaderParameter(k, t); return m;
     }
+    /// <summary>Take in a material that was made before there was a world to land on.</summary>
+    public void Adopt(ShaderMaterial m) { if (_all.Contains(m)) return; _all.Add(m); foreach (var (k, t) in _tex) if (t != null) m.SetShaderParameter(k, t); }
     /// <summary>Give every material, made or still to be made, this picture or number.</summary>
     public void Set(string slot, Texture? t) { _tex[slot] = t; if (t != null) foreach (var m in _all) m.SetShaderParameter(slot, t); }
     public static T? Pic<T>(string file) where T : Texture { var p = Pics + file; if (ResourceLoader.Exists(p)) return Keep.Load<T>(p); GD.PushWarning($"[land] no picture {file}"); return null; }
@@ -41,7 +46,8 @@ public sealed class LandLook
     public void Push()
     {
         void V(string n, float x, float y, float z, float w) => RenderingServer.GlobalShaderParameterSet(n, new Vector4(x, y, z, w));
-        V("land_star", Star.X, Star.Y, Star.Z, StarShare); V("land_star_col", StarColour.R, StarColour.G, StarColour.B, StarWide); V("land_haze", Haze.X, Haze.Y, Haze.Z, Haze.W); V("land_mist", Mist.X, Mist.Y, Mist.Z, Mist.W); V("land_wind", WindWay.X, WindWay.Y, Wind, Blown); V("land_cam", Eye.X, Eye.Y, Eye.Z, EyeUp); V("land_feet", Feet.X, Feet.Y, Feet.Z, HasFeet); V("land_sea", Sea, Swell, WetLine, HasSea ? 1 : 0); V("land_cloud", CloudAt.X, CloudAt.Y, Cover, Storm);
+        V("land_star", Star.X, Star.Y, Star.Z, StarShare * (1 - 0.62f * Mathf.Max(Storm, Dark))); V("land_star_col", StarColour.R, StarColour.G, StarColour.B, StarWide); V("land_haze", Haze.X * (1 + 9f * Murk), Haze.Y, Mathf.Clamp(Haze.Z + 0.6f * Mathf.Max(Storm, Murk), 0, 1), Haze.W); V("land_mist", Mist.X, Mist.Y, Mist.Z, Mist.W); V("land_wind", WindWay.X, WindWay.Y, Wind, Blown); V("land_cam", Eye.X, Eye.Y, Eye.Z, EyeUp); V("land_feet", Feet.X, Feet.Y, Feet.Z, HasFeet); V("land_sea", Sea, Swell, WetLine, HasSea ? 1 : 0); V("land_cloud", CloudAt.X, CloudAt.Y, Cover, Storm);
+        V("land_pulse", Pulse.X, Pulse.Y, Pulse.Z, Pulse.W); V("land_mood", Dark, Rain, Flash, Chill); V("land_front", Front.X, Front.Y, Front.Z, Front.W);
         RenderingServer.GlobalShaderParameterSet("land_clock", (float)(Clock % 7200.0));
     }
 

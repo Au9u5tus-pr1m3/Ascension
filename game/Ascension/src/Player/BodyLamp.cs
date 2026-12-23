@@ -9,6 +9,8 @@ namespace Ascension;
 public partial class BodyLamp : Node3D
 {
     public float Level = 1f;
+    /// <summary>Where it shines from when that is not the eye it hangs on: his own chest, while the camera is behind him.</summary>
+    public Transform3D? At;
     SpotLight3D _key = null!; OmniLight3D _near = null!; Quaternion _q = Quaternion.Identity;
 
     public override void _Ready()
@@ -21,9 +23,9 @@ public partial class BodyLamp : Node3D
 
     public override void _Process(double delta)
     {
-        if (GetParent() is not Node3D eye) return;
-        var want = eye.GlobalBasis.Orthonormalized().GetRotationQuaternion(); _q = _q == Quaternion.Identity ? want : _q.Normalized().Slerp(want.Normalized(), 1 - Mathf.Exp(-(float)delta * 7f)).Normalized();
-        var b = new Basis(_q); GlobalTransform = new Transform3D(b, eye.GlobalPosition + b * new Vector3(0.22f, 0.34f, 0.12f));
+        if (GetParent() is not Node3D eye) return; var from = At ?? eye.GlobalTransform;
+        var want = from.Basis.Orthonormalized().GetRotationQuaternion(); _q = _q == Quaternion.Identity ? want : _q.Normalized().Slerp(want.Normalized(), 1 - Mathf.Exp(-(float)delta * 7f)).Normalized();
+        var b = new Basis(_q); GlobalTransform = new Transform3D(b, from.Origin + b * new Vector3(0.22f, 0.34f, 0.12f));
         _key.LightEnergy = 1.5f * Level; _near.LightEnergy = 0.18f * Level;
     }
 }

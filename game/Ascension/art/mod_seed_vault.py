@@ -108,7 +108,7 @@ m.add(holed(octo(1.62, 1.5, .28), circle(.44, 64), .10, .014, 96), 'graphite', w
 m.add(framed(oct_soft(1.36, 1.24, .30, .03, 96), [(0, 0), (.05, 0), (.05, .022), (.034, .034), (0, .03)], .006), 'steel', wp, R=facing(X)); m.bolts([wp + [.03, y * .60, z * .66] for y, z in ((-.62, -1), (.62, -1), (-.62, 1), (.62, 1), (0, -1.0), (0, 1.0))], X, .016, .011); m.add(rail([wp + [0, -.56, -.34], wp + [.07, -.56, -.34], wp + [.07, -.56, .34], wp + [0, -.56, .34]], .022, .022, .006, .03), 'steel', wear=1); [m.add(rbox(.07, .02, .004, .001, 1), 'amber', wp + [.003, .52, dz], R=facing(X)) for dz in (-.12, 0, .12)]
 for a in (45, 135, 225, 315): c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); m.panel(.24, .17, wp + [.002, s * .555, c * .60], R=facing(X) @ rotm(0, 0, 0), t=.02, mat='pale', c=.05, amber=.4 if a == 45 else 0)
 m.add(prism(octo(1.62, .9, .12), .6, .02), 'dark', wp + [-.38, 1.22, 0], R=facing(X))
-sealwall(m, 1, 0, L, 5.0); sealwall(m, -1, 0, L, 4.8, holes=[(WZ, wp[1], 1.42)]); lid(m, 0, L, 4.25)
+sealwall(m, 1, 0, L, 5.0); sealwall(m, -1, 0, L, 4.8, holes=[(wp[2], wp[1], 1.42)]); lid(m, 0, L, 4.25)
 
 # ---- light, sound, crawlers
 P = lambda z, side, y, x=0: r.at(r.z_to_s(z), side * (r.w / 2 + x), y)

@@ -75,12 +75,21 @@ public partial class Playthrough : Node
         if (key == "cabin") { l.Clear(); l.Add(xf * new Vector3(-0.35f, 0, 7)); l.Add(xf * new Vector3(-2.6f, 0, 7)); l.Add(xf * new Vector3(-5.2f, 0, 6.6f)); }
         if (l.Count > 1 && l[^1].DistanceTo(from) < l[0].DistanceTo(from)) l.Reverse(); return l;
     }
+    static int Near(List<Vector3> l, Vector3 p) { int n = 0; for (int k = 1; k < l.Count; k++) if (l[k].DistanceTo(p) < l[n].DistanceTo(p)) n = k; return n; }
+    static List<Vector3> Fine(List<Vector3> l) { var o = new List<Vector3>(); for (int i = 0; i < l.Count; i++) { if (i > 0) { int n = Math.Max(1, (int)Mathf.Ceil(l[i].DistanceTo(l[i - 1]))); for (int k = 1; k < n; k++) o.Add(l[i - 1].Lerp(l[i], k / (float)n)); } o.Add(l[i]); } return o; }
     /// <summary>Walk to a place, or to a spot inside it.</summary>
     async Task WalkTo(string place, Vector3? spot = null)
     {
         if (A.Here == "crown" && place != "crown") { await Use(A.Places["crown"], "lift"); await Until(() => A.Here == "approach" && N.CanMove, 20, "the lift down"); }
         var route = Ark.Route(A.Here, place); if (route.Count == 0) { Log($"PROBLEM: no way from {A.Here} to {place}"); return; } var pts = new List<Vector3>(); var at = N.GlobalPosition;
-        for (int i = 0; i < route.Count; i++) { var seg = Along(route[i], at); if (i == 0) { int near = 0; for (int k = 1; k < seg.Count; k++) if (seg[k].DistanceTo(at) < seg[near].DistanceTo(at)) near = k; var next = route.Count > 1 ? Along(route[1], seg[near])[0] : spot ?? seg[^1]; if (seg.Count > 1 && seg[0].DistanceTo(next) < seg[^1].DistanceTo(next)) { seg.Reverse(); near = seg.Count - 1 - near; } seg = seg.Skip(Mathf.Min(near + 1, seg.Count)).ToList(); } if (i == route.Count - 1) { if (spot is { } sp && seg.Count > 0) { int near = 0; for (int k = 1; k < seg.Count; k++) if (seg[k].DistanceTo(sp) < seg[near].DistanceTo(sp)) near = k; seg = seg.Take(near + 1).ToList(); } else if (seg.Count > 2) seg = seg.Take(seg.Count / 2).ToList(); } pts.AddRange(seg); if (pts.Count > 0) at = pts[^1]; }
+        // each stop's path is followed from where he comes in to where he leaves, which may be a door half way along it
+        for (int i = 0; i < route.Count; i++)
+        {
+            var seg = Fine(Along(route[i], at)); if (seg.Count == 0) continue; int a = Near(seg, at), b;
+            if (i < route.Count - 1) { var next = Fine(Along(route[i + 1], seg[a])); b = 0; float best = 1e9f; for (int k = 0; k < seg.Count; k++) { float d = next.Count == 0 ? 0 : seg[k].DistanceTo(next[Near(next, seg[k])]); if (d < best - 0.01f) { best = d; b = k; } } }
+            else b = spot is { } sp ? Near(seg, sp) : seg.Count > 2 ? seg.Count / 2 : seg.Count - 1;
+            for (int k = a; ; k += Math.Sign(b - a)) { if (i > 0 || k != a) pts.Add(seg[k]); if (k == b) break; } if (pts.Count > 0) at = pts[^1];
+        }
         if (spot is { } s2) pts.Add(s2); foreach (var p in pts) await Step(p); N.Drive = null; N.DriveHurry = false;
     }
     async Task Step(Vector3 to)

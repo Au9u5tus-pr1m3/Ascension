@@ -182,7 +182,7 @@ typedef struct { V c, n; float cost; int held; } Spot;                     /* a 
 static V held_at(const Pose *b, int i, int k) { float e = Rb.tuck[k][0] * b->wide; V q = {Rb.home[i].x * e, Rb.tuck[k][1] - b->ride, Rb.home[i].z * e}; return add(b->p, to_w(b, q)); }
 static V foot_at(const Spot *s, const Pose *b, int i) { return s->held ? held_at(b, i, s->held - 1) : add(s->c, mul(s->n, Rb.ball)); }
 /* Real spots for one leg of a body that is at `mid` half way through the time the foot stands, and at `a` and `z` when it lands and lifts. */
-static int spots(const Bvh *B, int32_t ns, const float *N, const Pose *a, const Pose *mid, const Pose *z, int i, float margin, int most, Spot *out) {
+static int spots(const Bvh *B, int32_t ns, const float *N, const Pose *a, const Pose *mid, const Pose *z, const Pose *q1, const Pose *q2, int i, float margin, int most, Spot *out) {
   static const float ring[5][3] = {{0, 1, 0}, {.026f, 6, .2f}, {.052f, 9, 0}, {.080f, 12, .1f}, {.115f, 15, 0}}, tilt[7] = {0, .55f, -.5f, 1.05f, -1.1f, -2.4f, 2.f}; V q = add(mid->p, to_w(mid, (V){Rb.home[i].x * mid->wide, -mid->ride, Rb.home[i].z * mid->wide})), out_ = to_w(mid, Rb.out[i]), up = mid->y, hip = add(mid->p, to_w(mid, Rb.hip[i])); Spot c[320]; int n = 0;
   for (int g = 0; g < 5; g++) for (int k = 0; k < (int)ring[g][1]; k++) { float w = ring[g][2] + 6.2831853f * k / ring[g][1]; V o = add(q, add(mul(mid->x, ring[g][0] * cosf(w)), mul(mid->z, ring[g][0] * sinf(w))));
     for (int t = 0; t < (Climb ? 7 : 4); t++) { V d = mul(norm(add(up, mul(out_, tilt[t]))), -1); float bk = Climb ? .06f : .135f; int32_t h; float s = ray1(B, sub(o, mul(d, bk)), d, Climb ? .42f : .30f, &h); if (h < 0 || h >= ns) continue; V nn = v3(N + 3 * (size_t)h); if (dot(nn, d) > 0) nn = mul(nn, -1); float ti = dot(nn, up); V p = add(o, mul(d, s - bk)); if (Climb) { ti = dot(nn, norm(sub(hip, p))); if (ti < .30f) continue; } else if (ti < .28f) continue; V off = sub(p, q); float hi = dot(off, up); V la = sub(off, mul(up, hi)); Spot e = {p, nn, dot(la, la) / .0040f + hi * hi / .0081f + 1.1f * (1 - ti), 0}; c[n++] = e; } }
@@ -190,7 +190,7 @@ static int spots(const Bvh *B, int32_t ns, const float *N, const Pose *a, const 
     int b = 0; for (int k = 1; k < n; k++) if (c[k].cost < c[b].cost) b = k; Spot e = c[b]; c[b] = c[--n]; int twin = 0; for (int k = 0; k < m; k++) { V d = sub(out[k].c, e.c); if (dot(d, d) < .00012f) twin = 1; } if (twin) continue;
     /* the round foot wants a patch about as wide as itself, and nothing else close by */
     V x = norm(cross(e.n, fabsf(e.n.y) < .9f ? (V){0, 1, 0} : (V){1, 0, 0})), y = cross(e.n, x); float ro = 0; for (int k = 0; k < 4; k++) { V o = add(e.c, add(mul(k < 2 ? x : y, k % 2 ? .011f : -.011f), mul(e.n, .03f))); int32_t h; ro = MAX(ro, fabsf(ray1(B, o, mul(e.n, -1), .06f, &h) - .03f)); } if (ro > .015f) continue; if (ro > .005f) e.cost += .6f + 50 * ro;
-    V f = add(e.c, mul(e.n, Rb.ball)); if (near1(B, f, .03f) < Rb.ball - .0025f) continue; if (leg_air(B, mid, i, f, margin) < margin || leg_air(B, a, i, f, margin) < margin || leg_air(B, z, i, f, margin) < margin) continue; out[m++] = e;
+    V f = add(e.c, mul(e.n, Rb.ball)); if (near1(B, f, .03f) < Rb.ball - .0025f) continue; if (leg_air(B, mid, i, f, margin) < margin || leg_air(B, a, i, f, margin) < margin || leg_air(B, z, i, f, margin) < margin) continue; if (q1 && (leg_air(B, q1, i, f, margin * .7f) < margin * .7f || leg_air(B, q2, i, f, margin * .7f) < margin * .7f)) continue; out[m++] = e;
   }
   for (int k = 0, g = 0; k < Rb.nt && g < 2; k++) { int ok = 1; const Pose *b3[3] = {a, mid, z}; for (int w = 0; w < 3 && ok; w++) { V f = held_at(b3[w], i, k); ok = near1(B, f, .04f) > .022f && leg_air(B, b3[w], i, f, margin) >= margin; } if (ok) { Spot e = {{0, 0, 0}, {0, 0, 0}, 5 + .3f * k, k + 1}; out[m++] = e; g++; } }
   return m;
@@ -201,7 +201,7 @@ static int spots(const Bvh *B, int32_t ns, const float *N, const Pose *a, const 
 /* the line a foot takes from one place to the next: k from 0 to 1. The same in Crawler.cs */
 static V arc_at(V a, V na, V b, V nb, float lift, float k) { float e = k * k * (3 - 2 * k); V n = norm(lerp(na, nb, e)); return add(lerp(a, b, e), mul(n, lift * sinf(3.14159265f * powf(k, .85f)))); }
 static int swing_ok(const Bvh *B, const Way *w, float e0, float e1, int i, V a, V na, V b, V nb, float lift, float margin) {
-  static const float u[8] = {.5f, .25f, .75f, 1.f, .1f, .9f, .62f, .37f}; for (int k = 0; k < 8; k++) { V f = arc_at(a, na, b, nb, lift, u[k]); float d = near1(B, f, .05f); if (d < (k < 3 ? Rb.ball + .002f : Rb.ball - .003f)) return 0; Pose q = at(w, e0 + (e1 - e0) * (GO + (DOWN - GO) * u[k])); if (leg_air(B, &q, i, f, margin) < margin) return 0; } return 1;
+  static const float u[17] = {.5f, .25f, .75f, 1.f, .1f, .9f, .62f, .37f, .04f, .17f, .31f, .44f, .56f, .69f, .82f, .95f, .985f}; for (int k = 0; k < 17; k++) { V f = arc_at(a, na, b, nb, lift, u[k]); float d = near1(B, f, .05f); if (d < (k < 3 ? Rb.ball + .002f : Rb.ball - .003f)) return 0; Pose q = at(w, e0 + (e1 - e0) * (GO + (DOWN - GO) * u[k])); if (leg_air(B, &q, i, f, margin) < margin) return 0; } return 1;
 }
 /* Every footfall of a route: the cheapest chain of real spots for each leg. A and Z: feet it starts and ends on, six of contact and normal.
    out: K x 3 x 9 numbers: leg, tuck (0: stands), lift, contact, normal. Returns 0 when done, else 1 + leg + 10 * stride where it had to give up. */
@@ -216,7 +216,7 @@ int32_t lay(const Bvh *B, int32_t ns, const float *N, int32_t n, const float *P,
       for (int t = 1; t <= m && !fail; t++) {
         int j = par + 2 * (t - 1); float e0 = ev[j], e1 = ev[j + 1], e2 = ev[MIN(j + 2, K)];
         if (j >= K - 2) cn[t] = 1, C[t][0] = (Spot){v3(Z + 6 * i), v3(Z + 6 * i + 3), 0, 0};
-        else { Pose a = at(&w, e1), b = at(&w, .5f * (e1 + e2)), z = at(&w, e2); cn[t] = spots(B, ns, N, &a, &b, &z, i, margin, M, C[t]); if (up[j][0]) { int g = 0; for (int k = 0; k < cn[t]; k++) if (!C[t][k].held) C[t][g++] = C[t][k]; cn[t] = g; } }
+        else { Pose a = at(&w, e1), b = at(&w, .5f * (e1 + e2)), z = at(&w, e2); Pose q1 = at(&w, .75f * e1 + .25f * e2), q2 = at(&w, .25f * e1 + .75f * e2); cn[t] = spots(B, ns, N, &a, &b, &z, &q1, &q2, i, margin, M, C[t]); if (up[j][0]) { int g = 0; for (int k = 0; k < cn[t]; k++) if (!C[t][k].held) C[t][g++] = C[t][k]; cn[t] = g; } }
         Pose a = at(&w, e0 + GO * (e1 - e0)), z = at(&w, e0 + DOWN * (e1 - e0)); int any = 0;
         for (int k = 0; k < cn[t]; k++) {
           G[t][k] = 1e9f; int done = 0;
@@ -239,21 +239,21 @@ int32_t lay(const Bvh *B, int32_t ns, const float *N, int32_t n, const float *P,
 }
 /* Six feet for a body standing still. out: six of contact and normal. Returns 0 when every leg found one. */
 int32_t stand(const Bvh *B, int32_t ns, const float *N, const float *R, const float *p, float ride, float wide, float margin, float *out) {
-  Pose b = {{R[0], R[3], R[6]}, {R[1], R[4], R[7]}, {R[2], R[5], R[8]}, v3(p), ride, wide}; if (shell_air1(B, &b, margin) < margin) return 9; for (int i = 0; i < NL; i++) { Spot c[12]; int n = spots(B, ns, N, &b, &b, &b, i, margin, 1, c); if (!n || c[0].held) return 1 + i; float *o = out + 6 * i; o[0] = c[0].c.x; o[1] = c[0].c.y; o[2] = c[0].c.z; o[3] = c[0].n.x; o[4] = c[0].n.y; o[5] = c[0].n.z; } return 0;
+  Pose b = {{R[0], R[3], R[6]}, {R[1], R[4], R[7]}, {R[2], R[5], R[8]}, v3(p), ride, wide}; if (shell_air1(B, &b, margin) < margin) return 9; for (int i = 0; i < NL; i++) { Spot c[12]; int n = spots(B, ns, N, &b, &b, &b, 0, 0, i, margin, 1, c); if (!n || c[0].held) return 1 + i; float *o = out + 6 * i; o[0] = c[0].c.x; o[1] = c[0].c.y; o[2] = c[0].c.z; o[3] = c[0].n.x; o[4] = c[0].n.y; o[5] = c[0].n.z; } return 0;
 }
-/* Walk a finished route in small steps and measure. air: least for shell and for legs. pose (or null): m x (body 12, joints 6 x 4 x 3) for whoever wants to look. */
+/* Walk a finished route in small steps and measure. air: least for shell, for legs, and for the round feet (0 when they stand, less when they sink in). pose (or null): m x (body 12, joints 6 x 4 x 3) for whoever wants to look. */
 void prove(const Bvh *B, int32_t n, const float *P, const float *U, const float *W, const float *s, const float *low, int32_t K, const float *ev, const float *A, const float *f, int32_t m, float *air, float *pose) {
-  Way w = {n, P, U, W, s, low}; float sh = 9, lg = 9;
-#pragma omp parallel for reduction(min : sh, lg)
+  Way w = {n, P, U, W, s, low}; float sh = 9, lg = 9, fo = 9;
+#pragma omp parallel for reduction(min : sh, lg, fo)
   for (int t = 0; t < m; t++) {
     float q = s[n - 1] * t / (m - 1); Pose b = at(&w, q); int j = 0; while (j < K - 1 && q > ev[j + 1]) j++; if (B) { float d = shell_air1(B, &b, -1); if (d < sh) sh = d; } if (pose) { float *o = pose + 84 * (size_t)t; V c[4] = {b.x, b.y, b.z, b.p}; memcpy(o, c, 48); }
     for (int i = 0; i < NL; i++) {
       Spot last = {v3(A + 6 * i), v3(A + 6 * i + 3), 0, 0}, next = last; float lift = 0; int mv = 0; for (int g = 0; g <= j; g++) if (g % 2 == i % 2) { const float *o = f + 27 * (size_t)g + 9 * (i / 2); Spot e = {v3(o + 3), v3(o + 6), 0, (int)o[1]}; last = next; next = e; lift = o[2]; mv = g == j; if (g < j) last = next; }
       V ft; if (!mv) ft = foot_at(&next, &b, i); else { Pose a = at(&w, ev[j] + GO * (ev[j + 1] - ev[j])), z = at(&w, ev[j] + DOWN * (ev[j + 1] - ev[j])); float k = clamp01(((q - ev[j]) / (ev[j + 1] - ev[j]) - GO) / (DOWN - GO)); if (k >= 1) ft = foot_at(&next, &b, i); else if (k <= 0) ft = foot_at(&last, &b, i); else ft = arc_at(foot_at(&last, &a, i), last.held ? a.y : last.n, foot_at(&next, &z, i), next.held ? z.y : next.n, lift, k); }
-      if (B) { float d = leg_air(B, &b, i, ft, -2); if (d < lg) lg = d; } if (pose) leg_joints(&b, i, ft, (V *)(pose + 84 * (size_t)t + 12 + 12 * i));
+      if (B) { float d = leg_air(B, &b, i, ft, -2); if (d < lg) lg = d; d = near1(B, ft, .03f) - Rb.ball; if (d < fo) fo = d; } if (pose) leg_joints(&b, i, ft, (V *)(pose + 84 * (size_t)t + 12 + 12 * i));
     }
   }
-  air[0] = sh; air[1] = lg;
+  air[0] = sh; air[1] = lg; air[2] = fo;
 }
 
 /* a standing robot moves its body a little, to breathe, to look: the least air over a set of such movements, scaled by k */

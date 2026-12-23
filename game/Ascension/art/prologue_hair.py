@@ -47,13 +47,13 @@ def ribbons(c, width=.0006, seed=8, tip=.25):
     i = np.arange(n)[:, None] * 2 * S + 2 * np.arange(S - 1)[None]; f = np.stack([i, i + 1, i + 3, i + 2], -1).reshape(-1, 4).astype(np.int32); uv = np.stack([np.tile([0., 1.], n * S), np.repeat(np.tile(T, n), 2)], 1); nn = np.repeat(unit(np.cross(a, t)).reshape(-1, 3), 2, 0); return v, f, uv, np.repeat(r.random(n), 2 * S), np.repeat(t.reshape(-1, 3), 2, 0)
 
 def spin(d, ax, deg): a = np.radians(deg)[..., None] if np.ndim(deg) else np.radians(deg); return d * np.cos(a) + np.cross(ax, d) * np.sin(a) + ax * (ax * d).sum(-1, keepdims=True) * (1 - np.cos(a))
-def messy(sc, body_v, body_f, n=13000, top=.060, side=.026, back=.017, seed=4, lift=(1.0, .22), sweep=(-.62, .10, -.30), locks=430, hold=2.5e-9):
+def messy(sc, body_v, body_f, n=13000, top=.060, side=.026, back=.017, seed=4, lift=(1.0, .22), sweep=(-.62, .10, -.30), locks=430, hold=2.5e-9, steps=None):
     """A man's hair a few weeks after the barber: short at the neck and round the ears, longer and pushed over to one side on top."""
     r = np.random.default_rng(seed); g = sc.roots(700, seed); whorl = sc.c + sc.r * [.16, .93, -.50]
     u = sc.out(g); h = np.clip((g[:, 1] - sc.c[1]) / sc.r[1], -.6, 1); t = np.clip((h - .22) / .46, 0, 1); fw = np.clip((g[:, 2] - sc.c[2]) / sc.r[2], -1, 1); d = tangent(tangent(g - whorl, u) + [0, -.5, -.25], u)
     d = tangent(d * (1 - t * np.clip(fw + .75, 0, 1))[:, None] + (t * np.clip(fw + .75, 0, 1) * 1.6)[:, None] * tangent(np.broadcast_to(sweep, g.shape), u), u); d = tangent(spin(d, u, r.normal(0, 14 + 16 * t)), u)
     L = (back + (side - back) * np.clip((g[:, 1] - sc.c[1] + .055) / .06, 0, 1) + (top - side) * t) * r.uniform(.70, 1.12, len(g)) * (1 + .30 * t * np.clip(fw, 0, 1)); k = lift[1] + (lift[0] - lift[1]) * t
-    G = guides(sc, g, unit(d + u * (k * r.uniform(.55, 1.4, len(g)))[:, None]), L, 8, body_v, body_f, bend=hold, seconds=.6, gap=.004, gravity=9.8, curl=.004); return follow(g, G, sc.roots(n, seed + 1), k=3, lock=.66, locks=locks, frizz=.0024, stray=.05, vary=.14, seed=seed)
+    G = guides(sc, g, unit(d + u * (k * r.uniform(.55, 1.4, len(g)))[:, None]), L, 8, body_v, body_f, bend=hold, seconds=.6, gap=.004, gravity=9.8, curl=.004); return follow(g, G, sc.roots(n, seed + 1), steps=steps, k=3, lock=.66, locks=locks, frizz=.0024, stray=.05, vary=.14, seed=seed)
 def shield(sc, V, f, half=.050):
     """An egg before the face that only hair can feel: it falls to both sides of it."""
     n, m = 26, 15; a = np.linspace(0, 2 * np.pi, n, endpoint=False); b = np.linspace(-1.5, 1.5, m); P = np.stack([np.outer(np.cos(b), np.cos(a)), np.outer(np.sin(b), np.ones(n)), np.outer(np.cos(b), np.sin(a))], -1).reshape(-1, 3); c = sc.c + [0, -.060, sc.r[2] * .62]; i = np.arange(n * m).reshape(m, n); q = np.stack([i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]], -1).reshape(-1, 4).astype(np.int32)
@@ -65,4 +65,5 @@ def bob(sc, body_v, body_f, n=15000, jaw=-.092, nape=-.066, part=.016, seed=6, l
     hi = np.clip((g[:, 1] - sc.c[1]) / sc.r[1], -.7, 1); z = np.clip((g[:, 2] - sc.c[2]) / sc.r[2] * .8 + .55, 0, 1); end = nape + (jaw - nape) * z; L = np.where(hi > 0, -end + .150 * np.arcsin(np.clip(hi, 0, 1)) / 1.57, np.maximum(g[:, 1] - sc.c[1] - end, .022)) * r.uniform(.80, 1.05, len(g)) + .010
     if clear: body_v, body_f = shield(sc, body_v, body_f, clear)
     G = guides(sc, g, unit(d + u * (lift * r.uniform(.5, 1.5, len(g)))[:, None]), L, 14, body_v, body_f, bend=soft, seconds=2.0, gap=.0044, friction=.15, damp=2.4, curl=wave)
+    d = (G - sc.c) * [1, 0, 1]; e = sc.r[[0, 2]] + [.020, .018]; rho = np.sqrt((d[..., 0] / e[0]) ** 2 + (d[..., 2] / e[1]) ** 2); low = np.clip((sc.c[1] - G[..., 1]) / .10, 0, 1.4); top = 1.10 - .13 * low ** 1.5; over_ = np.maximum(rho - top, 0); k = (top + over_ * .22) / np.maximum(rho, 1e-6); k = np.where(rho > top, k, 1); G = np.where((np.arange(G.shape[1])[None, :, None] > 1), G + d * (k - 1)[..., None], G)   # the ends turn in towards the neck
     q = sc.roots(n, seed + 1); m = sc.roots(26000, seed + 2); m = m[(np.abs(m[:, 0] - part) < .009) & (m[:, 2] > crown[2] - .01)][:1400]; q = np.vstack([q, m]); return follow(g, G, q, sg, sidef(q), steps, k=3, lock=.58, locks=locks, frizz=.0042, stray=.06, vary=.075, seed=seed)

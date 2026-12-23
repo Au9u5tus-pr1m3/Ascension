@@ -5,11 +5,11 @@ render_mode world_vertex_coords, cull_back;
 #include "land_height.gdshaderinc"
 uniform sampler2DArray tex_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray tex_n : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform float tile[6];
-uniform float high[6];
-uniform float rough_of[6];
+uniform float tile[7];
+uniform float high[7];
+uniform float rough_of[7];
 uniform vec3 far_life : source_color = vec3(0.36, 0.38, 0.14);
-uniform float lod_k = 1.5;
+uniform float lod_k = 1.5; uniform int dbg = 0;
 varying vec3 pos; varying float lit; varying float fuzz;
 
 void vertex() {
@@ -24,40 +24,52 @@ void vertex() {
 	pos = VERTEX;
 }
 
-void layer(int i, vec2 p, vec2 gx, vec2 gy, float k, out vec3 c, out vec3 t) {
+void layer(int i, vec2 p, vec2 gx, vec2 gy, float k, float off, out vec3 c, out vec3 t) {
 	float s = 1.0 / tile[i]; c = vec3(0.0); t = vec3(0.0); float f = float(i);
 	if (k < 0.99) { c = textureGrad(tex_a, vec3(p * s, f), gx * s, gy * s).rgb * (1.0 - k); vec3 q = textureGrad(tex_n, vec3(p * s, f), gx * s, gy * s).rgb; t = vec3(q.rg * 2.0 - 1.0, q.b) * (1.0 - k); }
 	if (k > 0.01) { mat2 r = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)); s *= 0.23; vec2 q = r * p * s; c += textureGrad(tex_a, vec3(q, f), r * gx * s, r * gy * s).rgb * k; vec3 a = textureGrad(tex_n, vec3(q, f), r * gx * s, r * gy * s).rgb; t += vec3((a.rg * 2.0 - 1.0) * r, a.b) * k; }
+	if (off > 0.01) { c = mix(c, textureLod(tex_a, vec3(0.5, 0.5, f), 8.0).rgb, off); t = mix(t, vec3(0.0, 0.0, 0.5), off); }
 }
 
+// rings where rain falls on standing water
+vec3 drops(vec2 p) {
+	vec2 o = vec2(0.0); for (int k = 0; k < 2; k++) { vec2 q = p * (k == 0 ? 3.1 : 4.7) + float(k) * 7.3, i = floor(q), f = fract(q) - 0.5; float h = fract(sin(dot(i, vec2(12.9898, 78.233))) * 43758.5453), t = fract(land_clock * (0.9 + 0.5 * h) + h * 7.0); vec2 c = (vec2(h, fract(h * 57.3)) - 0.5) * 0.5; float r = length(f - c), w = r - t * 0.42; o += (f - c) / max(r, 0.02) * sin(w * 46.0) * exp(-w * w * 420.0) * (1.0 - t); } return vec3(o.x, 0.0, o.y) * 0.55;
+}
 void fragment() {
 	vec3 P = pos; float dist = length(P - CAMERA_POSITION_WORLD); vec2 p = P.xz; vec3 N0 = ground_n(p); vec3 gX = dFdx(P), gY = dFdy(P); float far = edge_of(p);
 	vec4 nz = texture(noise4, p / 61.0), nb = texture(noise4, p / 437.0 + 0.3); float slope = 1.0 - N0.y; vec4 cov = texture(map_c, p / 1024.0 + 0.5);
 	if (far > 0.0) { float up = P.y - land_sea.x; vec4 f = vec4(ease(0.40, 0.60, nb.r * 0.7 + nb.g * 0.5 - up / 900.0) * (1.0 - ease(0.10, 0.34, slope)) * ease(1.0, 4.0, up), 1.0 - ease(0.2, 2.0, up), (1.0 - ease(2.0, 5.0, up)) * (1.0 - ease(0.03, 0.12, slope)), ease(0.10, 0.26, slope + 0.10 * (nb.g - 0.5))); cov = mix(cov, f, far); }
 	// what shows, before the stones have their say
 	float cliff = ease(0.26, 0.46, slope + 0.10 * (nz.g - 0.5)), rock = max(cov.a, ease(0.12, 0.28, slope + 0.16 * (nz.r - 0.5))) * (1.0 - cliff), life = ease(0.30, 0.62, cov.r + 0.35 * (nz.b - 0.5)), sand = cov.b, shingle = ease(0.50, 0.64, nz.r * 0.6 + nb.b * 0.5) * ease(0.15, 0.6, sand + ease(0.5, 0.9, cov.g) * 0.8);
-	float w[6]; float left = 1.0; w[1] = cliff * (1.0 - 0.35 * life * ease(0.5, 0.2, slope)); left -= w[1]; w[5] = life * left * (1.0 - 0.5 * rock); left -= w[5]; w[0] = rock * left; left -= w[0]; w[2] = shingle * left; left -= w[2]; w[3] = sand * left; left -= w[3]; w[4] = max(left, 0.0);
-	float k = mix(0.30 * ease(0.42, 0.62, nz.a), 1.0, ease(26.0, 90.0, dist)); vec3 col = vec3(0.0), tn = vec3(0.0); float top = 0.0, sum = 0.0, rgh = 0.0, hgt = 0.0, best = 0.0; vec3 lc[6], lt[6]; float lb[6];
+	float w[6]; float left = 1.0; float cr = min(cov.b, cov.a) * (1.0 - far) * (1.0 - ease(0.22, 0.45, slope)); cliff *= 1.0 - cr; sand *= 1.0 - cr; w[1] = cliff * (1.0 - 0.35 * life * ease(0.5, 0.2, slope)); left -= w[1]; w[5] = life * left * (1.0 - 0.5 * rock); left -= w[5]; w[0] = rock * left; left -= w[0]; w[2] = shingle * left; left -= w[2]; w[3] = sand * left; left -= w[3]; w[4] = max(left, 0.0);
+	float k = mix(0.30 * ease(0.42, 0.62, nz.a), 1.0, ease(26.0, 90.0, dist)), off = ease(260.0, 1100.0, dist) * 0.85; vec3 col = vec3(0.0), tn = vec3(0.0); float top = 0.0, sum = 0.0, rgh = 0.0, hgt = 0.0, best = 0.0; vec3 lc[6], lt[6]; float lb[6];
 	for (int i = 0; i < 6; i++) {
 		lb[i] = 0.0; if (w[i] < 0.03) continue; vec3 c, t;
 		if (i == 1) {
 			// walls: seen from the side, beds level across the whole coast
 			vec2 b = pow(abs(N0.xz), vec2(4.0)); b /= b.x + b.y + 1e-5; vec3 c1 = vec3(0.0), t1 = vec3(0.0), c2 = vec3(0.0), t2 = vec3(0.0); float kk = mix(0.25, 1.0, ease(60.0, 190.0, dist));
-			if (b.x > 0.05) layer(1, vec2(P.z, -P.y), vec2(gX.z, -gX.y), vec2(gY.z, -gY.y), 0.0, c1, t1); if (b.y > 0.05) layer(1, vec2(P.x + 37.0, -P.y), vec2(gX.x, -gX.y), vec2(gY.x, -gY.y), 0.0, c2, t2);
+			if (b.x > 0.05) layer(1, vec2(P.z, -P.y), vec2(gX.z, -gX.y), vec2(gY.z, -gY.y), 0.0, off, c1, t1); if (b.y > 0.05) layer(1, vec2(P.x + 37.0, -P.y), vec2(gX.x, -gX.y), vec2(gY.x, -gY.y), 0.0, off, c2, t2);
 			c = c1 * b.x + c2 * b.y; vec2 bx = b.xy; vec3 n1 = vec3(0.0, -t1.y, t1.x), n2 = vec3(t2.x, -t2.y, 0.0); vec3 q = n1 * bx.x + n2 * bx.y; t = vec3(q.xz, t1.z * bx.x + t2.z * bx.y); lt[i] = t; lc[i] = c; tn.y += 0.0; lb[i] = w[i] * (0.35 + t.z); best = max(best, lb[i]); continue;
 		}
-		layer(i, p, gX.xz, gY.xz, k, c, t); lc[i] = c; lt[i] = t; lb[i] = w[i] * (0.30 + t.z); best = max(best, lb[i]);
+		layer(i, p, gX.xz, gY.xz, k, off, c, t); lc[i] = c; lt[i] = t; lb[i] = w[i] * (0.30 + t.z); best = max(best, lb[i]);
 	}
 	vec3 bump = vec3(0.0); for (int i = 0; i < 6; i++) { if (lb[i] <= 0.0) continue; float b = max(lb[i] - best + 0.16, 0.0); sum += b; col += lc[i] * b; bump += vec3(lt[i].x, 0.0, lt[i].y) * b; hgt += lt[i].z * b; rgh += rough_of[i] * b; if (i == 5) top += b; }
 	col /= sum; bump /= sum; hgt /= sum; rgh /= sum; top /= sum;
 	// big slow changes of colour, so a kilometre of it never looks like one tile
 	col *= 0.72 + 0.56 * nb.g * (0.6 + 0.8 * nz.r); col = mix(col, col * vec3(1.16, 0.94, 0.78), ease(0.45, 0.7, nb.b) * 0.5 * (1.0 - top));
 	float grow = mix(0.9, 1.35, ease(20.0, 120.0, dist)); vec3 N = normalize(N0 + bump * grow);
+	// the pools: stone that settled out of warm water, pale, banded, stained where things live on it
+	float crust = ease(0.42, 0.60, cr + 0.12 * (nz.g - 0.5)); if (crust > 0.01) {
+		vec3 pc, pt; layer(6, p, gX.xz, gY.xz, min(k, 0.75), off, pc, pt); vec4 fl = texture(noise4, p / 5.0), f2 = texture(noise4, p / 1.3 + 0.2); float band = 0.5 + 0.5 * sin(P.y * 17.0 + nz.r * 9.0); pc *= mix(vec3(1.0), vec3(1.10, 0.86, 0.64), band * 0.6);
+		float film_ = ease(0.50, 0.74, fl.r + 0.34 * (f2.g - 0.5) + 0.20 * (0.5 - pt.z)); pc = mix(pc, vec3(0.105, 0.135, 0.018) * (0.6 + 0.9 * f2.r), film_ * 0.85); pc *= 0.72 + 0.35 * nz.g;
+		col = mix(col, pc, crust * (1.0 - 0.6 * top)); hgt = mix(hgt, pt.z, crust); rgh = mix(rgh, mix(0.50, 0.32, film_), crust); N = normalize(mix(N, normalize(N0 + vec3(pt.x, 0.0, pt.y) * grow), crust)); }
 	// water: soaked ground is dark and shines, hollows hold a film
-	float tide = land_sea.w * (1.0 - ease(-0.2, 1.0, P.y - land_sea.x - land_sea.z - 0.5 * (nz.b - 0.5))), wet = clamp(max(cov.g * 1.1 - 0.15 * nz.r, tide), 0.0, 1.0), film = ease(0.55, 0.95, wet) * ease(0.62, 0.30, hgt + 0.25 * (nz.g - 0.5)) * ease(0.10, 0.02, slope) * (1.0 - 0.7 * top);
-	col *= mix(1.0, 0.42, wet * (1.0 - 0.45 * top)); rgh = mix(rgh, mix(0.34, 0.62, top), wet); rgh = mix(rgh, 0.045, film); N = normalize(mix(N, N0, film * 0.94));
+	float tide = land_sea.w * (1.0 - ease(-0.2, 1.0, P.y - land_sea.x - land_sea.z - 0.5 * (nz.b - 0.5))), wet = clamp(max(max(cov.g * 1.1 - 0.15 * nz.r, tide), land_mood.y * (0.62 + 0.5 * nz.r)), 0.0, 1.0), film = (1.0 - 0.6 * crust) * ease(0.55, 0.95, wet) * ease(0.62, 0.30, hgt + 0.25 * (nz.g - 0.5)) * ease(0.10, 0.02, slope) * (1.0 - 0.7 * top);
+	col *= mix(1.0, mix(0.42, 0.74, crust), wet * (1.0 - 0.45 * top)); rgh = mix(rgh, mix(0.34, 0.62, top), wet); rgh = mix(rgh, 0.045, film); N = normalize(mix(N, N0, film * 0.94));
+	if (land_mood.y > 0.05 && dist < 26.0) N = normalize(N + drops(p) * film * land_mood.y * ease(26.0, 8.0, dist));
 	float open = open_sky(P), cave = mix(0.62, 1.0, ease(0.05, 0.5, hgt)); fuzz = top; lit = star_on(P, dist);
-	ALBEDO = col; ROUGHNESS = rgh; METALLIC = 0.0; SPECULAR = mix(0.42, 0.5, wet); AO = min(open, 1.0) * mix(cave, 1.0, film); AO_LIGHT_AFFECT = 0.0; NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.0)).xyz); vec4 a = air_to(P, CAMERA_POSITION_WORLD); FOG = a;
+	ALBEDO = col; ROUGHNESS = rgh; METALLIC = 0.0; SPECULAR = mix(0.42, 0.5, wet); AO = min(open, 1.0) * mix(cave, 1.0, film); AO_LIGHT_AFFECT = 0.0; NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.0)).xyz); vec4 a = air_to(P, CAMERA_POSITION_WORLD); FOG = a; EMISSION = called(P);
+	if (dbg > 0) { ALBEDO = vec3(0.0); FOG = vec4(0.0); SPECULAR = 0.0; EMISSION = dbg == 1 ? vec3(w[1], w[0], w[5]) : dbg == 2 ? N0 * 0.5 + 0.5 : dbg == 3 ? vec3(w[2], w[3], w[4]) : vec3(fract(P.y), 0.0, 0.0); }
 }
 
 void light() {

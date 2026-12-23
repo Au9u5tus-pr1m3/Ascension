@@ -65,7 +65,7 @@ public partial class Helm : Station
         if (_dash != null) _dash.Rotation = new Vector3(Mathf.DegToRad(-84 * k), 0, 0);
         if (_lever != null) _lever.Rotation = new Vector3(Mathf.DegToRad(-38 * _leverAt), 0, 0);
         for (int i = 0; i < 2; i++) { if (_guard[i] is { } g) g.Rotation = new Vector3(Mathf.DegToRad(-112 * _guardAt[i]), 0, 0); if (_switch[i] is { } s) s.Rotation = new Vector3(Mathf.DegToRad(-46 * _switchAt[i]), 0, 0); }
-        if (Active && Body is { Stance: "sit" } b) b.Carry(SeatAt);
+        if (Active && Body is { Stance: "ride" } b) b.Carry(SeatAt);
     }
 
     Transform3D Frame0 => _chair.GlobalTransform * new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(_turn)), Vector3.Zero);
@@ -105,7 +105,7 @@ public partial class Helm : Station
         {
             // seen from beside the rail: he turns his back to the seat, lets himself down, and is swung round to face the stars
             _out = 1; ViewAt = SideAt; Locked = true; Open(SideAt, 50, 1.5f); Input.MouseMode = Input.MouseModeEnum.Captured; b.Take("stand", FeetAt, 1.0f); await Over(1.15f, _ => { });
-            b.Take("sit", SeatAt, 1.5f); await Over(0.75f, _ => { }); Sfx.I.Play("chair_sit"); await Over(0.95f, _ => { }); Hands(true);
+            b.Take("ride", SeatAt, 1.5f); await Over(0.75f, _ => { }); Sfx.I.Play("chair_sit"); await Over(0.95f, _ => { }); Hands(true);
             Sfx.I.Play("chair_turn"); await Over(3.4f, k => { _turn = 180 * (1 - Ease(k)); Pose(); }); Sfx.I.Play("chair_lock"); await Over(1.3f, k => _out = 1 - Soft(k));
         }
         else
@@ -122,7 +122,7 @@ public partial class Helm : Station
     /// <summary>Put Noah straight into the chair at the glass (loading a save, or a cut).</summary>
     public void SitNow()
     {
-        if (Active) return; _turn = 0; _rail = 1; _fold = 1; _out = 0; Pose(); _look = Vector2.Zero; ViewAt = SeatEye(); Locked = true; Open(ViewAt, 66, 0.02f); Body?.Take("sit", SeatAt, 0.02f); Hands(true);
+        if (Active) return; _turn = 0; _rail = 1; _fold = 1; _out = 0; Pose(); _look = Vector2.Zero; ViewAt = SeatEye(); Locked = true; Open(ViewAt, 66, 0.02f); Body?.Take("ride", SeatAt, 0.02f); Hands(true);
         Input.MouseMode = Input.MouseModeEnum.Captured; _busy = false; Where = Spot.Front; AtGlass?.Invoke();
     }
 

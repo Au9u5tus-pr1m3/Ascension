@@ -4,7 +4,7 @@ render_mode world_vertex_coords, cull_disabled, blend_mix, depth_draw_always, sp
 #include "air.gdshaderinc"
 #include "land_height.gdshaderinc"
 #include "water.gdshaderinc"
-uniform sampler2DArray wave_d : filter_linear_mipmap, repeat_enable;    // sideways, up, sideways
+uniform sampler2DArray wave_d : filter_linear_mipmap_anisotropic, repeat_enable;    // sideways, up, sideways
 uniform sampler2DArray wave_s : filter_linear_mipmap_anisotropic, repeat_enable;  // slope, slope, foam
 uniform sampler2D map_shore : filter_linear, repeat_disable;            // metres to the water's edge, seawards positive, over 64
 uniform vec4 wave_k = vec4(2.0, 1.0, 1.0, 1.0);                         // full range of: sideways, up, slope; frames

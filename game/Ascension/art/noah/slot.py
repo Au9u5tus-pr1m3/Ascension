@@ -41,7 +41,7 @@ def cut(P,Q1,side,bar=None):
     for sc,dp in rings: X_,nn=skin(cen+(q-cen)*sc,14); new.append(X_-nn*dp)
     base=len(P); idx=np.vstack([loop,base+np.arange(len(rings)*K).reshape(-1,K)]); quads=[]; mat=[]
     for r in range(len(rings)):
-        for i in range(K): j=(i+1)%K; quads.append((idx[r,j],idx[r,i],idx[r+1,i],idx[r+1,j])); mat.append(0 if r<3 else 1)
+        for i in range(K): j=(i+1)%K; quads.append((idx[r,j],idx[r,i],idx[r+1,i],idx[r+1,j])); mat.append(0 if r<1 else 1)
     r2=idx[-1]; G2=new[-1]; o_=np.roll(np.arange(K),-int(np.argmax(G2[:,1]))); a_,b_=0,K-1
     while b_-a_>=3: quads.append((r2[o_[a_+1]],r2[o_[a_]],r2[o_[b_]],r2[o_[b_-1]])); mat.append(1); a_+=1; b_-=1
     Q3=np.array(quads)

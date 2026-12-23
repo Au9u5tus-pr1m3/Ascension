@@ -119,6 +119,8 @@ public partial class ArkModule : Node3D
     /// <summary>Turn detail on or off as Noah moves through the ship.</summary>
     public virtual void SetNear(bool near, bool visible)
     {
+        // a stop that is not drawn keeps its floors and walls: whoever is put down in it stands there, and does not fall out of the ship
+        if (!visible && ProcessMode != ProcessModeEnum.Disabled) foreach (var b in FindChildren("*", "StaticBody3D", true, false)) ((StaticBody3D)b).DisableMode = CollisionObject3D.DisableModeEnum.KeepActive;
         if (visible && !Visible) _shown = 0; Near = near; Visible = visible;
         ProcessMode = visible ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
         if (near) return; _burning = 0;

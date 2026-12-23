@@ -22,7 +22,7 @@ public partial class Noah : CharacterBody3D
     public bool CanUse = true;
     /// <summary>Camera shake in metres, set by engines and the gate.</summary>
     public float Tremor;
-    const float EyeHeight = 1.66f;
+    const float EyeHeight = NoahBody.EyeHeight;
     /// <summary>The place he is walking on: pull in m/s², and how fast he goes. A landing changes these on the way down and puts them back.</summary>
     public float Gravity = 9.8f, WalkSpeed = 1.75f, HurrySpeed = 3.3f;
     /// <summary>How far down he still finds the floor without leaving it, in metres.</summary>
@@ -46,7 +46,8 @@ public partial class Noah : CharacterBody3D
         _head = new Node3D { Position = new Vector3(0, EyeHeight, 0) }; AddChild(_head);
         Eye = new Camera3D { Fov = BaseFov, Near = 0.035f, Far = 120000f, PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off }; AddChild(Eye); Eye.TopLevel = true; Eye.MakeCurrent();
         Eye.AddChild(new AudioListener3D());
-        Hand = new Hand(); Eye.AddChild(Hand); Lamp = new BodyLamp(); Eye.AddChild(Lamp); Body = new NoahBody { Name = "Body", Visible = false }; AddChild(Body);
+        Hand = new Hand(); Eye.AddChild(Hand); Lamp = new BodyLamp(); Eye.AddChild(Lamp); Body = new NoahBody { Name = "Body", Visible = false }; AddChild(Body); Eye.CullMask &= ~BowMirror.Seen;      // what only the floor of the bridge may show, such as his own head
+        Body.Stepped += (left, at, hard) => { if (NoahBody.Real && Body.Stance == "") Step(hard > 0.8f, hard); }; if (!InputMap.HasAction("behind")) { InputMap.AddAction("behind"); InputMap.ActionAddEvent("behind", new InputEventKey { PhysicalKeycode = Key.C }); InputMap.ActionAddEvent("behind", new InputEventJoypadButton { ButtonIndex = JoyButton.RightStick }); }
         _yaw = Rotation.Y; Rotation = Vector3.Zero;
         if (!Shot.I.Active) Input.MouseMode = Input.MouseModeEnum.Captured;
     }
@@ -63,14 +64,27 @@ public partial class Noah : CharacterBody3D
             var basis = Basis.FromEuler(new Vector3(_pitch, _yaw, _lean));
             float b = Mathf.Sin(_bob * Mathf.Tau) * 0.012f, s = Mathf.Sin(_bob * Mathf.Pi) * 0.010f;
             float t = (float)Time.GetTicksMsec() * 0.001f; var tr = Tremor > 0.0001f ? new Vector3(_n.GetNoise2D(t * 9, 0), _n.GetNoise2D(t * 9, 50), _n.GetNoise2D(t * 7, 90)) * Tremor : Vector3.Zero;
-            return new Transform3D(basis, GlobalTransformInterpolatedOrigin + new Vector3(0, EyeHeight + b, 0) + basis.X * s + tr);
+            // a neck, not a pole: looking down brings the eyes forward and lower
+            float down = Mathf.Max(0, -_pitch); var nod = new Basis(Vector3.Up, _yaw) * new Vector3(0, -0.075f * (1 - Mathf.Cos(down)), -0.085f * Mathf.Sin(down)); var own = new Transform3D(basis, GlobalTransformInterpolatedOrigin + new Vector3(0, EyeHeight + b, 0) + basis.X * s + nod + tr); return _outside <= 0.001f ? own : own.InterpolateWith(Outside(basis, tr), _outside * _outside * (3 - 2 * _outside));
         }
+    }
+    float _outside, _room = 1, _aside = 1; readonly SphereShape3D _ball = new() { Radius = 0.13f };
+    /// <summary>The camera behind him: over his right shoulder, and as far back as the room lets it.</summary>
+    Transform3D Outside(Basis look, Vector3 shake) { var head = GlobalTransformInterpolatedOrigin + new Vector3(0, 1.60f, 0); var side = new Basis(Vector3.Up, _yaw).X; var pivot = head + side * (Aside * _aside) + new Vector3(0, 0.07f, 0); return new Transform3D(look, pivot + look.Z * (Away * _room) + shake); }
+    const float Aside = 0.42f, Away = 1.85f;
+    void Room(float d)
+    {
+        // how far the way is free: first out past the shoulder, then back. It comes in at once and goes out slowly
+        _outside = Mathf.MoveToward(_outside, Behind ? 1 : 0, d / 0.45f); if (_outside <= 0 || !IsInsideTree()) { _room = _aside = 1; return; } float Free(Vector3 from, Vector3 way) { var q = new PhysicsShapeQueryParameters3D { Shape = _ball, Transform = new Transform3D(Basis.Identity, from), Motion = way, CollisionMask = 1, Exclude = [GetRid()] }; var o = GetWorld3D().DirectSpaceState.CastMotion(q); return o.Length > 0 ? o[0] : 1; }
+        var head = GlobalTransformInterpolatedOrigin + new Vector3(0, 1.67f, 0); var side = new Basis(Vector3.Up, _yaw).X; float a = Free(head, side * Aside); _aside = a < _aside ? a : Mathf.Lerp(_aside, a, 1 - Mathf.Exp(-d * 4)); float r = Free(head + side * (Aside * _aside), Basis.FromEuler(new Vector3(_pitch, _yaw, 0)).Z * Away); _room = r < _room ? r : Mathf.Lerp(_room, r, 1 - Mathf.Exp(-d * 3.5f));
     }
     Vector3 GlobalTransformInterpolatedOrigin => IsInsideTree() ? GetGlobalTransformInterpolated().Origin : Position;
 
     public void Take(Station s) { _station = s; _vel = Vector3.Zero; }
     public void Give(Station s) { if (_station == s) _station = null; }
     public bool HasControl => _station == null && CanMove;
+    /// <summary>True while a job, a chair or a table has his eyes.</summary>
+    public bool AtStation => _station != null;
 
     public override void _UnhandledInput(InputEvent e)
     {
@@ -97,23 +111,27 @@ public partial class Noah : CharacterBody3D
         if (moved > 0.0005f && !Airborne)
         {
             float stride = run ? 1.05f : 0.78f; _stride += moved; _bob += moved / (stride * 2);
-            if (_stride > stride) { _stride = 0; Step(run); }
+            if (_stride > stride) { _stride = 0; if (!NoahBody.Real) Step(run); }
         }
         _lean = Mathf.Lerp(_lean, -i.X * 0.008f, 1 - Mathf.Exp(-d * 4));
     }
 
     /// <summary>What the floor sounds like here; modules set this.</summary>
     public string FloorKind = "metal";
-    void Step(bool run) => Sfx.I.Play("step_" + FloorKind, run ? -5 : -9, (float)GD.RandRange(0.94, 1.06));
+    void Step(bool run, float hard = 0.5f) => Sfx.I.Play("step_" + FloorKind, run ? -5 : Mathf.Lerp(-15, -8, Mathf.Clamp(hard * 1.6f, 0, 1)), (float)GD.RandRange(0.94, 1.06));
 
     public override void _Process(double delta)
     {
         float d = (float)delta;
         var stick = Input.GetVector("look_left", "look_right", "look_up", "look_down");
         if (_station == null && CanLook && stick.LengthSquared() > 0.001f) { _yaw -= stick.X * d * 2.6f; _pitch = Mathf.Clamp(_pitch - stick.Y * d * 1.9f, -1.45f, 1.45f); }
+        if (HasControl && Input.IsActionJustPressed("behind")) Behind = !Behind; Room(d); _busy = _station == null ? 0 : _busy + d;
         if (_station == null) { Eye.GlobalTransform = EyeHome; Eye.Fov = Mathf.Lerp(Eye.Fov, BaseFov, 1 - Mathf.Exp(-d * 6)); }
+        // from outside he is seen whole; at a job, once the camera has come in, only the arm that works
+        if (NoahBody.Real && Body.Stance is "" or "stand") Body.Whole = Body.Stance == "stand" ? Body.Whole : _outside > 0 && _busy < 0.4f && Eye.GlobalPosition.DistanceTo(Body.Head.Origin) > 0.36f; Lamp.At = NoahBody.Real && _outside > 0.5f && _station == null ? new Transform3D(Basis.FromEuler(new Vector3(_pitch * 0.6f, _yaw, 0)), Body.Head.Origin) : null;
         Aim();
     }
+    float _busy;
 
     void Aim()
     {
@@ -145,27 +163,30 @@ public partial class Noah : CharacterBody3D
 }
 
 /// <summary>
-/// Noah's right hand: pale plates over dark joints. Rests out of sight and reaches to what he touches.
-/// The fingers and forearm belong to <see cref="HandRig"/>; this decides where the hand goes.
+/// Noah's right hand, for jobs and stations: the calls are the same as ever, the arm is his own (<see cref="NoahBody"/>).
+/// Until his body is there the old hand (<see cref="HandRig"/>) stands in.
 /// </summary>
 public partial class Hand : Node3D
 {
-    HandRig _rig = null!; Transform3D? _target; float _reach; Transform3D _shown;
+    HandRig? _rig; Transform3D? _target; float _reach; Transform3D _shown = Hidden; static NoahBody? Body => NoahBody.Real ? Noah.I?.Body : null;
     static readonly Transform3D Hidden = new(Basis.FromEuler(new Vector3(-0.5f, 0.3f, 0.1f)), new Vector3(0.34f, -0.55f, -0.32f));
     static readonly Dictionary<string, string> Also = new() { ["press"] = "point", ["touch"] = "rest_on" };
 
-    public override void _Ready() { _rig = new HandRig(); AddChild(_rig); _shown = Hidden; Transform = Hidden; Visible = false; }
+    public override void _Ready() { Transform = Hidden; Visible = false; }
+    HandRig Old { get { if (_rig == null) AddChild(_rig = new HandRig()); return _rig; } }
     /// <summary>Reach for a place in the world. The marker's -Z points along the fingers, +Y is the back of the hand.</summary>
-    public void Reach(Transform3D world, string pose = "rest_on") { _target = world; Pose(pose); }
-    public void Rest() { _target = null; Pose("rest"); }
-    public void Pose(string pose) => _rig.Pose(Also.TryGetValue(pose, out var p) ? p : pose);
+    public void Reach(Transform3D world, string pose = "rest_on") { _target = world; if (Body is { } b) b.HandTo(false, world, pose, 0.42f); else Pose(pose); }
+    public void Rest() { _target = null; if (Body is { } b) b.HandTo(false, null, "rest", 0.45f); else if (_rig != null) Pose("rest"); }
+    public void Pose(string pose) { if (Body is { } b) b.HandPose(false, pose); else Old.Pose(Also.TryGetValue(pose, out var p) ? p : pose); }
     /// <summary>A push or squeeze on top of the pose, 0 to 1.</summary>
-    public float Press { get => _rig.Press; set => _rig.Press = value; }
+    public float Press { get => _press; set { _press = value; if (Body is { } b) b.HandPress(false, value); else if (_rig != null) _rig.Press = value; } }
+    float _press;
     /// <summary>True once the hand has arrived.</summary>
-    public bool There => _reach > 0.98f;
+    public bool There => Body is { } b ? b.HandThere(false) : _reach > 0.98f;
 
     public override void _Process(double delta)
     {
+        if (Body != null) { Visible = false; return; }
         float d = (float)delta; _reach = Mathf.MoveToward(_reach, _target == null ? 0 : 1, d * 2.6f);
         Visible = _reach > 0.01f; if (!Visible) return;
         float k = _reach * _reach * (3 - 2 * _reach);

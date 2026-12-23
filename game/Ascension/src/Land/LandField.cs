@@ -25,6 +25,7 @@ public partial class LandField : Node3D
     }
     public override void _ExitTree() { foreach (var r in _rids) RenderingServer.FreeRid(r); _rids.Clear(); _live.Clear(); _spare.Clear(); }
 
+    public void Cast(bool on) { foreach (var r in _rids) RenderingServer.InstanceGeometrySetCastShadowsSetting(r, on && Shadows ? RenderingServer.ShadowCastingSetting.On : RenderingServer.ShadowCastingSetting.Off); }
     /// <summary>Choose tiles for an eye here, this high above the ground. Cheap when little has changed.</summary>
     public void Look(Vector3 eye, float up)
     {

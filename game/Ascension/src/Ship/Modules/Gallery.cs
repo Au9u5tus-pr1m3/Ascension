@@ -15,8 +15,8 @@ public partial class Gallery : ArkModule
     {
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; if (Model != null) PortSide.Reskin(Model, PortSide.Pane);
         AddChild(_bench = new Bench(this, "bench") { Yaw = 95, Down = 42, Up = 52, Fov = 68 }); AddChild(_scope = new Scope(this));
-        if (AddUse("bench", "Sit", _bench.Sit, 1.7f) is { } b) b.When = () => !_bench.Active && !_scope.Active; if (AddUse("scope", "Look through", _scope.Look, 1.5f) is { } s) s.When = () => !_bench.Active && !_scope.Active;
-        _well = Part("recess"); if (_well != null) PortSide.Reskin(_well, Hull); Outside.Shown += Show; AddChild(_fill = new OmniLight3D { Name = "Shine", Position = new Vector3(0, 1.5f, 7.0f), OmniRange = 7.5f, OmniAttenuation = 0.9f, LightEnergy = 0, LightSpecular = 0.15f, LightVolumetricFogEnergy = 0, ShadowEnabled = false, Visible = false });
+        if (AddUse("bench", "Sit", _bench.Sit, 2.1f) is { } b) b.When = () => !_bench.Active && !_scope.Active; if (AddUse("scope", "Look through", _scope.Look, 1.5f) is { } s) { s.When = () => !_bench.Active && !_scope.Active; _scope.Offer = s; }
+        _well = Parts("recess").Concat(Parts("fine_glass_recess")).ToArray(); foreach (var w in _well) PortSide.Reskin(w, Hull); Outside.Shown += Show; AddChild(_fill = new OmniLight3D { Name = "Shine", Position = new Vector3(0, 1.5f, 7.0f), OmniRange = 7.5f, OmniAttenuation = 0.9f, LightEnergy = 0, LightSpecular = 0.15f, LightVolumetricFogEnergy = 0, ShadowEnabled = false, Visible = false });
     }
     static readonly Dictionary<string, Material?> Plates = new();
     /// <summary>The ship's outer plates seen from three metres off: the same metal, with finer wear than from outside.</summary>
@@ -25,7 +25,7 @@ public partial class Gallery : ArkModule
         if (n is not ("hull" or "hull_pale")) return null; if (Plates.TryGetValue(n, out var had)) return had; var m = (ShaderMaterial)Mats.Get(n).Duplicate(); m.SetShaderParameter("scale", 0.55f); m.SetShaderParameter("bump", 0.22f); m.SetShaderParameter("pattern_scale", 1.6f); m.SetShaderParameter("scratch", 0.3f); m.SetShaderParameter("vary", 0.34f); return Plates[n] = m;
     }
     // the well in the hull belongs to the view from in here
-    Node3D? _well; void Show(bool outside) { if (_well != null) _well.Visible = !outside; }
+    Node3D[] _well = []; void Show(bool outside) { foreach (var w in _well) w.Visible = !outside; }
     public override void _ExitTree() => Outside.Shown -= Show;
     public override void _Process(double delta)
     {
@@ -43,7 +43,7 @@ public partial class Scope : Station
 {
     readonly ArkModule _m; readonly Node3D? _yaw, _tube; CanvasLayer _layer = null!; ScopeSheet _sheet = null!;
     Vector2 _aim = new(-0.10f, 0.06f), _want = new(-0.10f, 0.06f); float _near = 8, _nearWant = 8, _dark = 1, _tick; bool _inside, _out; Transform3D _pivot;
-    const float Side = 66, Up = 46, Down = 52, Least = 4, Most = 22;
+    const float Side = 70, Up = 46, Down = 52, Least = 4, Most = 22;
     /// <summary>How much closer things look, and how far the dark round the picture has opened.</summary>
     public float Power => _near;
     public float Open_ => _dark; public bool Inside => _inside; public float Since { get; private set; }
@@ -59,14 +59,44 @@ public partial class Scope : Station
     }
     /// <summary>The tube's turn in the room: towards the glass is +Z, left of it is +X.</summary>
     Basis Turned => new Basis(Vector3.Up, _aim.X) * new Basis(Vector3.Right, -_aim.Y);
-    void Pose() { if (_yaw != null) _yaw.Rotation = new Vector3(0, _aim.X, 0); if (_tube != null) _tube.Rotation = new Vector3(-_aim.Y, 0, 0); }
+    void Pose()
+    {
+        if (_yaw != null) _yaw.Rotation = new Vector3(0, _aim.X, 0); if (_tube != null) _tube.Rotation = new Vector3(-_aim.Y, 0, 0); if (Offer is not { } o || !IsInsideTree()) return;
+        // where he stands and where his hand goes turn with it
+        var foot = _pivot.Origin + new Basis(Vector3.Up, _aim.X) * new Vector3(0, 0, -1.02f); o.Position = foot with { Y = 0 }; o.Hand = _m.GlobalTransform * new Transform3D(Turned * new Basis(Vector3.Up, Mathf.Pi), _pivot.Origin + Turned * new Vector3(0.075f, 0.02f, -0.43f));
+    }
+    /// <summary>The offer to look through it, which moves with the eyepiece.</summary>
+    public UsePoint? Offer; bool _touched; float _rest;
+    /// <summary>Until somebody touches it, it stands a little to one side of something worth finding, and follows it as the sky turns.</summary>
+    void Rest(float d)
+    {
+        if (_touched || !_m.Near || SpaceView.I is null || (_rest -= d) > 0) return; _rest = 1; var eye = _m.GlobalTransform * _pivot.Origin; var outward = _m.GlobalBasis.Z; float best = -1; Vector2 to = _aim;
+        foreach (var (dir, size, name, _) in Things(eye))
+        {
+            var at = dir; bool world = size > 0.3f; if (world) { float a = dir.AngleTo(outward); at = a <= size ? outward : dir.Slerp(outward, size / a); } var l = _m.GlobalBasis.Transposed() * at; var q = new Vector2(Mathf.Atan2(l.X, l.Z), Mathf.Asin(Mathf.Clamp(l.Y, -1, 1))); if (!world) q += new Vector2(l.X > 0 ? -0.045f : 0.045f, -0.026f);
+            if (q != Held(q)) continue; float s = (name == "Gate 4" ? 3 : world ? 2.5f : size > 0.012f ? 2 : 1) - q.Length() * 0.2f; if (s > best) { best = s; to = q; }
+        }
+        if (best > 0) { _aim = _want = to; Pose(); }
+    }
     Transform3D Eye(float back) => _m.GlobalTransform * new Transform3D(Turned * new Basis(Vector3.Up, Mathf.Pi), _pivot.Origin + Turned * new Vector3(0, 0, -back));
     /// <summary>Beyond the hull, with nothing of the ship in the way. What he looks at is so far off that it makes no difference.</summary>
     Transform3D Out => _m.GlobalTransform * new Transform3D(Turned * new Basis(Vector3.Up, Mathf.Pi), new Vector3(_pivot.Origin.X, 1.5f, 14.5f));
 
+    MeshInstance3D? _deep; ShaderMaterial? _deepMat;
+    /// <summary>With his eye to it the sky fills with stars too faint to see without, and the bright ones are points again, however close he looks.</summary>
+    void Sky(bool on)
+    {
+        if (SpaceView.I?.GetNodeOrNull<MeshInstance3D>("Sky")?.MaterialOverride is not ShaderMaterial sky || SpaceView.I is not { } v) { if (_deep != null) _deep.Visible = false; return; }
+        bool shift = v.Now is SpaceView.Mode.Gate or SpaceView.Mode.Crossing; if (!shift) sky.SetShaderParameter("star_smear", on ? 0.6f / _near : 1f); if (!on) { if (_deep != null) _deep.Visible = false; return; }
+        if (_deep == null) { _deepMat = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/scope_stars.gdshader"), RenderPriority = -90 }; _deep = new MeshInstance3D { Name = "DeepSky", TopLevel = true, Mesh = new BoxMesh { Size = Vector3.One * 40000 }, MaterialOverride = _deepMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled, ExtraCullMargin = 16384, IgnoreOcclusionCulling = true, PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off }; AddChild(_deep); }
+        bool far = v.Now == SpaceView.Mode.FarSystem; _deep.Visible = true; _deep.GlobalPosition = Cam.GlobalPosition; _deepMat!.SetShaderParameter("band_map", sky.GetShaderParameter(far ? "band_far" : "band_home")); _deepMat.SetShaderParameter("turn", sky.GetShaderParameter(far ? "far_sky" : "home_sky"));
+        var to = v.WorldCentre - Cam.GlobalPosition; bool globe = v.Now is SpaceView.Mode.Neptune or SpaceView.Mode.FarSystem && v.GlobeRadius > 0 && to.Length() > v.GlobeRadius; var d = to.Normalized(); _deepMat.SetShaderParameter("disc", globe ? new Vector4(d.X, d.Y, d.Z, Mathf.Cos(Mathf.Min(1.55f, Mathf.Asin(v.GlobeRadius / to.Length()) * 1.015f))) : new Vector4(0, 0, 1, 2));
+        var g = v.GateDirection; _deepMat.SetShaderParameter("ring", new Vector4(g.X, g.Y, g.Z, Mathf.Cos(0.016f)));
+    }
+
     public void Look()
     {
-        if (Active || Noah.I is not { HasControl: true }) return; _inside = _out = false; _dark = 1; Since = 0; _want = _aim; NoahBody.I?.Take("stand", Stand(), 0.8f); Sfx.I.Play("cloth", -16); Open(Eye(0.70f), 34, 1.15f);
+        if (Active || Noah.I is not { HasControl: true }) return; _inside = _out = false; _touched = true; _dark = 1; Since = 0; _want = _aim; NoahBody.I?.Take("stand", Stand(), 0.8f); Sfx.I.Play("cloth", -16); Open(Eye(0.70f), 34, 1.15f);
     }
     /// <summary>Scripted play: point it somewhere.</summary>
     public void Point(Vector3 dir, float near) { var l = _m.GlobalBasis.Transposed() * dir.Normalized(); _want = Held(new Vector2(Mathf.Atan2(l.X, l.Z), Mathf.Asin(Mathf.Clamp(l.Y, -1, 1)))); _nearWant = Mathf.Clamp(near, Least, Most); }
@@ -85,7 +115,7 @@ public partial class Scope : Station
 
     public override void _Process(double delta)
     {
-        base._Process(delta); float d = (float)delta; if (!Active) { if (_layer.Visible) { _dark = Mathf.MoveToward(_dark, 1, d * 2.6f); if (_dark >= 1) _layer.Visible = false; } return; }
+        base._Process(delta); float d = (float)delta; if (!Active) { Rest(d); if (_layer.Visible) { _dark = Mathf.MoveToward(_dark, 1, d * 2.6f); if (_dark >= 1) _layer.Visible = false; } return; }
         if (Leaving) { _dark = Mathf.MoveToward(_dark, 1, d * 2.2f); return; }
         // the dark closes round the eye on the way in, opens on the sky, and closes again before he steps back
         if (!_inside) { Since += d; if (Since > 0.62f) _dark = Mathf.MoveToward(_dark, 0, d * 2.2f); } else if (_out) _dark = Mathf.MoveToward(_dark, 0, d * 5f); else _dark = Mathf.MoveToward(_dark, 1, d * 1.7f);
@@ -94,12 +124,12 @@ public partial class Scope : Station
     {
         if (!_inside) { if (_dark > 0.001f) return; _inside = true; Since = 0; ViewAt = Out; ViewFov = Wide; Sfx.I.Play("knob", -16, 0.8f); return; }
         Since += d; if (Input.IsActionJustPressed("leave")) _out = true;
-        if (_out) { if (_dark > 0.001f) return; _inside = false; ViewAt = Eye(0.70f); ViewFov = 34; Seen = _held = ""; Named = 0; Close(); return; }
+        if (_out) { if (_dark > 0.001f) return; _inside = false; Sky(false); ViewAt = Eye(0.70f); ViewFov = 34; Seen = _held = ""; Named = 0; Close(); return; }
         var s = Input.GetVector("look_left", "look_right", "look_up", "look_down") + Input.GetVector("left", "right", "fwd", "back"); if (s.LengthSquared() > 0.001f) Turn(-s.X * d * 3f / _near, -s.Y * d * 3f / _near); if (Input.IsActionPressed("hurry")) _nearWant = Mathf.Min(Most, _nearWant + d * 9);
         // a heavy, well oiled thing: it follows the hand and comes to rest
         var was = _aim; _aim = _aim.Lerp(_want, 1 - Mathf.Exp(-d * 6)); _near = Mathf.Lerp(_near, _nearWant, 1 - Mathf.Exp(-d * 5)); Pose(); NoahBody.I?.Carry(Stand()); ViewAt = Out; ViewFov = Wide;
         _tick += (_aim - was).Length(); if (_tick > 0.030f) { _tick = 0; Sfx.I.Play("dial_tick", -31, 1.25f); }
-        Find(d);
+        Find(d); Sky(true);
     }
     float Wide => Mathf.RadToDeg(2 * Mathf.Atan(Mathf.Tan(Mathf.DegToRad(30)) / _near));
 
@@ -108,9 +138,9 @@ public partial class Scope : Station
     {
         ["lantern"] = ("Lantern", "carries our messages"), ["warden"] = ("Warden", "watches over the fleet"), ["seedrunner"] = ("Seedrunner", "looks ahead for us"), ["harvester"] = ("Harvester", "brings fuel up from the giants"), ["forge"] = ("Forge", "makes whatever we need"), ["cradle"] = ("Cradle", "studies living things, far from the rest"),
     };
-    IEnumerable<(Vector3 Dir, float Size, string Name, string What)> Things()
+    IEnumerable<(Vector3 Dir, float Size, string Name, string What)> Things(Vector3 eye)
     {
-        if (SpaceView.I is not { } v) yield break; bool home = v.Now is SpaceView.Mode.Neptune or SpaceView.Mode.Cruise; var eye = Cam.GlobalPosition;
+        if (SpaceView.I is not { } v) yield break; bool home = v.Now is SpaceView.Mode.Neptune or SpaceView.Mode.Cruise;
         if (Fleet.I is { Visible: true } f) foreach (var c in f.GetChildren()) if (c is Node3D { Visible: true } n) foreach (var b in n.GetChildren()) if (Ships.TryGetValue(b.Name, out var what)) { var to = n.GlobalPosition - eye; yield return (to.Normalized(), 24 / Mathf.Max(60, to.Length()), what.Item1, what.Item2); }
         var world = v.GlobeRadius > 0 ? v.WorldCentre - eye : Vector3.Zero; bool globe = v.Now is SpaceView.Mode.Neptune or SpaceView.Mode.FarSystem; float disc = globe && v.GlobeRadius > 0 && world.Length() > v.GlobeRadius ? Mathf.Asin(v.GlobeRadius / world.Length()) : 0; bool Hidden(Vector3 dir) => disc > 0 && dir.AngleTo(world) < disc;
         if (!Hidden(v.StarDirection)) yield return (v.StarDirection, 0.006f, home ? "The Sun" : Gate4System.StarName, home ? v.Voyage <= 0 ? "its light left four hours ago" : "falling behind us" : "the star of this system");
@@ -121,7 +151,7 @@ public partial class Scope : Station
     void Find(float d)
     {
         var to = -Cam.GlobalBasis.Z; float slack = Mathf.DegToRad(Wide) * 0.13f, best = 99; string name = "", what = "";
-        foreach (var (dir, size, n, w) in Things()) if (dir.AngleTo(to) < size + (size < 0.3f ? slack : 0) && size < best) { best = size; name = n; what = w; }
+        foreach (var (dir, size, n, w) in Things(Cam.GlobalPosition)) if (dir.AngleTo(to) < size + (size < 0.3f ? slack : 0) && size < best) { best = size; name = n; what = w; }
         if (name != _held) { _held = name; _heldFor = 0; } else _heldFor += d;
         bool on = name != "" && _heldFor > 0.45f; if (on && Seen != name && Named <= 0.01f) { Seen = name; About = what; Sfx.I.Play("ui_tick", -24, 0.8f, "Ui"); } Named = Mathf.MoveToward(Named, on && Seen == name ? 1 : 0, d * 2.6f);
     }

@@ -75,7 +75,7 @@ for a, ra, b, rb, y, st in [((0, 28.5), RG, (-26, 20.5), RG, 12.6, 'main'), ((0,
 
 # ---------------------------------------------------------------- two pockets behind round windows
 for i, (x, z) in enumerate([(-21.5, 112), (-9, 120), (-32, 126), (6, 113), (21.5, 116), (33, 124), (14, 131), (-20, 136)]): seq = ['adbas', 'sbdab', 'bcdas', 'dabsb'][i % 4]; [put(KIND[c], x, -20 + j * 8 - 3 * (i % 3), z, 50 * i + 130 * j, 'stern') for j, c in enumerate(seq)]
-for i, (x, z) in enumerate([(-28.4, -12.6), (-23.1, -16.4), (-28.2, -21.8), (-24.2, -23.0)]): [put(MK[c], x, -14 + j * 8 - 2 * i, z, 40 * i + 77 * j, 'prow') for j, c in enumerate(['daRd', 'cdad', 'dacd', 'adca'][i].lower())]
+for i, (x, z) in enumerate([(-28.4, -12.6), (-23.1, -16.4), (-28.2, -21.8), (-24.2, -23.0)]): [put(MK[c], x, -14 + j * 8 - 2 * i, z, 40 * i + 77 * j, 'prow') for j, c in enumerate(['dar', 'cda', 'dac', 'adc'][i])]          # no higher: their heads would stand over the wall of the open well, against the stars
 
 for x, yw in ((-6.0, -90), (-19.95, 90)): put('casing_2', x, 0, 103.6, yw, 'stern')          # the reactor's outside and what lies across from it, behind the aft crossing
 

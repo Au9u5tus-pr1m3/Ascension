@@ -38,7 +38,7 @@ public partial class CrawlerBay : ArkModule
         foreach (int i in docks)
         {
             if (Mark($"perch_{i:00}") is not { } m) continue; Markers.Remove(m.Name);
-            var c = new Crawler { Name = $"resident_{i}", Stance = 0.7f }; AddChild(c); var g = GlobalTransform * m.At; c.Place(g.Origin, g.Basis.Y, -g.Basis.Z); c.Sleep(); _own.Add(c);
+            var c = new Crawler { Name = $"resident_{i}", Stance = 0.7f }; AddChild(c); var g = GlobalTransform * m.At; if (CrawlNet.Of(Id)?.Docks.GetValueOrDefault(m.Name) is { } dock) c.Take(dock, GlobalTransform); else c.Place(g.Origin, g.Basis.Y, -g.Basis.Z); c.Sleep(); _own.Add(c);
         }
     }
 

@@ -92,7 +92,8 @@ public sealed partial class SurveyRules
             var (k, v) = Split(fx); Form? form = k is "useful" or "danger" or "inert" && v != "" ? Enum.Parse<Form>(v) : null;
             // With every case full, something new pushes out the oldest thing aboard.
             void Pack(Find f) { if (CasesLeft(t) == 0 && t.Finds.Count > 0) t.Finds.RemoveAt(0); t.Finds.Add(f); }
-            void Add(Nature n) => Pack(SiteMaker.MakeFind(site, ground, main, n, t.Rounds + 1, false, Data, Roll("made"), form));
+            Find Made(Find f) { f.Id = S.NextId++ * 100 + 99; return f; }
+            void Add(Nature n) => Pack(Made(SiteMaker.MakeFind(site, ground, main, n, t.Rounds + 1, false, Data, Roll("made"), form)));
             switch (k)
             {
                 case "find": if (site.Finds.Count > 0) { Pack(site.Finds[0]); site.Finds.RemoveAt(0); } else Add(Nature.Inert); break;
@@ -104,7 +105,7 @@ public sealed partial class SurveyRules
                 case "flag": t.Flags.Add(v); break;
                 case "days": days += Num(v); break;
                 case "home": home = true; break;
-                case "rich": for (int i = 0; i < (int)Num(v); i++) site.Finds.Insert(0, SiteMaker.MakeFind(site, ground, main, Roll("rich").Chance(0.6) ? Nature.Useful : Nature.Inert, 3, false, Data, Roll("made"))); break;
+                case "rich": for (int i = 0; i < (int)Num(v); i++) site.Finds.Insert(0, Made(SiteMaker.MakeFind(site, ground, main, Roll("rich").Chance(0.6) ? Nature.Useful : Nature.Inert, 3, false, Data, Roll("made")))); break;
                 case "reveal":
                     var hid = site.Hazards.Where(h => SightOf(site, h.Kind) != Sight.Clear && (v == "" || h.Kind == Enum.Parse<Hazard>(v))).Select(h => h.Kind).ToList(); if (hid.Count > 0) site.Met.Add(hid[0]); break;
                 case "stir":

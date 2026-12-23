@@ -3,7 +3,7 @@ render_mode unshaded, shadows_disabled, cull_disabled, blend_add, depth_draw_nev
 // A soft shaft of light from high above. One upright card that turns to the eye and fades where it meets things.
 #include "res://shaders/ship/stacks_haze.gdshaderinc"
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
-uniform float strength = 0.02;
+uniform float strength = 0.042;
 uniform vec3 tint = vec3(0.55, 0.80, 1.05);
 instance uniform float seed : instance_index(3) = 0.0;
 varying vec3 wp;

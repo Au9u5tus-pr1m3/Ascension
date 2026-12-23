@@ -1,0 +1,92 @@
+using Godot;
+
+namespace Ascension;
+
+/// <summary>
+/// A walk through the hollows in the real ship, doors and all: -- --gpu --scene scenes/test_stacktour.tscn --stage Cruise --views tour [--do pic+walk_p+walk_s+room_p+room_s]
+/// walk_x goes from the core crossing through the Stacks to the hull crossing and checks the floor under him all the way, sits on the bench, and looks at him from the side on the stairs.
+/// room_x sits down in the viewing room and puts his eye to the telescope. Notes go to captures/tour.log. No key pressed by whoever uses the PC reaches it.
+/// </summary>
+public partial class StacksTour : Node3D
+{
+    readonly System.Text.StringBuilder _b = new(); Camera3D _side = null!;
+    void Note(string s) { _b.AppendLine(s); Shot.I.Log(s); try { File.WriteAllText(ProjectSettings.GlobalizePath("res://captures/tour.log"), _b.ToString()); } catch { } }
+    async Task Frame() => await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+    async Task Wait(double s) { var t = Time.GetTicksMsec(); while ((Time.GetTicksMsec() - t) / 1000.0 < s) await Frame(); }
+    async Task Grab(string name) { await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/{name}.jpg"); }
+
+    public override void _Ready() { foreach (var a in InputMap.GetActions()) InputMap.ActionEraseEvents(a); AddChild(_side = new Camera3D { Fov = 50, Near = 0.05f, Far = 60000 }); AddChild(Keep.Load<PackedScene>("res://scenes/ark.tscn").Instantiate()); _ = Go(); }
+    async Task Go()
+    {
+        try
+        {
+            while (Ark.I is not { Here: not "" }) await Frame(); await Wait(4); Say.I.Clear(); Noah.I.CanUse = true;
+            foreach (var what in Shot.I.Arg("do", "walk_p+walk_s+room_p+room_s").Split('+')) switch (what) { case "walk_p": await Walk(true); break; case "walk_s": await Walk(false); break; case "room_p": await Room(true); break; case "room_s": await Room(false); break; case "pic": await Picture(); break; }
+        }
+        catch (Exception e) { Note($"PROBLEM: {e}"); }
+        Note("TOUR DONE"); Shot.I.SaveLog("res://captures/views.png"); GetTree().Quit();
+    }
+
+    /// <summary>Praj's own picture of this place, with Noah in it: on the stairs, looking up along the bridge.</summary>
+    async Task Picture()
+    {
+        var n = Noah.I; n.Place(new Vector3(-12.72f, -1.35f, 19.55f), 210, -2); n.CanMove = true; await Wait(3); Hud.I.Visible = false; n.Body.Whole = true; n.Drive = new Vector2(0, -1); double t = 0; int k = 0;
+        while (k < 5) { await Frame(); t += GetProcessDeltaTime(); if (t < 0.34 + k * 0.13) continue; var f = n.GlobalPosition; _side.Fov = 40; _side.GlobalPosition = f + new Vector3(-1.56f, 1.18f, -2.70f); _side.RotationDegrees = new Vector3(-1, 199, 0); _side.MakeCurrent(); await Frame(); await Grab($"tp_pic{k}"); k++; }
+        n.Drive = null; _side.Fov = 50; await Wait(0.6); _side.GlobalPosition = new Vector3(-16.2f, -1.35f, 13.4f); _side.LookAt(n.GlobalPosition + new Vector3(1.2f, 1.6f, 1)); await Wait(0.3); await Grab("tp_pic5"); n.Body.Whole = false; n.Eye.MakeCurrent(); Hud.I.Visible = true; Note($"picture taken, body {(NoahBody.Real ? "shown" : "not shown yet")}");
+    }
+
+    /// <summary>From the side, two and a half metres off, with his head on.</summary>
+    async Task From(Vector3 off, string name)
+    {
+        var n = Noah.I; bool was = n.Body.Whole; n.Body.Whole = true; for (int i = 0; i < 3; i++) { var at = n.GlobalPosition; _side.GlobalPosition = at + off; _side.LookAt(at + new Vector3(0, 0.75f, 0)); _side.MakeCurrent(); await Frame(); } await Grab(name); n.Body.Whole = was; n.Eye.MakeCurrent();
+    }
+
+    async Task Walk(bool port)
+    {
+        string walk = port ? "stacks_p" : "stacks_s", core = port ? "core_p2" : "core_s2", hull = port ? "bridge_p1" : "bridge_s1", tag = port ? "tp" : "ts"; float sx = port ? -1 : 1; var n = Noah.I; var m = Ark.I!.Places[walk]; var xf = m.GlobalTransform;
+        var p = m.Mark("path")!; var pts = p.Props["pts"].EnumerateArray().Select(q => new Vector2((float)q[0].GetDouble(), (float)q[1].GetDouble())).ToArray(); var ys = p.Props["ys"].EnumerateArray().Select(q => (float)q.GetDouble()).ToArray();
+        var way = pts.Select((q, i) => xf * new Vector3(q.X, ys[i], q.Y)).ToList(); if (port) way.Reverse();          // from amidships forward, on either side
+        var all = new List<Vector3> { new(sx * 5, 0, 48), new(sx * 9, 0, 48), new(sx * 12.8f, 0, 48) }; all.AddRange(way); all.AddRange(new Vector3[] { new(sx * 13, 0, 0.3f), new(sx * 17, 0, 0), new(sx * 21, 0, 0), new(sx * 25.6f, 0, 0) });
+        n.Place(new Vector3(sx * 3.4f, 0.02f, 48), port ? 90 : -90); await Wait(2.5); Note($"--- {walk}: {all.Count} points"); n.CanMove = true; n.DriveHurry = false;
+        int at = 0, falls = 0, shots = 0; float worst = 0; double still = 0, t = 0; bool sat = false; string here = ""; var land = m.At("use_bench").Origin; var seen = new HashSet<string>(); double ms = 0; int fr = 0; var vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(vp, true);
+        while (at < all.Count)
+        {
+            await Frame(); double d = GetProcessDeltaTime(); t += d; ms += RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp); fr++; if (Ark.I.Here != here) { Note($"{t,6:0.0}s in {Ark.I.Here,-10} at {n.GlobalPosition:0.0}  (card {ms / Math.Max(1, fr):0.0} ms in {here})"); here = Ark.I.Here; ms = 0; fr = 0; }
+            var v = all[at] - n.GlobalPosition; v.Y = 0; var next = at + 1 < all.Count ? (all[at + 1] - all[at]) with { Y = 0 } : v; if (v.Length() < 0.30f || v.Length() < 1.0f && v.Dot(next) < 0) { at++; still = 0; continue; }
+            n.Look = new Vector2(Mathf.LerpAngle(n.Look.X, Mathf.Atan2(-v.X, -v.Z), 1 - Mathf.Exp(-(float)d * 6)), -0.10f); n.Drive = new Vector2(0, -1);
+            // the floor he should be on, from the line of the walk
+            var l = xf.AffineInverse() * n.GlobalPosition; if (l.Z > 0.3f && l.Z < 43.7f && Mathf.Abs(l.X) < 5) { float want = Floor(pts, ys, new Vector2(l.X, l.Z)), off = l.Y - want; if (Mathf.Abs(off) > Mathf.Abs(worst)) worst = off; if (Mathf.Abs(off) > 0.30f && falls++ < 4) Note($"PROBLEM: {off:0.00} m off the floor at {l:0.00}"); }
+            if (n.GlobalPosition.Y < -6) { Note($"PROBLEM: he fell at {all[at]:0.0}"); break; }
+            var vel = n.Velocity with { Y = 0 }; still = vel.Length() < 0.25f ? still + d : 0; if (still > 3.5) { Note($"PROBLEM: stuck at {n.GlobalPosition:0.00}, local {l:0.00}, on the way to {all[at]:0.0}"); break; }
+            // pictures on the way
+            async Task Once(string k, bool when, Func<Task> f) { if (when && seen.Add(k)) { shots++; await f(); } }
+            float z = l.Z, side = port ? 1 : -1; await Once("cross", Mathf.Abs(n.GlobalPosition.X) > 11.6f && at < 4, () => Grab(tag + "_cross")); await Once("bridge", z is > 30 and < 31, () => Grab(tag + "_bridge")); await Once("late", z is > 21.8f and < 22.6f, () => Grab(tag + "_head"));
+            await Once("up_eye", z is > 16.6f and < 17.2f, () => Grab(tag + "_steps")); await Once("up", z is > 17.4f and < 18.2f, () => From(xf.Basis * new Vector3(-1.9f, 0.5f, 1.7f), tag + "_side")); await Once("low", z is > 3.2f and < 4.2f, () => From(xf.Basis * new Vector3(2.4f, 0.4f, 0.5f), tag + "_side2")); await Once("first", z is > 1.9f and < 2.6f, () => Grab(tag + "_down"));
+            if (!sat && new Vector2(n.GlobalPosition.X - land.X, n.GlobalPosition.Z - land.Z).Length() < 1.9f && Mathf.Abs(n.GlobalPosition.Y - land.Y) < 0.3f) { sat = true; n.Drive = Vector2.Zero; await Sit((m as StackWalk)!.Seat, tag); }
+        }
+        n.Drive = null; Note($"{walk}: {t:0.0} s, furthest from the floor {worst:0.00} m, {falls} frames far off, ended at {n.GlobalPosition:0.0} in {Ark.I.Here}");
+    }
+    static float Floor(Vector2[] p, float[] y, Vector2 at) { float best = 1e9f, h = 0; for (int i = 1; i < p.Length; i++) { var d = p[i] - p[i - 1]; float k = Mathf.Clamp((at - p[i - 1]).Dot(d) / Mathf.Max(1e-6f, d.LengthSquared()), 0, 1), r = at.DistanceTo(p[i - 1] + d * k); if (r < best) { best = r; h = Mathf.Lerp(y[i - 1], y[i], k); } } return h; }
+
+    async Task Sit(Bench b, string tag)
+    {
+        var n = Noah.I; await Wait(0.4); b.Sit(); await Wait(2.6); Note($"seat: {(b.Active ? "sits" : "PROBLEM: does not sit")}, body {n.Body.Stance} settled {n.Body.Settled}"); await Grab(tag + "_seat");
+        var at = n.Body.Head.Origin; n.Body.Whole = true; var side = b.ViewAt.Basis.X; _side.GlobalPosition = b.ViewAt.Origin + side * 1.5f + b.ViewAt.Basis.Z * -0.9f + Vector3.Up * 0.1f; _side.LookAt(b.ViewAt.Origin + Vector3.Down * 0.45f); _side.MakeCurrent(); await Wait(0.2); await Grab(tag + "_seat2"); n.Body.Whole = false; n.Eye.MakeCurrent();
+        b.Close(); await Wait(2.0); Note($"up again: {(n.HasControl ? "yes" : "PROBLEM: no control")}, stands at {n.GlobalPosition:0.00}");
+    }
+
+    async Task Room(bool port)
+    {
+        string k = port ? "gallery_p" : "gallery_s", tag = port ? "rp" : "rs"; var n = Noah.I; float sx = port ? -1 : 1; n.Place(new Vector3(sx * 26, 0.02f, 48), port ? 90 : -90); await Wait(2.0); n.CanMove = true; Note($"--- {k}"); double t = 0; bool pic = false;
+        while (Mathf.Abs(n.GlobalPosition.X) < 31.9f && t < 14) { await Frame(); t += GetProcessDeltaTime(); n.Look = new Vector2(port ? Mathf.Pi / 2 : -Mathf.Pi / 2, -0.03f); n.Drive = new Vector2(0, -1); if (!pic && Mathf.Abs(n.GlobalPosition.X) > 28.9f) { pic = true; await Grab(tag + "_in"); } } n.Drive = Vector2.Zero;
+        Note($"walked in in {t:0.0} s, in {Ark.I!.Here} at {n.GlobalPosition:0.00}"); if (Ark.I.Places[k] is not Gallery g) { Note("PROBLEM: no viewing room"); return; } await Wait(0.8); Note($"offers: {n.Aimed?.Label ?? "nothing"}"); await Grab(tag + "_room"); await Sit(g.Seat, tag);
+        n.Place(g.At("use_scope").Origin + new Vector3(0, 0.02f, 0), (port ? 90 : -90)); await Wait(0.8); Note($"at the telescope offers: {n.Aimed?.Label ?? "nothing"}"); await Grab(tag + "_by"); g.Telescope.Look(); await Wait(0.95); await Grab(tag + "_eye0"); await Wait(1.6); Note($"eye to it: {g.Telescope.Inside}"); await Grab(tag + "_eye1");
+        if (SpaceView.I is { } v)
+        {
+            var looks = port ? new[] { ("gate", v.GateDirection, 12f), ("sun", v.StarDirection, 6f), ("ship", Ship("warden"), 9f), ("ship2", Ship("harvester"), 9f) } : new[] { ("world", (v.WorldDirection + Vector3.Up * 0.62f).Normalized(), 9f), ("limb", new Vector3(0.92f, 0.02f, -0.35f).Normalized(), 5f) };
+            foreach (var (name, dir, near) in looks) { if (dir == Vector3.Zero) continue; g.Telescope.Point(dir, near); await Wait(2.6); Note($"  {name}: sees '{g.Telescope.Seen}' ({g.Telescope.About}), {(-n.Eye.GlobalBasis.Z).AngleTo(dir) * 57.3f:0.0} degrees off"); await Grab($"{tag}_{name}"); }
+        }
+        g.Telescope.Leave(); await Wait(2.4); Note($"stepped back: {(n.HasControl ? "yes" : "PROBLEM: no control")}"); await Grab(tag + "_after");
+    }
+    static Vector3 Ship(string id) { if (Fleet.I is not { } f) return Vector3.Zero; foreach (var c in f.GetChildren()) if (c is Node3D n && n.GetNodeOrNull(id) != null) return (n.GlobalPosition - Noah.I.Eye.GlobalPosition).Normalized(); return Vector3.Zero; }
+}

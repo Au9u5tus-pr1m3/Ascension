@@ -64,6 +64,8 @@ public sealed class SurveyState
     public int NextId { get; set; } = 1;
     public int Landings { get; set; }
     public int Built { get; set; }
+    /// <summary>How often the Harvester has gone out.</summary>
+    public int Harvests { get; set; }
     public bool WarnedEarly { get; set; }
     public bool WarnedLate { get; set; }
     public bool WarnedFuel { get; set; }

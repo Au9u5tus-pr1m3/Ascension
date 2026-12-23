@@ -39,6 +39,8 @@ public sealed class Relief
     public readonly byte[] Cover = new byte[CN * CN * 4];
     /// <summary>Still water: height of its surface, or below -900 where there is none. Same cells as Cover, but at the half-metre of H.</summary>
     public readonly float[] Water = new float[M * M];
+    /// <summary>Where stone has settled out of warm water: the pale rims of the pools. One square metre a cell.</summary>
+    public readonly byte[] Crust = new byte[CN * CN];
     public readonly List<Trail> Paths = new(); public Trail? Stream; public readonly List<Mark> Marks = new();
     /// <summary>Middle height of the sea, or -1000 where there is none; and how far the tide moves it either way.</summary>
     public float Sea = -1000, Tide;
@@ -122,6 +124,13 @@ public sealed class Relief
             for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { float px = i * Cell - Wing - ax, pz = j * Cell - Wing - az, q = Clamp01((px * ux + pz * uz) / ll), dx = px - ux * q, dz = pz - uz * q, d = dx * dx + dz * dz; if (d > reach * reach) continue; int k = j * M + i; if (!near.TryGetValue(k, out var had) || d < had.d) near[k] = (d, y[s] + (y[s + 1] - y[s]) * q); }
         }
         foreach (var (k, v) in near) { float w = 1 - Ease(t.Wide * 0.55f, reach, MathF.Sqrt(v.d)); H[k] = Mix(H[k], v.y, w * pull); }
+    }
+
+    /// <summary>Level a round piece of ground, and let the land run down or up to it.</summary>
+    public void Level(float x, float z, float flat, float soft, float? to = null, float pull = 1)
+    {
+        float y = 0; int n = 0; if (to is { } t) y = t; else { for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) { y += Near(x + a * flat / 5, z + b * flat / 5); n++; } y /= n; } int i0 = Math.Max(0, (int)((x - soft + Wing) / Cell)), i1 = Math.Min(N, (int)((x + soft + Wing) / Cell) + 1), j0 = Math.Max(0, (int)((z - soft + Wing) / Cell)), j1 = Math.Min(N, (int)((z + soft + Wing) / Cell) + 1);
+        for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { float dx = i * Cell - Wing - x, dz = j * Cell - Wing - z, d = MathF.Sqrt(dx * dx + dz * dz); if (d < soft) H[j * M + i] = Mix(H[j * M + i], y, (1 - Ease(flat, soft, d)) * pull); }
     }
 
     /// <summary>Slopes of the near ground: metres of fall for each metre along.</summary>

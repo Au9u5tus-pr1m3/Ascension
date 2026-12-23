@@ -36,6 +36,33 @@ public sealed class NoahRig
     public void Solve(int from = 0) { for (int i = from; i < Count; i++) { int p = Parent[i]; if (p < 0) { G[i] = Q[i]; P[i] = Hips; } else { G[i] = (G[p] * Q[i]).Normalized(); P[i] = P[p] + G[p] * RestAt[i]; } } }
     /// <summary>Give a bone a turn in his own space. Solve again afterwards.</summary>
     public void SetWorld(int i, Quaternion g) => Q[i] = (Parent[i] < 0 ? g : G[Parent[i]].Inverse() * g).Normalized();
+    /// <summary>A bone that runs along d and bends about h.</summary>
+    public static Quaternion Frame(Vector3 d, Vector3 h) { d = d.Normalized(); h -= d * h.Dot(d); if (h.LengthSquared() < 1e-8f) h = d.Cross(Mathf.Abs(d.Y) < 0.9f ? Vector3.Up : Vector3.Right); h = h.Normalized(); return new Basis(h, d, h.Cross(d)).GetRotationQuaternion().Normalized(); }
+    static Quaternion About(float rad) => new(Vector3.Up, rad);
+    static void Split(Quaternion q, out Quaternion swing, out float twist) { twist = TwistOf(q, Vector3.Up); swing = (q * About(-twist)).Normalized(); }
+    static Quaternion Part(Quaternion q, float k) => Mix(Quaternion.Identity, q, k);
+    /// <summary>Turn a bone, and all that hangs on it, by a turn given in his own space. Solve again afterwards.</summary>
+    public void Nudge(int i, Quaternion d) { var p = Parent[i] < 0 ? Quaternion.Identity : G[Parent[i]]; Q[i] = (p.Inverse() * d * p * Q[i]).Normalized(); }
+    /// <summary>Two bones of fixed length from one place to another: the joint between them, and the place itself, pulled in when it is out of reach.</summary>
+    static Vector3 Bend(Vector3 from, ref Vector3 to, Vector3 h, float a, float b)
+    {
+        var v = to - from; float d = v.Length(); var u = d < 1e-4f ? Vector3.Down : v / d; float m = (a + b) * 0.9985f; if (d > m || d < 1e-4f) { d = Mathf.Clamp(d, 0.05f, m); to = from + u * d; }
+        d = Mathf.Max(d, Mathf.Abs(a - b) + 0.03f); float c = Mathf.Clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1); h -= u * h.Dot(u); h = h.LengthSquared() < 1e-8f ? u.Cross(Vector3.Right).Normalized() : h.Normalized(); return from + u * (a * c) + u.Cross(h) * (a * Mathf.Sqrt(Mathf.Max(0, 1 - c * c)));
+    }
+    /// <summary>Put an ankle somewhere. The knee bends about the hinge it is given; hip, thigh and shin share out the turning.</summary>
+    public void Leg(int s, Vector3 ankle, Quaternion foot, Vector3 hinge)
+    {
+        int a = Leg1[s], b = Leg2[s], c = Shin1[s], d = Shin2[s], f = Foot[s]; var H = P[a]; var knee = Bend(H, ref ankle, hinge, Thigh, Shin); var u = (ankle - H).Normalized(); var h = hinge - u * hinge.Dot(u); if (h.LengthSquared() < 1e-8f) h = Vector3.Right; h = h.Normalized();
+        var L = Frame(knee - H, -h); var S = Frame(ankle - knee, h); Split(RestTurn[a].Inverse() * G[Parent[a]].Inverse() * L, out var sw, out float tw); Q[a] = (RestTurn[a] * sw * About(tw * 0.5f)).Normalized(); Q[b] = RestTurn[b] * About(tw * 0.5f); Q[Hip[s]] = (Part(RestTurn[a] * sw * RestTurn[a].Inverse(), 0.5f) * RestTurn[Hip[s]]).Normalized();
+        Q[c] = (L.Inverse() * S).Normalized(); var ff = S.Inverse() * foot; Split(ff * RestTurn[f].Inverse(), out _, out float t2); Q[d] = RestTurn[d] * About(t2 * 0.6f); Q[f] = (About(-t2 * 0.6f) * ff).Normalized();
+    }
+    /// <summary>Put a wrist somewhere, the elbow towards a side. Collar bone, shoulder and forearm share out the turning.</summary>
+    public void Arm(int s, Vector3 wrist, Quaternion hand, Vector3 elbow)
+    {
+        int a = Arm1[s], b = Arm2[s], c = Fore1[s], d = Fore2[s], f = Hand[s]; var S = P[a]; var h = elbow.Cross(wrist - S); var el = Bend(S, ref wrist, h, UpperArm, ForeArm); var u = (wrist - S).Normalized(); h -= u * h.Dot(u); if (h.LengthSquared() < 1e-8f) h = Vector3.Left; h = h.Normalized();
+        var A = Frame(el - S, h); var F = Frame(wrist - el, h); Split(RestTurn[a].Inverse() * G[Parent[a]].Inverse() * A, out var sw, out float tw); Q[a] = (RestTurn[a] * sw * About(tw * 0.45f)).Normalized(); Q[b] = RestTurn[b] * About(tw * 0.55f); Q[Delt[s]] = (Part(RestTurn[a] * sw * RestTurn[a].Inverse(), 0.5f) * RestTurn[Delt[s]]).Normalized();
+        var ff = F.Inverse() * hand; Split(ff * RestTurn[f].Inverse(), out _, out float t2); Q[c] = (A.Inverse() * F * About(t2 * 0.25f)).Normalized(); Q[d] = RestTurn[d] * About(t2 * 0.6f); Q[f] = (About(-t2 * 0.85f) * ff).Normalized();
+    }
     public void Push(Skeleton3D s) { s.SetBonePosePosition(0, Hips); for (int i = 0; i < Count; i++) s.SetBonePoseRotation(i, Q[i]); }
     /// <summary>How far a turn goes round an axis, in radians.</summary>
     public static float TwistOf(Quaternion q, Vector3 axis) { float d = q.X * axis.X + q.Y * axis.Y + q.Z * axis.Z; float a = 2 * Mathf.Atan2(d, q.W); return a > Mathf.Pi ? a - Mathf.Tau : a < -Mathf.Pi ? a + Mathf.Tau : a; }

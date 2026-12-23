@@ -75,7 +75,7 @@ SA = arcpts(3.05, -31, 31, 26); m.add(sweep(fillet([(-.27, .30), (.27, .30), (.2
 for k in range(3): t0, t1 = -30.2 + k * 20.2, -30.2 + (k + 1) * 20.2 - .4; pr = fillet([(-.245, .395), (.245, .395), (.262, .430), (.235, .468), (.0, .480), (-.235, .468), (-.262, .430)], .020, 3, True)[0] * [-1, 1]; m.add(sweep(pr, arcpts(3.05, t0, t1, 14)), 'leather')
 for t in (-25, -8.4, 8.4, 25): a = math.radians(t); c = np.array([math.sin(a) * 3.05, 0, 1.75 + math.cos(a) * 3.05]); m.add(prism([(-.16, 0), (.16, 0), (.10, .06), (.07, .24), (.17, .31), (-.17, .31), (-.07, .24), (-.10, .06)], .08, .010, 2), 'gun', c, rot=(0, t - 90, 0))
 m.add(sweep(np.array([(-.012, -.006), (.012, -.006), (.012, .006), (-.012, .006)]), arcpts(3.29, -30, 30, 26) + [0, .325, 0]), 'glow_amber'); m.solid(join(*[rbox(.62, .48, .56, 0).moved((math.sin(math.radians(t)) * 3.05, .24, 1.75 + math.cos(math.radians(t)) * 3.05), rotm(0, t, 0)) for t in np.linspace(-27, 27, 6)]))
-m.mark('sit_bench', (0, .48, 4.84), (0, 180, 0)); m.mark('use_bench', (0, 0, 4.15), (0, 180, 0), label='Sit'); m.mark('view_bench', (0, 1.24, 4.92), (-3, 180, 0)); m.mark('hand_bench', (.5, .49, 4.85), (0, 180, 0))
+m.mark('sit_bench', (0, .48, 4.84), (0, 180, 0)); m.mark('use_bench', (0, 0, 4.80), (0, 180, 0), label='Sit'); m.mark('view_bench', (0, 1.24, 4.92), (-3, 180, 0))
 
 # ---------------------------------------------------------------- the one instrument: a brass telescope on a turned column
 SP = np.array([2.28, 0, 5.78]); HS = 1.36; m.add(spin([(0, .09), (.10, .09), (.16, .05), (.24, .03), (.24, 0)][::-1], 40, .008), 'graphite', SP); [m.add(_head(.018), 'steel', SP + [math.sin(a) * .20, .034, math.cos(a) * .20]) for a in np.linspace(0, tau, 6, endpoint=False)]

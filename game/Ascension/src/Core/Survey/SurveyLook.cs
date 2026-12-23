@@ -36,6 +36,8 @@ public sealed partial class SurveyRules
         }
         return best;
     }
+    /// <summary>True when another pass this way would clear something up.</summary>
+    public bool WorthRepeating(Scan scan) => Here.Sites.Any(s => s.Blurred.Contains(scan));
     /// <summary>A pass along the most useful ring.</summary>
     public Act StartScan(Scan scan) { var (x, y, z) = BestPole(scan); return StartPass(scan, x, y, z); }
 

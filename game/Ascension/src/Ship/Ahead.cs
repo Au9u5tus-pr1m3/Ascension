@@ -9,14 +9,15 @@ namespace Ascension;
 /// </summary>
 public partial class Ahead : Node
 {
-    readonly Queue<string> _todo = new(), _tones = new(["bed_spine", "bed_flank", "bed_core", "bed_grove_empty", "bed_bridge"]); readonly List<string> _now = new(); readonly Queue<ArkModule> _stops = new(); readonly List<ArkModule> _shown = new(); SubViewport? _view; int _wait = 1;
+    readonly Queue<string> _todo = new(), _tones = new(); readonly List<string> _now = new(); readonly Queue<ArkModule> _stops = new(); readonly List<ArkModule> _shown = new(); SubViewport? _view; int _wait = 1;
 
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always; const string at = "res://assets/audio";
         if (DirAccess.Open(at) is { } dir)
         {
-            var l = dir.GetFiles().Select(f => f.EndsWith(".import") ? f[..^7] : f).Where(f => f.EndsWith(".ogg") || f.EndsWith(".wav")).Distinct().Where(f => !f.StartsWith("mus_"));      // music is long and fades in: it can wait
+            var l = dir.GetFiles().Select(f => f.EndsWith(".import") ? f[..^7] : f).Where(f => f.EndsWith(".ogg") || f.EndsWith(".wav")).Distinct().Where(f => !f.StartsWith("mus_")).ToList();      // music is long and fades in: it can wait
+            foreach (var f in l) if (f.StartsWith("bed_")) _tones.Enqueue(f[..^4]);
             // what he meets in the first minute comes first
             foreach (var f in l.OrderBy(f => f.StartsWith("door_") ? 0 : f.StartsWith("bed_") ? 1 : f.StartsWith("step_") ? 2 : f.StartsWith("crawl_") || f.StartsWith("weld_") ? 3 : f.StartsWith("lift_") ? 4 : 5)) _todo.Enqueue($"{at}/{f}");
         }

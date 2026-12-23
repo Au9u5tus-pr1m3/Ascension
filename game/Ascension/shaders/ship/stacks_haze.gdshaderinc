@@ -1,8 +1,8 @@
 // The air of the Stacks. Every surface in the hollows takes its distance from here, so towers, walks and glass sink into the same haze.
 uniform float haze_far = 38.0;                                     // metres at which two thirds of a thing is lost
 uniform vec3 haze_low = vec3(0.0170, 0.0212, 0.0245);
-uniform vec3 haze_mid = vec3(0.0245, 0.0325, 0.0395);
-uniform vec3 haze_top = vec3(0.0440, 0.0670, 0.0890);
+uniform vec3 haze_mid = vec3(0.0250, 0.0350, 0.0445);
+uniform vec3 haze_top = vec3(0.0520, 0.0820, 0.1120);
 uniform float haze_gain = 1.0;
 
 vec3 haze_colour(float y) {

@@ -19,13 +19,13 @@ public partial class ShellTest : Node3D
     async Task Wait(double s) { var t = Time.GetTicksMsec(); while ((Time.GetTicksMsec() - t) / 1000.0 < s) await Frame(); }
 
     // somebody may be using this PC while the test has the front window: nothing he presses may reach the game
-    public override void _Ready() { foreach (var a in InputMap.GetActions()) InputMap.ActionEraseEvents(a); AddChild(Keep.Load<PackedScene>("res://scenes/ark.tscn").Instantiate()); _ = Go(); }
+    public override void _Ready() { foreach (var a in InputMap.GetActions()) InputMap.ActionEraseEvents(a); AddChild(Keep.Load<PackedScene>("res://scenes/ark.tscn")!.Instantiate()); _ = Go(); }
     async Task Go()
     {
         try
         {
             while (Ark.I is not { Here: not "" }) await Frame(); await Wait(Shot.F(Shot.I.Arg("settle", "5"))); Hud.I.Visible = false; Say.I.Clear(); Noah.I.CanUse = false;
-            foreach (var what in Shot.I.Arg("shell", "walk").Split('+')) switch (what) { case "leaks": await Leaks(false); break; case "doors": await Leaks(true); break; case "routes": Routes(); break; case "cost": await Cost(); break; default: await Walk(); break; }
+            foreach (var what in Shot.I.Arg("shell", "walk").Split('+')) switch (what) { case "leaks": await Leaks(false); break; case "doors": await Leaks(true); break; case "routes": Routes(); break; case "cost": await Cost(); break; case "pics": await Pics(); break; default: await Walk(); break; }
         }
         catch (Exception e) { Say_($"PROBLEM: {e}"); }
         Say_("SHELL DONE"); Shot.I.SaveLog("res://captures/views.png"); GetTree().Quit();
@@ -60,6 +60,25 @@ public partial class ShellTest : Node3D
         if (Ark.I.Places[key].Mark("path") is { } p && p.Props.TryGetValue("pts", out var pts)) foreach (var q in pts.EnumerateArray()) l.Add(xf * new Vector3((float)q[0].GetDouble(), 0, (float)q[1].GetDouble())); else if (s.Id == "node") l.Add(s.At); else { l.Add(xf * Vector3.Zero); l.Add(xf * new Vector3(0, 0, s.Length)); }
         if (l.Count > 1 && l[^1].DistanceTo(from) < l[0].DistanceTo(from)) l.Reverse(); return l;
     }
+    /// <summary>One door dim, leading the way, shut by the story and half open; then every line of res://views.txt: "x,y,z,pitch,yaw,fov name", in the ship's own space.</summary>
+    async Task Pics()
+    {
+        Noah.I.CanMove = false; var cam = new Camera3D { Near = 0.03f, Far = 120000 }; AddChild(cam); cam.AddChild(new BodyLamp());
+        async Task Stand(Vector3 at, float pitch, float yaw, float fov) { cam.Position = at; cam.RotationDegrees = new Vector3(pitch, yaw, 0); cam.Fov = fov; cam.ResetPhysicsInterpolation(); cam.MakeCurrent(); var floor = at with { Y = at.Y > 5 ? 5.22f : 0.02f }; if (Noah.I.GlobalPosition.DistanceTo(floor) > 1.2f) Noah.I.Place(floor, yaw, 0); await Wait(1.5); }
+        async Task Take(string name) { await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/{name}.jpg"); Say_(name); }
+        if (Shot.I.Arg("only") == "")
+        {
+            Ark.I!.Goal = ""; foreach (var d in Door.All) { d.Auto = false; d.Want = false; } await Stand(new Vector3(26, 1.62f, -0.9f), -4, 180, 62); await Take("door_dim");
+            Ark.ClosedWays.Add(("S1", "bridge_s1")); Ark.I!.Goal = "glass_bridge"; await Wait(1.2); for (int i = 0; i < 4; i++) { await Take($"door_run_{i + 1}"); await Wait(0.3); }
+            await Stand(new Vector3(26.9f, 1.62f, 0), -4, 90, 62); await Take("door_shut"); Ark.ClosedWays.Clear(); Ark.I!.Goal = "";
+            await Stand(new Vector3(26, 1.62f, -0.9f), -4, 180, 62); var g = Ark.I!.Gate("S1", "fabrication")!; g.Want = true; while (g.Open < 0.45f) await Frame(); await Take("door_half"); while (g.Open < 1) await Frame(); await Wait(0.4); await Take("door_open"); g.Want = false;
+        }
+        if (Godot.FileAccess.FileExists("res://views.txt")) foreach (var line in Godot.FileAccess.GetFileAsString("res://views.txt").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        { var p = line.Split(' '); var v = p[0].Split(',').Select(x => (float)Shot.F(x)).ToArray(); if (v.Length < 6 || p.Length < 2) continue; await Stand(new Vector3(v[0], v[1], v[2]), v[3], v[4], v[5]); await Take(p[1]); }
+    }
+
+    /// <summary>What the last round of the garbage collector was about.</summary>
+    static string Heap(double ms) { if (ms < 1) return ""; var i = GC.GetGCMemoryInfo(GCKind.Any); return $" (generation {i.Generation}{(i.Concurrent ? ", side by side" : "")}: heap {i.HeapSizeBytes / 1e6:0} MB, {i.PromotedBytes / 1e6:0.0} MB kept, {i.PinnedObjectsCount} pinned, {i.FinalizationPendingCount} to finish, pauses {string.Join(" + ", i.PauseDurations.ToArray().Select(p => $"{p.TotalMilliseconds:0.0}"))} ms)"; }
     async Task Walk()
     {
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled); var n = Noah.I; var way = Way.ToList();
@@ -69,14 +88,16 @@ public partial class ShellTest : Node3D
             var pts = new List<Vector3>(); var at = n.GlobalPosition; foreach (var k in way) { var seg = Along(k, at); if (k == way[^1]) seg = seg.Take(Math.Max(1, seg.Count / 6)).ToList(); if (round == 1 && k == way[0]) { int near = 0; for (int i = 1; i < seg.Count; i++) if (seg[i].DistanceTo(at) < seg[near].DistanceTo(at)) near = i; seg = seg.Skip(near + 1).ToList(); } pts.AddRange(seg); if (pts.Count > 0) at = pts[^1]; }
             var gates = way.Skip(1).Select((k, i) => Ark.I!.Gate(way[i], k)).OfType<Door>().ToList(); var worst = new Dictionary<Door, double>(); var open = new Dictionary<Door, float>(); var all = new List<double>(); var slows = new List<(double, string)>(); var vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(vp, true); double pipe0 = Pipes(); var had = new List<string>(); double slow = 0; string slowAt = ""; float stood = 0, since = 0; var last = n.GlobalPosition; ulong t0 = Time.GetTicksUsec(), begun = t0; int i0 = 0; var side = gates.ToDictionary(g => g, g => Mathf.Sign(g.ToLocal(n.GlobalPosition).Z));
             n.CanMove = true; n.DriveHurry = hurry; foreach (var g in gates) worst[g] = 0;
+            // where a long frame goes: scripts (from the first _Process to the drawing), drawing, and the rest (physics, input, the wait for the card), and the pauses of the garbage collector
+            ulong tp = t0, td = t0, te = t0, tq = t0; void P0() { tq = tp; tp = Time.GetTicksUsec(); } void P1() => td = Time.GetTicksUsec(); void P2() => te = Time.GetTicksUsec(); GetTree().ProcessFrame += P0; RenderingServer.FramePreDraw += P1; RenderingServer.FramePostDraw += P2; double gc = GC.GetTotalPauseDuration().TotalMilliseconds; int g2 = GC.CollectionCount(2);
             while (i0 < pts.Count)
             {
-                await Frame(); ulong t = Time.GetTicksUsec(); double ms = (t - t0) / 1000.0; t0 = t; all.Add(ms); var pipes = Pipes(); if (ms > 20) slows.Add((ms, $"{ms,6:0.0} ms in {Ark.I!.Here} at {n.GlobalPosition:0.0}: engine set-up {RenderingServer.GetFrameSetupTimeCpu():0.0}, drawing cpu {RenderingServer.ViewportGetMeasuredRenderTimeCpu(vp):0.0}, card {RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp):0.0}, revealing {Ark.I.Took:0.0}, pipelines made {pipes - pipe0}, just drawn: {string.Join(' ', Ark.I.Drawn.Except(had))}")); pipe0 = pipes; had = Ark.I!.Drawn.ToList(); if (ms > slow) { slow = ms; slowAt = $"{Ark.I!.Here} at {n.GlobalPosition:0.0}"; }
+                await Frame(); ulong t = Time.GetTicksUsec(); double ms = (t - t0) / 1000.0; t0 = t; all.Add(ms); var pipes = Pipes(); if (ms > 20) slows.Add((ms, $"{ms,6:0.0} ms in {Ark.I!.Here} at {n.GlobalPosition:0.0}: engine set-up {RenderingServer.GetFrameSetupTimeCpu():0.0}, drawing cpu {RenderingServer.ViewportGetMeasuredRenderTimeCpu(vp):0.0}, card {RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp):0.0}, revealing {Ark.I.Took:0.0}, pipelines made {pipes - pipe0}, scripts {(td - (double)tq) / 1000:0.0}, drawing {(te - (double)td) / 1000:0.0}, physics and waiting {(tp - (double)te) / 1000:0.0}, collector {GC.GetTotalPauseDuration().TotalMilliseconds - gc:0.0}{Heap(GC.GetTotalPauseDuration().TotalMilliseconds - gc)}, just drawn: {string.Join(' ', Ark.I.Drawn.Except(had))}")); gc = GC.GetTotalPauseDuration().TotalMilliseconds; g2 = GC.CollectionCount(2); pipe0 = pipes; had = Ark.I!.Drawn.ToList(); if (ms > slow) { slow = ms; slowAt = $"{Ark.I!.Here} at {n.GlobalPosition:0.0}"; }
                 var v = pts[i0] - n.GlobalPosition; v.Y = 0; var ahead = i0 + 1 < pts.Count ? (pts[i0 + 1] - pts[i0]) with { Y = 0 } : v; if (v.Length() < 0.36f || v.Length() < 1.2f && v.Dot(ahead) < 0) { i0++; continue; } float d = (float)GetProcessDeltaTime(); n.Look = new Vector2(Mathf.LerpAngle(n.Look.X, Mathf.Atan2(-v.X, -v.Z), 1 - Mathf.Exp(-d * 14)), -0.05f); n.Drive = new Vector2(0, -1);
                 since += d; if (since > 0.5f) { if (n.GlobalPosition.DistanceTo(last) < 0.15f) stood += since; since = 0; last = n.GlobalPosition; } if (stood > 4) { Say_($"PROBLEM: he is stuck in {Ark.I!.Here} at {n.GlobalPosition:0.00}"); break; }
                 foreach (var g in gates) { var p = g.ToLocal(n.GlobalPosition); if (Mathf.Abs(p.Z) < 4.5f && Mathf.Abs(p.X) < 3 && Mathf.Abs(p.Y) < 2) worst[g] = Math.Max(worst[g], ms); int s = Mathf.Sign(p.Z); if (s != side[g] && s != 0 && Mathf.Abs(p.X) < 1.5f) { side[g] = s; open[g] = g.Open; } }
             }
-            n.Drive = null; n.DriveHurry = false; all.Sort(); double sum = all.Sum();
+            GetTree().ProcessFrame -= P0; RenderingServer.FramePreDraw -= P1; RenderingServer.FramePostDraw -= P2; n.Drive = null; n.DriveHurry = false; all.Sort(); double sum = all.Sum();
             Say_($"{(hurry ? "hurrying" : "walking")} {way[0]} to {way[^1]}: {(Time.GetTicksUsec() - begun) / 1e6:0} s, {all.Count} frames, {all.Count / (sum / 1000):0} a second, middle {all[all.Count / 2]:0.0} ms, slowest in a hundred {all[(int)(all.Count * 0.99)]:0.0} ms, longest {slow:0.0} ms in {slowAt}, stood still {stood:0.0} s");
             foreach (var (_, w) in slows.OrderByDescending(x => x.Item1).Take(14)) Say_("   " + w);
             foreach (var g in gates) Say_($"   door {g.Way.A} | {g.Way.B}: longest frame near it {worst[g]:0.0} ms, open {open.GetValueOrDefault(g, -1):0.00} as he went through{(open.GetValueOrDefault(g, -1) < 0.98f ? "   PROBLEM" : "")}");
@@ -85,7 +106,7 @@ public partial class ShellTest : Node3D
 
     // ------------------------------------------------ holes
     const int Px = 160; static readonly Vector3[] Faces = { new(0, 0, 0), new(0, 90, 0), new(0, 180, 0), new(0, -90, 0), new(90, 0, 0), new(-90, 0, 0) };
-    static readonly string[] Inner = { "glass_fibres", "mv_glass_lift", "mv_pod_glass", "fine_glass", "hull_glass" };
+    static readonly string[] Inner = { "glass_fibres", "mv_glass_lift", "mv_pod_glass", "hull_glass" };
     async Task Leaks(bool doors)
     {
         // nothing outside but one flat colour, and windows painted blue

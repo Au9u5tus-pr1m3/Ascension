@@ -10,6 +10,9 @@ global uniform vec4 land_feet;      // xyz where he stands, w 1 when he is about
 global uniform vec4 land_sea;       // x level now, y swell 0..1, z wet line above it, w 1 when there is a sea
 global uniform vec4 land_cloud;     // xy drift, z cover 0..1, w how dark the storm is
 global uniform float land_clock;
+global uniform vec4 land_pulse;     // the scanner's ring: xy where it began, z how far it has run, w how bright
+global uniform vec4 land_mood;      // x darkness, y rain, z a flash of lightning, w frost
+global uniform vec4 land_front;     // the wall of storm: x way to it (radians), y how high it stands (radians), z how wide, w how dark
 
 uniform sampler2D sky_lut : filter_linear, repeat_disable;
 uniform sampler2D shade_near : filter_linear, repeat_disable;   // r how high the land stands towards the star (radians), g open sky 0..1
@@ -23,7 +26,9 @@ float ease(float a, float b, float x) { x = clamp((x - a) / (b - a), 0.0, 1.0); 
 
 vec3 sky_at(vec3 d) {
 	vec2 f = normalize(d.xz + vec2(1e-5, 0.0)), s = normalize(land_star.xz + vec2(1e-5, 0.0)); float az = acos(clamp(dot(f, s), -1.0, 1.0)) / PI, el = asin(clamp(d.y, -1.0, 1.0)) / (PI * 0.5);
-	return textureLod(sky_lut, vec2(sqrt(az), 0.5 + 0.5 * sign(el) * sqrt(abs(el))) * (159.0 / 160.0) + 0.5 / 160.0, 0.0).rgb;
+	vec3 c = textureLod(sky_lut, vec2(sqrt(az), 0.5 + 0.5 * sign(el) * sqrt(abs(el))) * (159.0 / 160.0) + 0.5 / 160.0, 0.0).rgb; float k = land_cloud.w, g = dot(c, vec3(0.3, 0.55, 0.15));
+	// under a storm the colour goes out of it, and most of the light, last of all along the horizon under the star
+	float low = exp(-abs(d.y) * 9.0) * (1.0 - az); return mix(c, g * vec3(0.90, 1.0, 1.06), k * (0.82 - 0.5 * low)) * (1.0 - k * (0.80 - 0.34 * low)) + land_mood.z * vec3(0.10, 0.092, 0.088);
 }
 /// The same, but never darker than the horizon: for whatever lies below it, far off.
 vec3 sky_over(vec3 d) { return sky_at(normalize(vec3(d.x, max(d.y, 0.004), d.z))); }
@@ -49,3 +54,8 @@ float open_sky(vec3 p) { vec2 a = abs(p.xz); return max(a.x, a.y) < NEAR_WIDE * 
 
 float ggx(float nh, float a) { float a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (PI * d * d); }
 float smith(float nl, float nv, float a) { float k = a * 0.5; return 0.25 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k)); }
+/// Light of the scanner's call as it runs out over the ground.
+vec3 called(vec3 p) {
+	if (land_pulse.w <= 0.001) return vec3(0.0); float d = length(p.xz - land_pulse.xy), w = land_pulse.z - d; if (w < -0.6) return vec3(0.0);
+	float line = exp(-w * w * 5.0), trail = step(0.0, w) * exp(-w * 0.16), g = ease(0.90, 1.0, max(abs(fract(p.x * 0.5) * 2.0 - 1.0), abs(fract(p.z * 0.5) * 2.0 - 1.0))); return vec3(1.0, 0.50, 0.12) * (line * 1.2 + trail * (0.05 + 0.20 * g)) * land_pulse.w;
+}

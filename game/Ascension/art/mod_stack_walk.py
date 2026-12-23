@@ -63,7 +63,7 @@ S = Frame(m, O.p(ang(AB, 1.92)), R=rotm(0, AB, 0))         # its +z looks out ov
 S.add(prism([(-.24, .40), (-.24, .435), (.225, .435), (.262, .405), (.262, .33), (.245, .33), (.245, .395), (.215, .415), (-.24, .415)][::-1], 1.62, .004, 2), 'graphite', rot=(0, -90, 0)); S.add(prism([(-.215, .436), (-.21, .468), (-.18, .478), (.17, .478), (.21, .466), (.222, .440)][::-1], 1.50, .012, 3), 'leather', rot=(0, -90, 0)); [S.add(rbox(.006, .044, .40, .002, 1), 'dark', (x, .458, -.005)) for x in (-.25, .25)]
 for x in (-.60, .60): S.add(prism([(-.15, .0), (.15, .0), (.11, .05), (.055, .34), (.13, .41), (-.13, .41), (-.055, .34), (-.11, .05)], .07, .010, 2), 'gun', (x, 0, 0), rot=(0, -90, 0)); S.add(rbox(.16, .018, .42, .006, 1), 'graphite', (x, .009, 0)); [S.add(_head(.013), 'steel', (x + a, .018, b)) for a in (-.055, .055) for b in (-.17, .17)]
 ember(S, (0, .355, .27), 0, .30, .022, .010); m.solid(rbox(1.62, .46, .46, 0), S.p((0, .23, 0)), R=S.R)
-S.mark('sit_bench', (0, .478, .02), (0, 180, 0)); S.mark('use_bench', (0, 0, -.62), (0, 180, 0), label='Sit'); S.mark('hand_bench', (.45, .49, .05), (0, 180, 0)); S.mark('view_bench', (0, 1.24, .10), (-9, 180, 0))
+S.mark('sit_bench', (0, .478, .02), (0, 180, 0)); S.mark('use_bench', (0, 0, 0), (0, 180, 0), label='Sit'); S.mark('view_bench', (0, 1.24, .10), (-9, 180, 0))
 for t in (75, 112, 205, 250, 292): brick(O, ang(t, R - .10), t) if t not in (112, 250) else block_lamp(O, ang(t, R - .035, .085), t)
 
 # ---------------------------------------------------------------- 4. the steps of his picture
@@ -103,7 +103,7 @@ for nm, yaw, off, ww in (('end', 90, X1 + .0, 1.60), ('end2', -90, -X0 + .0, 1.6
         for y0, y1 in ((-5.4, -3.3), (-3.1, -1.3), (-.78, .75), (.95, 1.6)): B_.panel(cw - .10, y1 - y0 - .06, (x, (y0 + y1) / 2, off), mat=g.choice(['graphite', 'dark', 'gun'], p=[.5, .3, .2]), c=.06, t=.05, inset=.08 if y1 - y0 > 1 else 0, br=.014)
         B_.add(winq(cw - .2, .37, max(4, int(cw / .24)), 2, int(g.integers(40))), 'stk_win', (x, -1.24, off + .012)); [B_.add(slab(cw - .06, .07, .10, .012), 'gun', (x, y, off + .10)) for y in (-1.29, -.82)]
     [B_.add(post(.12, Y1 - Y0, .14, .014, 9), 'graphite', (x, Y0, off + .13)) for x in np.linspace(-ww / 2 + .04, ww / 2 - .04, n_ + 1)]
-    [B_.add(pole(r, Y1 - Y0 + .4, 12, 9), mt, (ww / 2 - .22 - j * .17, Y0, off + .17)) for j, (r, mt) in enumerate(((.055, 'copper'), (.04, 'dark')))]
+    [B_.add(pole(r, Y1 - Y0 - .06, 12, 9), mt, (ww / 2 - .22 - j * .17, Y0, off + .17)) for j, (r, mt) in enumerate(((.055, 'copper'), (.04, 'dark')))]
     for y in (Y1 - .06, -3.2): B_.add(slab(ww + .1, .16, .22, .02), 'graphite', (0, y, off + .16))
 m.solid(rbox(X1 - X0, 8, 1.7, 0), M.p((0, -1, -.90)), R=M.R)
 
@@ -112,9 +112,13 @@ path = [(0, 0, 0), at3(B, 0), at3(C, LOW), at3(C2, LOW), at3(D + (.55, -.2), LOW
 for a, b in zip(path, path[1:]): n = max(1, round(np.linalg.norm(np.subtract(b, a)) / .8)); T += [np.add(a, np.subtract(b, a) * k / n) for k in range(n)]
 T.append(np.array(path[-1])); m.mark('path', (0, 0, 0), pts=[[round(float(p[0]), 3), round(float(p[2]), 3)] for p in T], ys=[round(float(p[1]), 3) for p in T])
 for n_, a, b, rg in (('spot_a', (-.9, 2.7, .30), (0, -1.0, 4.2), 7), ('spot_b', M.p((-1.2, 1.9, .22)), at3(E + d2 * 1.7, LOW + .9), 5.5)): aim(m, n_, a, b, energy=1.5, range=rg, angle=50, color='#ffc78e', fog=.4)
+m.mark('snd_racks', (-2.6, -.8, 4.5), cue='hum_archive', db=-7, range=10); m.mark('snd_machine', M.p((0, -.4, .3)), cue='hum_heat', db=-8, range=10)
 m.mark('probe_a', (-.6, -1.2, 10.5), size=[9, 8, 21]); m.mark('probe_b', (.8, .8, 32.5), size=[8, 7, 24])
 hush(m, lambda c, d: c[1] < (LOW - .05 if c[2] < 15.5 and c[2] > C[1] else -4 if c[2] < 20 else -.06) or c[1] > 1.6)
 on = lambda P, y: [(p[0], y, p[1]) for p in P]
 ways(m, 'a', on([(-1.315, .8), (-1.315, 1.6)], .032)); ways(m, 'c', [O.p(ang(t, R + .07, .03)) for t in np.arange(aE + GAP + 4, 330, 13)]); ways(m, 'd', [W3.p((-hw, .032, z)) for z in np.arange(1.0, LB - .5, 1.9)]); ways(m, 'e', [W3.p((hw, .032, z)) for z in np.arange(2.4, LB - .5, 1.9)]); ways(m, 'u', [W3.p((.45, -.21, z)) for z in np.arange(2, LB - 1, 2.2)], 'ceiling', (0, -1, 0)); ways(m, 'm', [M.p((x, 1.80, -.2)) for x in (-1.9, -.9, .9, 1.9)])
+# up and down the racks of the round tower nearest the walk, measured on its surface. Not the same tower on the two sides of the ship: StackWalk.cs keeps the one that is there
+for tag, (cx, cz), an in (('tower_p_', (-4.6, 36.6), (112, 130, 148)), ('tower_s_', (-4.5, 4.6), (102, 120, 138))):
+    ring = [(an[0], -2.45, 2.046), (an[0], -1.3, 2.046), (an[0], -.15, 2.046), (an[1], -.15, 2.115), (an[2], -.15, 2.046), (an[2], -1.3, 2.046), (an[2], -2.45, 2.046), (an[1], -2.45, 2.115)]; nn = np.array([(sind(t), 0, cosd(t)) for t, _, _ in ring]); ways(m, tag, [(cx + n[0] * r, y, cz + n[2] * r) for n, (_, y, r) in zip(nn, ring)], 'wall', nn, loop=True)
 for i, p in enumerate((W3.p((hw + .06, -.14, 6.2)), W3.p((-hw - .06, -.14, 14.6)), M.p((-1.58, .55, .24)))): m.mark(f'weld_{i + 1}', p)
 finish(m, 4.4)

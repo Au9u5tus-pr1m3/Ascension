@@ -53,6 +53,7 @@ public sealed class SurveyConfig
     public double HarvestNear { get; set; } = 22;
     public double HarvestFuel { get; set; } = 22;
     public double HarvestCost { get; set; } = 1.5;
+    public int HarvestRuns { get; set; } = 2;
     public double ForgeDays { get; set; } = 74;
     public double ForgeMaterials { get; set; } = 26;
     public double ForgeCost { get; set; } = 1.5;

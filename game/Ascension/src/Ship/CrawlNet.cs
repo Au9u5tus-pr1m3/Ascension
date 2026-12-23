@@ -70,7 +70,10 @@ public sealed class CrawlNet
     {
         if (_nets.TryGetValue(id, out var had)) return had;
         if (_all == null) { const string path = "res://assets/models/props/crawler_ways.json"; _all = Godot.FileAccess.FileExists(path) ? JsonDocument.Parse(Godot.FileAccess.GetFileAsString(path)).RootElement : default(JsonElement); }
-        CrawlNet? n = null; if (_all is { ValueKind: JsonValueKind.Object } a && a.TryGetProperty("stops", out var s) && s.TryGetProperty(id, out var e)) n = new CrawlNet(e); return _nets[id] = n;
+        CrawlNet? n = null; if (_all is { ValueKind: JsonValueKind.Object } a && a.TryGetProperty("stops", out var s) && s.TryGetProperty(id, out var e)) n = new CrawlNet(e);
+        // a stop that was built again has no holes until it has been measured again: then no ports either
+        if (n is { Ports.Count: > 0 } && !Godot.FileAccess.GetFileAsString($"res://assets/models/ark/{id}.json").Contains("\"bored\"")) n.Ports.Clear();
+        return _nets[id] = n;
     }
     static int[] I(JsonElement e) { var r = new int[e.GetArrayLength()]; int i = 0; foreach (var v in e.EnumerateArray()) r[i++] = v.GetInt32(); return r; }
     static Vector3 Mm(int[] a, int i) => new(a[i] * 1e-4f, a[i + 1] * 1e-4f, a[i + 2] * 1e-4f);

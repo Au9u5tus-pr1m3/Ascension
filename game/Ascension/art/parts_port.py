@@ -3,7 +3,7 @@ Pieces shared by the port side: soft things, framed holes, deep windows onto spa
 Written for the Grove, the cabin, the airlock, the lab windows and the seed vault.
 """
 from kit import *; from dress import *
-from parts_shell import hull, tidy, burn, kept
+from parts_shell import hull, tidy, burn, kept, plating
 from mathutils import noise as _nz, Vector as _Ve
 
 import kit as _kit
@@ -163,6 +163,8 @@ def sealwall(m, side, z0, z1, x=4.6, y0=-2.5, y1=4.6, holes=(), mat='dark', t=.1
         c = (a + b) / 2; cut = [h for h in holes if h[0] - h[2] < c < h[0] + h[2]]; spans = [(y0, y1)]
         for h in cut: spans = [s for u, v in spans for s in ((u, min(v, h[1] - h[2])), (max(u, h[1] + h[2]), v)) if s[1] - s[0] > .02]
         for u, v in spans: m.add(rbox(t, v - u + .01, b - a + .01, .008, 1), mat, (side * x, (u + v) / 2, c))
+    for h in holes:                                               # the joint with the well of a window, covered from inside
+        q = h[2] + .08; [m.add(rbox(.05, ly, lz, .006, 1), mat, (side * (x - t / 2 - .02), h[1] + dy, h[0] + dz), rnd=.4) for dz, dy, lz, ly in ((-q, 0, .2, 2 * q + .2), (q, 0, .2, 2 * q + .2), (0, -q, 2 * q + .2, .2), (0, q, 2 * q + .2, .2))]
 def lid(m, z0, z1, y=4.3, w=10, mat='dark'):
     """Closes the shell above and below."""
     m.add(rbox(w, .1, z1 - z0, .02, 1), mat, (0, y, (z0 + z1) / 2)); burn(m, 1); hull(m, z1, w / 2 + .1, -2.45, y, z0, sides=(), roof=False, seed=int(z1 * 10) + len(m.id)); tidy(m, z1)

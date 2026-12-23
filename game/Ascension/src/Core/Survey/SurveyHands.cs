@@ -8,7 +8,7 @@ public sealed partial class SurveyRules
 
     void Learn(SiteState s, LandingResult r) { foreach (var h in r.Met) if (s.Hazards.Any(x => x.Kind == h) && !s.Met.Contains(h)) s.Met.Add(h); foreach (var f in s.Finds) if (r.Marked.Contains(f.Id)) f.Marked = true; }
     /// <summary>What was seen and marked is reached first.</summary>
-    static void Order(SiteState s) { var l = s.Finds.OrderByDescending(f => f.Marked).ToList(); s.Finds.Clear(); s.Finds.AddRange(l); }
+    static void MarkedFirst(SiteState s) { var l = s.Finds.OrderByDescending(f => f.Marked).ToList(); s.Finds.Clear(); s.Finds.AddRange(l); }
 
     // ---- the scout drone: over a place before anyone lands there
     public Act CanScout(int siteId)
@@ -19,7 +19,7 @@ public sealed partial class SurveyRules
     public Act BeginScout(int siteId) { if (CanScout(siteId) is { Ok: false } no) return no; if (Burn(C.ScoutFuel) is { Ok: false } b) return b; Prepare(Site(siteId)!); return Act.Yes; }
     public void EndScout(int siteId, LandingResult r)
     {
-        if (Site(siteId) is not { } s) return; Learn(s, r); if (!r.GaveUp || r.Met.Count + r.Marked.Count > 0) { s.Scouted = true; S.Knowledge += 1 + 0.5 * r.Marked.Count; } Order(s);
+        if (Site(siteId) is not { } s) return; Learn(s, r); if (!r.GaveUp || r.Met.Count + r.Marked.Count > 0) { s.Scouted = true; S.Knowledge += 1 + 0.5 * r.Marked.Count; } MarkedFirst(s);
         Tell("scouted", r.News, 0, siteId); Spend(C.ScoutDays);
     }
 
@@ -35,7 +35,7 @@ public sealed partial class SurveyRules
         if (Team(teamId) is not { } t) return; var s = Site(t.Site)!; Learn(s, r); Quiet(t); int got = 0;
         foreach (var id in r.Lost) s.Finds.RemoveAll(f => f.Id == id);
         foreach (var id in r.Taken) if (CasesLeft(t) > 0 && s.Finds.FirstOrDefault(f => f.Id == id) is { } f) { s.Finds.Remove(f); t.Finds.Add(f); got++; }
-        Order(s); if (!r.GaveUp || got > 0) { t.Rounds++; s.TruthKnown = true; S.Knowledge += 2; }
+        MarkedFirst(s); if (!r.GaveUp || got > 0) { t.Rounds++; s.TruthKnown = true; S.Knowledge += 2; }
         t.News = r.News != "" ? r.News : got switch { 0 => "They came back with nothing in the cases.", 1 => $"They have a {Data.Forms[t.Finds[^1].Form].Name}, and it was you who found it.", _ => $"{got} cases filled. The crew would like you to do that more often." };
         if (r.Fell || r.Harm >= 0.5) { t.Hurt = true; t.BadNews = true; if (r.News == "") t.News = "The crawler is a wreck, and the craft lost a leg getting it back. " + t.News; }
         Tell("guided", got.ToString(), t.Id, t.Site); Spend(C.GuideDays); if (Team(teamId) is { Phase: TeamPhase.Calling } still) { still.From = _now; if (_now >= still.MustLift - 0.01) { Tell("stay", "Supplies are out. They are lifting.", t.Id, t.Site); Climb(still); } }
@@ -49,9 +49,12 @@ public sealed partial class SurveyRules
         var s = Site(siteId)!; var c = CraftOf(craftId)!; Learn(s, r); s.Visits++; s.TruthKnown = true; S.Knowledge += r.GaveUp ? 1 : 4; int kept = 0;
         foreach (var id in r.Lost) s.Finds.RemoveAll(f => f.Id == id);
         foreach (var id in r.Taken) if (s.Finds.FirstOrDefault(f => f.Id == id) is { } f) { s.Finds.Remove(f); if (Shelve(f, siteId)) kept++; }
-        Order(s); c.From = _now; if (r.Harm >= 0.5) { c.Status = CraftStatus.Damaged; c.Until = 0; } else { c.Status = CraftStatus.Turnaround; c.Until = _now + C.Turnaround; }
+        MarkedFirst(s); c.From = _now; if (r.Harm >= 0.5) { c.Status = CraftStatus.Damaged; c.Until = 0; } else { c.Status = CraftStatus.Turnaround; c.Until = _now + C.Turnaround; }
         Tell("back", kept.ToString(), 0, siteId); Spend(C.DownDays);
     }
+
+    /// <summary>The hangar has fitted the craft afresh, as he asked, and mended whatever was there to be mended.</summary>
+    public void Refit() { for (int i = 0; i < Math.Min(S.Craft.Count, _g.Jobs.Craft.Count); i++) { var c = S.Craft[i]; if (c.Status is CraftStatus.Out or CraftStatus.Lost) continue; c.Fit = _g.Jobs.Craft[i]; if (c.Status is CraftStatus.Damaged or CraftStatus.Repairing) { c.Status = CraftStatus.Ready; c.Until = 0; } } }
 
     /// <summary>What a decent attempt would bring back: for tests, for a survey that plays itself, and for any world whose ground has not been built. skill 0 to 1.</summary>
     public LandingResult StandIn(int siteId, How how, double skill = 0.65)

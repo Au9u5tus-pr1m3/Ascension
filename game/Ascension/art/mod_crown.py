@@ -36,6 +36,9 @@ for (r, y), w in zip(prof, (.12, .06, .06, .06, .14)): m.add(tube([ring(r, a, y)
 m.add(lathe([(0, 3.62), (.60, 3.62), (.66, 3.68), (.66, 3.84), (.4, 3.95), (0, 3.95)], 56, .02), 'graphite'); m.add(lathe([(0, 3.60), (.30, 3.60), (.30, 3.62), (0, 3.62)], 40, .003), 'glow_lamp'); m.add(band(.46, .05, .05, 56, .012), 'brass', (0, 3.61, 0)); m.add(loop_lathe([(R0 + .02, .85), (R0 + .3, .85), (R0 + .3, 1.0), (R0 + .02, 1.0)], 84, .02), 'graphite')
 # the drum it stands in, as the bridge sees it: ribs, slits of light, a rolled top edge
 m.add(lathe([(3.02, -.40), (3.44, -.22), (3.60, .06), (3.62, .62), (3.46, .90), (3.25, 1.0)], 112, .03), 'graphite'); m.add(hoop(3.635, .05, .05, 112, .012), 'steel', Y * .055); m.add(hoop(3.30, .06, .04, 112, .01), 'chrome', Y * .985)
+m.add(flip(lathe([(2.55, -.37), (3.02, -.37), (3.40, -.19), (3.555, .07), (3.575, .61), (3.42, .87), (3.22, .975)], 112, 0)), 'dark', rnd=.4)          # and its inner side, seen between the housings
+for i in range(28): a = i / 28 * tau; m.add(rail([ring(3.02, a, -.33), ring(3.38, a, -.15), ring(3.520, a, .08), ring(3.540, a, .60), ring(3.40, a, .84)], .045, .05, .008, .06, 2), 'graphite', rnd=.5)
+for r_, y_, w_, mt_ in ((3.475, .13, .026, 'steel'), (3.480, .22, .018, 'copper'), (3.485, .50, .030, 'gun')): m.add(tube([ring(r_, a, y_) for a in np.linspace(0, tau, 73)], w_, 10, 0), mt_, rnd=.3)
 for i in range(28):
     a = (i + .5) / 28 * tau; m.add(rail([ring(3.30, a, -.30), ring(3.47, a, -.21), ring(3.645, a, .06), ring(3.66, a, .62), ring(3.49, a, .92)], .085, .07, .012, .10, 3), 'gun' if i % 2 else 'graphite'); a += tau / 56; fo = PF(m, ring(3.622, a, .34), rot=(0, math.degrees(a), 0))
     if i % 2: fo.add(plate(.44, .16, .02, .03, .006), 'gun', (0, .06, .0)); fo.add(rbox(.34, .040, .012, .003, 1), 'glow_lamp', (0, .06, .010))

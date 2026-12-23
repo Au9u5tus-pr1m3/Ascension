@@ -5,20 +5,19 @@ using Godot;
 namespace Ascension;
 
 /// <summary>
-/// Review scene for the survey and the lab.
+/// Review scene for the survey table and the sample bench, in the real lab with the real sky.
 ///   -- --survey-tests                       run the rule tests and quit
-///   -- --states start,site,call,event       set each state up, take captures/sv_NAME.jpg of it, then quit
-///   -- --play survey                        leave it running to play by hand
-///   -- --hands 1                            play it through real mouse, key and controller events and check what happens (works without a screen)
+///   -- --states table,lens,set,call         set each state up, take captures/sv_NAME.jpg of it, then quit
+///   -- --play 1                             leave it running to play by hand
+///   -- --hands 1                            play it through real mouse, key and controller events and check what happens
 ///   -- --auto 20                            let the survey play itself in 20 seconds and print what came home
-/// Survey states: start scan site site_known mid call call_hurt event event2 fleet lost ice ember giant late.
+/// Survey states: room table jar lens ring sweep trace hover site set held fly down call call_hurt event fleet world giant home report ice ember late five.
 /// Lab states are listed in <see cref="SetLab"/>. Options: --seed n, --settle seconds, --prefix name, --own 1 (the plain chamber, not the ship's lab).
 /// </summary>
 public partial class TestSurvey : Node3D
 {
     [Export] public string What = "survey";
-    SpaceView? _space; SurveyDirector _d = null!; SurveyStation _st = null!; readonly List<string> _states = new(); int _i = -1; float _t, _settle; ulong _seed; string _prefix = "sv_";
-    static readonly CraftFit[] Craft = { CraftFit.Standard, CraftFit.Armoured, CraftFit.DeepSampler, CraftFit.LongStay };
+    SpaceView? _space; SurveyDirector _d = null!; SurveyTable _st = null!; LabWindows? _hall; readonly List<string> _states = new(); int _i = -1; float _t, _settle, _more; ulong _seed; string _prefix = "sv_";
 
     public override void _Ready()
     {
@@ -29,57 +28,71 @@ public partial class TestSurvey : Node3D
         _seed = ulong.Parse(Shot.I.Arg("seed", "95")); _settle = (float)Shot.F(Shot.I.Arg("settle", "1.6")); _prefix = Shot.I.Arg("prefix", What == "lab" ? "lab_" : "sv_");
         AddChild(new WorldEnvironment { Environment = Gfx.Interior() });
         var floor = new StaticBody3D { Position = new Vector3(0, -0.5f, 0) }; floor.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(60, 1, 90) } }); AddChild(floor);
-        AddChild(new Noah { Position = new Vector3(0, 0.02f, -29) });
+        AddChild(new Noah { Position = What == "lab" ? new Vector3(0, 0.02f, -29) : new Vector3(-1.2f, 0.02f, 6.2f) });
         if (What == "survey") { _space = new SpaceView(); AddChild(_space); _space.SetMode(SpaceView.Mode.FarSystem); }
-        _d = new SurveyDirector(); AddChild(_d); _states.AddRange(Shot.I.Arg("states", What == "lab" ? "" : "start").Split(',', StringSplitOptions.RemoveEmptyEntries));
-        if (What == "survey") { _st = new SurveyStation(); AddChild(_st); }
+        _d = new SurveyDirector(); AddChild(_d); _states.AddRange(Shot.I.Arg("states", What == "lab" ? "" : "table").Split(',', StringSplitOptions.RemoveEmptyEntries));
+        if (What == "survey") { _hall = (LabWindows)ArkModule.Create("lab_windows"); AddChild(_hall); _lab = new LabStation(); _hall.AddChild(_lab); _lab.Fit(_hall); _st = new SurveyTable { Bench = _lab }; _hall.AddChild(_st); _st.Fit(_hall); Noah.I.Place(new Vector3(-1.2f, 0.02f, 6.2f), 62); }
         if (Shot.I.Args.ContainsKey("hands")) { _states.Clear(); _ = Hands(); } else if (Shot.I.Args.ContainsKey("auto")) { _states.Clear(); _ = Auto(Shot.F(Shot.I.Arg("auto", "20"))); } else CallDeferred(nameof(Next));
     }
 
     void Next()
     {
-        _i++; _t = 0; if (_i >= _states.Count) { if (!Shot.I.Args.ContainsKey("play")) { Shot.I.SaveLog($"res://captures/{_prefix.TrimEnd('_')}.log"); GetTree().Quit(); } return; }
+        _i++; _t = 0; _more = 0; if (_i >= _states.Count) { if (!Shot.I.Args.ContainsKey("play")) { Shot.I.Log("TOUR DONE"); Shot.I.SaveLog($"res://captures/{_prefix.TrimEnd('_')}.log"); GetTree().Quit(); } return; }
         var state = _states[_i]; try { if (What == "lab") SetLab(state); else SetSurvey(state); } catch (Exception e) { Shot.I.Log($"[test] {state}: {e}"); }
     }
 
     public override void _Process(double delta)
     {
-        if (_i < 0 || _i >= _states.Count || Shot.I.Args.ContainsKey("play") && _states.Count == 1) return; _t += (float)delta; float wait = _settle + (_i == 0 ? 3.4f : 0); if (_t < wait) return;
-        Shot.I.Grab($"res://captures/{_prefix}{_states[_i]}.jpg"); if (What == "survey") Shot.I.Log($"[words] {_states[_i]}: {_st.Sheet.Words}, {Engine.GetFramesPerSecond()} fps, can press: {string.Join(' ', _st.Sheet.Offered)}"); else Shot.I.Log($"[fps] {_states[_i]}: {Engine.GetFramesPerSecond()}"); Next();
+        if (_i < 0 || _i >= _states.Count || Shot.I.Args.ContainsKey("play") && _states.Count == 1) return; _t += (float)delta; float wait = _settle + _more + (_i == 0 ? 3.4f : 0); if (_t < wait) return;
+        if (DisplayServer.GetName() != "headless") Shot.I.Grab($"res://captures/{_prefix}{_states[_i]}.jpg"); if (What == "survey") Shot.I.Log($"[words] {_states[_i]}: {_st.Sheet.Words}, {Engine.GetFramesPerSecond()} fps, can press: {string.Join(' ', _st.Sheet.Offered)}"); else Shot.I.Log($"[fps] {_states[_i]}: {Engine.GetFramesPerSecond()}"); Shot.I.SaveLog($"res://captures/{_prefix.TrimEnd('_')}_so_far.log"); Next();
     }
 
     // ---------------------------------------------------------------- setting a scene
+    static readonly string[] Told = { "sv_table", "sv_five", "sv_trace", "sv_land", "sv_fit", "sv_storm", "sv_launch", "sv_scout", "sv_guide", "sv_worlds", "sv_harvest", "sv_run", "sv_call", "sv_lab", "sv_lab_first" };
     void Fresh(double day = Gate4.TravelDays, double fuel = 62, bool jobs = true)
     {
-        Game.I.NewGame(); var g = Game.I.S; g.Seed = _seed; g.Stage = Stage.Survey; g.Clock.Days = day; g.Stores.Fuel = fuel; g.Jobs.Craft = Craft.ToList(); if (jobs) { g.Jobs.Quality[Job.Gyroscope] = 0.7; g.Jobs.Quality[Job.FibreArch] = 0.7; g.Jobs.Power = PowerRoute.Sensors; }
-        foreach (var f in new[] { "sv_open", "sv_site", "sv_craft", "sv_call", "sv_wait", "sv_lab", "sv_upkeep", "sv_lab_teach" }) g.Flags.Add(f); Say.I.Clear(); _d.Speak = false; _d.Begin();
+        Game.I.NewGame(); var g = Game.I.S; g.Seed = _seed; g.Stage = Stage.Survey; g.Clock.Days = day; g.Stores.Fuel = fuel; if (jobs) { g.Jobs.Quality[Job.Gyroscope] = 0.7; g.Jobs.Quality[Job.FibreArch] = 0.7; }
+        foreach (var f in Told) g.Flags.Add(f); Say.I.Clear(); _d.Speak = false; _d.Begin();
     }
     void Run(double days, Func<bool>? until = null) { for (double d = 0; d < days; d += 0.25) { Game.I.S.Clock.Days += 0.25; _d.R.Tick(); _d.R.Notes.Clear(); if (until?.Invoke() == true) return; } }
     void Scans(params Scan[] scans) { foreach (var s in scans) { _d.R.StartScan(s); Run(30, () => !_d.R.Busy); } }
-    SiteState Good(int skip = 0) => _d.R.Here.Sites.OrderByDescending(s => s.Finds.Count(f => f.Nature == Nature.Useful) - Math.Abs(s.Lon + 14) * 0.02).Skip(skip).First();
+    /// <summary>Enough passes that most places are known.</summary>
+    void Seen(int n) { for (int i = 0; i < n; i++) Scans((Scan)(new[] { 0, 3, 1, 2 }[i % 4])); }
+    SiteState Good(int skip = 0) => _d.R.Here.Sites.Where(s => _d.R.StageOf(s) == Found.Landing).OrderByDescending(s => s.Finds.Count(f => f.Nature == Nature.Useful) - Math.Abs(s.Lon - _d.R.Data.Faces[_d.R.S.World][1]) * 0.02).Skip(skip).FirstOrDefault() ?? _d.R.Here.Sites[0];
     TeamState Send(SiteState s, CraftFit fit) { var c = _d.R.Ready.First(x => x.Fit == fit); _d.R.Launch(s.Id, c.Id); return _d.R.TeamAt(s.Id)!; }
+    void Later(double s, Action a) => GetTree().CreateTimer(s).Timeout += () => { try { a(); } catch (Exception e) { Shot.I.Log($"[test] later: {e}"); } };
+    void Fill(params string[] kinds) { foreach (var k in kinds) { var kd = _d.R.Data.Kind(k)!; _d.R.S.Cradles[0].Pieces.Add(new LifePiece { Kind = k, Name = kd.Name, Form = kd.Form, World = kd.World, Vigour = 0.7, Look = (ulong)(k.Length * 77) }); } }
 
     void SetSurvey(string state)
     {
-        var r = () => _d.R; bool open = _st.Active;
+        SurveyRules r() => _d.R; bool open = _st.Active, take = state != "room"; Fresh(); if (_st.Active && _st.Showing != SurveyTable.Card.None) _st.Shut(); _st.PutBack(); _st.Wake(); if (open && !take) { _st.Close(); _more = 2.4f; } double at = open ? 0.35 : 2.2; if (!open) _more = 2.6f; void Do(double after, Action a) { Later(at + after, a); _more = Mathf.Max(_more, (float)(at + after) + 0.4f); }
         switch (state)
         {
-            case "start": Fresh(); break;
-            case "scan": Fresh(); r().StartScan(Scan.Heat); Game.I.S.Clock.Days += 4.5; break;
-            case "site": Fresh(); Scans(Scan.Atmosphere, Scan.Radio); break;
-            case "site_known": Fresh(); Scans(Scan.Atmosphere, Scan.Radio, Scan.Heat, Scan.Night); break;
-            case "mid": case "lost": Fresh(); Scans(Scan.Atmosphere, Scan.Night, Scan.Heat); Send(Good(), CraftFit.Standard); Run(12); r().SendHarvester(); Send(Good(1), CraftFit.Armoured); Run(9); Send(Good(2), CraftFit.LongStay); Run(14); r().SendForge(); break;
-            case "call": case "call_hurt": Fresh(); Scans(Scan.Atmosphere, Scan.Radio, Scan.Night); var t = Send(Good(), state == "call" ? CraftFit.Standard : CraftFit.LongStay); Run(80, () => t.Phase is TeamPhase.Calling or TeamPhase.Deciding); t.Phase = TeamPhase.Calling; t.Event = ""; Send(Good(1), CraftFit.Armoured); Run(10); t.Finds.Add(new Find { Form = Form.Frond, Kind = "lean_frond", Value = 0.5 }); if (state == "call_hurt") { t.Hurt = true; t.BadNews = true; t.News = r().Data.Hazards[Hazard.Quakes].Hurt; } else if (t.News == "") t.News = r().Data.Truths[r().Site(t.Site)!.Truth].Learnt; break;
-            case "event": case "event2": Fresh(); Scans(Scan.Atmosphere, Scan.Heat); var e = Send(Good(), state == "event" ? CraftFit.Standard : CraftFit.Armoured); Run(80, () => e.Phase is TeamPhase.Calling or TeamPhase.Deciding); if (state == "event2") e.Hurt = true; r().StartEvent(e, r().Data.Event(state == "event" ? "breathing_sand" : "early_tide")!); break;
-            case "fleet": Fresh(); Scans(Scan.Atmosphere); r().SendHarvester(); r().Run("harvester")!.Event = "hv_storm"; r().Run("harvester")!.CalledAt = Game.I.S.Clock.Days; break;
-            case "ice": case "ember": case "giant": Fresh(); Scans(Scan.Atmosphere); r().GoTo(state == "ice" ? 1 : state == "ember" ? 2 : 3); Run(80, () => !r().Busy); if (state != "giant") Scans(Scan.Heat, Scan.Radio); if (_space != null) _ = _space.GoToWorld(r().S.World, 0); break;
-            case "late": Fresh(Gate4.TravelDays); Scans(Scan.Atmosphere, Scan.Night, Scan.Heat, Scan.Radio); Run(700); Game.I.S.Stores.Fuel = 29; Send(Good(), CraftFit.Standard); Send(Good(1), CraftFit.LongStay); Run(12); break;
+            case "room": Seen(6); Fill("tide_skin", "lean_frond"); Send(Good(), CraftFit.Standard); Run(20); _more += 1; break;
+            case "table": Seen(3); break;
+            case "jar": Seen(2); Fill("tide_skin"); Do(0.3, () => _st.Sheet.PointAt("jar4")); break;
+            case "lens": Do(0.2, () => _st.Sheet.PointAt("lens0")); break;
+            case "ring": Seen(3); Do(0.2, () => _st.TakeLens(1)); Do(0.4, () => Aim(new Vector2(960, 520))); Do(0.5, () => Grip(true)); Do(0.6, () => Aim(new Vector2(1010, 560))); Do(0.7, () => Aim(new Vector2(1180, 660))); break;
+            case "sweep": Do(0.2, () => { _st.TakeLens(0); var a = r().BestPole(Scan.Atmosphere); _st.Go(new Vector3((float)a.X, (float)a.Y, (float)a.Z)); }); _more += 2.3f; break;
+            case "trace": Seen(1); break;
+            case "hover": Seen(6); Do(0.2, () => _st.Sheet.PointAt("site" + Good(1).Id)); break;
+            case "site": Seen(5); Do(0.2, () => _st.Choose(Good().Id)); _more += 0.9f; break;
+            case "held": Seen(6); Do(0.2, () => _st.TakeCraft(0)); Do(0.5, () => _st.Sheet.PointAt("site" + Good(1).Id)); _more += 0.6f; break;
+            case "set": Seen(6); Do(0.2, () => _st.TakeCraft(2)); Do(0.6, () => _st.SetOn(Good().Id)); _more += 1.2f; break;
+            case "fly": Seen(6); Do(0.2, () => _st.TakeCraft(1)); Do(0.6, () => _st.SetOn(Good().Id)); Do(1.0, () => _st.SendCrew()); _more += (float)Shot.F(Shot.I.Arg("into", "2.8")); break;
+            case "down": Seen(6); Fill("tide_skin", "lean_frond", "night_bell"); Send(Good(), CraftFit.Standard); Run(12); Send(Good(1), CraftFit.Armoured); Run(20); Send(Good(2), CraftFit.LongStay); Run(6); break;
+            case "call": case "call_hurt": Seen(6); var t = Send(Good(), CraftFit.LongStay); Run(80, () => t.Phase is TeamPhase.Calling or TeamPhase.Deciding); t.Phase = TeamPhase.Calling; t.Event = ""; t.Finds.Add(new Find { Id = 1, Form = Form.Frond, Kind = "lean_frond", Value = 0.5 }); if (state == "call_hurt") { t.Hurt = true; t.BadNews = true; t.News = r().Data.Hazards[Hazard.Quakes].Hurt; } else if (t.News == "") t.News = r().Data.Truths[r().Site(t.Site)!.Truth].Learnt; _more += 2.2f; break;
+            case "event": Seen(6); var e = Send(Good(), CraftFit.Standard); Run(80, () => e.Phase is TeamPhase.Calling or TeamPhase.Deciding); r().StartEvent(e, r().Data.Event("breathing_sand")!); _more += 2.2f; break;
+            case "fleet": Seen(3); r().SendHarvester(); r().Run("harvester")!.Event = "hv_storm"; r().Run("harvester")!.CalledAt = Game.I.S.Clock.Days; _more += 2.2f; break;
+            case "world": Seen(3); Fill("night_bell"); Do(0.2, () => _st.ChooseWorld(1)); _more += 0.8f; break;
+            case "giant": Seen(3); Do(0.2, () => _st.ChooseWorld(3)); _more += 0.8f; break;
+            case "home": Seen(3); Fill("tide_skin", "lean_frond", "ice_choir"); Do(0.2, () => _st.AskHome()); _more += 0.8f; break;
+            case "report": Seen(5); Do(0.2, () => { _st.Choose(Good().Id); _st.Scout(); }); _more += 6; break;
+            case "ice": case "ember": Game.I.S.Stores.Fuel = 90; r().GoTo(state == "ice" ? 1 : 2); Run(80, () => !r().Busy); if (_space != null) _ = _space.GoToWorld(r().S.World, 0); Seen(6); _more += 5.5f; Do(4.2, () => _st.Choose(Good().Id)); break;
+            case "late": Seen(6); Run(760); Game.I.S.Stores.Fuel = 27; Send(Good(), CraftFit.Standard); Run(12); break;
+            case "five": Seen(6); Fill("tide_skin", "lean_frond", "ash_seed"); foreach (var k in new[] { "ice_choir", "night_bell" }) { var kd = r().Data.Kind(k)!; r().S.Cradles[1].Pieces.Add(new LifePiece { Kind = k, Name = kd.Name, Form = kd.Form, World = kd.World, Vigour = 0.7, Look = 5 }); } _more += 2; break;
         }
-        _d.R.Notes.Clear(); if (_space != null && _space.World != _d.R.S.World) _ = _space.GoToWorld(_d.R.S.World, 0);
-        if (!open) _st.Open(new Transform3D(Basis.Identity, new Vector3(0, 1.45f, -34)), SurveyStation.Fov); else _st.Sheet.Begin();
-        var pick = state switch { "site" => Good(), "site_known" => Good(1), "ice" or "ember" => _d.R.Here.Sites[1], _ => null }; if (pick != null) GetTree().CreateTimer(open ? 0.3 : 3.2).Timeout += () => _st.Sheet.Press("site" + pick.Id);
-        if (state == "lost") { var gone = _d.R.S.Teams[1]; GetTree().CreateTimer(open ? 0.2 : 2.6).Timeout += () => { _d.R.S.Losses.Add(new LossRecord { Craft = gone.Craft, Site = gone.Site, Cause = Hazard.Tide, Skipped = Scan.Radio, RiskLo = 0.08, RiskHi = 0.27, Text = _d.R.Data.Hazards[Hazard.Tide].Gone }); _d.R.CraftOf(gone.Craft)!.Status = CraftStatus.Lost; _d.R.S.Teams.Remove(gone); }; }
-        if (state == "mid") GetTree().CreateTimer(open ? 0.4 : 3.6).Timeout += () => _st.Sheet.PointAt("scanRadio");
+        _d.R.Notes.Clear(); if (state is not ("ice" or "ember") && _space != null && _space.World != _d.R.S.World) _ = _space.GoToWorld(_d.R.S.World, 0); if (!open && take) Later(0.2, () => _st.Take());
     }
 
     LabStation? _lab;
@@ -132,17 +145,29 @@ public partial class TestSurvey : Node3D
         Shot.I.Log($"[hands] {(_bad == 0 ? "ALL PASS" : _bad + " FAILED")}"); Shot.I.SaveLog($"res://captures/{_prefix}hands.log"); GetTree().Quit(_bad == 0 ? 0 : 1);
     }
 
+    /// <summary>Press at one place, move to another, let go.</summary>
+    async Task Drag(Vector2 from, Vector2 to, int steps = 14) { Aim(from); await Wait(0.12); Grip(true); await Wait(0.06); for (int i = 1; i <= steps; i++) { Aim(from.Lerp(to, i / (float)steps)); await Wait(0.025); } await Wait(0.08); Grip(false); await Wait(0.15); }
     async Task HandsSurvey()
     {
-        Fresh(); _st.Open(new Transform3D(Basis.Identity, new Vector3(0, 1.45f, -34)), SurveyStation.Fov); var sh = _st.Sheet; var r = _d.R; await Wait(4.2); double day = Game.I.S.Clock.Days;
-        Check("nothing is chosen for the player at the start", !sh.Busy && r.S.Scanning == null); await Click(sh, "scanAtmosphere"); Check("a short press starts no pass", r.S.Scanning == null); await Click(sh, "scanAtmosphere", 0.6); Check("holding it down starts a pass", r.S.Scanning == Scan.Atmosphere); Check("the pass runs by in seconds", await Until(() => r.Here.Scans.Contains(Scan.Atmosphere), 9)); await Wait(0.4);
-        var places = sh.Offered.Where(x => x.StartsWith("site")).ToList(); Check("several places can be reached", places.Count >= 4, places.Count + " on screen"); await Click(sh, places[0]); Check("a click opens a place", sh.Busy && sh.Offers("land")); await Click(sh, "use2"); await Click(sh, "land", 0.2); Check("a short press doesn't land anybody", r.S.Teams.Count == 0); await Click(sh, "land", 0.8); Check("holding it down launches", r.S.Teams.Count == 1 && !sh.Busy, string.Join(' ', r.S.Teams.Select(t => t.Phase)));
-        await Tap(Godot.Key.Key2); Check("number keys start a pass", r.S.Scanning == Scan.Heat || r.Here.Scans.Contains(Scan.Heat)); int guard = 0; while (!sh.Offers("push") && !sh.Offers("choice0") && guard++ < 60) { if (!sh.Busy && !_d.Jumping && !r.Busy) await Tap(Godot.Key.R); await Wait(0.3); }
-        Check("the team calls and the clock waits", sh.Busy && _d.Hold); if (sh.Offers("choice0")) { await Tap(Godot.Key.Key1); await Wait(0.8); }
-        guard = 0; while (!sh.Offers("push") && guard++ < 80) { if (sh.Offers("choice0")) await Tap(Godot.Key.Key1); else if (!sh.Busy && !_d.Jumping && !r.Busy) await Tap(Godot.Key.R); else if (sh.Offers("goon")) await Click(sh, "goon"); await Wait(0.3); }
-        // the same card on a controller
-        await Push(1, 0); string a = sh.Focus; await Push(1, 0); if (sh.Focus == a) await Push(-1, 0); string b = sh.Focus; Check("the controller moves between answers", Instrument.Pad && a != "" && b != "" && a != b, $"{a} then {b}"); var team = r.S.Teams.FirstOrDefault(t => t.Phase == TeamPhase.Calling); await Tap(JoyButton.A); Check("A gives the order", team != null && team.Phase != TeamPhase.Calling, team?.Phase.ToString() ?? "no team");
-        await Wait(0.6); if (!sh.Busy) { await Tap(JoyButton.RightShoulder); Check("the shoulder buttons go from place to place", sh.Busy); } await Tap(JoyButton.B); await Wait(0.3); Check("B closes the card first", _st.Active && !sh.Busy); await Tap(Godot.Key.Escape); Check("Escape leaves the chair", await Until(() => !_st.Active, 3)); Check("the days moved on", Game.I.S.Clock.Days > day + 20, $"{Game.I.S.Clock.Days - day:0} d");
+        Fresh(); _st.Wake(); await Wait(1); _st.Take(); var sh = _st.Sheet; SurveyRules r() => _d.R; Check("he takes hold of the table", await Until(() => _st.Active && sh.Offers("jar0"), 5)); await Wait(3.2); double day = Game.I.S.Clock.Days, fuel = r().Fuel; var mid = new Vector2(960, 470);
+        // turning the globe
+        var turn = _st.G.Turn; await Drag(mid, mid + new Vector2(170, 20)); await Wait(0.3); Check("dragging turns the globe", _st.G.Turn.GetRotationQuaternion().AngleTo(turn.GetRotationQuaternion()) > 0.15f); await Drag(mid + new Vector2(170, 20), mid);
+        // a pass
+        await Click(sh, "lens0"); Check("a click takes a lens", _st.Lens == 0); Aim(mid); await Wait(0.25); Check("the ring follows the hand", _st.Ring != Vector3.Zero); await Drag(new Vector2(800, 520), new Vector2(1120, 430)); Check("letting go starts the pass", r().S.Scanning == Scan.Atmosphere && _st.Lens < 0); Check("it costs fuel", r().Fuel < fuel - 1); Check("the pass takes seconds", await Until(() => r().Here.Passes.Count == 1, 9)); Check("the days moved with it", Game.I.S.Clock.Days > day + 8);
+        // the ones that find something: along the best ring, as if he had aimed well
+        for (int i = 0; i < 6 && r().Here.Sites.Count(s => r().StageOf(s) == Found.Landing) < 2; i++) { int lens = new[] { 3, 1, 2, 0, 3, 1 }[i]; await Until(() => !r().Busy, 9); await Wait(0.3); await Click(sh, "lens" + lens); var (x, y, z) = r().BestPole((Scan)lens); _st.Go(new Vector3((float)x, (float)y, (float)z)); await Wait(0.2); } await Until(() => !r().Busy, 9); await Wait(0.8);
+        var places = sh.Offered.Where(x => x.StartsWith("site")).ToList(); Check("places can be seen and pressed", places.Count >= 2, places.Count + " on the globe"); var land = r().Here.Sites.Where(s => r().StageOf(s) == Found.Landing && sh.Offers("site" + s.Id)).ToList(); Check("somewhere to land", land.Count > 0); if (land.Count == 0) return; var target = land[0];
+        await Click(sh, "site" + target.Id); await Wait(0.9); Check("a click opens a place and the days wait", _st.Showing == SurveyTable.Card.Site && _d.Hold); Check("the scout is offered", sh.Offers("scout")); await Click(sh, "scout"); Check("the scout goes and comes back", await Until(() => _st.Showing == SurveyTable.Card.Down, 9) && target.Scouted, string.Join(' ', target.Met)); await Click(sh, "ok"); await Wait(0.6);
+        // a craft
+        await Click(sh, "craft0"); Check("a click picks up a craft", _st.Held != 0); await Wait(0.4); await Click(sh, "site" + target.Id); await Wait(0.8); Check("it can be set on a place", _st.Showing == SurveyTable.Card.Set && sh.Offers("crew") && sh.Offers("self")); fuel = r().Fuel; await Click(sh, "crew"); Check("a crew goes", r().S.Teams.Count == 1 && r().Fuel < fuel - 4 && _st.Held == 0); Check("the real craft is outside the glass", _hall!.GetChildren().OfType<LanderPass>().Any()); await Wait(1.5); Check("the days run on their own", !_d.Hold && _d.Rate > 0.5);
+        double before = Game.I.S.Clock.Days; Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Godot.Key.Space, Keycode = Godot.Key.Space, Pressed = true }); Aim(new Vector2(960, 1000)); await Wait(1); Check("Space lets the days run", _d.Rush && Game.I.S.Clock.Days > before + 3, $"{Game.I.S.Clock.Days - before:0.0} days in a second"); bool called = await Until(() => _st.Showing is SurveyTable.Card.Call or SurveyTable.Card.Event, 40); Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Godot.Key.Space, Keycode = Godot.Key.Space, Pressed = false }); Check("the crew calls, the card opens and the days stop", called && _d.Rate == 0); await Wait(0.8);
+        for (int i = 0; i < 4 && _st.Showing == SurveyTable.Card.Event; i++) { await Tap(Godot.Key.Key1); await Wait(0.6); } await Until(() => _st.Showing == SurveyTable.Card.Call, 30); await Wait(0.5);
+        if (sh.Offers("c1")) { await Click(sh, "c1"); Check("he can take them himself", await Until(() => _st.Showing is SurveyTable.Card.Call, 9)); await Wait(0.6); } var team = r().S.Teams.FirstOrDefault(); await Click(sh, "c3"); Check("they come up when told", team == null || team.Phase == TeamPhase.Climbing, team?.Phase.ToString() ?? "gone"); Check("nothing is open any more", _st.Showing == SurveyTable.Card.None);
+        // the controller
+        await Push(-1, 0); string a = sh.Focus; await Push(0, 1); await Push(1, 0); string b = sh.Focus; Check("the stick moves between things", Instrument.Pad && a != "" && b != "" && a != b, $"{a} then {b}"); sh.PointAt("world1"); await Tap(JoyButton.A); await Wait(0.5); Check("another world can be asked about", _st.Showing == SurveyTable.Card.World); _st.Shut();
+        // samples, and leaving
+        await Until(() => r().S.Teams.Count == 0, 30); await Wait(0.5); if (r().S.Samples.Count > 0) { await Click(sh, "bench"); Check("the bench is one press away", await Until(() => _lab!.Active, 3)); await Wait(1.6); await Tap(Godot.Key.E); Check("and gives him back to the table", await Until(() => !_lab!.Active && !_st.Suspended, 4) && _st.Active); await Wait(0.6); }
+        await Tap(Godot.Key.E); Check("E lets go of the table", await Until(() => !_st.Active, 4)); Check("nothing holds the days", !_d.Hold);
     }
 
     async Task HandsLab()
@@ -162,12 +187,12 @@ public partial class TestSurvey : Node3D
         // a controller at the bench
         var was = _lab.Now?.Id; await Tap(JoyButton.RightShoulder); await Wait(1.1); Check("the shoulder buttons change the sample", _lab.Now?.Id != was); for (int i = 0; i < 6 && !sh.Focus.StartsWith("test"); i++) await Push(-1, i % 2 == 0 ? 0 : -0.6f); string on = sh.Focus; await Push(0, 1); Check("the pad moves down the tests", sh.Focus != on && sh.Focus.StartsWith("test"), $"{on} then {sh.Focus}"); await Tap(JoyButton.A); Check("A takes up the tool", _lab.Test != null, _lab.Test?.ToString() ?? "none"); await Tap(JoyButton.B); Check("B puts it down", _lab.Test == null && _lab.Active);
         // too much heat kills
-        var frond = S(Form.Frond, Nature.Useful); _lab.Bring(frond.Id); await Wait(1.2); await Tap(Godot.Key.Key1); await Wait(0.5); Aim(At(0, _lab.Body!.Top + 0.07f)); Grip(true); Check("too much heat kills it", await Until(() => frond.Spoiled, 9)); Grip(false); await Tap(Godot.Key.Escape); await Click(sh, "toFurnace", 0.8); Check("the furnace takes it", await Until(() => _lab.Said != null, 5) && r.Sample(frond.Id) == null); await Wait(3.6); await Tap(Godot.Key.Escape); Check("Escape leaves the bench", await Until(() => !_lab.Active, 3));
+        var frond = S(Form.Frond, Nature.Useful); _lab.Bring(frond.Id); await Wait(1.2); await Tap(Godot.Key.Key1); await Wait(0.5); Aim(At(0, _lab.Body!.Top + 0.07f)); Grip(true); Check("too much heat kills it", await Until(() => frond.Spoiled, 9)); Grip(false); await Tap(Godot.Key.Escape); await Click(sh, "toFurnace", 0.8); Check("the furnace takes it", await Until(() => _lab.Said != null, 5) && r.Sample(frond.Id) == null); await Wait(3.6); await Tap(Godot.Key.E); Check("E leaves the bench", await Until(() => !_lab.Active, 3));
     }
 
     async Task Auto(double seconds)
     {
-        await Wait(0.3); Fresh(); if (What == "survey") _st.Open(new Transform3D(Basis.Identity, new Vector3(0, 1.45f, -34)), SurveyStation.Fov); double t0 = Time.GetTicksMsec() / 1000.0; _d.AutoPlay(seconds); var worlds = new HashSet<int>(); bool done = await Until(() => { worlds.Add(_d.R.S.World); return _d.Finished; }, seconds * 1.6 + 5); var got = _d.Result;
-        Shot.I.Log($"[auto] {(done ? "finished" : "DID NOT FINISH")} in {Time.GetTicksMsec() / 1000.0 - t0:0.0} s of {seconds:0}: {got.Life.Count} kinds ({string.Join(", ", got.Life.Select(l => l.Name))}), {got.Landings} landings, {got.ScansMade} scans, {worlds.Count} worlds, {got.CraftLost} craft lost, {got.CradlesSealed} Cradles sealed, {got.DaysUsed:0} days, recalled {got.Recalled}, {got.Untested} left untested"); Check("the chair is given back", await Until(() => !_st.Active, 4)); Shot.I.SaveLog($"res://captures/{_prefix}auto.log"); GetTree().Quit(done ? 0 : 1);
+        await Wait(0.3); Fresh(); if (What == "survey") { _st.Wake(); _st.Take(); await Wait(2); } double t0 = Time.GetTicksMsec() / 1000.0; _d.AutoPlay(seconds); var worlds = new HashSet<int>(); bool done = await Until(() => { worlds.Add(_d.R.S.World); return _d.Finished; }, seconds * 1.6 + 5); var got = _d.Result;
+        Shot.I.Log($"[auto] {(done ? "finished" : "DID NOT FINISH")} in {Time.GetTicksMsec() / 1000.0 - t0:0.0} s of {seconds:0}: {got.Life.Count} kinds ({string.Join(", ", got.Life.Select(l => l.Name))}), {got.Landings} landings, {got.ScansMade} scans, {worlds.Count} worlds, {got.CraftLost} craft lost, {got.CradlesSealed} Cradles sealed, {got.DaysUsed:0} days, recalled {got.Recalled}, {got.Untested} left untested"); Check("the table is given back", await Until(() => !_st.Active, 4)); Shot.I.SaveLog($"res://captures/{_prefix}auto.log"); GetTree().Quit(done ? 0 : 1);
     }
 }

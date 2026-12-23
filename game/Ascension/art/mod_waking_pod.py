@@ -14,7 +14,8 @@ cuts = [16, 58, 96, 131, 160, 200, 229, 264, 302, 344]
 for a, b in zip(cuts, cuts[1:] + [cuts[0] + 360]):
     deck(sector(.965, 1.515, a + .35, b - .35)); m.bolts([az(q, r, 0) for q in (a + 4, b - 4) for r in (1.03, 1.45)], Y, .011, .003)
 deck([(-.72, 0), (.72, 0)] + [(math.sin(math.radians(q)) * 1.525, -(C[2] + math.cos(math.radians(q)) * 1.525)) for q in np.linspace(28, -28, 14)]); m.bolts([(x, 0, z) for x in (-.64, .64) for z in (-.1, -1.3)], Y, .012, .003); m.add(rbox(.035, .003, .17, .001, 1), 'amber', (.5, .0015, -.72), rot=(0, 4, 0)); m.add(rbox(.03, .003, .13, .001, 1), 'amber', az(214, 1.24, .0015), rot=(0, 214, 0))
-m.add(disc(2.75, .05, 48, 0), 'black', C - [0, .42, 0])
+m.add(disc(2.75, .05, 48, 0), 'dark', C - [0, .42, 0])
+m.add(prism(sector(1.532, 2.50, 151.4, 208.6, 16), .036, .005, 2), 'deck_rib', (0, -.024, 0), rot=(-90, 0, 0), rnd=.4); [m.add(bolt(.012, .004), 'steel', az(q, 1.60, -.006), R=look(Y), rnd=.5) for q in (156, 168, 192, 204)]
 for a0, a1 in ((31, 152), (208, 329)):   # kick wall
     K = rotm(0, a0, 0); L = a1 - a0; m.add(loop_lathe([(1.53, -.05), (1.86, -.05), (1.86, .30), (1.66, .30), (1.55, .20)], 60, .012, L), 'graphite', C, R=K); m.add(loop_lathe([(1.522, .03), (1.545, .03), (1.545, .075), (1.522, .075)], 60, .004, L), 'steel', C, R=K); m.add(loop_lathe([(1.60, .235), (1.70, .305), (1.70, .325), (1.585, .245)], 60, .004, L), 'gun', C, R=K)
     for q in np.arange(a0 + 7, a1 - 4, 15): s = seg(q, 1.545); s.panel(.27, .105, (0, .135, .003), t=.012, mat=g.choice(['pale', 'graphite', 'pale']), amber=.5 if g.random() < .3 else 0, seam=False, br=.007)
@@ -47,10 +48,14 @@ def half(s, part):
     f.add(prism(P, .085, .012, 3), 'pale'); f.add(prism([(x * .9 + s * .055, y * .955 + .05) for x, y in P], .105, .008, 2), 'graphite')
     for z, r in ((.056, 0), (-.056, 180)):
         q = f.sub((0, 0, z), rot=(0, r, 0)); d = s if r == 0 else -s; q.panel(.40, .62, (d * .44, .46, 0), mat='pale', inset=.05, amber=.3); q.panel(.36, .44, (d * .46, 1.28, 0), mat='steel', c=.05); q.vent(.26, .12, (d * .43, 1.72, 0), n=4); q.add(rail([(d * .16, .82, 0), (d * .16, .82, .035), (d * .16, 1.0 if d > 0 else .98, .035), (d * .16, 1.0 if d > 0 else .98, 0)], .022, .022, .006, .02), 'brass'); q.bolts([(d * .7, v, .0) for v in (.12, .9, 1.7)], r=.014)
-for s, n in ((1, 'mv_room_door_l'), (-1, 'mv_room_door_r')): F(m).mover(n, (s * .38, 1.1, -.30)); half(s, n)
+for s, n in ((1, 'mv_room_door_l'), (-1, 'mv_room_door_r')): F(m).mover(n, (s * .38, 1.1, -.30)); half(s, n); m.parts.pop(n)          # the ship's own door stands here now (art/mod_doors.py)
+LI = [(-.828, -.02, -.30), (-.828, 1.852, -.30), (-.472, 2.238, -.30), (.472, 2.238, -.30), (.828, 1.852, -.30), (.828, -.02, -.30)]; m.add(rail(LI, .30, .05, .010, .03, 3), 'graphite', rnd=.35)          # and the slot they ran in is lined
+for s in (-1, 1): [m.add(bolt(.011, .007), 'steel', (s * .803, y, -.30), R=look((-s, 0, 0)), rnd=.5) for y in np.arange(.16, 1.8, .27)]
+for s in (-1, 1): m.add(rbox(.15, .036, .52, .005), 'steel', (s * .793, -.020, -.31), rnd=.45)          # the floor runs up to the lining
+for x in (-.32, 0, .32): m.add(bolt(.011, .007), 'steel', (x, 2.213, -.30), R=look((0, -1, 0)), rnd=.5)
 for z in (-.18, -.42): m.add(rail([(-.80, -.02, z), (-.80, 1.84, z), (-.46, 2.21, z), (.46, 2.21, z), (.80, 1.84, z), (.80, -.02, z)], .06, .10, .014, .03, 3), 'steel')
 for s in (-1, 1):   # pockets, passage walls and header
-    m.add(rbox(.86, 2.7, .04, .01), 'graphite', (s * 1.20, 1.2, -.20)); m.add(rbox(.86, 2.7, .04, .01), 'graphite', (s * 1.20, 1.2, -.40)); m.add(rail([(s * .73, .02, -.30), (s * 1.6, .02, -.30)], .02, .05, .004), 'brass')
+    m.add(rbox(.86, 2.7, .04, .01), 'graphite', (s * 1.20, 1.2, -.20)); m.add(rbox(.86, 2.7, .04, .01), 'graphite', (s * 1.20, 1.2, -.40)); burn(m, 1)
     f = F(m, (s * .74, 0, -.95), rot=(0, -90 * s, 0)); f.add(prism([(0, 0), (0, .34), (-.04, .42), (-.04, 1.86), (-.30, 2.24), (-.75, 2.24), (-.75, 0)], .98, .016, 3), 'graphite', R=SIDE); f.panel(.62, .84, (0, .92, -.04), mat='pale', inset=.05, amber=.3); f.panel(.62, .24, (0, .19, 0), mat='graphite'); f.vent(.5, .16, (0, 1.56, -.036), n=5); f.bolts([(x, v, -.04) for x in (-.42, .42) for v in (.5, 1.1, 1.8)], r=.013); flank(f, s * -.491, -s, .06, 2.15, -.70, -.06, 'pale')
 m.add(prism([(-1.5, 2.22), (1.5, 2.22), (1.5, 3.3), (-1.5, 3.3)], .92, .02), 'dark', (0, 0, -.95)); m.add(prism(octo(1.3, .30, .07), .06, .012, 3), 'pale', (0, 2.42, -1.44)); m.panel(.7, .16, (0, 2.42, -1.47), rot=(0, 180, 0), mat='graphite', amber=.6)
 
@@ -161,7 +166,7 @@ for a in range(0, 132, 11): o = ol(.235)[a]; q = S(o[0], o[1], -.25); u = unit(n
 # wall round the pod
 P.add(skin(ring_rect(2.30, 3.0, 132, (0, 1.36), .30), flat, ol(.20), .14, 6, .016), 'graphite', (0, 0, -.20)); P.add(skin(ol(.335), flat, ol(.245), .05, 2, .012), 'pale', (0, 0, -.165))
 for i in range(16): o = ol(.29, 128)[i * 8 + 4]; P.add(bolt(.015, .011), 'steel', (o[0], o[1], -.165), R=LZ)
-P.add(rbox(5.4, 4.6, .05, .01, 1), 'dark', (0, 1.45, -.61)); m.add(rbox(1.7, .05, 1.6, .01, 1), 'black', (0, -.32, -.75))
+P.add(rbox(5.4, 4.6, .05, .01, 1), 'dark', (0, 1.45, -.61)); m.add(rbox(1.7, .05, 1.6, .01, 1), 'dark', (0, -.32, -.75))
 for sx in (-1, 1):
     P.panel(.26, .62, (sx * .93, .62, -.20), mat='pale', amber=.35, inset=.04); P.panel(.24, .40, (sx * .95, 1.95, -.20), mat='graphite')
     for k in range(3): x = sx * (.80 + k * .055); CL.pipe([(x, .02, -.12), (x, .34 + k * .05, -.12), (x + sx * .12, .55 + k * .05, -.10), (x + sx * .12, 1.55 - k * .04, -.10), (x, 1.72 - k * .04, -.10), (sx * (.60 + k * .03), 2.02 + k * .10, -.06), (sx * (.30 + k * .05), 2.36 + k * .05, -.10), (sx * (.30 + k * .05), 2.75, -.2)], .015 + .003 * (k == 1), 'steel' if k != 1 else 'copper', .07, 5)

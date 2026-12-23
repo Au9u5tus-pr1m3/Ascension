@@ -2,7 +2,7 @@
 Pieces shared by the five stops of the spine: mind archive, switchgear, fibre arch, magnetic spine, reactor shield.
     F = Frame(m, at, yaw)      # work as if standing in front of a wall: x right, y up, z towards you
 """
-import kit; from kit import *; from dress import *; from parts_shell import hull, tidy, burn, kept
+import kit; from kit import *; from dress import *; from parts_shell import hull, tidy, burn, kept, plating
 X, Y, Z = np.eye(3)
 
 @lru_cache(None)

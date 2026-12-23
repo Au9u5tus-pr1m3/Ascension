@@ -50,6 +50,9 @@ class Stop:
     def drilled(s, Ts):
         """The same stop with round holes in it."""
         import copy; q = copy.copy(s); q.solid = clip_all(s.solid, Ts); q.build(); return q
+    def part_at(s, c, r):
+        """Only what is within r of a point: quick to drill and to try things in."""
+        import copy; q = copy.copy(s); cut = lambda t: t[((t.min(1) < c + r) & (t.max(1) > c - r)).all(1)] if len(t) else t; q.solid, q.glass, q.moving = cut(s.solid), cut(s.glass), cut(s.moving); q.build(); return q
     def plus(s, solid, other=None):
         """The same stop with more metal in it."""
         import copy; q = copy.copy(s); q.solid = np.concatenate([s.solid, f32(solid)]); q.glass = s.glass if other is None else np.concatenate([s.glass, f32(other)]); q.build(); return q
@@ -61,9 +64,9 @@ class Stop:
 def skin(S):
     z0, z1 = (-2., 2.) if S.id == 'node' else (0., S.L); lo = np.array([-5.4, min(-2.5, S.ys.min() - 1.2), z0 - .2]); hi = np.array([5.4, 4.95, z1 + .2]); g = Grid(lo, hi, H); g.mark(S.all); zc = g.o[2] + (np.arange(g.n[2]) + .5) * H; g.g[zc < z0 + .02] = 1; g.g[zc > z1 - .02] = 1
     if S.id == 'node': xc = g.o[0] + (np.arange(g.n[0]) + .5) * H; g.g[:, :, np.abs(xc) > 1.98] = 1
-    D = g.field(g.g); lab, _ = nd.label(D >= RC); seeds = np.column_stack([S.path[:, 0], S.ys + 1.15, S.path[:, 1]]); c = np.clip(g.cell(seeds), 0, np.array(g.g.shape) - 1); ids = np.unique(lab[tuple(c.T)]); ids = ids[ids > 0]
+    D = g.field(g.g); lab, nl = nd.label(D >= RC); del D; seeds = np.column_stack([S.path[:, 0], S.ys + 1.15, S.path[:, 1]]); c = np.clip(g.cell(seeds), 0, np.array(g.g.shape) - 1); ids = np.unique(lab[tuple(c.T)]); ids = ids[ids > 0]
     if not len(ids): return None
-    D2 = g.field(np.isin(lab, ids).astype(np.uint8)); lev = RC - RIDE; i = np.argwhere(np.abs(D2 - lev) < H * .55); p = g.centre(i); up = unit(-g.slope(D2, p, H * 1.5)); p = p + up * (g.at(D2, p) - lev)[:, None]
+    in_ = np.zeros(nl + 1, np.uint8); in_[ids] = 1; room = in_[lab]; del lab; D2 = g.field(room); del room; lev = RC - RIDE; i = np.argwhere((D2 > lev - H * .55) & (D2 < lev + H * .55)); p = g.centre(i); up = unit(-g.slope(D2, p, H * 1.5)); p = p + up * (g.at(D2, p) - lev)[:, None]
     end = .55 if S.id != 'node' else .75; ok = (p[:, 2] > z0 + end) & (p[:, 2] < z1 - end) & (np.abs(p[:, 0]) < 5.2)
     if S.id == 'node': ok &= np.abs(p[:, 0]) < 1.25
     p, up = p[ok], up[ok]
@@ -98,11 +101,15 @@ def near_him(S, p, up):
 TILT = np.array([0, .5, 1.])
 def feel(S, p, up, seen):
     """For each point: share of good metal the feet would find round it, whether it is out of Noah's way, clear of moving parts."""
+    if len(p) > 30000: q = [feel(S, p[k:k + 30000], up[k:k + 30000], seen[k:k + 30000]) for k in range(0, len(p), 30000)]; return {k: np.concatenate([v[k] for v in q]) for k in q[0]}
     n = len(p); x = unit(np.cross(up, np.where(np.abs(up[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]]))); y = np.cross(up, x); A = np.linspace(0, 2 * np.pi, 12, endpoint=False); ring = np.stack([np.cos(A), np.sin(A)], 1); out = ring[:, 0, None] * x[:, None] + ring[:, 1, None] * y[:, None]; o = (p - up * RIDE)[:, None] + out * .28; d = -unit(up[:, None, None] + TILT[:, None] * out[:, :, None]); O = o[:, :, None] - d * .13
     t, i = S.B.rays(O, d, .34); N = S.B.n[np.maximum(i, 0)]; good = (i >= 0) & (i < S.nsolid) & (np.abs((N * d).sum(-1)) > .45) & (np.abs((N * up[:, None, None]).sum(-1)) > .30); f = dict(hold=good.any(2).mean(1), seen=seen); q = np.concatenate([p[:, None] + up[:, None] * .1, p[:, None] - up[:, None] * .08 + out * .30], 1); f['way'] = S.noah(q).min(1); f['mv'] = S.g.at(S.Dm, p) if S.Dm is not None else np.full(n, 9.); return f
 def net(S, p, up, f):
     ok = (f['hold'] > .64) & (f['mv'] > .42); T = cKDTree(p); pr = T.query_pairs(CELL * 1.75, output_type='ndarray'); a, b = pr.T; d = p[b] - p[a]; l = np.linalg.norm(d, axis=1); k = ok[a] & ok[b] & ((up[a] * up[b]).sum(1) > .80) & (np.abs((d * unit(up[a] + up[b])).sum(1)) < .55 * l); a, b, l = a[k], b[k], l[k]
     c = 1 + 6. * (1 - f['hold']) + 3. * (f['way'] < .10) + 1.2 * (up[:, 1] > .7) + .5 * (f['seen'] == 0); w = l * (c[a] + c[b]) / 2; G = sp.csr_matrix((np.concatenate([w, w]), (np.concatenate([a, b]), np.concatenate([b, a]))), shape=(len(p),) * 2); n, lab = connected_components(G); return G, ok, lab
+def main_part(S, p, up, f):
+    """The points that hang together with most of the others."""
+    G, ok, lab = net(S, p, up, f); return ok & (lab == np.bincount(lab[ok]).argmax()) if ok.any() else ok
 def places(S, p, up, f, G, ok, lab, want, first=()):
     """Standing places, spread out over what he can see: walls and ceilings first. `first` are places that must be there."""
     T = cKDTree(p); flat = np.array([(up[j] @ up[i]).min() for i, j in enumerate(T.query_ball_point(p, .27))]); big = np.bincount(lab[ok]).argmax() if ok.any() else -1; can = ok & np.isin(lab, [c for c in np.argsort(-np.bincount(lab[ok]))[:6] if (lab[ok] == c).sum() > 260]) & (f['hold'] > .9) & (f['way'] > .12) & (f['seen'] >= 2) & (flat > .955) & (f['mv'] > .5); i = np.where(can)[0]
@@ -133,9 +140,9 @@ class Way:
         ev = s.ev0 = f32(ev); K = len(ev) - 1; o = np.empty((K, 3, 9), F); s.bad = L.lay(_p(S.B.h), _i(S.nsolid), P(S.B.n), *s.head(), _i(K), P(ev), P(f32(A)), P(f32(B)), ct.c_float(MARGIN), P(o))
         if s.bad: return False
         s.ev, s.w, s.A, s.B = ev, o, f32(A), f32(B); return True
-    def prove(s, S, step=.02, pose=False):
+    def prove(s, S, step=.008, pose=False):
         """Walk it once more in small steps and measure the air round every part."""
-        m = max(5, int(s.s[-1] / step)); air = np.empty(2, F); q = np.empty((m, 84), F) if pose else None; L.prove(_p(S.B.h if S else 0), *s.head(), _i(len(s.ev) - 1), P(s.ev), P(s.A), P(s.w), _i(m), P(air), P(q)); s.air = air; return q if pose else float(air.min())
+        m = max(5, int(s.s[-1] / step)); air = np.empty(3, F); q = np.empty((m, 84), F) if pose else None; L.prove(_p(S.B.h if S else 0), *s.head(), _i(len(s.ev) - 1), P(s.ev), P(s.A), P(s.w), _i(m), P(air), P(q)); s.air = air[:2]; return q if pose else float(min(air[0], air[1], air[2] + .007))
 
 def lerpR(R, p, s, q):
     """Body at travel q along samples s."""
@@ -177,11 +184,13 @@ def body(R0u, t, s, a0, a1):
     """Which way the body faces along a route: as it walks, eased into the headings at both ends."""
     L = s[-1]; w = min(.40, L * .5); q = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1)); return turn(t, R0u, a0 * (1 - q(s / w)) + a1 * q((s - (L - w)) / w))
 def tread(S, w, A, B):
-    """Lay the footfalls of one route. Tries other strides when the first do not work."""
-    g = events(w.s, w.u, w.f)
-    for more in (0, 1, 2, 3, 5):
-        if w.lay(S, strides(g, w.s, more), A, B): return True
-    return False
+    """Lay the footfalls of one route and walk it once in small steps. Tries other strides when the first do not work: '' when it is good, else what was wrong."""
+    g = events(w.s, w.u, w.f); why = 'feet'
+    for more in (0, 1, 2, 3, 5, 7):
+        if w.lay(S, strides(g, w.s, more), A, B):
+            if w.prove(S) >= .003: return ''
+            why = 'proof'
+    return why
 
 # ------------------------------------------------------------------ crawl ports: a round burrow with a lid, sunk into empty space behind the skin
 PORT_R, PORT_DEEP, LID_UP = .365, .405, 102; HINGE = np.array([0, .030, .391]); _port = {}
@@ -212,13 +221,13 @@ def front(S, T, n):
         v = float(air + .3 * min(tip, .4) + .2 * (u @ n))
         if best is None or v > best[0]: best = (v, M, q, u, h)
     return best
-def burrows(S, p, up, f, want):
+def burrows(S, p, up, f, want, good=None):
     """Places for ports: a plain piece of wall, ceiling or machine that he can see, out of his way, with room for the lid and for a robot in front."""
     out = []
     for T in bored(S.J):                                                # holes this stop already has
-        b = front(S, T, T[:3, 1]); w = climbing(S, b) if b else None; out.append(dict(T=T, had=True, **(w or {})))
+        b = front(S, T, T[:3, 1]); w = climbing(S.part_at(T[:3, 3], 1.5), b) if b else None; out.append(dict(T=T, had=True, **(w or {})))
     if out: return out
-    T_ = cKDTree(p); i = np.where((f['seen'] >= 2) & (f['way'] > .03) & (f['mv'] > .75) & (f['hold'] > .9))[0]; near = T_.query_ball_point(p[i], .40); i = i[[len(j) > 25 and (up[j] @ up[k]).min() > .955 for j, k in zip(near, i)]]
+    T_ = cKDTree(p); i = np.where((f['seen'] >= 2) & (f['way'] > .03) & (f['mv'] > .75) & (f['hold'] > .9) & (True if good is None else good))[0]; i = i[rng.permutation(len(i))[:24000]]; near = T_.query_ball_point(p[i], .40); i = i[[len(j) > 25 and (up[j] @ up[k]).min() > .955 for j, k in zip(near, i)]]
     if not len(i): return []
     n = unit(np.array([up[T_.query_ball_point(p[k], .30)].mean(0) for k in i])); x = unit(np.cross(n, np.where(np.abs(n[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]]))); y = np.cross(n, x); g = p[i] - n * RIDE; wr = lambda q: q[:, 0, None] * x[:, None] + q[:, 1, None] * y[:, None]
     # the flange lies on the highest metal under it; how much of the ring touches, how plain the face is, nothing that moves or shines in the way
@@ -226,13 +235,13 @@ def burrows(S, p, up, f, want):
     ok = (quarter == 4) & (on.mean(1) > .55) & ~odd & (np.abs(top) < .06) & (over < .05); c = np.where(ok)[0]; sc = np.minimum(f['seen'][i], 8) * .10 + on.mean(1) - 4 * np.minimum(plain, .15) + .2 * (np.abs(n[:, 1]) < .7) - .8 * (n[:, 1] > .7); c = c[np.argsort(-sc[c])]
     tried = 0; bad = []
     for k in c[:900]:
-        if len(out) >= want or tried > 9: break
+        if len(out) >= want or tried > 18: break
         if any(np.linalg.norm(g[k] - o['T'][:3, 3]) < 2.4 for o in out) or any(np.linalg.norm(g[k] - o) < .5 for o in bad): continue
         T = np.eye(4); T[:3, :3] = 0; T[:3, 1] = n[k]; T[:3, 3] = g[k]
         if S.M_near(T): continue
         b = front(S, T, n[k])
-        if not b: continue
-        tried += 1; w = climbing(S.drilled([b[1]]), b)
+        if not b or (good is not None and not good[T_.query(b[2])[1]]): continue
+        tried += 1; w = climbing(S.part_at(g[k], 1.5).drilled([b[1]]), b)
         if w: out.append(dict(T=b[1], had=False, **w))
         else: bad.append(g[k])
     return out
@@ -259,21 +268,30 @@ def climbing(base, b):
         L.climb(0)
         if got: return got
     return got
+ARM = np.array([.044, -.046, -.128]), .130, .112, .024, .014                    # its shoulder in body space, upper and lower arm, how thick they are
+def arm_air(S, R, p, tips):
+    """Air round the tool arm with its tip at each of these points; the last bit of it is allowed to touch. -1 where it cannot reach."""
+    o, a1, a2, r1, r2 = ARM; q = (np.asarray(tips) - p) @ R - o; r = np.hypot(q[:, 0], q[:, 2]); d = np.hypot(r, q[:, 1]); yaw = np.arctan2(-q[:, 0], -q[:, 2]); a = np.arctan2(q[:, 1], r) + np.arccos(np.clip((a1 ** 2 + d * d - a2 ** 2) / (2 * a1 * np.maximum(d, .02)), -1, 1)); e = o + np.stack([-np.sin(yaw) * np.cos(a), np.sin(a), -np.cos(yaw) * np.cos(a)], 1) * a1; E, W, B_ = p + e @ R.T, p + (q + o) @ R.T, np.broadcast_to(p + R @ o, e.shape)
+    air = np.minimum(S.B.bars(B_, E, r1 + .03)[0] - r1, S.B.bars(E, E + (W - E) * .72, r2 + .03)[0] - r2); return np.where((d > .06) & (d < a1 + a2 - .004) & (np.abs(yaw) < 1.25), air, -1)
+def arm_fold(S, R, p, tip):
+    """Air round the arm on its way between folded and this point, as Crawler.cs moves it: all joints together."""
+    o, a1, a2, r1, r2 = ARM; q = R.T @ (tip - p) - o; r = np.hypot(q[0], q[2]); d = np.hypot(r, q[1]); y1, a = np.arctan2(-q[0], -q[2]), np.arctan2(q[1], r) + np.arccos(np.clip((a1 ** 2 + d * d - a2 ** 2) / (2 * a1 * d), -1, 1)); e1 = np.arccos(np.clip((a1 ** 2 + a2 ** 2 - d * d) / (2 * a1 * a2), -1, 1)) - np.pi; k = np.array([.12, .25, .38, .5, .62, .75, .88]); y, b = y1 * k, -.35 + (a + .35) * k; c = b + 2.10 + (e1 - 2.10) * k
+    way = lambda g: np.stack([-np.sin(y) * np.cos(g), np.sin(g), -np.cos(y) * np.cos(g)], 1); E = o + way(b) * a1; W = E + way(c) * a2; E, W, B_ = p + E @ R.T, p + W @ R.T, np.broadcast_to(p + R @ o, E.shape); return min((S.B.bars(B_, E, r1 + .03)[0] - r1).min(), (S.B.bars(E, W, r2 + .03)[0] - r2).min())
 def work(S, R, p, h):
     """A spot of metal in front of a standing robot that its tool can reach: contact, normal and the way a seam would run. None when there is none."""
-    base = np.array([.044, -.046, -.128]); p = p - R[:, 1] * .03; best = None
+    p = p - R[:, 1] * .03; best = None
     for x, z in ((0, -.29), (.04, -.30), (-.04, -.29), (.0, -.26), (.08, -.28), (0, -.33), (-.08, -.27), (.05, -.24)):
         o = p + R @ [x, -.05, z]; t, i = S.B.rays(o[None], -R[None, :, 1], .24)
         if i[0] < 0 or i[0] >= S.nsolid: continue
-        c = o - R[:, 1] * t[0]; n = S.B.n[i[0]].astype(float); n = n * np.sign(n @ R[:, 1]); tip = R.T @ (c + n * .012 - p) - base; r = np.hypot(tip[0], tip[2]); d = np.hypot(r, tip[1])
-        if n @ R[:, 1] < .6 or not .09 < d < .236: continue
-        yaw = np.arctan2(-tip[0], -tip[2]); a = np.arctan2(tip[1], r) + np.arccos(np.clip((.13 ** 2 + d * d - .112 ** 2) / (2 * .13 * d), -1, 1)); e = base + np.array([-np.sin(yaw) * np.cos(a), np.sin(a), -np.cos(yaw) * np.cos(a)]) * .13; E, B_, W_ = (p + R @ v for v in (e, base, base + tip)); air = S.B.bars(np.array([B_, E]), np.array([E, E + (W_ - E) * .72]), .06)[0] - [.024, .014]
-        if air.min() < .004: continue
+        c = o - R[:, 1] * t[0]; n = S.B.n[i[0]].astype(float); n = n * np.sign(n @ R[:, 1])
+        if n @ R[:, 1] < .6: continue
         for al in (R[:, 0], -R[:, 2]):
             al = unit(al - n * (al @ n)); q = c + al * np.linspace(-.055, .055, 7)[:, None] + n * .03; t2 = S.B.rays(q, np.repeat(-n[None], 7, 0), .06)[0]; rough = np.abs(t2 - .03).max()
+            # drawn along the seam, and swept over it from 5 cm up: the arm may not touch anything on the way
+            if rough > .012 or arm_air(S, R, p, np.concatenate([c + al * np.linspace(-.057, .057, 5)[:, None] + n * .012, c + al * np.linspace(-.10, .10, 5)[:, None] + n * .05])).min() < .004 or min(arm_fold(S, R, p, c + al * f + n * g) for f, g in ((-.055, .012), (.055, .012), (0, .05))) < .003: continue
             if best is None or rough < best[0] - .001: best = (rough, c, n, al)
         if best and best[0] < .004: break
-    return None if best is None or best[0] > .012 else best[1:]
+    return None if best is None else best[1:]
 
 # ------------------------------------------------------------------ lanes for the carriers: low runners that keep to the edge of the way
 LANES = {'mind_archive', 'fibre_arch', 'seed_vault', 'fabrication', 'lab_windows', 'scrap_recovery'}; CART = np.array([[[-.045, .058, -.19], [-.045, .058, .17], [.036, 0, 0]], [[.045, .058, -.19], [.045, .058, .17], [.036, 0, 0]], [[-.03, .108, -.075], [-.03, .108, .075], [.031, 0, 0]], [[.03, .108, -.075], [.03, .108, .075], [.031, 0, 0]]])
@@ -313,7 +331,7 @@ def build(S, want=None, ports=2, say=print, again=None):
     if r is None: return None
     p, up, seen = near_him(S, *r)
     if len(p) < 200: return None
-    f = feel(S, p, up, seen); base = S; box, lid = port_mesh(); hole = again if again is not None else burrows(S, p, up, f, ports) if ports else []
+    f = feel(S, p, up, seen); base = S; box, lid = port_mesh(); hole = again if again is not None else burrows(S, p, up, f, ports, main_part(S, p, up, f)) if ports else []
     if hole: base = S.drilled([h['T'] for h in hole if not h['had']]); S = base.plus(np.concatenate([set_in(h['T'], np.concatenate([box, lid_at(0)])) for h in hole])); f = feel(S, p, up, seen)
     S.lanes = lanes(S) if S.id in LANES else []; G, ok, lab = net(S, p, up, f); T = cKDTree(p); first = []
     if S.lanes: f['way'] = np.where(cKDTree(np.concatenate(S.lanes)).query(p)[0] < .62, np.minimum(f['way'], .05), f['way'])
@@ -348,8 +366,8 @@ def build(S, want=None, ports=2, say=print, again=None):
                 U = U.copy(); U[0], U[-1] = A['up'], B['up']; fw = body(U, T_, s_, angle(T_[0], heading(A['up'], h0), A['up']), angle(T_[-1], heading(B['up'], h1), B['up'])); R = frame(U, fw); sf = shell_free(S, R, Q)
                 if sf.min() < MARGIN: why['shell'] += 1; trouble.append(Q[sf.argmin()]); continue
                 w = Way(Q, U, fw, s_)
-                if not tread(S, w, A['feet'][h0], B['feet'][h1]): why['feet'] += 1; trouble.append(lerpR(R, Q, s_, np.array([w.ev0[min(len(w.ev0) - 1, w.bad // 10)]]))[1][0]); continue
-                if w.prove(S) < .003: why['proof'] += 1; continue
+                no = tread(S, w, A['feet'][h0], B['feet'][h1])
+                if no: why[no] += 1; trouble += [lerpR(R, Q, s_, np.array([w.ev0[min(len(w.ev0) - 1, w.bad // 10)]]))[1][0]] if no == 'feet' else []; continue
                 E.append(dict(a=x, h0=h0, b=y, h1=h1, way=w)); left.discard(back); why['good'] += 1
             if not left or again == tries - 1: break
             for z in trouble: toll[T.query_ball_point(z, .22)] *= 3
@@ -381,6 +399,9 @@ def build(S, want=None, ports=2, say=print, again=None):
                 m = 7; v = np.linspace(0, 1, m); U = np.repeat(n['up'][None], m, 0); fw = turn(np.repeat(heading(n['up'], h)[None], m, 0), U, v * d * 2 * np.pi / HEAD); w = Way(np.repeat(n['at'][None], m, 0), U, fw, v * .24)
                 if any(w.lay(S, strides(w.s * (K - 1) / .24, w.s), n['feet'][h], n['feet'][g_]) for K in (4, 5, 3)) and w.prove(S) >= .003: E.append(dict(a=k, h0=h, b=k, h1=g_, way=w))
     W = prune(S, nodes, E, holes)
+    if '--why' in sys.argv:
+        for h in holes:
+            k = h['node']; say('   port at', np.round(h['at'][:3, 3], 2), 'front', None if k < 0 else np.round(nodes[k]['at'], 2), 'heading', h['h'], 'stands', None if k < 0 else sorted(nodes[k]['feet']), 'ways', [(e['a'], e['h0'], e['b'], e['h1']) for e in E if k in (e['a'], e['b'])], 'in use' if any(h['at'] is q['at'] for q in W['ports']) else 'SHUT')
     if any(not h['had'] for h in W['shut']) and again is None: return build(S0, want, ports, say, [h for h, o in zip(hole, holes) if h['had'] or any(o['at'] is q['at'] for q in W['ports'])])
     W['docks'] = docks(S); lid_reach(W['edges'], W['nodes'], W['ports']); mv = [e for e in W['edges'] if e['a'] != e['b']]; say(f"{S.id:15s} net {len(p):6d}  places {len(W['nodes']):2d} of {len(N)}  routes {len(mv):3d}  turns {len(W['edges']) - len(mv):3d}  ports {len(W['ports'])}+{len(W['shut'])}  lanes {'/'.join(f'{len(l) * .05:.0f}' for l in S.lanes) or '-'}  work {sum(any(v is not None for v in n['work'].values()) for n in W['nodes']):2d}  least air {min([e['way'].air.min() for e in W['edges']], default=0) * 1000:.0f} mm  {dict(why)}  {time.time() - t0:.0f}s", flush=True); W['S'] = S; W['base'] = base; return W
 def docks(S):

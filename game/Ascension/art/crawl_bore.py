@@ -35,7 +35,7 @@ def flat12(T): return [round(float(v), 5) for v in np.asarray(T)[:3].ravel()]
 def bored(J): return [np.concatenate([np.array(v, float).reshape(3, 4), [[0, 0, 0, 1]]]) for v in J.get('bored', [])]
 def bore(glb, Ts):
     """Cut the holes into the file and note them in the .json beside it. Returns how many triangles were touched."""
-    b = open(glb, 'rb').read(); jl = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20 + jl]); bn = memoryview(b)[28 + jl:]; new = {}; hit = 0; up = {c: i for i, n in enumerate(g['nodes']) for c in n.get('children', [])}
+    b = open(glb, 'rb').read(); jl = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20 + jl]); bn = memoryview(b)[28 + jl:]; new = {}; hit = 0; up = {c: i for i, n in enumerate(g['nodes']) for c in n.get('children', [])}; often = {}; [often.__setitem__(n['mesh'], often.get(n['mesh'], 0) + 1) for n in g['nodes'] if 'mesh' in n]
     def raw(i): a = g['accessors'][i]; v = g['bufferViews'][a['bufferView']]; n = {'VEC3': 3, 'SCALAR': 1, 'VEC2': 2, 'VEC4': 4}[a['type']]; return np.frombuffer(bn, {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}[a['componentType']], a['count'] * n, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(a['count'], n)
     for i, n in enumerate(g['nodes']):
         chain = [i]
@@ -50,6 +50,7 @@ def bore(glb, Ts):
                 k, np_, na = clip(P, A, T)
                 if not k.all(): cut = True; hit += int((~k).sum()); P, A = np.concatenate([P[k], np_]), np.concatenate([A[k], na])
             if not cut: continue
+            if often[n['mesh']] > 1: raise RuntimeError('a mesh that is used twice cannot be drilled: ' + n.get('name', ''))
             v = A.reshape(-1, A.shape[2]).astype(np.float32); v, inv = np.unique(v, axis=0, return_inverse=True); c = np.cumsum([0] + w)
             for q, k in enumerate(keys):
                 x = v[:, c[q]:c[q + 1]]; dt = arr[q].dtype
@@ -67,6 +68,6 @@ def bore(glb, Ts):
     g['bufferViews'] = views; g['buffers'] = [dict(byteLength=off)]; js = json.dumps(g, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); bb = b''.join(buf); tmp = glb + '.new'
     if os.path.islink(glb): os.unlink(glb)
     with open(tmp, 'wb') as f: f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(bb))); f.write(struct.pack('<II', len(js), 0x4E4F534A)); f.write(js); f.write(struct.pack('<II', len(bb), 0x004E4942)); f.write(bb)
-    os.replace(tmp, glb); jp = glb[:-4] + '.json'; J = json.load(open(jp)); J['bored'] = J.get('bored', []) + [flat12(T) for T in Ts]
+    os.replace(tmp, glb); jp = glb[:-4] + '.json'; J = json.load(open(jp)); J['bored'] = J.get('bored', []) + [flat12(T) for T in Ts]; import hashlib; J['bored_from'] = J.get('bored_from', []) + [hashlib.md5(b).hexdigest()]
     if os.path.islink(jp): os.unlink(jp)
     json.dump(J, open(jp, 'w')); return hit
