@@ -82,12 +82,12 @@ void fragment() {
 	r = mix(r, 0.88, dirt * 0.65);
 	m *= 1.0 - dirt * 0.45;
 
-	if (frost > 0.0) {
-		vec3 q = p + 11.0; float cover = 0.5 + (rime_n(q * 8.0) * 0.46 + rime_n(q * 21.0) * 0.30 + rime_n(q * 57.0) * 0.16 + rime_n(q * 151.0) * 0.08 - 0.5) * 1.5;
+	if (frost > 0.0) {      // one coat over the seams between the pieces, so without the offset every piece has
+		vec3 q = lp * scale + 11.0; float cover = 0.5 + (rime_n(q * 8.0) * 0.46 + rime_n(q * 21.0) * 0.30 + rime_n(q * 57.0) * 0.16 + rime_n(q * 151.0) * 0.08 - 0.5) * 1.5;
 		float fr = smoothstep(1.0 - frost, 1.0 - frost + 0.40, cover + COLOR.g * 0.25 + (1.0 - COLOR.r) * 0.2);
 		fr = max(fr, 0.26 * smoothstep(0.05, 0.45, frost) * (0.7 + 0.6 * (cover - 0.5)));      // a thin film where the rime has not grown yet: cold metal, never a black hole
 		col = mix(col, vec3(0.78, 0.84, 0.88), fr * 0.85); r = mix(r, 0.75, fr); m *= 1.0 - fr;
-		g += (fine.rgb - 0.5) * fr * 0.8;
+		g = g * (1.0 - fr * 0.88) + (vec3(fine.r, big.b, fine.b) - 0.42) * fr * 0.50;      // the ice fills the scratches and has a grain of its own
 	}
 
 	vec3 nl = normalize(n + g);

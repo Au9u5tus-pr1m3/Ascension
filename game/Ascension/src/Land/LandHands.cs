@@ -35,18 +35,18 @@ public partial class LandVisit
         if (best is LandThing q && Hits(o, q.Heart + (o - q.Heart).Normalized() * 0.5f)) best = null; if (best != _aim) { _aim = best; _read = 0; }
         Vector3? at = best switch { LandThing t => t.Heart, LandPlace p => new Vector3(p.X, p.Y + 3, p.Z), _ => null }; Sight.Aim = at; bool known = best is LandThing k && Run.Known(k.Spot.Find); if (best == null) { Sight.Reading = 0; _scan.Hum(0); return; }
         if (known) { Sight.Reading = 0; Card((LandThing)best!, 0.6f); return; } _read += d / (D.Scan.Seconds * (best is LandPlace ? 1.6f : 1)); Sight.Reading = Mathf.Min(1, _read); _scan.Hum(0.2f + 0.8f * _read); if (_read < 1) return; _read = 0; _scan.Hum(0); Sfx.I.Play("land_read", -6); _scan.Flash();
-        if (best is LandThing g) Learnt(g); else if (best is LandPlace pl) { Run.LearnPlace(pl.Id, pl.Worth); Hud.I.Toast($"{pl.Name} · recorded", 4); LandTalk.Any("ld_read_" + pl.Id, true, true); }
+        if (best is LandThing g) Learnt(g); else if (best is LandPlace pl) { LandDid.Now("place"); Run.LearnPlace(pl.Id, pl.Worth); Hud.I.Toast($"{pl.Name} · recorded", 4); LandTalk.Any("ld_read_" + pl.Id, true, true); }
     }
     void Learnt(LandThing t)
     {
-        Run.Learn(t.Spot.Find); t.Lit(1); Note(t); Card(t, 7); var f = t.Spot.Find; string id = f.Deep ? "ld_deepfind" : f.Nature switch { Nature.Danger => "ld_saw_danger", Nature.Useful => "ld_kind_" + f.Kind, _ => "ld_saw_inert" }; if (f.Deep) Crew.Wanted(t); if (!LandTalk.Once(id, f.Nature == Nature.Useful)) LandTalk.Any("ld_seen"); t.Use.Label = f.Deep ? "" : "Take the " + LandWords.Name(f, Kinds).ToLowerInvariant();
+        LandDid.Now("read"); Run.Learn(t.Spot.Find); t.Lit(1); Note(t); Card(t, 7); var f = t.Spot.Find; string id = f.Deep ? "ld_deepfind" : f.Nature switch { Nature.Danger => "ld_saw_danger", Nature.Useful => "ld_kind_" + f.Kind, _ => "ld_saw_inert" }; if (f.Deep) Crew.Wanted(t); if (!LandTalk.Once(id, f.Nature == Nature.Useful)) LandTalk.Any("ld_seen"); t.Use.Label = f.Deep ? "" : "Take the " + LandWords.Name(f, Kinds).ToLowerInvariant();
     }
     void Card(LandThing t, float seconds) { var f = t.Spot.Find; if (_shown != t) { _shown = t; Sight.CardHead = LandWords.Name(f, Kinds); Sight.CardKind = LandWords.Class(f); Sight.CardLines = LandWords.Lines(f, Kinds); Sight.CardWorth = LandWords.Worth(f); Sight.CardRisk = LandWords.Risk(f); } Sight.CardAt = t.Heart; Sight.CardUntil = Math.Max(Sight.CardUntil, Sight.Now + seconds); if (seconds > 1) Sight.CardUntil = Sight.Now + seconds; }
 
     /// <summary>The scanner calls: a ring runs out over the ground, and what is worth a look answers when it gets there.</summary>
     void Call()
     {
-        var f = Feet; Fx.Pulse(f, D.Scan.Pulse); Sfx.I.Play("land_ping", -9); foreach (var t in Things) { if (t.Spot.Gone) continue; float away = t.GlobalPosition.DistanceTo(f); if (away > D.Scan.Pulse) continue; _ = Answer(t, away / LandFx.PulseSpeed); }
+        LandDid.Now("call"); var f = Feet; Fx.Pulse(f, D.Scan.Pulse); Sfx.I.Play("land_ping", -9); foreach (var t in Things) { if (t.Spot.Gone) continue; float away = t.GlobalPosition.DistanceTo(f); if (away > D.Scan.Pulse) continue; _ = Answer(t, away / LandFx.PulseSpeed); }
     }
     async Task Answer(LandThing t, float after) { await Wait(after); if (!IsInsideTree() || t.Spot.Gone || !_live) return; bool first = !_marks.ContainsKey(t); Note(t); t.Answer(); if (Sfx.I.Find("land_answer") != null) Sfx.I.At("land_answer", t, first ? -4 : -12, t.Spot.Find.Deep ? 0.7f : 1, 80); if (first && ++_found == 1) LandTalk.Once("ld_answer", true); }
     /// <summary>Put a mark on a thing, or bring its mark up to date.</summary>

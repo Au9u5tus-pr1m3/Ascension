@@ -12,7 +12,7 @@ namespace Ascension;
 public sealed partial class LandHud : Control
 {
     public LandRun Run = null!; public Func<Vector3> Feet = () => Vector3.Zero; public Func<float> Yaw = () => 0; public LandMap? Map; public float Shown = 1; float _a, _t, _bodyFlash, _slotFlash, _warn, _tell; int _slot = -1; /// <summary>The first minute and a half on the ground: every sign says what it is.</summary>
-    bool Early => Machine == How.OnFoot && Run.Time < 90;
+    bool Early => Machine == How.OnFoot && Run.Time < 90 && !LandDid.Yet("home");
     /// <summary>A mark on something in the world. Far ones shrink to a point and a distance.</summary>
     public sealed class Mark { public Vector3 At; public string Text = "", Sub = ""; public Color Tint = Hud.Amber; public double Until = double.MaxValue; public bool Always, Way; public float A; /* for a find: -1 not judged, 0 nothing, 1 to 3 worth taking */ public int Worth = -1; public bool Find, Bites; public int Shape; /* 0 bracket, 1 diamond, 2 house, 3 crew */ }
     public readonly List<Mark> Marks = new();

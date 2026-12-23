@@ -58,6 +58,13 @@ public static class LandTalk
     public static double Quiet => (Time.GetTicksMsec() - _last) / 1000.0;
 }
 
+/// <summary>What he has done down here at least once in this game. Whatever he knows already is not explained to him again.</summary>
+public static class LandDid
+{
+    public static bool Yet(string what) => Game.I.S.Heard.Contains("land_did_" + what);
+    public static void Now(string what) => Game.I.S.Heard.Add("land_did_" + what);
+}
+
 /// <summary>Seconds of the last frame, or none while the menu is open: the landing waits on frames, and frames go on when the game stands still.</summary>
 public static class LandTime { public static float Of(Node n) => n.IsInsideTree() && n.GetTree().Paused ? 0 : (float)n.GetProcessDeltaTime(); }
 

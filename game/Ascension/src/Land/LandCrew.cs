@@ -74,6 +74,8 @@ public partial class LandCrew : Node3D
 {
     public LandVisit Visit = null!; public sealed class Ask { public string Kind = "", Head = "", Sub = ""; public LandMachine Who = null!; public LandThing? What; public float Left; public LandHud.Mark Mark = null!; } public Ask? Asking { get; private set; }
     sealed class Hand { public LandMachine M = null!; public float Busy; public string Doing = "work"; public int Load; public LandThing? Dig; public float Dug; public LandHud.Mark Mark = null!; } readonly List<Hand> _h = new(); float _next, _t; int _asked; bool _home, _helping; readonly RandomNumberGenerator _r = new(); LandingOrder _o = null!; 
+    /// <summary>How far the nearest of them is.</summary>
+    public float Nearest(Vector3 f) { float b = 1e9f; foreach (var h in _h) b = Mathf.Min(b, h.M.Where.DistanceTo(f)); return b; }
     public IReadOnlyList<LandMachine> Machines => _h.Select(x => x.M).ToList();
 
     public void Start(LandingOrder o)
@@ -117,7 +119,7 @@ public partial class LandCrew : Node3D
 
     async Task Used(Hand h)
     {
-        var run = Visit.Run; if (Asking?.Who != h.M && !(h.Doing == "dig" && h.M.Drilling > 0)) { if (run.Carried.Count == 0) return; int n = Visit.HandOver(); h.Load += n; h.Doing = "away"; h.Busy = 6; h.M.Pace = 1.7f; Send(h, new Vector3(3.4f, 0, 8.5f)); LandTalk.Any("ld_handed", true); return; }
+        var run = Visit.Run; if (Asking?.Who != h.M && !(h.Doing == "dig" && h.M.Drilling > 0)) { if (run.Carried.Count == 0) return; LandDid.Now("hand"); int n = Visit.HandOver(); h.Load += n; h.Doing = "away"; h.Busy = 6; h.M.Pace = 1.7f; Send(h, new Vector3(3.4f, 0, 8.5f)); LandTalk.Any("ld_handed", true); return; }
         _helping = true; bool ok = Asking is { Kind: "free" } q && q.Who == h.M ? await Free(h) : await Hold(h); _helping = false; if (!ok) return; if (h.Doing == "dig") { Out(h); return; }
         var sd = Visit.Kinds; var g = new Rng(Rng.Mix(_o.GroundSeed, "gift" + _asked)); var terr = sd.Terrains.FirstOrDefault(t => t.Id == _o.Site.Terrain) ?? sd.Terrains.First(t => t.World == _o.Site.World); var kind = sd.Kind(_o.Site.Kind) ?? sd.Kinds.First(k => k.World == _o.Site.World); var f = SiteMaker.MakeFind(_o.Site, terr, kind, g.Chance(0.6) ? Nature.Useful : Nature.Inert, 2, false, sd, g); f.Deep = false; run.Reward(f); Hud.I.Toast("What it found is on its way up", 4); LandTalk.Any("ld_helped", true); End(true);
     }

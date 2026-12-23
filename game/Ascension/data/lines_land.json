@@ -158,6 +158,7 @@
 {"id": "ld_ask_hold_1", "who": "ATLAS", "text": "They've struck something good, and the drill keeps wandering off. It needs somebody with weight. Are you free?", "note": "brisk", "gap": 0.35},
 {"id": "ld_ask_late_1", "who": "ATLAS", "text": "They've managed. Don't feel bad. Well. A little.", "note": "dry", "gap": 0.35},
 {"id": "ld_dug_1", "who": "ATLAS", "text": "It's up, it's whole, and it's theirs. That one's safe whatever happens to you. I mean that kindly.", "note": "pleased", "gap": 0.35},
+{"id": "ld_team_1", "who": "ATLAS", "text": "One of ours is just over there. Whatever you hand it goes home, whatever happens to you.", "note": "light", "gap": 0.35},
 {"id": "ld_handed_1", "who": "ATLAS", "text": "They have it. Whatever the weather does to you now, it can't do to those.", "note": "pleased", "gap": 0.35},
 {"id": "ld_handed_2", "who": "ATLAS", "text": "Safe with the team. You may now be careless. Please don't.", "note": "pleased", "gap": 0.35},
 {"id": "ld_helped_1", "who": "ATLAS", "text": "It says thank you. It clicked, but I know what it meant.", "note": "warm", "gap": 0.35},
