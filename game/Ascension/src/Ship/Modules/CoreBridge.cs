@@ -11,7 +11,7 @@ public partial class CoreBridge : ArkModule
 {
     protected override void Built()
     {
-        Stacks.Air(Model); StackLook.Far(Model, false); string open = Name == "core_s2" ? "r" : "l"; foreach (var s in new[] { "l", "r" }) { bool o = s == open; if (Part($"side_{s}_open") is { } a) a.Visible = o; if (Part($"side_{s}_shut") is { } b) b.Visible = !o; StackLook.Solid(this, $"stop_{s}", !o); }
+        Stacks.Air(Model); StackLook.Far(Model, false); string open = Name == "core_s2" ? "r" : "l"; foreach (var s in new[] { "l", "r" }) { bool o = s == open; if (Part($"mv_side_{s}_open") is { } a) a.Visible = o; if (Part($"mv_side_{s}_shut") is { } b) b.Visible = !o; StackLook.Solid(this, $"stop_{s}", !o); }
     }
     public override void SetNear(bool near, bool visible) { base.SetNear(near, visible); StackLook.Far(Model, !near); }
 }

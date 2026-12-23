@@ -147,7 +147,8 @@ public partial class Playthrough : Node
     async Task SleepOnce() { Log("going to bed"); if (await Use(A.Places["cabin"], "bunk")) { await Wait(3); await Cap("lying_down"); await Until(() => Sleeper.I!.Asleep, 25, "sleep"); await Wait(6); await Cap("asleep"); await Until(() => !Sleeper.I!.Active && N.HasControl, 90, "waking up"); await Cap("woken"); } }
     async Task Survey()
     {
-        await Chair(); await Until(() => SurveyDirector.I is { Begun: true }, 20, "the survey"); await Wait(1); await Cap("survey_chair"); H.UseNow(); await Wait(6); await Cap("survey_glass"); var d = SurveyDirector.I!; _ = Late.Run(d, "AutoPlay", 40.0); if (!Late.Has(d, "AutoPlay")) { Log("no AutoPlay yet: leaving at once"); _ = Late.Run(d.R, "Leave"); } int n = 0; while (Game.I.Stage == Stage.Survey) { await Wait(12); if (n++ < 6) await Cap("survey"); if (n > 60) { Log("PROBLEM: the survey never ended"); return; } }
+        await Until(() => SurveyDirector.I is { Begun: true }, 20, "the survey"); await Wait(1); if (H.Seated) await Stand(); await WalkTo("lab_windows"); await Until(() => SurveyTable.I is { Woken: true }, 25, "the table to wake"); await Wait(3); await Cap("survey_table");
+        await Use(A.Places["lab_windows"], "table"); await Until(() => SurveyTable.I!.Active, 12, "the table in his hands"); SurveyDirector.I!.AutoPlay(40); int n = 0; while (Game.I.Stage == Stage.Survey) { await Wait(12); if (n++ < 6) await Cap("survey"); if (n > 60) { Log("PROBLEM: the survey never ended"); return; } }
     }
     async Task Grove()
     {

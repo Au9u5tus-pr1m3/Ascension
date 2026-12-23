@@ -3,9 +3,9 @@ using Godot;
 namespace Ascension;
 
 /// <summary>
-/// A walk through the hollows in the real ship, doors and all: -- --gpu --scene scenes/test_stacktour.tscn --stage Cruise --views tour [--do pic+walk_p+walk_s+room_p+room_s+edge_stacks_p+edge_core_p2]
+/// A walk through the hollows in the real ship, doors and all: -- --gpu --scene scenes/test_stacktour.tscn --stage Cruise --views tour [--do pic+walk_p+walk_s+room_p+room_s+edge_stacks_p+edge_core_p2+speed]
 /// walk_x goes from the core crossing through the Stacks to the hull crossing and checks the floor under him all the way, sits on the bench, and looks at him from the side on the stairs.
-/// room_x sits down in the viewing room and puts his eye to the telescope. edge_place runs him at the rails. Notes go to captures/tour.log. No key pressed by whoever uses the PC reaches it.
+/// room_x sits down in the viewing room and puts his eye to the telescope. edge_place runs him at the rails. speed measures every stop of the hollows with the real lights on. Notes go to captures/tour.log. No key pressed by whoever uses the PC reaches it.
 /// </summary>
 public partial class StacksTour : Node3D
 {
@@ -21,7 +21,7 @@ public partial class StacksTour : Node3D
         try
         {
             while (Ark.I is not { Here: not "" }) await Frame(); await Wait(4); Say.I.Clear(); Noah.I.CanUse = true;
-            foreach (var what in Shot.I.Arg("do", "walk_p+walk_s+room_p+room_s").Split('+')) switch (what) { case "walk_p": await Walk(true); break; case "walk_s": await Walk(false); break; case "room_p": await Room(true); break; case "room_s": await Room(false); break; case "pic": await Picture(); break; default: if (what.StartsWith("edge_")) await Edges(what[5..]); break; }
+            foreach (var what in Shot.I.Arg("do", "walk_p+walk_s+room_p+room_s").Split('+')) switch (what) { case "walk_p": await Walk(true); break; case "walk_s": await Walk(false); break; case "room_p": await Room(true); break; case "room_s": await Room(false); break; case "pic": await Picture(); break; case "speed": await Speed(); break; default: if (what.StartsWith("edge_")) await Edges(what[5..]); break; }
         }
         catch (Exception e) { Note($"PROBLEM: {e}"); }
         Note("TOUR DONE"); Shot.I.SaveLog("res://captures/views.png"); GetTree().Quit();
@@ -67,6 +67,31 @@ public partial class StacksTour : Node3D
         n.Drive = null; Note($"{walk}: {t:0.0} s, furthest from the floor {worst:0.00} m, {falls} frames far off, ended at {n.GlobalPosition:0.0} in {Ark.I.Here}");
     }
     static float Floor(Vector2[] p, float[] y, Vector2 at) { float best = 1e9f, h = 0; for (int i = 1; i < p.Length; i++) { var d = p[i] - p[i - 1]; float k = Mathf.Clamp((at - p[i - 1]).Dot(d) / Mathf.Max(1e-6f, d.LengthSquared()), 0, 1), r = at.DistanceTo(p[i - 1] + d * k); if (r < best) { best = r; h = Mathf.Lerp(y[i - 1], y[i], k); } } return h; }
+
+    /// <summary>Real time from one picture to the next with nothing holding it back, everything lit, turning right round at several places in each stop of the hollows.</summary>
+    async Task Speed()
+    {
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled); int cap = Engine.MaxFps; Engine.MaxFps = 0; var vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(vp, true); var n = Noah.I; n.CanMove = false; Hud.I.Visible = true;
+        Note($"--- speed at {GetWindow().Size}, {Gfx.Quality}, scale {GetViewport().Scaling3DScale:0.00}, on {RenderingServer.GetVideoAdapterName()}"); var slow = new List<(double Ms, string What)>();
+        foreach (var key in Shot.I.Arg("where", "core_p2,core_s2,stacks_p,stacks_s,bridge_p1,bridge_s1,bridge_p3,gallery_p,gallery_s,P1,P3,S1,S3").Split(','))
+        {
+            var s = Ark.Map.First(x => x.Key == key); var m = Ark.I!.Places[key]; var pts = new List<Vector3>();
+            if (m.Mark("path") is { } p && p.Props.TryGetValue("pts", out var v)) { var l = v.EnumerateArray().Select(q => new Vector2((float)q[0].GetDouble(), (float)q[1].GetDouble())).ToArray(); var ys = p.Props.TryGetValue("ys", out var h) ? h.EnumerateArray().Select(q => (float)q.GetDouble()).ToArray() : new float[l.Length]; foreach (var q in key.StartsWith("stacks") ? new[] { 0.03f, 0.32f, 0.52f, 0.94f } : key.StartsWith("gallery") ? [0.9f] : new[] { 0.12f, 0.5f }) { int i = Mathf.Clamp((int)(q * l.Length), 0, l.Length - 1); pts.Add(m.GlobalTransform * new Vector3(l[i].X, ys[i] + 0.03f, l[i].Y)); } }
+            else if (s.Id == "node") pts.Add(s.At + new Vector3(0, 0.03f, 0)); else { pts.Add(m.GlobalTransform * new Vector3(0, 0.03f, s.Length * 0.12f)); pts.Add(m.GlobalTransform * new Vector3(0, 0.03f, s.Length * 0.5f)); }
+            double sum = 0, worst = 0, card = 0, cpu = 0; int k = 0; string where = "";
+            foreach (var at in pts)
+            {
+                n.Place(at, 0, -4); await Wait(1.3);
+                for (int yaw = 0; yaw < 360; yaw += 45)
+                {
+                    n.Look = new Vector2(Mathf.DegToRad(yaw), -0.07f); await Wait(0.12); ulong t0 = Time.GetTicksUsec(); double g = 0, c = 0; const int N = 24; for (int i = 0; i < N; i++) { await Frame(); g += RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp) / N; c += (RenderingServer.ViewportGetMeasuredRenderTimeCpu(vp) + RenderingServer.GetFrameSetupTimeCpu()) / N; }
+                    double ms = (Time.GetTicksUsec() - t0) / 1000.0 / N; sum += ms; k++; if (ms > worst) { worst = ms; card = g; cpu = c; where = $"{at:0.0} yaw {yaw}, {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draws, {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame) / 1000}k triangles"; }
+                }
+            }
+            Note($"{key,-10} {1000 * k / sum,5:0} a second on average, {1000 / worst,5:0} at worst ({worst:0.0} ms: card {card:0.0}, drawing on the processor {cpu:0.0}) at {where}");
+        }
+        Engine.MaxFps = cap; n.CanMove = true;
+    }
 
     /// <summary>He runs at the rails from everywhere along the way, in four directions, and must not get over, under or through them.</summary>
     async Task Edges(string key)

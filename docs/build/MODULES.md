@@ -17,3 +17,20 @@
 - New kit pieces you invent go in your own file `art/parts_<you>.py`, not in `kit.py`.
 - **Behaviour class:** `src/Ship/Modules/<Name>.cs`, `[Module("<id>")] public partial class <Name> : ArkModule`, overriding `Built()` and `_Process`. Turn the rings, breathe the pistons, flicker the readers. Cheap maths only. If the stop has a job, leave `public` hooks for it as your brief says.
 - Look at it on the graphics card, compare with the concept picture side by side, and improve it at least three times. Ask: does it read at a glance? Is anything a plain box? Is there detail at three sizes? Do the edges glint? Would you stop walking to look at it?
+
+## After you build a stop: measure it for the crawlers
+The crawlers walk on ways that are worked out beforehand from the real triangles of each stop, every footfall of them, and the ports they climb out of are real holes in the model. **A stop that is built again has no holes and its old ways no longer fit**, so this has to run once after the last change. Until it has, the game leaves that stop's ports out by itself, and robots there may touch things. It only looks at stops that have changed since it last ran, so it does no harm to run it too often.
+
+**Anywhere** with Python, numpy, scipy and gcc, from `game/Ascension`: `python3 art/ext_crawl_fit.py --changed` (all stops together take about ten minutes on four cores; name stops to do only those). It writes `assets/models/props/crawler_ways.json`, drills the `.glb` files and notes the holes in their `.json`.
+
+**On Praj's PC**, which is quicker than the container:
+1. Your stop must be on the PC first: `python3 /home/claude/tools/pack.py`, send every zip it names, `python3 up2.py NAME` (see `PC_REVIEW.md`).
+2. Send the tools: `/home/claude/tools/art2pc.sh crawl`, then `device_commit_files` (force) `/mnt/user-data/outputs/sync/art_crawl.zip` to `D:\Claude\Games\Ascension\Claude Build\sync\art_crawl.zip`. If `crawl_pc.py` is not in `Claude Build` yet, send `art/crawl_pc.py` there too.
+3. `device_bash`, timeout_ms 178000: `cd "$HOME/mnt/Ascension/Claude Build"; python3 crawl_pc.py` **again and again until it says ALL MEASURED** (it does as many stops as fit into one call and remembers them). Or name the stops: `python3 crawl_pc.py gyroscope switchgear`.
+4. `device_stage_files` `...\Claude Build\sync\crawl.zip`, then `python3 /home/claude/ascension/game/Ascension/art/crawl_home.py`. It says which stops it drilled here, and names as STALE any that somebody built again in the meantime: those go round once more from step 1.
+5. Pack and send as usual.
+
+What the table says: `places` (where a robot can stand, of how many tried), `routes`, `ports 2+0` (connected + holes that lead nowhere), `lanes` (metres for the carriers), `least air` (the closest any part of a robot comes to metal). A stop with fewer than 3 places gets no robots.
+
+**The test** (a script plays, not a person): `src/Test/CrawlDay.cs` lives through hours of ship time without pictures and writes down every robot Noah could see; `art/crawl_day.py` holds every pose against every triangle, against other robots, lids, carriers and Noah.
+`godot --headless --audio-driver Dummy --fixed-fps 15 --path . scenes/test_day.tscn -- --day 3600 --seed 1 --to /tmp/day.bin`, then `python3 art/crawl_day.py /tmp/day.bin --worst 20`. On 23 Dec: 4 frames of 54,878 touched anything (before this: 57,553 of 73,444).

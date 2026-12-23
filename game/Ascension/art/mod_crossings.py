@@ -36,8 +36,8 @@ def core_bridge():
         for a, b in ((A1, G0), (G1, B0)): girder(W, sd, b - a, w, a)
         railing(W, [(sd * X, 0, A1 + .06), (sd * X, 0, G0)]); railing(W, [(sd * X, 0, G1), (sd * X, 0, B0 - .06)])
         # the middle: closed, or open to the walk
-        m.part(f'side_{n}_shut'); girder(W, sd, G1 - G0, w, G0); railing(W, [(sd * X, 0, G0), (sd * X, 0, G1)], start=False, end=False); brick(W, (sd * (w / 2 - .055), .0, 11.0), 90)
-        m.part(f'side_{n}_open'); girder(W, sd, G1 - G0, w, G0, kick=False); nx = 3
+        m.part(f'mv_side_{n}_shut'); girder(W, sd, G1 - G0, w, G0); railing(W, [(sd * X, 0, G0), (sd * X, 0, G1)], start=False, end=False); brick(W, (sd * (w / 2 - .055), .0, 11.0), 90)
+        m.part(f'mv_side_{n}_open'); girder(W, sd, G1 - G0, w, G0, kick=False); nx = 3
         for i in range(nx): W.add(tread(.63, 1.0 - .012), 'deck_rib', (sd * (w / 2 + .345), -.012, G0 + i + .5))
         W.add(rbox(.62, .16, 2.96, .012, 1), 'graphite', (sd * (w / 2 + .35), -.115, 11)); W.add(rbox(.05, .006, 2.6, .002, 1), 'amber', (sd * (w / 2 + .10), .004, 11))
         for z in (G0, G1): handrail(W, [(sd * X, 1.04, z), (sd * 2.0, 1.04, z)]); [W.add(tube([(sd * X, 1.04 * 0 + h, z), (sd * 2.0, h, z)], .019, 10, 0), 'gun') for h in (.66, .33)]; W.add(rbox(.66, .31, .10, .012, 1), 'graphite', (sd * (w / 2 + .35), -.135, z + (.06 if z == G1 else -.06)))
@@ -69,7 +69,7 @@ def hull_bridge():
     """A walk between stars and Stacks: a tube of curved glass on slim polished ribs, low consoles at the foot of it, one dark spine overhead.
     The first and last two bays run inside the walls of the ship and are closed. Bays 5 and 6 are made twice for each side: glass, or a flat wall with the door to the walk."""
     L = 22; m = Walk('hull_bridge', L, 31); r = Route(m, [(0, 0), (0, L)], 1.5); m.parts.pop('walls-colonly', None); g = m.rng; r.floor('rib', under=False); T0, T1 = -18, 77; BAY = 2.2; W = Frame(m); shut = (0, 1, 8, 9); mid = (4, 5); nm = lambda s: 'l' if s < 0 else 'r'
-    home = lambda s, i: m.part(f'side_{nm(s)}_glass') if i in mid else m.body()
+    home = lambda s, i: m.part(f'mv_side_{nm(s)}_glass') if i in mid else m.body()
     th = np.linspace(T0, T1, 22); slim = barprof(.92); half = lambda s, k=1.0, dy=0.0, t0=T0: [np.array([s * p[0] * k, p[1] + (p[1] - 1.05) * dy, 0]) for p in (ell(t) for t in np.linspace(t0, 90, 30))]
     for s in (-1, 1):                                       # ---- glass, or curved covers where walls stand close outside
         P = np.array([ell(t) for t in th]); N = np.array([unit([math.cos(math.radians(t)) / 1.45, math.sin(math.radians(t)) / 1.63, 0]) for t in th])
@@ -82,7 +82,7 @@ def hull_bridge():
                     if t0 == 16: f.add(plate(.62, .34, .018, .05, .005), 'pale' if i in (1, 8) else 'gun', (-.26 * s, 0, .006)); f.vent(.40, .26, (.68 * s, 0, .006), n=6); ember(f, (-.55 * s, .235, .012), 0, .30, .016, .010)
                 for z in np.arange(z0 + .55, z1 - .2, .55): m.add(rail([np.array([s * q_[0], q_[1], z]) for q_ in (ell(t, 1.435, 1.615) for t in np.linspace(-15, 77, 16))], .055, .040, .008, 0), 'gun')
                 m.add(prism([(s * a, b) for a, b in ([(1.52, -.45), (1.98, -.45), (1.98, 2.95), (.4, 2.95), (.4, 2.80), (1.1, 2.25), (1.52, 1.4)] if s > 0 else [(1.52, 1.4), (1.1, 2.25), (.4, 2.80), (.4, 2.95), (1.98, 2.95), (1.98, -.45), (1.52, -.45)])], BAY, .005, 1), 'graphite', (0, 0, (z0 + z1) / 2)); continue
-            m.part(f'side_{nm(s)}_glass_pane' if i in mid else 'mv_glass_tube'); V = np.vstack([np.column_stack([P[:, 0] * s, P[:, 1], np.full(len(P), z)]) for z in (z0, z1)]); k = len(P); m.add(Piece(V, [q for j in range(k - 1) for q in ((j, j + 1, j + k + 1), (j, j + k + 1, j + k))], np.vstack([N * [s, 1, 1]] * 2)), 'glass')
+            m.part(f'mv_side_{nm(s)}_glass_pane' if i in mid else 'mv_glass_tube'); V = np.vstack([np.column_stack([P[:, 0] * s, P[:, 1], np.full(len(P), z)]) for z in (z0, z1)]); k = len(P); m.add(Piece(V, [q for j in range(k - 1) for q in ((j, j + 1, j + k + 1), (j, j + k + 1, j + k))], np.vstack([N * [s, 1, 1]] * 2)), 'glass')
     m.body()
     for z, d in ((4.28, 1), (17.72, -1)):                   # where the glass begins the ship's wall ends: a collar round the tube
         for s in (-1, 1):
@@ -92,7 +92,7 @@ def hull_bridge():
     for i in range(11):                                     # ---- ribs: slim polished ones at every bay, a heavy one at the ends, where the walls begin, and in the middle
         big = i in (0, 2, 5, 8, 10); z = min(max(i * BAY, .16), L - .16)
         for s in (-1, 1):
-            m.part(f'side_{nm(s)}_glass') if i == 5 else m.body(); A = half(s); m.add(sweep(slim if s < 0 else slim[::-1] * [1, 1], [p + [0, 0, z] for p in A], cap=False), 'chrome')
+            m.part(f'mv_side_{nm(s)}_glass') if i == 5 else m.body(); A = half(s); m.add(sweep(slim if s < 0 else slim[::-1] * [1, 1], [p + [0, 0, z] for p in A], cap=False), 'chrome')
             if big:
                 m.add(rail([p * [1.02, 1.0, 1] + [0, (p[1] - 1.05) * .03, z] for p in A], .20, .13, .018, 0), 'graphite'); [m.add(rail([p * [.975, 1, 1] - [0, (p[1] - 1.05) * .035, 0] + [0, 0, z + d] for p in A], .035, .05, .008, 0), 'gun') for d in (-.075, .075)]
                 for t in np.linspace(T0 + 9, 84, 8): c = ell(t); m.add(_head(.014), 'steel', np.array([s * c[0] * .995, c[1], z + .104]), R=look((0, 0, 1)))
@@ -116,10 +116,10 @@ def hull_bridge():
             m.add(lathe([(0, 0), (.032, 0), (.034, .008), (.018, .018), (.013, .030), (.0105, .42), (.015, .43), (.015, .455), (0, .455)], 18, .0015), 'gun', (s * .895, .475, z)); m.add(lathe([(.019, -.022), (.026, -.018), (.026, .018), (.019, .022)], 20, .001), 'brass', (s * .895, .945, z), R=LZ)
         m.body(); x = s * .895                              # the rail comes down to the console at both ends and at both sides of the middle, so it is whole with or without the door
         for a, b in ((.30, 8.62), (13.38, L - .30)): m.add(tube([(x, .50, a), (x, .945, a + .12), (x, .945, b - .12), (x, .50, b)], .0185, 16, .10), 'chrome')
-        m.part(f'side_{nm(s)}_glass'); m.add(tube([(x, .50, 8.98), (x, .945, 9.10), (x, .945, 12.90), (x, .50, 13.02)], .0185, 16, .10), 'chrome'); m.body()
+        m.part(f'mv_side_{nm(s)}_glass'); m.add(tube([(x, .50, 8.98), (x, .945, 9.10), (x, .945, 12.90), (x, .50, 13.02)], .0185, 16, .10), 'chrome'); m.body()
         for z in (8.78, 13.22): m.add(prism([(0, -.35), (0, .13), (.030, .17), (.030, .40), (.16, .475), (.44, .555), (.66, .555), (.66, -.35)], .05, .008, 2), 'pale', (s * .812, 0, z), scale=(s, 1, 1))
     m.add(rbox(3.0, .12, L, .03), 'graphite', (0, -.42, L / 2)); [m.add(rail([(s * 1.38, -.10, a), (s * 1.38, -.10, b)], .12, .62, .03, 0), 'graphite') for s in (-1, 1) for a, b in ((.02, 8.82), (13.18, L - .02))]
-    for s in (-1, 1): [m.add(rail([(s * 1.445, .52, a), (s * 1.445, .52, b)], .05, .06, .010, 0), 'chrome') for a, b in ((.02, 8.8), (13.2, L - .02))]; m.part(f'side_{nm(s)}_glass'); m.add(rail([(s * 1.38, -.10, 8.82), (s * 1.38, -.10, 13.18)], .12, .62, .03, 0), 'graphite'); m.add(rail([(s * 1.445, .52, 8.8), (s * 1.445, .52, 13.2)], .05, .06, .010, 0), 'chrome'); m.body()
+    for s in (-1, 1): [m.add(rail([(s * 1.445, .52, a), (s * 1.445, .52, b)], .05, .06, .010, 0), 'chrome') for a, b in ((.02, 8.8), (13.2, L - .02))]; m.part(f'mv_side_{nm(s)}_glass'); m.add(rail([(s * 1.38, -.10, 8.82), (s * 1.38, -.10, 13.18)], .12, .62, .03, 0), 'graphite'); m.add(rail([(s * 1.445, .52, 8.8), (s * 1.445, .52, 13.2)], .05, .06, .010, 0), 'chrome'); m.body()
     for z, d in ((.05, 1), (L - .05, -1)):                  # ---- the collars where the tube meets the ship
         for s in (-1, 1):
             o = [(s * c[0] * 1.09, c[1] + (c[1] - 1.05) * .07) for c in (ell(t) for t in np.linspace(-18, 90, 18))]; i_ = [(0, 2.19), (s * .50, 2.19), (s * .815, 1.71), (s * .815, .1), (s * .815, -.5), (s * 1.5, -.5)]; Q = [(a, b) for a, b in o + i_]; ar = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(Q, Q[1:] + Q[:1])); m.add(prism(Q if ar > 0 else Q[::-1], .10, .012, 2), 'graphite', (0, 0, z))
@@ -127,7 +127,7 @@ def hull_bridge():
         m.add(rail([(-.835, -.05, z + d * .06), (-.835, 1.715, z + d * .06), (-.51, 2.205, z + d * .06), (.51, 2.205, z + d * .06), (.835, 1.715, z + d * .06), (.835, -.05, z + d * .06)], .05, .035, .008, .18, 6), 'steel')
     # ---- the door to the walk: a flat wall across the two middle bays. The door itself is the ship's own and stands in the plane x = 2
     for s in (-1, 1):
-        n = nm(s); m.part(f'side_{n}_door'); D = F(m, (s * 1.66, 0, 11), rot=(0, -90 * s, 0)); XW = 2.16              # +z faces the corridor
+        n = nm(s); m.part(f'mv_side_{n}_door'); D = F(m, (s * 1.66, 0, 11), rot=(0, -90 * s, 0)); XW = 2.16              # +z faces the corridor
         for e in (-1, 1):
             D.add(prism([(e * a, b) for a, b in ([(1.06, -.30), (XW, -.30), (XW, 2.86), (1.06, 2.86)] if e > 0 else [(XW, -.30), (1.06, -.30), (1.06, 2.86), (XW, 2.86)])], .05, .008, 2), 'dark', (0, 0, -.025)); D.panel(.92, .92, (e * 1.60, .78, 0), mat='graphite', c=.06, t=.022, inset=.05); D.panel(.92, .62, (e * 1.60, 1.60, 0), mat='pale' if e > 0 else 'graphite', c=.05, t=.022); D.panel(.92, .50, (e * 1.60, 2.22, 0), mat='graphite', c=.05, t=.018); D.panel(.92, .22, (e * 1.60, .16, 0), mat='gun', c=.03, t=.018)
             D.add(rbox(.08, 2.95, .13, .014, 2), 'graphite', (e * 1.10, 1.30, .03)); [D.add(_head(.014), 'steel', (e * 1.10, y, .096), R=LZ) for y in np.arange(.2, 2.7, .42)]; D.add(rbox(1.0, .035, .05, .008, 1), 'gun', (e * 1.62, 1.265, .02)); ember(D, (e * 1.60, 2.53, .004), 0, .42, .020, .016)
@@ -140,7 +140,7 @@ def hull_bridge():
         for e in (-1, 1): m.add(rbox(.56, .30, 1.28, .014, 2), 'graphite', (s * 1.36, .10, 11 + e * 1.50)); m.add(rbox(.58, .02, 1.30, .005, 1), 'gun', (s * 1.36, .26, 11 + e * 1.50)); brick(W, (s * 1.02, 0, 11 + e * 1.02), 90 if False else 0, .20, .06)
         m.mark(f'omni_door_{n}', (s * 1.15, 2.35, 11), energy=.45, range=2.6, color='#ffc792'); m.body()
         # ---- what the hollow sees of the crossing, and what closes the slot it lies in: a hood above, an apron below
-        m.part(f'side_{n}_hall'); H0, H1 = 3.4, 18.6; Lh = H1 - H0; zc = 11
+        m.part(f'mv_side_{n}_hall'); H0, H1 = 3.4, 18.6; Lh = H1 - H0; zc = 11
         O = [(.30, 2.86), (1.0, 3.06), (2.03, 3.46), (2.03, 3.56), (.9, 3.18), (.30, 2.98)]; m.add(prism([(s * a, b) for a, b in (O if s > 0 else O[::-1])], Lh, .010, 1), 'dark', (0, 0, zc)); O = [(1.42, -.40), (1.42, -.56), (2.03, -1.34), (2.03, -1.18)]; m.add(prism([(s * a, b) for a, b in (O if s > 0 else O[::-1])], Lh, .010, 1), 'dark', (0, 0, zc))
         for z in np.arange(H0 + .3, H1, 1.1): m.add(strut((s * .5, 2.84, z), (s * 2.0, 3.40, z), .07, .10, bev=.010), 'graphite'); m.add(strut((s * 1.46, -.54, z), (s * 2.0, -1.24, z), .07, .10, bev=.010), 'graphite')
         for y, h in ((3.42, .16), (-1.22, .16)): m.add(rbox(.12, h, Lh, .014, 2), 'graphite', (s * 1.99, y, zc))

@@ -117,7 +117,7 @@ def great_shell(turns=3.4, na=420, nb=34):
     if q < 0: T_ = T_[:, ::-1]; N_ = -N_
     Rm = rot('z', .30) @ rot('x', .35); return V_ @ Rm.T, N_ @ Rm.T, U_, C_, T_
 # ---------------------------------------------------------------- columns of cooled lava
-def columns(seed, r=6.5, w=.95, top=4.2):
+def columns(seed, r=6.5, w=.95, top=4.2, plain=False):
     from scipy.spatial import Voronoi
     g = np.random.default_rng(seed); n = int(r * 1.5 / w) + 2; P = np.array([(i + .5 * (j % 2) + g.uniform(-.24, .24), j * .866 + g.uniform(-.24, .24)) for i in range(-n, n + 1) for j in range(-n, n + 1)]) * w; vo = Voronoi(P); m = M()
     for i, p in enumerate(P):
@@ -128,6 +128,7 @@ def columns(seed, r=6.5, w=.95, top=4.2):
         ins = [1.0]
         for _ in range((len(ys) - 1) // 3): ins += [1., .955, 1. + g.uniform(-.015, .015)]
         ys += [Y - .05, Y - .012, Y]; ins += [1., .965, .90]; k = len(q); tilt = g.uniform(-.05, .05, 2); V = np.array([[(c[0] + (v[0] - c[0]) * s, yy + ((v - c) @ tilt if j_ >= len(ys) - 3 else 0), c[1] + (v[1] - c[1]) * s) for v in q] for j_, (yy, s) in enumerate(zip(ys, ins))]); V = np.roll(np.repeat(V, 2, 1).reshape(len(ys), 2 * k, 3), -1, 1); sh = np.array([.35 if abs(s - .955) < 1e-6 else 1. for s in ins]) * np.clip(.45 + .55 * (np.array(ys) + 3.2) / (Y + 3.21), 0, 1); T = []
+        if plain: V, sh, ys = V[[0, -1]], sh[[0, -1]], [ys[0], ys[-1]]
         for a in range(len(ys) - 1):
             for b in range(0, 2 * k, 2): e = (b + 1) % (2 * k); T += [[a * 2 * k + b, a * 2 * k + e, (a + 1) * 2 * k + e], [a * 2 * k + b, (a + 1) * 2 * k + e, (a + 1) * 2 * k + b]]
         rn = g.random(); C = np.stack(np.broadcast_arrays(sh[:, None], np.linspace(.5, .62, len(ys))[:, None], rn, 1.), -1) * np.ones((len(ys), 2 * k, 1)); m.add(V, T, None, C); m.add(np.vstack([V[-1, ::2], [[c[0], Y + .012, c[1]]]]), [[b, (b + 1) % k, k] for b in range(k)], None, np.tile([1, .66, rn, 1.], (k + 1, 1)))
@@ -179,7 +180,7 @@ SETS = {
     'shelves': lambda: {'shelf_1': shelves(1, 8), 'shelf_2': shelves(4, 5), 'shelf_3': shelves(6, 11)},
     'bells': lambda: {'bell_1': bell(1), 'bell_2': bell(4)},
     'shells': lambda: {'shells_1': shells(1), 'shells_2': shells(2, 7), 'great_shell': great_shell()},
-    'columns': lambda: {'columns_1': columns(7, 6.2, .72, 3.6), 'columns_2': columns(8, 5.0, .62, 2.1), 'columns_3': columns(9, 4.2, .80, 5.8)},
+    'columns': lambda: {'columns_1': columns(7, 6.2, .72, 3.6), 'columns_2': columns(8, 5.0, .62, 2.1), 'columns_3': columns(9, 4.2, .80, 5.8), 'columns_1_col': columns(7, 6.2, .72, 3.6, True), 'columns_2_col': columns(8, 5.0, .62, 2.1, True), 'columns_3_col': columns(9, 4.2, .80, 5.8, True)},
 }
 def look(parts, W=640, H=640, yaw=25, pitch=12):
     import cv2; rows = []; K = 420000

@@ -22,14 +22,19 @@ public static class ShipPaths
     public static Vector2[] Line(string key)
     {
         if (Ark.I is not { } ark) return []; if (_of != ark || _count != ark.Places.Count) { _of = ark; _count = ark.Places.Count; _lines.Clear(); }
-        if (_lines.TryGetValue(key, out var hit)) return hit; if (!ark.Places.TryGetValue(key, out var m)) return []; var g = m.GlobalTransform; Vector2[] pts;
+        return _lines.TryGetValue(key, out var hit) ? hit : ark.Places.TryGetValue(key, out var m) ? _lines[key] = Make(m) : [];
+    }
+    // apart from Line, which is asked a hundred times a frame and must leave nothing behind for the garbage collector
+    static Vector2[] Make(ArkModule m)
+    {
+        var g = m.GlobalTransform; Vector2[] pts;
         if (m.Mark("path") is { } p && p.Props.TryGetValue("pts", out var v) && v.ValueKind == JsonValueKind.Array) pts = v.EnumerateArray().Select(q => Flat(g * new Vector3((float)q[0].GetDouble(), 0, (float)q[1].GetDouble()))).ToArray();
         else pts = m.Id switch
         {
             "glass_bridge" => new[] { Flat(g.Origin), Flat(g * new Vector3(0, 0, -25)) }, "node" => new[] { Flat(g.Origin) }, "crown" => new[] { Flat(g.Origin) },
             "cabin" => new[] { Flat(g * new Vector3(0, 0, 7)), Flat(g * new Vector3(-4.5f, 0, 7)) }, "waking_pod" => new[] { Flat(g.Origin), Flat(g * new Vector3(0, 0, -4)) }, _ => new[] { Flat(g.Origin), Flat(g * new Vector3(0, 0, Mathf.Max(m.Length, 4))) },
         };
-        return _lines[key] = pts;
+        return pts;
     }
     /// <summary>Where in a place he is wanted: the thing to use there, or its middle.</summary>
     public static Vector2 Goal(string key)

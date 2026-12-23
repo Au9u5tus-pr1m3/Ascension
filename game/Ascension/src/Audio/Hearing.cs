@@ -33,10 +33,15 @@ public static class Hearing
     /// <summary>Where two neighbouring places meet, or null when they do not.</summary>
     public static Vector3? Way(string a, string b)
     {
-        if (string.CompareOrdinal(a, b) > 0) (a, b) = (b, a); if (Ways.TryGetValue((a, b), out var had)) return had; Vector3? w = null;
+        if (string.CompareOrdinal(a, b) > 0) (a, b) = (b, a); return Ways.TryGetValue((a, b), out var had) ? had : Ways[(a, b)] = Meet(a, b);
+    }
+    // apart from Way, which is asked a hundred times a frame and must leave nothing behind for the garbage collector
+    static Vector3? Meet(string a, string b)
+    {
+        Vector3? w = null;
         var s = Ark.Map.FirstOrDefault(x => x.Key == a); var t = Ark.Map.FirstOrDefault(x => x.Key == b);
         if (s != null && t != null && (s.Next.Contains(b) || t.Next.Contains(a))) w = Ends(s).Select(p => (p, d: Off(t, p))).Concat(Ends(t).Select(p => (p, d: Off(s, p)))).MinBy(x => x.d).p;
-        return Ways[(a, b)] = w;
+        return w;
     }
     static Transform3D Frame(Ark.Slot s) => new(new Basis(Vector3.Up, Mathf.DegToRad(s.Yaw)), s.At);
     static IEnumerable<Vector3> Ends(Ark.Slot s)

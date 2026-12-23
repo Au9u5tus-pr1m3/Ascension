@@ -94,7 +94,7 @@ public abstract partial class Instrument : Control
     void Move(Vector2 dir)
     {
         var from = _hots.FirstOrDefault(h => h.Id == Focus)?.At ?? Size * 0.5f; Hot? best = null; float low = float.MaxValue;
-        foreach (var h in _hots) { if (h.Id == Focus) continue; var v = h.At - from; float len = v.Length(); if (len < 1) continue; float dot = v.Dot(dir) / len; if (dot < 0.3f) continue; float cost = len * (1 + 2.4f * (1 - dot)); if (cost < low) { low = cost; best = h; } }
+        foreach (var h in _hots) { if (h.Id == Focus) continue; var v = h.At - from; float len = v.Length(); if (len < 1) continue; float dot = v.Dot(dir) / len; if (dot < 0.3f) continue; float cost = len * (1 + 3.4f * (1 - dot)); if (cost < low) { low = cost; best = h; } }
         if (best != null) Focus = best.Id;
     }
     void Fire(Hot h) { Sfx.I.Play("ui_select", -10, 1f, "Ui"); h.Do(); }

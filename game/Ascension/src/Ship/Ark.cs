@@ -205,19 +205,15 @@ public partial class Ark : Node3D
     static float Stretch(string k, string towards) => (Slots[k].Id, Slots[towards].Id) switch { ("hull_bridge" or "core_bridge", "stack_walk") or ("cabin_passage", "cabin") => 0, ("crown" or "waking_pod" or "cabin", _) => 6, _ => Slots[k].Length };
 
     // Lamps ahead of Noah brighten in a slow wave that runs towards the goal, and the doors on the way show it
-    List<string> _route = new(); (string, string, int) _asked;
+    List<string> _route = new(); (string, string, int) _asked; readonly List<FloorLamp> _along = new();
     void Lead(float d)
     {
         _wave += d; if (_asked != (Here, Goal, ClosedWays.Count))
         {
             _asked = (Here, Goal, ClosedWays.Count); _route = Goal == "" || Here == "" || Goal == Here ? new() : Route(Here, Goal); foreach (var m in Places.Values) foreach (var l in m.Lamps) l.Beckon = 0;
             foreach (var x in _doors.Values) x.Ahead = false; for (int i = 1; i < _route.Count; i++) if (Gate(_route[i - 1], _route[i]) is { } x) x.Ahead = true;
+            _along.Clear(); for (int i = 0; i < Math.Min(3, _route.Count); i++) if (Places.TryGetValue(_route[i], out var m)) { var next = Slots[_route[Math.Min(i + 1, _route.Count - 1)]].At; _along.AddRange(m.Lamps.OrderByDescending(x => x.GlobalPosition.DistanceTo(next))); }
         }
-        int step = 0;
-        for (int i = 0; i < Math.Min(3, _route.Count); i++)
-        {
-            if (!Places.TryGetValue(_route[i], out var m)) continue; var next = Slots[_route[Math.Min(i + 1, _route.Count - 1)]].At;
-            foreach (var l in m.Lamps.OrderByDescending(x => x.GlobalPosition.DistanceTo(next))) { step++; l.Beckon = Mathf.Pow(0.5f + 0.5f * Mathf.Sin(_wave * 3.2f - step * 0.8f), 3f); }
-        }
+        for (int i = 0; i < _along.Count; i++) _along[i].Beckon = Mathf.Pow(0.5f + 0.5f * Mathf.Sin(_wave * 3.2f - (i + 1) * 0.8f), 3f);
     }
 }

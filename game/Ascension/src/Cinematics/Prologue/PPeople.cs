@@ -155,7 +155,9 @@ internal sealed partial class ProLead : Node3D
     public Vector3 Rest(string n) => _j[ProPeople.Index[n]];
     public float Pace(string clip) { var c = ProPeople.Move(clip); return c.Stride.Z * _j[0].Y / c.Seconds; }
     /// <summary>Plays a clip from a moment of it. more: small turns on top, in degrees.</summary>
-    public void Play(string clip, double s, string more = "", float k = 1) { Wear(clip); var c = ProPeople.Move(clip); var p = c.At(s); Take(more == "" ? p : p.With(more, k), Lift(c)); }
+    public void Play(string clip, double s, string more = "", float k = 1) { Wear(clip); var c = ProPeople.Move(clip); var p = c.At(s); if (Upright > 0) foreach (int i in new[] { 3, 4 }) p.Q[i] = p.Q[i].Slerp(Quaternion.Identity, Upright); Take(more == "" ? p : p.With(more, k), Lift(c)); }
+    /// <summary>0 the head moves as it was recorded, 1 it is held straight.</summary>
+    public float Upright;
     public ProPose Reach(ProPose p, float lift, string side, Vector3 wrist, Vector3 elbow, Vector3? fingers = null, Vector3? back = null) => ProPeople.Reach(_j, p, lift, side, wrist, elbow, fingers, back);
     /// <summary>Plays a clip, but with both wrists on given points of the world: hands on a table, on a rail.</summary>
     public void Lean(string clip, double s, Vector3 left, Vector3 right, Vector3 fingers, Vector3 back, string more = "")

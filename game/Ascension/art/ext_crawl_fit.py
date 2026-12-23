@@ -1,11 +1,14 @@
 """
 Where the crawlers live. One command, run again whenever a stop changes:
 
-    python3 art/ext_crawl_fit.py                 every stop, then the check, then the table
+    python3 art/ext_crawl_fit.py --changed       every stop that is not the one that was measured last time
     python3 art/ext_crawl_fit.py gyroscope node  only these (the rest of the file is kept)
-    python3 art/ext_crawl_fit.py --check         only the check
+    python3 art/ext_crawl_fit.py                 all of them, from the start (about ten minutes on four cores)
+    ... --minutes 2                              stop after that long; run the same command again until it says ALL MEASURED
 
-It reads every assets/models/ark/<id>.glb and .json and writes assets/models/props/crawler_ways.json.
+It reads every assets/models/ark/<id>.glb and .json and writes assets/models/props/crawler_ways.json. It also drills the holes for the crawl
+ports into the .glb and notes them in the .json ("bored"). A stop that is built again has no holes until this has been run again; until then
+the game leaves its ports out. How to run it on Praj's PC: docs/build/MODULES.md, last section.
 
 How it works. A ball of 0.45 m is rolled round the inside of the stop. Where it cannot go, no robot goes; the skin it leaves is
 smooth, bridges narrow gaps and rounds every corner, and a body riding on that skin cannot touch anything. On the skin it picks
@@ -14,6 +17,8 @@ real spot of metal found by rays, flat enough for the round foot, with the whole
 there and on its way there. A route with one step that touches is thrown away. What is left is written down, footfalls and all,
 and the game only plays it. Needs numpy, scipy and gcc.
 """
+try: import scipy
+except ImportError: import os, sys; os.execvp('python3', ['python3'] + sys.argv)      # Blender's own Python has no scipy
 from crawl_robot import *; from crawl_bore import clip_all, bored, bore, BORE
 import time, glob, collections
 from scipy import ndimage as nd, sparse as sp
@@ -453,16 +458,24 @@ def pack(W):
     N = [dict(p=mm(n['at']), u=th(n['up']), c=n['part'], v=int(n['seen']), y=int(round(n['way'] * 1e3)), h={str(h): dict(f=th(heading(n['up'], h)), t=feet(n['feet'][h]), l=int(round(n['low'][h] * 1e3)), g=int(round(n['loose'][h] * 100)), k=n['tap'][h], **({'w': mm(n['work'][h][0]) + th(n['work'][h][1]) + th(n['work'][h][2])} if n['work'][h] is not None and n['low'][h] >= .03 else {})) for h in sorted(n['use'])}) for n in W['nodes']]
     return dict(d={k: dict(p=mm(v[0]), u=th(v[1][:, 1]), f=th(-v[1][:, 2]), t=feet(v[2]), l=int(round(v[3] * 1e3))) for k, v in W['docks'].items()}, n=N, e=[dict(a=e['a'], g=e['h0'], b=e['b'], h=e['h1'], y=int(round(float(S.noah(e['way'].p - e['way'].u * .06).min() - .14) * 1e3)), r=int(e['way'].air.min() * 1e4), **way(e['way'])) for e in W['edges']], r=[mm(l[::4]) for l in S.lanes], q=[dict(n=h['node'], h=h['h'], ko=h['open'], ks=h['sweep'], so=h['sopen'], ss=h['ssweep'], o=mm(h['at'][:3, 3]), x=th(h['at'][:3, :3].T), **way(h['way'], True)) for h in W['ports']], z=[dict(o=mm(h['at'][:3, 3]), x=th(h['at'][:3, :3].T)) for h in W['shut'] if h['had'] or 1])
 
+def mark_of(j):
+    """What a stop was when it was measured: its model and its markers."""
+    import hashlib; J = json.load(open(j)); return hashlib.md5(open(j[:-5] + '.glb', 'rb').read()).hexdigest() + hashlib.md5(json.dumps(J.get('markers')).encode()).hexdigest()[:8]
 if __name__ == '__main__':
-    ids = [a for a in sys.argv[1:] if not a.startswith('-')]; out = next((a[6:] for a in sys.argv if a.startswith('--out=')), WAYS); R = json.load(open(out)) if ids and os.path.exists(out) else {}
+    v = sys.argv[1:]; most = float(v[v.index('--minutes') + 1]) if '--minutes' in v else 1e9; ids = [a for i, a in enumerate(v) if not a.startswith('-') and (i == 0 or v[i - 1] != '--minutes')]; out = next((a[6:] for a in v if a.startswith('--out=')), WAYS); new = '--changed' in v; R = json.load(open(out)) if (ids or new) and os.path.exists(out) else {}; t0 = time.time(); long = 0; left = []
     if 'v' not in R: R = {'v': 2, 'stops': {}}
-    for j in sorted(glob.glob(os.path.join(ARK, '*.json'))):
+    here = [j for j in sorted(glob.glob(os.path.join(ARK, '*.json'))) if os.path.exists(j[:-5] + '.glb') and 'markers' in json.load(open(j))]
+    for id in [k for k in R['stops'] if k not in {os.path.basename(j)[:-5] for j in here}]: R['stops'].pop(id)
+    for j in here:
         id = os.path.basename(j)[:-5]
-        if (ids and id not in ids) or (not ids and id in QUIET) or not os.path.exists(j[:-5] + '.glb') or 'markers' not in json.load(open(j)): continue
+        if (ids and id not in ids) or (not ids and id in QUIET) or (new and R['stops'].get(id, {}).get('m') == mark_of(j)): continue
+        t1 = time.time()
+        if t1 - t0 + long * .8 > most * 60: left.append(id); continue
         try: W = build(Stop(id), ports=0 if id in ('node', 'hull_bridge', 'stack_walk', 'gallery') else 2 if json.load(open(j))['length'] < 18 else 3)
         except Exception as e: import traceback; print(id, 'FAILED', repr(e)[:200], traceback.format_exc()[-400:]); continue
-        if W is None or not (W['nodes'] or W['docks']): print(f'{id:15s} no robots here'); R['stops'].pop(id, None); continue
+        if W is None or not (W['nodes'] or W['docks']): print(f'{id:15s} no robots here'); R['stops'][id] = dict(m=mark_of(j)); continue
         fresh = [h['at'] for h in W['ports'] + W['shut'] if not h['had']]
-        if fresh and '--dry' not in sys.argv: print(f'{"":15s} bored {len(fresh)} holes, {bore(j[:-5] + ".glb", fresh)} triangles cut')
-        R['stops'][id] = pack(W)
-    json.dump(R, open(out, 'w'), separators=(',', ':')); print(round(os.path.getsize(out) / 1e3), 'KB in', out)
+        if fresh and '--dry' not in v: print(f'{"":15s} drilled {len(fresh)} holes, {bore(j[:-5] + ".glb", fresh)} triangles cut')
+        R['stops'][id] = dict(m=mark_of(j), **pack(W)); long = max(long, time.time() - t1); tmp = out + '.new'; json.dump(R, open(tmp, 'w'), separators=(',', ':')); os.replace(tmp, out)      # after every stop, so that nothing is lost when time runs out
+    if os.path.exists(out + '.new'): os.remove(out + '.new')
+    json.dump(R, open(out, 'w'), separators=(',', ':')); print('NOT YET MEASURED, run it again: ' + ' '.join(left) if left else 'ALL MEASURED', f'({os.path.getsize(out) / 1e6:.1f} MB in {out})')

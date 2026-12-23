@@ -61,7 +61,7 @@ public partial class NoahBody : Node3D
 
     public override void _EnterTree() { I = this; TopLevel = true; }
     public override void _ExitTree() { if (I == this) I = null; }
-    public override void _Ready() { ProcessPriority = 50; PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _fig = new Node3D { Name = "Figure" }; AddChild(_fig); foreach (var h in _h) { Array.Copy(Holds["rest"], h.Now, 21); Array.Copy(Holds["rest"], h.To, 21); } Load(); Real = Loaded && (Noah.I == null || Shot.I.Arg("noah") == "1"); }
+    public override void _Ready() { ProcessPriority = 50; PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _fig = new Node3D { Name = "Figure" }; AddChild(_fig); foreach (var h in _h) { Array.Copy(Holds["rest"], h.Now, 21); Array.Copy(Holds["rest"], h.To, 21); } Load(); Real = Loaded && Shot.I.Arg("noah") != "0"; }      // --noah 0 plays without him, to compare
 
     void Load()
     {
@@ -71,8 +71,24 @@ public partial class NoahBody : Node3D
         foreach (var m in All<MeshInstance3D>(model)) { _skin.Dress(m); m.Layers = Seen | BowMirror.Seen; m.GIMode = GeometryInstance3D.GIModeEnum.Disabled; m.LodBias = 100f; m.CustomAabb = new Aabb(-1.3f, -1.2f, -1.3f, 2.6f, 3.4f, 2.6f); string n = m.Name; if (n.StartsWith("noah_head")) _headM = m; else if (n.StartsWith("noah_arm_l")) _armM[0] = m; else if (n.StartsWith("noah_arm_r")) _armM[1] = m; else if (n.StartsWith("noah_eye")) _eyeM[0] = m; else _bodyM = m; }
         using var doc = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(path.Replace(".glb", ".json"))); var e = doc.RootElement.GetProperty("eyes"); for (int s = 0; s < 2; s++) { var a = e.GetProperty(s == 0 ? "L" : "R"); _eyeAt[s] = new Vector3((float)a[0].GetDouble(), (float)a[1].GetDouble(), (float)a[2].GetDouble()); }
         if (_eyeM[0] is { } eye) { eye.CustomAabb = new Aabb(); eye.GetParent().RemoveChild(eye); _fig.AddChild(eye); var o = (MeshInstance3D)eye.Duplicate(); _fig.AddChild(o); _eyeM[1] = o; _skin.Dress(o); foreach (var x in _eyeM) x!.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; }
-        var mv = NoahMoves.Load(); _map = mv.Bones.Select(b => r.Has(b) ? r[b] : -1).ToArray();      // the engine keeps bones in an order of its own
+        Lights(); var mv = NoahMoves.Load(); _map = mv.Bones.Select(b => r.Has(b) ? r[b] : -1).ToArray();      // the engine keeps bones in an order of its own
         for (int s = 0; s < 2; s++) for (int f = 0; f < 5; f++) for (int j = 0; j < 3; j++) _fin[s, f, j] = r[$"f{f + 1}{j + 1}_{(s == 0 ? "L" : "R")}"]; _fq = new Quaternion[r.Count]; Array.Copy(r.Q, _fq, r.Count);
+    }
+    /// <summary>How strongly his own lights shine: rooms may turn them down for a dark scene. 1 is the ordinary measure.</summary>
+    public static float Fill = 1;
+    const uint Him = Seen | BowMirror.Seen; Node3D _stage = null!; SpotLight3D _key = null!; OmniLight3D _rim = null!, _soft = null!; readonly OmniLight3D[] _amber = new OmniLight3D[2];
+    // much of the ship's light is painted on its walls and never reaches what moves, so he brings his own, which touches nothing but him:
+    // a warm one from the front that models him, a cool one from behind that wakes the pearl, and the amber behind his jaw on neck and shoulder
+    void Lights()
+    {
+        _stage = new Node3D { Name = "Lights", TopLevel = true }; AddChild(_stage); _key = new SpotLight3D { Position = new Vector3(-1.25f, 1.75f, -1.75f), SpotRange = 5.5f, SpotAngle = 34, SpotAngleAttenuation = 0.6f, SpotAttenuation = 0.7f, LightColor = new Color("#ffe1c8"), LightSize = 0.22f, LightSpecular = 0.8f, ShadowEnabled = true, ShadowCasterMask = Seen, ShadowBias = 0.03f, ShadowNormalBias = 0.7f, LightVolumetricFogEnergy = 0, LightCullMask = Him }; _stage.AddChild(_key); _key.Basis = Basis.LookingAt(new Vector3(0, 0.12f, 0) - _key.Position);
+        OmniLight3D Add(Vector3 at, string c, float range, float spec) { var o = new OmniLight3D { Position = at, LightColor = new Color(c), OmniRange = range, OmniAttenuation = 0.9f, LightSpecular = spec, LightVolumetricFogEnergy = 0, LightCullMask = Him, ShadowEnabled = false }; _stage.AddChild(o); return o; }
+        _rim = Add(new Vector3(1.15f, 1.35f, 1.55f), "#c8cffc", 4.2f, 1f); _soft = Add(new Vector3(0.9f, 0.2f, -1.7f), "#f2cdb2", 3.6f, 0.2f); for (int s = 0; s < 2; s++) _amber[s] = Add(Vector3.Zero, "#ff8a26", 0.34f, 0.3f);
+    }
+    void Lit(NoahRig r, Transform3D fig)
+    {
+        var up = fig.Basis; float yaw = up.GetEuler().Y; _stage.GlobalTransform = new Transform3D(new Basis(Vector3.Up, yaw), fig * r.Hips); float k = Fill; _key.LightEnergy = 1.5f * k; _rim.LightEnergy = 0.75f * k; _soft.LightEnergy = 0.28f * k;
+        for (int s = 0; s < 2; s++) { var t = HeadFree(r); _amber[s].GlobalPosition = fig * (r.P[r.Head] + t * (new Vector3(s == 0 ? -0.088f : 0.088f, 1.655f, -0.045f) - r.RestP[r.Head])); _amber[s].LightEnergy = 0.10f * (1 + _strain); }
     }
     static T? Find<T>(Node n) where T : Node { if (n is T t) return t; foreach (var c in n.GetChildren()) if (Find<T>(c) is { } r) return r; return null; }
     static IEnumerable<T> All<T>(Node n) where T : Node { if (n is T t) yield return t; foreach (var c in n.GetChildren()) foreach (var r in All<T>(c)) yield return r; }
@@ -97,7 +113,7 @@ public partial class NoahBody : Node3D
         else { fig = _at; Held(r, fig); _rootAt = fig.Origin; _rootYaw = fig.Basis.GetEuler().Y; }
         if (_snap) { if (_t < 1) Across(r, fig); else _snap = false; }
         var eye = EyeMiddle(r); if (Walks(_stance)) _lead = Near(_lead, Mathf.Clamp(-eye.Z, 0.02f, 0.22f), 1.5f, d); Head = new Transform3D((fig.Basis * new Basis(HeadFree(r))).Orthonormalized(), fig * eye);
-        Gaze(r, fig, d); Hands(r, fig, d); r.Solve(); r.Push(_skel); _fig.GlobalTransform = _figAt = fig; Eyeballs(r, fig); Carried(r, fig); Show(player, arms); _drawn = true;
+        Gaze(r, fig, d); Hands(r, fig, d); r.Solve(); r.Push(_skel); _fig.GlobalTransform = _figAt = fig; Eyeballs(r, fig); Carried(r, fig); Lit(r, fig); Show(player, arms); _drawn = true;
     }
 
     /// <summary>A stance as it was built, with his feet on whatever floor is there.</summary>
@@ -118,7 +134,9 @@ public partial class NoahBody : Node3D
         if (up || down) { float bow = Mathf.Sin(Mathf.Clamp(up ? t * 1.12f : t, 0, 1) * Mathf.Pi); void Lean(int b, float a) { r.Nudge(b, new Quaternion((r.G[r.Root] * r.RestG[r.Root].Inverse()) * Vector3.Right, a * bow)); r.Solve(); } Lean(r.Root, -0.27f); Lean(r.Spine1, -0.09f); Lean(r.Spine2, -0.08f); Lean(r.Spine3, -0.06f); Lean(r.Neck1, 0.14f); Lean(r.Neck2, 0.14f); }
         for (int s = 0; s < 2; s++)
         {
-            float far = _fAnk[s].DistanceTo(ank[s]), k = far < 0.035f ? e : lie ? s == 1 ? Cut(t, 0.10f, 0.82f) : Cut(t, 0.22f, 0.94f) : s == 0 ? Cut(t, 0.02f, 0.52f) : Cut(t, 0.36f, 0.88f); var a = _fAnk[s].Lerp(ank[s], k); if (far >= 0.035f) a.Y += Mathf.Sin(k * Mathf.Pi) * (lie ? 0.13f : Mathf.Min(0.10f, 0.03f + far * 0.12f));
+            float far = _fAnk[s].DistanceTo(ank[s]), k = far < 0.035f ? e : lie ? s == 1 ? Cut(t, 0.06f, 0.80f) : Cut(t, 0.18f, 0.94f) : s == 0 ? Cut(t, 0.02f, 0.52f) : Cut(t, 0.36f, 0.88f); var a = _fAnk[s].Lerp(ank[s], k); if (far >= 0.035f && !lie) a.Y += Mathf.Sin(k * Mathf.Pi) * Mathf.Min(0.10f, 0.03f + far * 0.12f);
+            if (lie && far >= 0.035f)      // over the edge of the bed, not through it: up first and then across, or across first and then down
+            { float w0 = s == 1 ? 0.06f : 0.18f, w1 = s == 1 ? 0.80f : 0.94f, w = w1 - w0; bool rise = ank[s].Y > _fAnk[s].Y; float kh = rise ? Cut(t, w0 + 0.26f * w, w1) : Cut(t, w0, w0 + 0.70f * w), kv = rise ? Cut(t, w0, w0 + 0.52f * w) : Cut(t, w0 + 0.46f * w, w1); a = new Vector3(Mathf.Lerp(_fAnk[s].X, ank[s].X, kh), Mathf.Lerp(_fAnk[s].Y, ank[s].Y, kv) + Mathf.Sin(kv * Mathf.Pi) * 0.10f, Mathf.Lerp(_fAnk[s].Z, ank[s].Z, kh)); k = kh; }
             r.Leg(s, inv * a, (fr.Inverse() * _fFoot[s].Slerp(foot[s], k)).Normalized(), r.G[r.Shin1[s]] * Vector3.Right);
         }
         r.Solve();
@@ -142,7 +160,7 @@ public partial class NoahBody : Node3D
 
     void Show(bool player, bool arms)
     {
-        bool own = !_whole; Visible = Real; if (!Real) return; bool only = arms; if (_bodyM != null) _bodyM.Visible = !only; if (_headM != null) { _headM.Visible = !only; _headM.Layers = own ? BowMirror.Seen : Seen | BowMirror.Seen; } foreach (var e in _eyeM) if (e != null) { e.Visible = !only; e.Layers = own ? BowMirror.Seen : Seen | BowMirror.Seen; }
+        bool own = !_whole; Visible = Real; _stage.Visible = Real && IsVisibleInTree(); if (!Real) return; bool only = arms; if (_bodyM != null) _bodyM.Visible = !only; if (_headM != null) { _headM.Visible = !only; _headM.Layers = own ? BowMirror.Seen : Seen | BowMirror.Seen; } foreach (var e in _eyeM) if (e != null) { e.Visible = !only; e.Layers = own ? BowMirror.Seen : Seen | BowMirror.Seen; }
         for (int s = 0; s < 2; s++) if (_armM[s] is { } a) a.Visible = !only || _h[s].Reach > 0.01f || _h[s].Thing != null;
     }
 }

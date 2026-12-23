@@ -170,7 +170,7 @@ public partial class LabStation : Station
     void Warm(float d, SampleBody b, Transform3D s, bool on, float ease)
     {
         _tool = new Vector2(Mathf.Clamp(_tool.X, -0.20f, 0.20f), Mathf.Clamp(_tool.Y, b.Top + 0.055f, 0.34f)); Rig.Working = true; Rig.Want = s * new Vector3(_tool.X, _tool.Y, 0.03f); var heart = s * new Vector3(0, b.Top * 0.55f, 0); Rig.WantAim = (heart - Rig.Want).Normalized(); float near = Mathf.Clamp(1.25f - (Rig.ToolTip - heart).Length() / (0.24f * Rig.Unit), 0.30f, 1.0f);
-        Rig.HeatLevel = Mathf.MoveToward(Rig.HeatLevel, on ? 1 : 0, d * 3.5f); Warmth = Mathf.Clamp(Warmth + (on ? 0.40f * near : -0.20f) * d, 0, 1.15f); if (Warmth > 0.22f) Begin(); b.Heat = Warmth; float up = Mathf.SmoothStep(0.36f, 0.62f, Warmth);
+        Rig.HeatLevel = Mathf.MoveToward(Rig.HeatLevel, on ? 1 : 0, d * 3.5f); Warmth = Mathf.Clamp(Warmth + (on ? 0.47f * near : -0.20f) * d, 0, 1.15f); if (Warmth > 0.22f) Begin(); b.Heat = Warmth; float up = Mathf.SmoothStep(0.36f, 0.62f, Warmth);
         if (Begun) { b.Wake = Mathf.Lerp(b.Wake, Seen == Reading.Alive ? up : Seen == Reading.Wrong ? up * 0.45f : 0, ease); b.Reach = Mathf.Lerp(b.Reach, Seen == Reading.Wrong ? up : 0, ease); }
         Note(d, Seen == Reading.Alive ? b.Wake * (0.5f + 0.5f * Mathf.Sin(_t * 3.1f)) * 0.8f : Seen == Reading.Wrong && Begun ? b.Reach * (0.35f + 0.65f * Mathf.Abs(Mathf.Sin(_t * 13) * Mathf.Sin(_t * 5.3f))) : 0);
         if (b.Reach > 0.5f && _hot <= 0) { _hot = 1.7f; Sfx.I.Play("sample_alive", -6, 0.72f); } else if (b.Wake > 0.6f && b.Reach < 0.1f && _hot <= 0) { _hot = 3.2f; Sfx.I.Play("sample_alive", -13); } _hot -= d; if (Warmth >= 1 && !Now!.Spoiled) Ruin();
@@ -230,7 +230,7 @@ public partial class LabStation : Station
         }
         else if (Body is { } b) switch (Sending) { case Place.Furnace: b.Burn = Mathf.Clamp(k * 1.15f, 0, 1); b.Heat = Mathf.Min(0.8f, k * 2); Rig.LampLevel = 1 - 0.5f * Mathf.Sin(k * Mathf.Pi); break; case Place.Archive: b.Frost = Mathf.Clamp(k * 1.8f, 0, 1); _sink = 0.36f * Mathf.Pow(Mathf.Max(0, k - 0.45f) / 0.55f, 2); break; default: _sink = -0.52f * e * e; break; }
         if (_send < 1 || Now == null) return; var place = Sending!.Value; int id = Now.Id; Verdict? v = null; var had = Enum.GetValues<Want>().Where(w => R.Filled(w) != null).ToHashSet(); if (_hall != null) _hall.Table.Wait = true;
-        D.Do(r => { v = r.Judge(id, place); return Act.Yes; }); Gift = v!.Piece == null ? null : Enum.GetValues<Want>().Where(w => R.Filled(w) != null && !had.Contains(w)).Select(w => (Want?)w).FirstOrDefault(); if (Gift == null && _hall != null) _hall.Table.Wait = false; _carry = -1;
+        D.Do(r => { v = r.Judge(id, place); return Act.Yes; }); Gift = v!.Piece == null || _hall == null ? null : Enum.GetValues<Want>().Where(w => R.Filled(w) != null && !had.Contains(w)).Select(w => (Want?)w).FirstOrDefault(); if (Gift == null && _hall != null) _hall.Table.Wait = false; _carry = -1;
         Said = v; _saidT = v.Sealed ? 3.8f : Gift != null ? 1.7f : 2.3f; Sending = null; Rig.LeftWant = null; Rig.Grip(false); _sink = 0; Now = null; Drop(); Rig.LampLevel = 1; _load = 0; if (v.Sealed) Rig.Seal(true); Speak(v);
     }
     void Speak(Verdict v)

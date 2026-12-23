@@ -9,6 +9,8 @@ namespace Ascension;
 /// </summary>
 public partial class Fleet : Node3D
 {
+    // stored, because a plain text makes two small objects each time and this is said 140 times a frame
+    static readonly StringName PowerName = "power", LevelName = "level", BackName = "back", WideName = "wide";
     public static Fleet? I { get; private set; }
     /// <summary>Wanted engine strength of the whole fleet, 0 to 1. Each ship follows in its own time.</summary>
     public float Burn;
@@ -90,14 +92,14 @@ public partial class Fleet : Node3D
                 }
             }
             s.Root.Visible = !away; s.Root.Position = at; s.Root.Rotation = new Vector3(Mathf.Sin(_t * 0.05f + s.Phase) * 0.010f, Mathf.Sin(_t * 0.043f + s.Phase) * 0.016f, Mathf.Sin(_t * 0.037f + s.Phase) * 0.03f);
-            float f = burn * (1 + 0.05f * Mathf.Sin(_t * 29 + s.Phase)); foreach (var m in s.Glows) m.SetInstanceShaderParameter("level", 0.12f + burn); foreach (var c in s.Cones) c.Visible = burn > 0.02f; foreach (var m in s.Plumes) m.SetShaderParameter("power", Mathf.Min(1.2f, f)); foreach (var m in s.Flares) m.SetShaderParameter("power", f * 0.55f + (dash > 1 ? 0.8f : 0));
-            float beat = Mathf.PosMod(_t * 0.62f + s.Phase, 1); s.Strobe.SetShaderParameter("power", beat < 0.07f ? 7f : beat is > 0.14f and < 0.18f ? 4f : 0.12f);
+            float f = burn * (1 + 0.05f * Mathf.Sin(_t * 29 + s.Phase)); foreach (var m in s.Glows) m.SetInstanceShaderParameter(LevelName, 0.12f + burn); foreach (var c in s.Cones) c.Visible = burn > 0.02f; foreach (var m in s.Plumes) m.SetShaderParameter(PowerName, Mathf.Min(1.2f, f)); foreach (var m in s.Flares) m.SetShaderParameter(PowerName, f * 0.55f + (dash > 1 ? 0.8f : 0));
+            float beat = Mathf.PosMod(_t * 0.62f + s.Phase, 1); s.Strobe.SetShaderParameter(PowerName, beat < 0.07f ? 7f : beat is > 0.14f and < 0.18f ? 4f : 0.12f);
             // the spark where a ship leaves this sky or comes into it
-            s.Flash.Visible = flash > 0.01f; if (flash > 0.01f) { var dir = at.Normalized(); float far = Mathf.Min(at.Length(), 30000); s.Flash.Position = dir * far; s.Flash.Scale = Vector3.One * far * (s.Id is "forge" or "harvester" or "cradle" ? 0.20f : 0.12f); s.FlashMat.SetShaderParameter("power", flash * 2.2f); }
-            s.Trail.Visible = dash > 60 && !away; if (s.Trail.Visible) { s.Trail.Position = at; s.TrailMat.SetShaderParameter("back", Mathf.Min(dash * 0.75f, 40000)); s.TrailMat.SetShaderParameter("wide", s.Radius * 1.6f); }
-            if (s.Trail.Visible) s.TrailMat.SetShaderParameter("power", cross < SpaceView.OutAt ? 1.4f : -1.1f);
+            s.Flash.Visible = flash > 0.01f; if (flash > 0.01f) { var dir = at.Normalized(); float far = Mathf.Min(at.Length(), 30000); s.Flash.Position = dir * far; s.Flash.Scale = Vector3.One * far * (s.Id is "forge" or "harvester" or "cradle" ? 0.20f : 0.12f); s.FlashMat.SetShaderParameter(PowerName, flash * 2.2f); }
+            s.Trail.Visible = dash > 60 && !away; if (s.Trail.Visible) { s.Trail.Position = at; s.TrailMat.SetShaderParameter(BackName, Mathf.Min(dash * 0.75f, 40000)); s.TrailMat.SetShaderParameter(WideName, s.Radius * 1.6f); }
+            if (s.Trail.Visible) s.TrailMat.SetShaderParameter(PowerName, cross < SpaceView.OutAt ? 1.4f : -1.1f);
         }
-        foreach (var t in _tenders) { t.Dot.Visible = parked; if (!parked) continue; t.T += d; if (t.T >= t.Time) Errand(t); float k = t.T / t.Time; k = k * k * (3 - 2 * k); t.Dot.Position = t.A.Lerp(t.B, k) + t.Bow * Mathf.Sin(k * Mathf.Pi); t.Mat.SetShaderParameter("power", (1.0f + 0.5f * Mathf.Sin(_t * 5 + t.Time)) * Mathf.Min(1, Mathf.Min(t.T, t.Time - t.T))); }
+        foreach (var t in _tenders) { t.Dot.Visible = parked; if (!parked) continue; t.T += d; if (t.T >= t.Time) Errand(t); float k = t.T / t.Time; k = k * k * (3 - 2 * k); t.Dot.Position = t.A.Lerp(t.B, k) + t.Bow * Mathf.Sin(k * Mathf.Pi); t.Mat.SetShaderParameter(PowerName, (1.0f + 0.5f * Mathf.Sin(_t * 5 + t.Time)) * Mathf.Min(1, Mathf.Min(t.T, t.Time - t.T))); }
         _was = v.Now;
     }
     /// <summary>Everyone back in place at once, for a cut or a loaded save.</summary>

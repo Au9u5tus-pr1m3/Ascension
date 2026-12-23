@@ -29,7 +29,7 @@ public partial class TestLand : Node3D
     async Task Whole(WorldKind kind)
     {
         _cam.QueueFree(); _w.QueueFree(); await Frames(1); var space = new SpaceView { Name = "Space" }; AddChild(space); await Frames(4); space.SetMode(SpaceView.Mode.FarSystem); await space.GoToWorld((int)kind, 0); var n = new Noah { Name = "Noah" }; AddChild(n); await Frames(3); Hud.I.Clean = false; if (Shot.I.Arg("speed") is { Length: > 0 } sp) Engine.TimeScale = F(sp); int id = 1; ulong seed = ulong.Parse(Shot.I.Arg("seed", "7")); var sd = SurveyData.Parse(Godot.FileAccess.GetFileAsString("res://data/survey_rules.json"), Godot.FileAccess.GetFileAsString("res://data/survey_events.json"));
-        var site = SiteMaker.Make(seed, Gate4System.Worlds[(int)kind], sd, () => id++)[int.Parse(Shot.I.Arg("site", "0"))]; site.Seed = seed; Landing.Auto = Shot.I.Arg("auto") != ""; Landing.NoRide = Shot.I.Arg("noride") != ""; AddChild(new LandShots { Every = F(Shot.I.Arg("every", "3")) }); if (Shot.I.Arg("limit") is { Length: > 0 } lim) GetTree().CreateTimer(F(lim)).Timeout += () => { if (Landing.I.Visit is { } v) v.Run.CallOff(); };
+        var site = SiteMaker.Make(seed, Gate4System.Worlds[(int)kind], sd, () => id++)[int.Parse(Shot.I.Arg("site", "0"))]; site.Seed = seed; Landing.Auto = Shot.I.Arg("auto") != ""; Landing.NoRide = Shot.I.Arg("noride") != ""; Landing.Stay = F(Shot.I.Arg("stay", "0")); AddChild(new LandShots { Every = F(Shot.I.Arg("every", "3")) }); if (Shot.I.Arg("limit") is { Length: > 0 } lim) GetTree().CreateTimer(F(lim)).Timeout += () => { if (Landing.I.Visit is { } v) v.Run.CallOff(); };
         Shot.I.Log($"site {site.Id} {site.Terrain}, {site.Finds.Count} finds; hook {(Landfall.Go != null ? "set" : "MISSING")}"); var r = await Landfall.Go!(site, How.OnFoot); Shot.I.Log($"RESULT taken {string.Join(",", r.Taken)} lost {string.Join(",", r.Lost)} marked {string.Join(",", r.Marked)} met {string.Join(",", r.Met)} fell {r.Fell} gave up {r.GaveUp} {r.Minutes:0.0} min; site now holds {site.Finds.Count}"); await Frames(10);
     }
     static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
@@ -39,6 +39,7 @@ public partial class TestLand : Node3D
         try
         {
             var kind = Shot.I.Arg("type", "living") switch { "ice" => WorldKind.Ice, "ember" => WorldKind.Ember, _ => WorldKind.Living };
+            if (Shot.I.Arg("trip") != "") { GetTree().Root.CallDeferred(Node.MethodName.AddChild, new LandTrip { Name = "Trip" }); return; }
             if (Shot.I.Arg("go") != "") { await Whole(kind); throw new OperationCanceledException(); }
             _w.Slice = double.Parse(Shot.I.Arg("slice", "200"), CultureInfo.InvariantCulture); await _w.Build(kind, ulong.Parse(Shot.I.Arg("seed", "7")), Shot.I.Arg("ground")); Shot.I.Log($"[land] longest piece of building in one frame: {_w.Worst:0} ms"); _env.Environment = _w.Env; Hud.I.FadeNow(0);
             if (Shot.I.Arg("how") is { Length: > 0 } how) { await Visit(how, kind); throw new OperationCanceledException(); }
@@ -65,4 +66,30 @@ public partial class LandShots : Node
     public override void _Ready() { ProcessMode = ProcessModeEnum.Always; RenderingServer.ViewportSetMeasureRenderTime(GetViewport().GetViewportRid(), true); }
     public override void _Process(double delta) { _ms.Add(delta * 1000); _worst = Math.Max(_worst, delta * 1000); if ((_t += (float)delta) < Every) return; _t = 0; Shot.I.Grab($"res://captures/g{_n:00}.jpg"); var c = GetViewport().GetCamera3D(); Shot.I.Log($"g{_n++:00} gpu {RenderingServer.ViewportGetMeasuredRenderTimeGpu(GetViewport().GetViewportRid()):0.0} worst frame {_worst:0} ms, eye {c?.GlobalPosition:0}, {Hud.I.ObjectiveNow}"); _worst = 0; }
     public override void _ExitTree() { var l = _ms.Skip(30).OrderBy(x => x).ToList(); if (l.Count > 10) Shot.I.Log($"frames {l.Count}: middle {l[l.Count / 2]:0.0} ms, worst twentieth {l[(int)(l.Count * 0.95)]:0.0} ms, over 34 ms: {l.Count(x => x > 34)}"); }
+}
+
+/// <summary>
+/// From table to table inside the whole game: --scene scenes/test_land.tscn --trip 1 --stage Survey --at lab. Uncovers a site, sets a craft on it and chooses to go down himself, as a player would;
+/// boards in the hangar, lets a script play the ground, comes home, and writes down what the survey holds afterwards. --stay 60 leaves after so many seconds, --fell 1 lets him fall.
+/// </summary>
+public partial class LandTrip : Node
+{
+    static void Log(string s) => Shot.I.Log("[trip] " + s); SignalAwaiter Frame() => ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+    async Task<bool> Until(Func<bool> f, double most, string what) { double t = 0; while (!f()) { await Frame(); t += GetProcessDeltaTime(); if (t > most) { Log($"PROBLEM waited {most:0} s for {what}, at {Ark.I?.Here}, stage {Game.I.Stage}"); return false; } } return true; }
+    async Task Wait(double s) { while (s > 0) { await Frame(); s -= GetProcessDeltaTime(); } }
+    public override async void _Ready()
+    {
+        ProcessMode = ProcessModeEnum.Always; GetTree().ChangeSceneToFile("res://scenes/ark.tscn"); try { await Go(); } catch (Exception e) { Log("PROBLEM " + e); } Shot.I.Log("TOUR DONE"); Shot.I.SaveLog("res://captures/land.log"); GetTree().Quit();
+    }
+    static long Video => (long)(RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576);
+    async Task Go()
+    {
+        if (!await Until(() => SurveyTable.I != null && Ark.I is { Here: "lab_windows" } && SurveyDirector.I is { Begun: true }, 60, "the lab")) return; await Wait(2.5); var d = SurveyDirector.I!; var r = d.R; Log($"in the lab, day {Game.I.S.Clock.Days:0}, video memory {Video} MB"); var shots = new LandShots { Every = (float)Shot.F(Shot.I.Arg("every", "3")) }; AddChild(shots);
+        foreach (int k in new[] { 0, 3, 1, 2, 0, 3 }) { r.StartScan((Scan)k); for (double q = 0; q < 30 && r.Busy; q += 0.25) { Game.I.S.Clock.Days += 0.25; r.Tick(); r.Notes.Clear(); } } var t = SurveyTable.I!; t.Wake(); await Wait(0.4); t.Take(); await Until(() => t.Active, 5, "the table"); await Wait(1.8);
+        var site = r.Here.Sites.Where(s => r.StageOf(s) == Found.Landing).Skip(int.Parse(Shot.I.Arg("site", "0"))).FirstOrDefault(); if (site == null) { Log("PROBLEM no site to land on"); return; } var c = r.S.Craft.First(x => r.CanGoDown(site.Id, x.Id).Ok); int craft = r.S.Craft.IndexOf(c); t.TakeCraft(craft); await Wait(0.8); t.SetOn(site.Id); await Wait(1.2); Log($"site {site.Id} {site.Terrain} seed {site.Seed}, {site.Finds.Count} finds, {string.Join(" ", site.Hazards.Select(h => h.Kind))}; craft {c.Id} {c.Fit}"); int before = r.S.Samples.Count, finds = site.Finds.Count; t.GoDown(); await Until(() => !t.Active, 6, "the table to let go"); await Wait(1.5); Log($"goal '{Ark.I!.Goal}', objective '{Hud.I.ObjectiveNow}'");
+        if (!Ark.I.Places.TryGetValue("hangar", out var h) || h.FindChild("use_own_craft", true, false) is not UsePoint u) { Log("PROBLEM no place to board"); return; } Noah.I.Place(u.GlobalPosition + h.GlobalBasis * new Vector3(-0.9f, 0.02f, 0), Mathf.RadToDeg(h.GlobalRotation.Y) - 90); await Until(() => Ark.I.Here == "hangar", 6, "the hangar"); await Wait(1.6); Log($"at {Ark.I.Here}, looks at '{Noah.I.Aimed?.Label}'");
+        Landing.Auto = true; Landing.NoRide = Shot.I.Arg("noride") != ""; Landing.Stay = (float)Shot.F(Shot.I.Arg("stay", "0")); if (Noah.I.Aimed == u) Noah.I.UseNow(); else { Log("PROBLEM he cannot see the hatch: used anyway"); u.Used?.Invoke(); } if (!await Until(() => Landing.Away, 8, "the landing to begin")) return; Log("away"); if (Shot.I.Arg("fell") != "") _ = Fell(); long most = 0; double left = 900; while (Landing.Away && left > 0) { await Frame(); left -= GetProcessDeltaTime(); most = Math.Max(most, Video); } if (left <= 0) { Log("PROBLEM he never came home"); return; }
+        await Wait(4); Log($"home: at {Ark.I.Here}, walks {Noah.I.HasControl}, gravity {Noah.I.Gravity}, eye environment {(Noah.I.Eye.Environment == null ? "the ship's" : "STILL THE GROUND'S")}, ship seen {ArkScene.I!.Ark.Visible}, most video memory {most} MB, now {Video} MB"); Log($"samples {before} to {r.S.Samples.Count}, site finds {finds} to {site.Finds.Count}, visits {site.Visits}, met {string.Join(" ", site.Met)}, craft {c.Status}, objective '{Hud.I.ObjectiveNow}'"); await Wait(3);
+    }
+    async Task Fell() { while (Landing.I.Visit is not { } v || v.Run.Time < 8) { await Frame(); if (!Landing.Away) return; } for (int i = 0; i < 9 && Landing.I.Visit is { } v && v.Run.End == null; i++) { v.Run.Sting(1); await Wait(0.7); } }
 }

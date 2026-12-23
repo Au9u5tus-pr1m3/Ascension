@@ -70,6 +70,20 @@ public partial class SurveyTable : Station
         Drop(); Close_(); _layer.Visible = false; Hud.I.Clean = false; Hall.Hush = 0; _face = false; if (On) { D!.Hold = D.Rush = false; } if (_leaning == 2) Noah.I.Body.Free(); _leaning = 0;
     }
 
+    // ------------------------------------------------ what a newcomer would do well to try next
+    public enum Hint { None, Look, Swing, Craft, Ground }
+    /// <summary>The next thing to try, until he has done each of them once: the thing itself breathes light, and two words stand beside it.</summary>
+    public Hint Next { get; private set; }
+    Hint Try()
+    {
+        var s = R.S; if (s.Leaving || s.Finished || s.HeadingFor >= 0 || s.Landings > 0) return Hint.None; if (Held != 0) return Showing == Card.Set ? Hint.None : Hint.Ground; if (Showing != Card.None || R.Busy) return Hint.None;
+        if (Lens >= 0) return _swinging || s.Worlds.Any(w => w.Passes.Count > 0) ? Hint.None : Hint.Swing; return R.Here.Sites.Any(x => R.StageOf(x) == Found.Landing) && R.Ready.Any() ? Hint.Craft : Hint.Look;
+    }
+    /// <summary>Slow breathing, each thing a little after the one before it.</summary>
+    float Breath(int i) => 0.5f + 0.5f * Mathf.Sin(_clock * 3.2f - i * 0.7f);
+    /// <summary>Is there still something here that he could do and pay for? When there is not, the way home is offered.</summary>
+    public bool MoreToDo => R.S.Teams.Count > 0 || R.S.Samples.Count > 0 || R.Ready.Any(c => R.CanAfford(R.Data.Fits[c.Fit].Fuel)) && (R.Here.Sites.Any(x => x.Finds.Count > 0 && R.StageOf(x) == Found.Landing) || Enumerable.Range(0, 4).Any(i => R.CanAfford(R.ScanCost((Scan)i).fuel)));
+
     // ------------------------------------------------ turning the globe
     float _lat, _lon, _wantLat, _wantLon, _vLat, _vLon; bool _face, _turning, _moved; Vector2 _last; float _wheel; bool _shown;
     void Aim(double lat, double lon) { _wantLat = Mathf.Clamp((float)lat, -50, 50); _wantLon = (float)lon; _vLat = _vLon = 0; }
@@ -108,7 +122,7 @@ public partial class SurveyTable : Station
             // a place shows itself when the sweep has passed over it, not when the pass is over
             float shown = Go(_seen, stage == Found.Hidden ? 0 : 1, 1.4f), chosen = Go(_chosen, Site == s.Id && Showing != Card.None ? 1 : 0, 5), crew = Go(_crew, team is { Phase: not (TeamPhase.Descending or TeamPhase.Climbing) } ? 1 : 0, 2); if (shown <= 0) continue;
             float K(Scan x) => R.SightOf(s, x) switch { Sight.Clear => 1, Sight.Blurred => 0.5f, _ => 0 }; float time = team == null || team.Due > 1e8 ? -1 : Mathf.Clamp((float)((day - team.From) / Math.Max(0.1, team.Due - team.From)), 0, 1); if (team is { Phase: TeamPhase.Descending or TeamPhase.Climbing }) time = -1;
-            g.Places.Add(new LabGlobe.Place { At = at, Shown = shown, Know = new Vector4(K(Scan.Atmosphere), K(Scan.Heat), K(Scan.Radio), K(Scan.Night)), Landing = stage == Found.Landing, Time = time, Calling = team is { Phase: TeamPhase.Calling or TeamPhase.Deciding } ? 1 : 0, Chosen = Mathf.Max(chosen, Sheet.Focus == "site" + s.Id ? 0.7f : 0), Team = crew, Spent = s.Finds.Count == 0 && team == null ? 1 : 0 });
+            g.Places.Add(new LabGlobe.Place { At = at, Shown = shown, Know = new Vector4(K(Scan.Atmosphere), K(Scan.Heat), K(Scan.Radio), K(Scan.Night)), Landing = stage == Found.Landing, Time = time, Calling = team is { Phase: TeamPhase.Calling or TeamPhase.Deciding } ? 1 : 0, Chosen = Mathf.Max(chosen, Sheet.Focus == "site" + s.Id ? 0.7f : Next == Hint.Ground && stage == Found.Landing ? 0.6f * Breath(mark) : 0), Team = crew, Spent = s.Finds.Count == 0 && team == null ? 1 : 0 });
             // beside each place, the signs of what might live there
             if (cam == null || !here || s.Finds.Count == 0 || g.Whole < 0.9f) continue; float face = g.Facing(at, eye); if (face < 0.12f) continue; var wants = Enum.GetValues<Want>().Select(w => (w, c: R.CouldFill(s, w))).Where(x => x.c != Could.No).ToList(); float k = shown * Mathf.Clamp((face - 0.12f) * 5, 0, 1) * (team != null ? 0.35f : 1);
             for (int i = 0; i < wants.Count && mark < _marks.Length; i++) { var m = _marks[mark++]; Signs.Change(m, "Want" + wants[i].w); bool lit = Sheet.Jar == (int)wants[i].w; m.GlobalPosition = g.On(at, 0.05f) + cam.GlobalBasis.X * ((i - (wants.Count - 1) / 2f) * 0.052f) + cam.GlobalBasis.Y * 0.066f * g.Size; Signs.Set(m, R.Filled(wants[i].w) != null ? Hud.Dim : Hud.Amber, k * (wants[i].c == Could.Sure ? 1.0f : 0.34f) * (lit ? 1.5f : 1)); }
@@ -127,6 +141,7 @@ public partial class SurveyTable : Station
     void Rim(float d, double day)
     {
         var s = R.S; float intro = Mathf.Clamp((_wake - 0.4f) * 3, 0, 1);
+        Next = Active && _shown ? Try() : Hint.None;
         // the five
         foreach (Want w in Enum.GetValues<Want>())
         {
@@ -134,12 +149,12 @@ public partial class SurveyTable : Station
             if (Lens >= 0) level = R.Data.Scans[(Scan)Lens].Shows.Contains(w) ? 1.1f : 0.2f; if (hot) level = 1.3f; j.Want = level * intro * Mathf.Clamp((_wake - 0.5f - i * 0.08f) * 12, 0, 1);
         }
         // the four ways of looking
-        for (int i = 0; i < 4; i++) { bool can = !R.Busy && !s.Leaving && R.CanAfford(R.ScanCost((Scan)i).fuel); T.Lenses[i].Want = intro * (Lens == i ? 1.5f : Sheet.Lens == i ? 1.15f : Sheet.Jar >= 0 ? R.Data.Scans[(Scan)i].Shows.Contains((Want)Sheet.Jar) ? 1.0f : 0.18f : can ? 0.62f : 0.16f); if (T.Lenses[i].Knob is { } k) k.Position = k.Position with { Y = Mathf.Lerp(k.Position.Y, KnobY(i, k) + (Lens == i ? 0.030f : 0), 1 - Mathf.Exp(-d * 10)) }; T.Lenses[i].Lift = Lens == i ? 1 : 0; }
+        for (int i = 0; i < 4; i++) { bool can = !R.Busy && !s.Leaving && R.CanAfford(R.ScanCost((Scan)i).fuel); T.Lenses[i].Want = intro * (Lens == i ? 1.5f : Sheet.Lens == i ? 1.15f : Sheet.Jar >= 0 ? R.Data.Scans[(Scan)i].Shows.Contains((Want)Sheet.Jar) ? 1.0f : 0.18f : can ? Next == Hint.Look ? 0.55f + 0.75f * Breath(i) : 0.62f : 0.16f); if (T.Lenses[i].Knob is { } k) k.Position = k.Position with { Y = Mathf.Lerp(k.Position.Y, KnobY(i, k) + (Lens == i ? 0.030f : 0), 1 - Mathf.Exp(-d * 10)) }; T.Lenses[i].Lift = Lens == i ? 1 : 0; }
         // the four craft: where each one is
         for (int i = 0; i < 4; i++)
         {
             var c = i < s.Craft.Count ? s.Craft[i] : null; var cr = T.Cradles[i]; if (c == null || c.Status == CraftStatus.Lost) { if (c != null && _pieces.Remove(c.Id, out var gone)) gone.QueueFree(); cr.Want = 0.02f; cr.Craft = null; continue; }
-            if (_pieces.TryGetValue(c.Id, out var old) && old.Kind != c.Fit) { old.QueueFree(); _pieces.Remove(c.Id); } if (!_pieces.TryGetValue(c.Id, out var piece)) { piece = new CraftPiece(c.Fit); T.AddChild(piece); piece.Transform = T.Berth(i); _pieces[c.Id] = piece; } cr.Craft = piece; bool ready = c.Status == CraftStatus.Ready; cr.Want = intro * (Held == c.Id ? 1.3f : ready ? Sheet.Craft == i ? 1.1f : 0.55f : 0.08f);
+            if (_pieces.TryGetValue(c.Id, out var old) && old.Kind != c.Fit) { old.QueueFree(); _pieces.Remove(c.Id); } if (!_pieces.TryGetValue(c.Id, out var piece)) { piece = new CraftPiece(c.Fit); T.AddChild(piece); piece.Transform = T.Berth(i); _pieces[c.Id] = piece; } cr.Craft = piece; bool ready = c.Status == CraftStatus.Ready; cr.Want = intro * (Held == c.Id ? 1.3f : ready ? Sheet.Craft == i ? 1.1f : Next == Hint.Craft ? 0.4f + 0.8f * Breath(i) : 0.55f : 0.08f);
             bool away = c.Status == CraftStatus.Out; if (Held == c.Id) { Carry(piece, d); continue; } var home = T.Berth(i); float q = 1 - Mathf.Exp(-d * 7); if (away) { piece.Scale = piece.Scale.Lerp(Vector3.One * 0.001f, q); piece.Visible = piece.Scale.X > 0.03f; if (!piece.Visible) piece.Transform = home with { Basis = home.Basis.Scaled(Vector3.One * 0.001f) }; continue; }
             piece.Visible = true; piece.Transform = new Transform3D(new Basis(piece.Basis.Orthonormalized().GetRotationQuaternion().Slerp(home.Basis.GetRotationQuaternion(), q)).Scaled(Vector3.One * Mathf.Lerp(piece.Scale.X, 1, q)), piece.Position.Lerp(home.Origin + new Vector3(0, Sheet.Craft == i && ready && Lens < 0 ? 0.018f : 0, 0), q)); piece.Dim = ready ? 1 : 0.38f;
         }
@@ -215,7 +230,7 @@ public partial class SurveyTable : Station
         if (_turning)
         {
             var dm = m - _last; _last = m; if (!_moved && dm.Length() > 1.5f) _moved = true; if (!down) { _turning = false; if (!_moved && Showing is Card.Site or Card.World or Card.Home or Card.Down) Close_(); } else { float la = dm.Y * per, lo = -dm.X * per / Mathf.Max(0.35f, Mathf.Cos(Mathf.DegToRad(_lat))); _lat = Mathf.Clamp(_lat + la, -68, 68); _lon += lo; _vLat = Mathf.Lerp(_vLat, la / d, 0.35f); _vLon = Mathf.Lerp(_vLon, lo / d, 0.35f); }
-            _wantLat = _lat; _wantLon = _lon; if (_moved) D!.Touch();
+            _wantLat = _lat; _wantLon = _lon; if (_moved) { D!.Touch(); if (dm.Length() > 4) Game.I.S.Flags.Add("sv_turned"); }
         }
         else if (Mathf.Abs(_vLon) + Mathf.Abs(_vLat) > 0.4f) { float f = Mathf.Exp(-d * 3.2f); _vLat *= f; _vLon *= f; _lat = Mathf.Clamp(_lat + _vLat * d, -68, 68); _lon += _vLon * d; _wantLat = _lat; _wantLon = _lon; }
         var st = Stick; if (Instrument.Pad && Input.GetVector("look_left", "look_right", "look_up", "look_down") is { } lk && lk.Length() > 0.2f) { _wantLon += lk.X * d * 70; _wantLat = Mathf.Clamp(_wantLat - lk.Y * d * 60, -68, 68); }

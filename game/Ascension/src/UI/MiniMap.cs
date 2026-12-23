@@ -54,7 +54,7 @@ public sealed partial class MapDisc : Control
             if (Ark.I is not { } ark) return; float u = D.U, px = D.R / Reach; var here = new Vector2(Noah.I.GlobalPosition.X, Noah.I.GlobalPosition.Z); var wall = new Color(0.36f, 0.32f, 0.27f, 0.75f); var floor = new Color(0.60f, 0.55f, 0.48f, 0.55f); var done = new HashSet<string>();
             foreach (int pass in new[] { 0, 1 }) foreach (var s in Ark.Map)
             {
-                var l = ShipPaths.Line(s.Key); if (l.Length == 0 || l.Min(q => q.DistanceTo(here)) > Reach + 14) continue; if (s.Key == "crown") continue; var c = pass == 0 ? wall : s.Key == ark.Here ? new Color(0.86f, 0.80f, 0.70f, 0.72f) : floor; float grow = pass == 0 ? 0.42f : 0;
+                var l = ShipPaths.Line(s.Key); if (l.Length == 0 || Nearest(l, here) > Reach + 14) continue; if (s.Key == "crown") continue; var c = pass == 0 ? wall : s.Key == ark.Here ? new Color(0.86f, 0.80f, 0.70f, 0.72f) : floor; float grow = pass == 0 ? 0.42f : 0;
                 switch (s.Id)
                 {
                     case "node": Box(l[0], 1.7f + grow, 1.7f + grow, 0, c); break;
@@ -69,19 +69,23 @@ public sealed partial class MapDisc : Control
             // the way, with a light running along it
             if (D.Way.Count > 1)
             {
-                var p = D.Way.Select(D.P).ToArray(); DrawPolyline(p, Hud.Amber with { A = 0.34f }, 7.5f * u, true); DrawPolyline(p, Hud.Amber with { A = 0.92f }, 2.6f * u, true); float total = 0; for (int i = 1; i < p.Length; i++) total += p[i].DistanceTo(p[i - 1]); for (int k = 0; k < 4; k++) { float q = Mathf.PosMod(D.Clock * 78 * u + k * 82 * u, 328 * u); if (q > total) continue; for (int i = 1; i < p.Length; i++) { float g = p[i].DistanceTo(p[i - 1]); if (q <= g) { DrawCircle(p[i - 1].Lerp(p[i], q / g), 3.8f * u, new Color(1, 0.90f, 0.72f), true, -1, true); break; } q -= g; } }
+                var p = On(D.Way.ToArray()); DrawPolyline(p, Hud.Amber with { A = 0.34f }, 7.5f * u, true); DrawPolyline(p, Hud.Amber with { A = 0.92f }, 2.6f * u, true); float total = 0; for (int i = 1; i < p.Length; i++) total += p[i].DistanceTo(p[i - 1]); for (int k = 0; k < 4; k++) { float q = Mathf.PosMod(D.Clock * 78 * u + k * 82 * u, 328 * u); if (q > total) continue; for (int i = 1; i < p.Length; i++) { float g = p[i].DistanceTo(p[i - 1]); if (q <= g) { DrawCircle(p[i - 1].Lerp(p[i], q / g), 3.8f * u, new Color(1, 0.90f, 0.72f), true, -1, true); break; } q -= g; } }
             }
             if (Expedition.I is { } ex) foreach (var j in ex.Open) if (Expedition.PlaceOf[j] != D.Goal) Ring(D.P(ShipPaths.Goal(Expedition.PlaceOf[j])), 5, Hud.Amber with { A = 0.7f }, u);
             if (D.Goal != "") { var g = D.P(ShipPaths.Goal(D.Goal)); float k = Mathf.PosMod(D.Clock * 0.8f, 1); DrawArc(g, (7 + 13 * k) * u, 0, Mathf.Tau, 40, Hud.Amber with { A = 0.8f * (1 - k) }, 2 * u, true); DrawCircle(g, 5.5f * u, Hud.Amber, true, -1, true); }
             // names of what is near
-            foreach (var (key, name) in ShipPaths.Names) { if (key is "crown" or "grove" && key != ark.Here && key != D.Goal) continue; if (!ark.Places.ContainsKey(key)) continue; var l = ShipPaths.Line(key); if (l.Length == 0) continue; var m = key == "cabin" ? D.P(l[^1]) : D.P(l[l.Length / 2]); if (key == ark.Here) continue; int fs = (int)(14 * u); float w = Hud.Sans.GetStringSize(name, HorizontalAlignment.Left, -1, fs).X; var at = m + new Vector2(-w / 2, -8 * u); if (new[] { at, at + new Vector2(w, 0), at + new Vector2(0, -fs), at + new Vector2(w, -fs) }.Any(q => q.DistanceTo(D.Mid) > D.R * 0.97f)) continue; DrawStringOutline(Hud.Sans, at, name, HorizontalAlignment.Left, -1, fs, (int)(6 * u), new Color(0, 0, 0, 0.75f)); DrawString(Hud.Sans, at, name, HorizontalAlignment.Left, -1, fs, key == D.Goal ? Hud.Amber : Hud.Pale); }
+            foreach (var (key, name) in ShipPaths.Names) { if (key is "crown" or "grove" && key != ark.Here && key != D.Goal) continue; if (!ark.Places.ContainsKey(key)) continue; var l = ShipPaths.Line(key); if (l.Length == 0) continue; var m = key == "cabin" ? D.P(l[^1]) : D.P(l[l.Length / 2]); if (key == ark.Here) continue; int fs = (int)(14 * u); float w = Hud.Sans.GetStringSize(name, HorizontalAlignment.Left, -1, fs).X; var at = m + new Vector2(-w / 2, -8 * u); var mid = D.Mid; float out_ = Mathf.Max(Mathf.Max(at.DistanceTo(mid), (at + new Vector2(w, 0)).DistanceTo(mid)), Mathf.Max((at + new Vector2(0, -fs)).DistanceTo(mid), (at + new Vector2(w, -fs)).DistanceTo(mid))); if (out_ > D.R * 0.97f) continue; DrawStringOutline(Hud.Sans, at, name, HorizontalAlignment.Left, -1, fs, (int)(6 * u), new Color(0, 0, 0, 0.75f)); DrawString(Hud.Sans, at, name, HorizontalAlignment.Left, -1, fs, key == D.Goal ? Hud.Amber : Hud.Pale); }
             // him, and what he can see
             var me = D.Mid; DrawColoredPolygon(new[] { me, me + new Vector2(-26, -44) * u, me + new Vector2(26, -44) * u }, new Color(0.62f, 0.77f, 0.85f, 0.13f)); var arrow = new[] { me + new Vector2(0, -11) * u, me + new Vector2(7.5f, 8) * u, me + new Vector2(0, 4) * u, me + new Vector2(-7.5f, 8) * u }; DrawColoredPolygon(new[] { arrow[0], arrow[1], arrow[2] }, new Color("#b9d8e8")); DrawColoredPolygon(new[] { arrow[0], arrow[2], arrow[3] }, new Color("#b9d8e8"));
         }
         void Ring(Vector2 p, float r, Color c, float u) => DrawArc(p, r * u, 0, Mathf.Tau, 28, c, 2 * u, true);
-        void Path(Vector2[] l, float w, Color c) { if (l.Length < 2) return; DrawPolyline(l.Select(D.P).ToArray(), c, w, true); }
-        void Shape(Vector2[] w, Color c) => DrawColoredPolygon(w.Select(D.P).ToArray(), c);
-        void Box(Vector2 mid, float hx, float hz, float turn, Color c) => Shape(new[] { new Vector2(-hx, -hz), new Vector2(hx, -hz), new Vector2(hx, hz), new Vector2(-hx, hz) }.Select(q => mid + q.Rotated(turn)).ToArray(), c);
+        // the same few arrays are used again in every frame, or the garbage collector stops the game every few seconds
+        readonly Dictionary<int, Vector2[]> _on = new(); readonly Vector2[] _box = new Vector2[4];
+        Vector2[] On(Vector2[] w) { if (!_on.TryGetValue(w.Length, out var o)) _on[w.Length] = o = new Vector2[w.Length]; for (int i = 0; i < w.Length; i++) o[i] = D.P(w[i]); return o; }
+        static float Nearest(Vector2[] l, Vector2 to) { float b = float.MaxValue; foreach (var q in l) b = Mathf.Min(b, q.DistanceTo(to)); return b; }
+        void Path(Vector2[] l, float w, Color c) { if (l.Length < 2) return; DrawPolyline(On(l), c, w, true); }
+        void Shape(Vector2[] w, Color c) => DrawColoredPolygon(On(w), c);
+        void Box(Vector2 mid, float hx, float hz, float turn, Color c) { var u = new Vector2(hx, 0).Rotated(turn); var v = new Vector2(0, hz).Rotated(turn); _box[0] = mid - u - v; _box[1] = mid + u - v; _box[2] = mid + u + v; _box[3] = mid - u + v; Shape(_box, c); }
     }
 }
 

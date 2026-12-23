@@ -17,8 +17,8 @@ public partial class HullBridge : ArkModule
         if (Model != null) PortSide.Reskin(Model, n => n == "chrome" ? _satin ??= PortSide.Shade("bow_chrome", ("rough", 0.30f), ("studio", 0.40f), ("base", new Color(0.40f, 0.41f, 0.44f))) : null);
         var (door, halls) = Plan.TryGetValue(Name, out var p) ? p : ("", ""); foreach (var s in new[] { "l", "r" })
         {
-            bool d = door == s; Put($"side_{s}_door", d); Put($"side_{s}_glass", !d); Put($"side_{s}_glass_pane", !d); Put($"side_{s}_hall", halls.Contains(s)); StackLook.Solid(this, $"stop_{s}", !d); if (GetNodeOrNull<Light3D>($"omni_door_{s}") is { } l && !d) l.LightEnergy = 0;
-            if (Part($"side_{s}_hall") is { } h) { Stacks.Air(h); StackLook.Far(h, true); }
+            bool d = door == s; Put($"mv_side_{s}_door", d); Put($"mv_side_{s}_glass", !d); Put($"mv_side_{s}_glass_pane", !d); Put($"mv_side_{s}_hall", halls.Contains(s)); StackLook.Solid(this, $"stop_{s}", !d); if (GetNodeOrNull<Light3D>($"omni_door_{s}") is { } l && !d) l.LightEnergy = 0;
+            if (Part($"mv_side_{s}_hall") is { } h) { Stacks.Air(h); StackLook.Far(h, true); }
         }
     }
     void Put(string part, bool on) { if (Part(part) is { } n) n.Visible = on; }

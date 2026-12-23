@@ -141,6 +141,7 @@ public partial class ArkModule : Node3D
 /// <summary>A small warm lamp set low in the wall. Brightens to lead the way.</summary>
 public partial class FloorLamp : Node3D
 {
+    static readonly StringName LevelName = "level";
     public float Energy = 1f; public MeshInstance3D? Glow;
     /// <summary>0 idle, 1 calling Noah this way.</summary>
     public float Beckon;
@@ -159,7 +160,7 @@ public partial class FloorLamp : Node3D
         float want = Energy * (1f + Beckon * 1.6f);
         _level = Mathf.Lerp(_level, want, 1f - Mathf.Exp(-(float)delta * 5f));
         _spot.LightEnergy = 4.2f * _level; _fill.LightEnergy = 0.35f * _level;
-        Glow?.SetInstanceShaderParameter("level", 0.55f + 0.6f * _level);
+        Glow?.SetInstanceShaderParameter(LevelName, 0.55f + 0.6f * _level);
     }
 }
 

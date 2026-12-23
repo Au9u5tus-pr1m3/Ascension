@@ -15,16 +15,15 @@ gpu
     0.00 [hands] pass  a short press sends nothing
     0.00 [hands] pass  holding it down sends it
     0.00 [hands] pass  it takes in the Cradle  · It has taken. It is growing.
-    0.00 [hands] FAIL  the next one comes up
-    0.00 [hands] FAIL  something to press: toCradleA
-    0.00 [hands] FAIL  a missed danger seals the Cradle
-    0.00 [hands] FAIL  the tray is untouched  · 8 waiting
-    0.00 [hands] FAIL  the shoulder buttons change the sample
-    0.00 [hands] FAIL  the pad moves down the tests  ·  then 
-    0.00 [hands] FAIL  A takes up the tool  · none
-    0.00 [hands] FAIL  B puts it down
-    0.00 [hands] FAIL  too much heat kills it
-    0.00 [hands] FAIL  something to press: toFurnace
-    0.00 [hands] FAIL  the furnace takes it
+    0.00 [hands] pass  the next one comes up
+    0.00 [hands] pass  a missed danger seals the Cradle  · Nobody ran the test that would have shown it.
+    0.00 [hands] pass  the tray is untouched  · 7 waiting
+    0.00 [hands] pass  the shoulder buttons change the sample
+    0.00 [hands] the stick went toCradleA testWarm
+    0.00 [hands] pass  the pad moves down the tests  · testWarm then testLight
+    0.00 [hands] pass  A takes up the tool  · Light
+    0.00 [hands] pass  B puts it down
+    0.00 [hands] pass  too much heat kills it  · warmth 0.98, steady 0.92, no tool, (Warm, Still), on the bench 906 of 906
+    0.00 [hands] pass  the furnace takes it
     0.00 [hands] pass  E leaves the bench
-    0.00 [hands] 11 FAILED
+    0.00 [hands] ALL PASS

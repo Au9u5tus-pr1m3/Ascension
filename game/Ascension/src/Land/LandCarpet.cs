@@ -22,7 +22,7 @@ public partial class LandCarpet : Node3D
     public void Add(Layer l) { if (l.Takes.Length > 0 && l.Takes.All(m => m != null)) _layers.Add(l); }
     /// <summary>True while squares near the eye are still being made.</summary>
     public bool Busy => _asked > 0 || !_done.IsEmpty;
-    public override void _Ready() => _world = GetWorld3D().Scenario;
+    public override void _Ready() { _world = GetWorld3D().Scenario; VisibilityChanged += () => { bool v = IsVisibleInTree(); foreach (var l in _layers) foreach (var p in l.Live.Values) if (p.Inst.IsValid) RenderingServer.InstanceSetVisible(p.Inst, v && _on); }; }
     public override void _ExitTree() { foreach (var l in _layers) { foreach (var p in l.Live.Values) Free_(p); l.Live.Clear(); } }
     static void Free_(Patch p) { if (p.Inst.IsValid) RenderingServer.FreeRid(p.Inst); if (p.Mm.IsValid) RenderingServer.FreeRid(p.Mm); p.Inst = p.Mm = default; }
     public void Cast(bool on) { foreach (var l in _layers) foreach (var p in l.Live.Values) if (p.Inst.IsValid) RenderingServer.InstanceGeometrySetCastShadowsSetting(p.Inst, on && l.Shadow ? RenderingServer.ShadowCastingSetting.On : RenderingServer.ShadowCastingSetting.Off); }

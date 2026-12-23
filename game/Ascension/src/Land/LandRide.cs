@@ -93,14 +93,18 @@ public partial class LandRide : Node3D
         var way = Approach(pad); _cloud = 1; _cloudTo = 1; Craft.GlobalTransform = way.At(0); _was = Craft.GlobalPosition; bool a = false, b = false, dusty = false; Craft.Thrust = 0.2f; _engineTo = -22; float g = pad.Origin.Y;
         await Run(way.Length, t =>
         {
-            var p = way.At(t); Craft.GlobalTransform = p; float high = p.Origin.Y - g; _fireTo = t < 1.6f ? 0.8f : 0; if (t > 1.6f) _fire = Mathf.MoveToward(_fire, 0, D * 0.4f); _cloudTo = high > 1250 ? 1 : high > 1020 ? 0.72f + 0.2f * Mathf.Sin(t * 2.3f) : 0; _airTo = high > 1000 ? -10 : Mathf.Lerp(-32, -14, Mathf.Clamp(high / 600, 0, 1)); _shakeTo = high > 1000 ? 0.008f : high > 200 ? 0.0028f : 0.004f; if (!a && t > 4) { a = true; Atlas("ld_cloud_1"); } if (!b && high < 760) { b = true; Atlas("ld_ground_1"); }
-            Craft.Thrust = high > 420 ? 0.22f : high > 120 ? 0.55f : high > 1.5f ? 0.86f : 0.45f; _engineTo = high > 420 ? -20 : high > 120 ? -9 : -4; if (high < 24) { if (!dusty) { dusty = true; Blow(true); } if (_dust != null) _dust.AmountRatio = Mathf.Clamp(1.1f - high / 26, 0.05f, 1); Craft.Glass.SetShaderParameter("dust", Mathf.Clamp(0.62f - high / 24, 0, 0.55f)); }
+            var p = way.At(t); Craft.GlobalTransform = p; float high = p.Origin.Y - g; _fireTo = t < 1.6f ? 0.8f : 0; if (t > 1.6f) _fire = Mathf.MoveToward(_fire, 0, D * 0.4f); _cloudTo = high > 1330 ? 1 : high > 1080 ? 0.72f + 0.2f * Mathf.Sin(t * 2.3f) : 0; _airTo = high > 1000 ? -10 : Mathf.Lerp(-32, -14, Mathf.Clamp(high / 600, 0, 1)); _shakeTo = high > 1000 ? 0.008f : high > 200 ? 0.0028f : 0.004f; if (!a && t > 4) { a = true; Atlas("ld_cloud_1"); } if (!b && high < 800) { b = true; Atlas("ld_ground_1"); }
+            Craft.Thrust = high > 300 ? 0.22f : high > 120 ? 0.42f : high > 1.5f ? 0.86f : 0.45f; _engineTo = high > 300 ? -20 : high > 120 ? -11 : -4; if (high < 24) { if (!dusty) { dusty = true; Blow(true); } if (_dust != null) _dust.AmountRatio = Mathf.Clamp(1.1f - high / 26, 0.05f, 1); Craft.Glass.SetShaderParameter("dust", Mathf.Clamp(0.62f - high / 24, 0, 0.55f)); }
         });
         if (_skip) { await Hud.I.Fade(1, 0.35f); _fire = _fireTo = _cloud = _cloudTo = 0; Craft.GlobalTransform = pad; }
         await Settle(true);
     }
-    /// <summary>In over the sea, past the arch, nose to the hills: the view waits behind him until the ramp goes down.</summary>
-    static LandPath Approach(Transform3D pad) { var o = pad.Origin; return new LandPath().To(0, o + new Vector3(420, 2500, 3300), -9, 9, 6).To(5, o + new Vector3(330, 1800, 2380), -11, 9, 4).To(10, o + new Vector3(214, 1160, 1560), -12, 9, -3).To(15, o + new Vector3(118, 640, 900), -13, 9, -8).To(20, o + new Vector3(48, 270, 430), -10, 7, -5).To(24.5f, o + new Vector3(12, 86, 142), 3, 3, 0).To(29, o + new Vector3(1, 25, 30), 7, 0, 0).To(33, o + new Vector3(0, 8, 4), 2, 0, 0).To(36.5f, o + new Vector3(0, 1.4f, 0.3f), 0.5f, 0, 0).To(38.2f, o, 0, 0, 0); }
+    /// <summary>Out over the bay with the star on the water, round in a wide turn above the arch, and back to the shelf with the nose to the hills. The view waits behind him until the ramp goes down.</summary>
+    static LandPath Approach(Transform3D pad)
+    {
+        var o = pad.Origin; var l = new LandPath(); void K(float t, float x, float y, float z, float pitch, float yaw, float roll) => l.To(t, o + new Vector3(x, y, z), pitch, yaw, roll);
+        K(0, -340, 2700, -3700, -12, 182, 4); K(5, -300, 1950, -2700, -13, 182, 3); K(9, -262, 1380, -1950, -14, 182, -2); K(13, -214, 930, -1270, -15, 183, -4); K(17, -150, 590, -690, -14, 184, -3); K(21, -84, 372, -180, -12, 184, 4); K(24.5f, -40, 262, 210, -9, 190, 20); K(27.5f, 22, 208, 420, -6, 232, 34); K(30.5f, 150, 168, 500, -3, 288, 33); K(33.5f, 226, 132, 384, -2, 338, 24); K(36.5f, 186, 98, 232, 0, 372, 6); K(39.5f, 96, 64, 118, 3, 378, -4); K(42.5f, 30, 34, 42, 6, 366, -2); K(45.5f, 4, 13, 8, 4, 360, 0); K(48.5f, 0, 2.6f, 0.6f, 1, 360, 0); K(50.4f, 0, 0, 0, 0, 360, 0); return l;
+    }
 
     async Task Settle(bool felt)
     {

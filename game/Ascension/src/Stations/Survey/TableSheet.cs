@@ -55,7 +55,7 @@ public partial class TableSheet : Instrument
         if (!_t.Active || SurveyDirector.I is not { Begun: true }) return; Alpha = _a; var s = R.S; bool lens = _t.Lens >= 0, held = _t.Held != 0, card = _t.Showing != SurveyTable.Card.None; _main = "";
         if (Working is { } how) { Doing(how); return; }
         Rim(lens, held, card); if (!lens) Places(held, card); if (!lens && !held) Worlds(card); if (card) DrawCard(); else Strip(lens, held);
-        if (lens) RingWords(); Foot(lens, held, card);
+        if (lens) RingWords(); if (!card) Hint(); Foot(lens, held, card);
         if (_sayT > 0 && _say != "") { Alpha = _a * Mathf.Clamp(_sayT * 2, 0, 1); float w = Wide(_say, Hud.SansBold, 24) + 44; Back(new Rect2(Size.X / 2 - w / 2, Size.Y * 0.79f - 30, w, 46), 0.72f); Text(new Vector2(Size.X / 2, Size.Y * 0.79f + 2), _say, Hud.SansBold, 24, Amber, HorizontalAlignment.Center); Alpha = _a; }
     }
 
@@ -115,7 +115,15 @@ public partial class TableSheet : Instrument
     void Strip(bool lens, bool held)
     {
         if (lens || held) return; float y = Size.Y * 0.36f; void Item(string id, string glyph, string text, Color c, Action act) { float w = Wide(text, Hud.SansBold, 21) + 74; var r = new Rect2(46, y - 26, w, 50); bool on = SpotBox(id, r, act); Back(r, on ? 0.78f : 0.52f, on); Glyph(glyph, new Vector2(76, y - 1), 28, on ? Amber : c); Text(new Vector2(104, y + 7), text, Hud.SansBold, 21, on ? Amber : Pale); y += 62; }
-        int n = R.S.Samples.Count; if (n > 0 && _t.Bench != null) Item("bench", "Flask", n == 1 ? "A sample waits at the bench" : $"{n} samples wait at the bench", Amber, _t.GoBench); if (Expedition.I is { Open.Count: > 0 } ex) Item("job", "Mend", Expedition.NameOf[ex.Open[0]] + " needs hands", Pale, _t.Close); if (R.FilledCount == 5) Item("allfive", "Home", "Take it home", Amber, _t.AskHome);
+        int n = R.S.Samples.Count; if (n > 0 && _t.Bench != null) Item("bench", "Flask", n == 1 ? "A sample waits at the bench" : $"{n} samples wait at the bench", Amber, _t.GoBench); if (Expedition.I is { Open.Count: > 0 } ex) Item("job", "Mend", Expedition.NameOf[ex.Open[0]] + " needs hands", Pale, _t.Close); if (R.S.Leaving) return; if (R.FilledCount == 5) Item("allfive", "Home", "Take it home", Amber, _t.AskHome); else if (R.S.Landings > 2 && (R.FilledCount > 2 || R.S.WarnedEarly || !_t.MoreToDo)) Item("gohome", "Home", R.FilledCount == 0 ? "Go home" : $"Go home with {R.FilledCount} of the five", _t.MoreToDo ? Pale : Amber, _t.AskHome);
+    }
+
+    /// <summary>Two words beside what a newcomer has not tried yet, with a line down to it.</summary>
+    void Hint()
+    {
+        if (_t.Next is not (SurveyTable.Hint.Look or SurveyTable.Hint.Craft)) return; bool look = _t.Next == SurveyTable.Hint.Look; if (look ? Lens >= 0 : Craft >= 0) return; var t = _t.T; var mid = Vector3.Zero; for (int i = 0; i < 4; i++) mid += (look ? t.Lenses[i].At.Origin : t.Berth(i).Origin) / 4; if (_t.See(t.GlobalTransform * mid) is not { } p) return;
+        string words = look ? R.S.Worlds.Any(w => w.Passes.Count > 0) ? "Take another lens" : "Take a lens" : "Take a craft"; float w2 = Wide(words, Hud.SansBold, 25) + 40, k = Ease("hint", 1, 3, 0), up = Px(t.GlobalTransform * mid, look ? 0.30f : 0.36f); var o = new Vector2(Mathf.Clamp(p.X + (look ? -70 : 70), w2 / 2 + 30, Size.X - w2 / 2 - 30), p.Y - up); var was = Alpha; Alpha = was * k;
+        Path(new[] { o + new Vector2(look ? 24 : -24, 22), p + new Vector2(0, -Px(t.GlobalTransform * mid, look ? 0.10f : 0.17f)) }, Amber with { A = 0.7f }, 1.6f); Back(new Rect2(o.X - w2 / 2, o.Y - 24, w2, 46), 0.72f, true); Text(new Vector2(o.X, o.Y + 8), words, Hud.SansBold, 25, Amber, HorizontalAlignment.Center); Alpha = was;
     }
 
     void RingWords()
@@ -126,7 +134,7 @@ public partial class TableSheet : Instrument
 
     void Foot(bool lens, bool held, bool card)
     {
-        float y = Size.Y - 44, x = Size.X / 2; Alpha = _a * 0.9f; var parts = new List<(string key, string words)>(); if (lens) { parts.Add(("", "Draw the ring across the globe and let go")); if (!Pad) parts.Add(("Wheel", "turn it")); parts.Add((Pad ? "B" : "Right button", "put it back")); } else if (held) { if (!card) parts.Add(("", "Set her down on a place")); parts.Add((Pad ? "B" : "Right button", "put her back")); } else { if (!card) { if (R.Ahead().Any() && !D.Asked) parts.Add((Pad ? "A" : "Space", "let the days run")); parts.Add(("E", "step back")); } }
+        float y = Size.Y - 44, x = Size.X / 2; Alpha = _a * 0.9f; var parts = new List<(string key, string words)>(); if (lens) { parts.Add(("", "Draw the ring across the globe and let go")); if (!Pad) parts.Add(("Wheel", "turn it")); parts.Add((Pad ? "B" : "Right button", "put it back")); } else if (held) { if (!card) parts.Add(("", "Set her down on a place")); parts.Add((Pad ? "B" : "Right button", "put her back")); } else if (!card) { if (R.S.Leaving) parts.Add(("", R.S.Teams.Count > 0 ? "Everyone is on their way up" : "Making ready to leave")); else if (!Pad && !Game.I.S.Flags.Contains("sv_turned")) parts.Add(("Drag", "turn the world")); if (R.Ahead().Any() && !D.Asked) parts.Add((Pad ? "A" : "Space", "let the days run")); parts.Add((Pad ? "B" : "E", "step back")); }
         float w = parts.Sum(q => (q.key == "" ? 0 : Mathf.Max(24, Wide(q.key, Hud.SansBold, 17) + 14) + 10) + Wide(q.words, Hud.Sans, 19) + 34) - 34; x -= w / 2; if (parts.Count > 0) Back(new Rect2(x - 20, y - 27, w + 40, 42), 0.58f); foreach (var (key, words) in parts) { if (key != "") { float k = Mathf.Max(24, Wide(key, Hud.SansBold, 17) + 14); KeyCap(new Vector2(x + k / 2, y - 6), key, Pale); x += k + 10; } x += Text(new Vector2(x, y), words, Hud.Sans, 19, Pale with { A = 0.85f }) + 34; } Alpha = _a;
         if (D.Rush) Glyph("Run", new Vector2(Size.X / 2, Size.Y - 92), 30, Amber);
     }

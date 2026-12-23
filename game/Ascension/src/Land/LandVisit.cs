@@ -27,7 +27,7 @@ public partial class LandVisit : Node3D
         World = world; Craft = craft; Run = new LandRun(d, o); Kinds = sd; var (finds, places) = LandFinds.Place(R, o, d, sd); Places = places; Way = new LandWay(R, R.Sea > -900 ? R.Sea + R.Tide * 0.2f : -1000); LandTalk.Fresh();
         foreach (var f in finds) { var t = LandThing.Make(f, world.Look, R); AddChild(t); Things.Add(t); var q = t; t.Use.Used = () => _ = Take(q); }
         _floor = new LandFloor(); AddChild(_floor); _floor.Start(R); _floor.Keep(new[] { Vector3.Zero }, 60, true); Fx = new LandFx { Visit = this, World = world }; AddChild(Fx); Crew = new LandCrew { Visit = this }; AddChild(Crew); Crew.Start(o);
-        Sight = new LandHud { Run = Run, Feet = () => Feet, Yaw = () => N.Look.X, Shown = 0, Map = LandMap.Draw(R, world.Kind) }; Hud.I.AddChild(Sight); Hands();
+        Sight = new LandHud { Run = Run, Feet = () => Feet, Yaw = () => N.Look.X, Shown = 0, Map = LandMap.Draw(R, world.Kind) }; Hud.I.AddChild(Sight); Hands(); AddChild(new LandSounds { World = world, Craft = craft, Ear = () => Noah.I != null ? Noah.I.Eye.GlobalPosition : Vector3.Zero, Roof = () => _covered });
     }
 
     /// <summary>The ramp is down and he is free to go. Ends when he is home or has fallen.</summary>

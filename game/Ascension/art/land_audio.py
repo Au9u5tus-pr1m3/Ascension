@@ -38,7 +38,7 @@ def land_storm(c):
 @snd("land_life", "bed", -35, ch=2, loop=True, note="Small life close by: wet ticks, slow bubbles, a glassy breath now and then.")
 def land_life(c):
     r = rng("life"); n = loopn(34); y = np.zeros((2, n))
-    for ch_ in range(2): y[ch_] += .7 * unit(bubbles(n, 3.2, r, 420, 2600, True, .2)); s = swarm(n, r, 15, (4, 13), (.09, .24)); b = bank(np.exp(r.uniform(np.log(1500), np.log(5200), 14)), r.uniform(.4, 1.4, 14) * .008, r.standard_normal(14), .03); y[ch_] += .55 * unit(cconv(s, b))
+    for ch_ in range(2): y[ch_] += .7 * unit(bubbles(n, 3.2, r, 420, 2600, True, .2)); s = swarm(n, r, 15, 8, (.09, .24)); b = bank(np.exp(r.uniform(np.log(1500), np.log(5200), 14)), r.uniform(.4, 1.4, 14) * .008, r.standard_normal(14), .03); y[ch_] += .55 * unit(cconv(s, b))
     for i in range(7): f = r.choice([392, 440, 523.25, 587.3, 659.3]); x = glassy(r, f, (1, 2.01, 3.03, 4.9), 2.6, 4.2); e = swell(len(x), 0, 1.5, 1.7, 4.1); addc(y, pan(x * e, r.uniform(-.8, .8)), r.uniform(0, n / SR), .05 / rms(x))
     return tone(y, [(120, -18), (260, -8), (520, -3), (1100, 0), (2300, -2), (4600, -8), (9000, -18), (15000, -32)], .35, circ=True)
 @snd("land_engine", "flight", -18, ch=2, loop=True, note="The lander's four engines from inside its cabin.")
@@ -49,7 +49,7 @@ def land_rush(c):
     r = rng("rush"); n = loopn(14); t = tt(n); g = wander(n, .4, 3, r); I = lambda q, v: np.interp(q, t, v); y = paint(n, lambda q, f: (1 + .35 * I(q, g)) * (hump(f, 420 * 2 ** (.35 * I(q, g)), 1.3) + .5 * hump(f, 1500 * 2 ** (.4 * I(q, g)), .9) + .5 * hump(f, 70, .8)), r, 2, 1024, True) * (1 + .3 * wander(n, 8, 30, r, 2)); return tone(y, [(30, -6), (55, 0), (110, -1), (260, -2), (600, -4), (1300, -8), (2600, -15), (5200, -25), (10000, -38)], .45, circ=True)
 @snd("land_scan_hum", "tool", -34, loop=True, note="The scanner reading: a dish turning, a glass tone that tightens.")
 def land_scan_hum(c):
-    r = rng("hum"); n = loopn(5); y = harm(n, 311, [-3, 0, -8, -12, -20], r, .3, .001, (.4, 3)) + .5 * harm(n, 466.5, [-4, -6, -14], r, .4, .001, (.5, 4)); y = unit(y) + .35 * unit(cconv(swarm(n, r, 5, (12, 24), (.05, .07)), bank(np.exp(r.uniform(np.log(1800), np.log(4200), 10)), r.uniform(.5, 1.5, 10) * .008, r.standard_normal(10), .03))); return tone(y, SMALL, .4, circ=True)
+    r = rng("hum"); n = loopn(5); y = harm(n, 311, [-3, 0, -8, -12, -20], r, .3, .001, (.4, 3)) + .5 * harm(n, 466.5, [-4, -6, -14], r, .4, .001, (.5, 4)); y = unit(y) + .35 * unit(cconv(swarm(n, r, 5, 18, (.05, .07)), bank(np.exp(r.uniform(np.log(1800), np.log(4200), 10)), r.uniform(.5, 1.5, 10) * .008, r.standard_normal(10), .03))); return tone(y, SMALL, .4, circ=True)
 @snd("land_drill", "machine", -22, loop=True, note="The team's drill turning in rock.")
 def land_drill(c):
     r = rng("drill"); n = loopn(6); s = 21 * (1 + .05 * wander(n, .5, 4, r)); m = motor(n, s, r, (1, 7, 19), (1, .7, .3), .04); g = unit(cconv(dust(n, 420, r, True, 1.4), bank(np.exp(r.uniform(np.log(300), np.log(3800), 34)), r.uniform(.4, 1.5, 34) * .009, r.standard_normal(34), .04))) * (1 + .5 * wander(n, 3, 14, r)); lo = unit(cnoise(n, [(40, -6), (80, 0), (170, -4), (500, -18), (2000, -40)], r)) * (1 + .4 * np.sin(TAU * snap(21, n) * tt(n))); return tone(.6 * unit(m) + .7 * g + .7 * lo, CLOSE, .5, circ=True)

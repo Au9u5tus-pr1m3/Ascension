@@ -21,7 +21,7 @@ public partial class LandField : Node3D
     {
         var v = new Vector3[(Cells + 1) * (Cells + 1)]; var uv = new Vector2[v.Length]; for (int j = 0; j <= Cells; j++) for (int i = 0; i <= Cells; i++) { v[j * (Cells + 1) + i] = new Vector3(i, 0, j); uv[j * (Cells + 1) + i] = new Vector2(i, j); }
         var ix = new List<int>(); for (int j = 0; j < Cells; j++) for (int i = 0; i < Cells; i++) { int a = j * (Cells + 1) + i, b = a + 1, c = a + Cells + 1, d = c + 1; if (((i ^ j) & 1) == 0) ix.AddRange(new[] { a, b, d, a, d, c }); else ix.AddRange(new[] { a, b, c, b, d, c }); }
-        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.TexUV] = uv; arr[(int)Mesh.ArrayType.Index] = ix.ToArray(); _mesh = new ArrayMesh(); _mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr); _levels = (int)MathF.Round(MathF.Log2(Whole / Smallest)); VisibilityChanged += () => _shown = false;
+        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.TexUV] = uv; arr[(int)Mesh.ArrayType.Index] = ix.ToArray(); _mesh = new ArrayMesh(); _mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr); _levels = (int)MathF.Round(MathF.Log2(Whole / Smallest)); VisibilityChanged += () => { _shown = false; if (!IsVisibleInTree()) foreach (var t in _live.Values) RenderingServer.InstanceSetVisible(t.Rid, false); };
     }
     public override void _ExitTree() { foreach (var r in _rids) RenderingServer.FreeRid(r); _rids.Clear(); _live.Clear(); _spare.Clear(); }
 

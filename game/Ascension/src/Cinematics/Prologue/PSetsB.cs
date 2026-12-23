@@ -74,7 +74,7 @@ internal sealed partial class ProQueueSet : ProFilmSet
     ProLead _one = null!; SpotLight3D _door = null!;
     public void Glare(float k) => _door.LightVolumetricFogEnergy = k;
     /// <summary>One of them, going in.</summary>
-    public void Enter(double s, float z, bool on = true) { _one.Visible = on; if (!on) return; _one.Transform = At(V(0.12f, 0, z - _one.Pace("walk_a") * (float)s), 180); _one.Play("walk_a", s); }
+    public void Enter(double s, float z, bool on = true) { _one.Visible = on; if (!on) return; _one.Transform = At(V(-0.66f, 0, z - _one.Pace("walk_a") * (float)s), 180); _one.Play("walk_a", s); }
     public override void Build()
     {
         Env = PKit.Env(L(0.36f, 0.48f, 0.68f), 0.26f, 1.1f); Haze(Env, 0.0065f, 90, L(0.78f, 0.86f, 0.98f), 0.4f, 0.03f); Mist(Env, L(0.16f, 0.21f, 0.28f), 0.85f, 0.0058f, 0.9f); Env.SsrEnabled = true; Env.SsrMaxSteps = 56; Env.SsrDepthTolerance = 1f;

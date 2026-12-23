@@ -29,7 +29,7 @@ public partial class LandWorld : Node3D
         _w.Restart(); Kind = kind; Seed = seed; Look = new LandLook(); PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
         float[] shN = [], shF = [], open = [], shore = []; LandSpan span = null!; float[] nrm = [], nrmF = [];
         await Task.Run(() => { Land = Core.Land.Ground.Make(seed, kind, terrain); }); Say_("ground made");
-        await Task.Run(() => { (shN, shF) = Land.Skyline(); open = Land.Openness(); span = new LandSpan(Land); shore = Shore(Land); _air = new LandAir(new AirMix()); _sky = _air.Sky(Land.SunUp); }); Say_("light made");
+        await Task.Run(() => { (shN, shF) = Land.Skyline(); open = Land.Openness(); span = new LandSpan(Land); shore = Shore(Land); _shore = shore; _air = new LandAir(new AirMix()); _sky = _air.Sky(Land.SunUp); }); Say_("light made");
         Half[] n1 = [], n2 = []; await Task.Run(() => { n1 = Normals(Land.H, Relief.M, Relief.Cell); n2 = Normals(Land.F, Relief.FM, Relief.FCell); });
         var L = Look; L.HasSea = Land.Sea > -900; L.Star = new Vector3(Land.SunX * Mathf.Cos(Land.SunUp), Mathf.Sin(Land.SunUp), Land.SunZ * Mathf.Cos(Land.SunUp)).Normalized(); var sc = _air.Star(Land.SunUp); L.StarColour = new Color(sc[0], sc[1], sc[2]); L.StarWide = 0.0062f;
         L.Set("map_h", LandLook.One(Land.H, Relief.M, Relief.M)); L.Set("map_f", LandLook.One(Land.F, Relief.FM, Relief.FM)); L.Set("map_n", LandLook.Raw(n1, Relief.M, Relief.M, Image.Format.Rgh, true)); L.Set("map_fn", LandLook.Raw(n2, Relief.FM, Relief.FM, Image.Format.Rgh, true)); L.Set("map_c", LandLook.Raw(Land.Cover, Relief.CN, Relief.CN, Image.Format.Rgba8));
@@ -55,6 +55,8 @@ public partial class LandWorld : Node3D
     {
         var o = new Half[w * w * 2]; Parallel.For(0, w, j => { for (int i = 0; i < w; i++) { int a = Math.Max(i - 1, 0), b = Math.Min(i + 1, w - 1), c = Math.Max(j - 1, 0), d = Math.Min(j + 1, w - 1); float x = (h[j * w + b] - h[j * w + a]) / ((b - a) * cell), z = (h[d * w + i] - h[c * w + i]) / ((d - c) * cell), l = MathF.Sqrt(1 + x * x + z * z); o[(j * w + i) * 2] = (Half)(-x / l); o[(j * w + i) * 2 + 1] = (Half)(-z / l); } }); return o;
     }
+    float[] _shore = []; /// <summary>Metres to the water's edge, seawards positive, as far as 64 either way.</summary>
+    public float ShoreAt(float x, float z) { if (_shore.Length == 0 || Land.Sea < -900) return -64; int i = Math.Clamp((int)(x + Relief.Wing), 0, Relief.CN - 1), j = Math.Clamp((int)(z + Relief.Wing), 0, Relief.CN - 1); return _shore[j * Relief.CN + i] * 64; }
     /// <summary>Metres from every place to the edge of the sea, out to 64: the sea counts up, the land down. Divided by 64.</summary>
     static float[] Shore(Relief r)
     {
