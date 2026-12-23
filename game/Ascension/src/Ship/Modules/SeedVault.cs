@@ -25,6 +25,10 @@ public partial class SeedVault : ArkModule
             x.Mist = PortSide.Mist(this, at, new Vector3(0.40f, 0.03f, 0.05f), 22, 3.2f, 0.42f, new Vector3(0, -0.06f, -0.17f), 0.15f); x.Spill = PortSide.Mist(n, new Transform3D(Basis.Identity, m.At.Origin - n.Position - o * 0.45f + Vector3.Up * 0.06f), new Vector3(0.34f, 0.02f, 0.34f), 26, 3.6f, 0.36f, new Vector3(0, 0.012f, 0), 0.11f);
             x.Light = GetNodeOrNull<OmniLight3D>($"omni_vault_{i}"); x.LightFull = x.Light?.LightEnergy ?? 0; x.Mist.AmountRatio = 0.15f; x.Spill.AmountRatio = 0.1f; _d.Add(x);
         }
+        // cold air runs off the domes and lies along the floor
+        AddChild(new FogVolume { Position = new Vector3(0, 0.16f, 8), Size = new Vector3(3.8f, 0.9f, 15.4f), Shape = RenderingServer.FogVolumeShape.Box, Material = new FogMaterial { Density = 0.10f, Albedo = new Color(0.84f, 0.91f, 1f), HeightFalloff = 3f, EdgeFade = 0.5f } });
+        for (int i = 0; i < 4; i++) AddChild(new OmniLight3D { Position = new Vector3(i % 2 == 0 ? -0.80f : 0.90f, 0.42f, 2.1f + i * 3.9f), LightColor = new Color("#c3d8ff"), LightEnergy = 0.13f, OmniRange = 2.4f, OmniAttenuation = 1.4f, LightSpecular = 0.15f, LightVolumetricFogEnergy = 1.6f, DistanceFadeEnabled = true, DistanceFadeBegin = 16, DistanceFadeLength = 4 });
+        for (int i = 0; i < 3; i++) PortSide.Mist(this, new Transform3D(Basis.Identity, new Vector3(i == 1 ? 0.35f : -0.25f, 0.10f, 3.2f + i * 4.7f)), new Vector3(0.75f, 0.03f, 1.6f), 22, 8f, 1.1f, new Vector3(0.02f, 0.01f, -0.06f), 0.075f);
         AddUse("drawer", "Look at the seeds", () => { Hold(1, true); _look?.Open(At("view_drawer"), 50, 1.1f); }, 1.7f); _look = new QuietLook(); AddChild(_look); _look.Closed += () => Hold(1, false);
         AddUse("window", "Look out", () => _look.Open(GlobalTransform * new Transform3D(new Basis(Vector3.Up, Mathf.Pi / 2), (Mark("use_window")?.At.Origin ?? Vector3.Zero) + new Vector3(-0.22f, 1.52f, 0)), 56, 0.9f));
     }

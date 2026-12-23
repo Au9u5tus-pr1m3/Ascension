@@ -88,14 +88,14 @@ public partial class Exterior : Node3D
             bool glow = true;
             for (int i = 0; i < mi.Mesh.GetSurfaceCount(); i++)
             {
-                var name = mi.Mesh.SurfaceGetMaterial(i)?.ResourceName ?? ""; Material m = name switch { "glow_win" => _win!, "glow_heat" => _hot!, "glow_jet" => _jet!, "glow_engine" => _engine!, _ when name.StartsWith("glow_") || name.StartsWith("glass") => Mats.Get(name), _ => ark ? _hull! : _hullFar! }; if (!name.StartsWith("glow_")) glow = false; mi.SetSurfaceOverrideMaterial(i, m);
+                var name = mi.Mesh.SurfaceGetMaterial(i)?.ResourceName ?? ""; Material m = name switch { "glow_win" => _win!, "glow_heat" => _hot!, "glow_jet" => _jet!, "glow_engine" => _engine!, _ when name.StartsWith("glow_") || name.StartsWith("glass") || name == "screen" => Mats.Get(name), _ => ark ? _hull! : _hullFar! }; if (!name.StartsWith("glow_")) glow = false; mi.SetSurfaceOverrideMaterial(i, m);
             }
             mi.GIMode = GeometryInstance3D.GIModeEnum.Disabled; mi.LodBias = 1.6f; mi.Layers = 1 | Skin; if (glow) mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         }
         foreach (var c in n.GetChildren()) Dress(c, ark);
     }
 
-    /// <summary>Another ship of the fleet, dressed and burning gently: harvester, forge, cradle, seedrunner, lantern or warden. Null when the model is missing. Bow is -Z.</summary>
+    /// <summary>Another ship of the fleet, dressed and burning gently: harvester, forge, cradle, seedrunner, lantern, warden, or the descender with its gear up. Null when the model is missing. Bow is -Z.</summary>
     public static Node3D? Ship(string id, float burn = 0.35f)
     {
         var p = $"res://assets/models/ext/{id}.glb"; if (!ResourceLoader.Exists(p) || GD.Load<PackedScene>(p) is not { } s) { GD.Print($"[exterior] no ship called {id}"); return null; }

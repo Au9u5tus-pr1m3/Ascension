@@ -14,6 +14,7 @@ public partial class GlassBridge : ArkModule
     protected override void Built()
     {
         Helm = new Helm(this); AddChild(Helm); AddChild(new BowMirror(this));
+        foreach (var n in new[] { "zone_rail", "zone_posts", "mv_keel" }) if (Part(n) is MeshInstance3D thin) thin.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;     // too fine for their shadows to be missed
         Seat = AddUse("chair", "Take the chair", Helm.Sit, 2.4f); if (Seat != null) Seat.When = () => !Helm.Active;
     }
     public override void SetNear(bool near, bool visible) { base.SetNear(near, visible); }

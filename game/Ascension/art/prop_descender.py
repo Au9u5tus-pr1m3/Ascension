@@ -66,3 +66,7 @@ for s in (-1, 1):
     for y, z in ((.86, .55), (.86, 1.75)): c = np.array([s * 1.16, Y0 + y, z]); m.add(lathe([(0, -.62), (.20, -.58), (.30, -.44), (.30, .44), (.20, .58), (0, .62)], 32, .03), 'foil' if z < 1 else 'pale', c, rot=(90, 0, 0)); [m.add(band(.32, .03, .07, 32, .008), 'steel', c + [0, 0, q], rot=(90, 0, 0)) for q in (-.3, .3)]; m.pipe([c + [0, .0, -.6], c + [0, .1, -.74], c + [-s * .5, .12, -.74]], .028, 'brass', .08)
     m.add(rail([(s * .9, Y0 + .70, -.2), (s * .9, Y0 + .70, 2.5)], .10, .14, .02, 0), 'graphite')
 m.body(); m.mark('nozzle_main', (0, Y0 + .28, 3.86)); m.mark('hatch', (0, Y0 - .5, 3.5), (0, 180, 0)); m.save()
+# the same craft seen from outside: gear up, no fits, one surface a part, main engines named as Exterior.Ship expects them
+for k in [k for k in m.parts if k.startswith(('mv_leg', 'mv_fit'))]: m.parts.pop(k)
+for k in (1, 2): p = m.parts.pop(f'glow_main{k}'); p.by['glow_engine'] = p.by.pop('glow_blue'); m.parts[f'glow_engine{k}'] = p
+m.marks = []; m.folder, m.one = 'ext', True; m.save()

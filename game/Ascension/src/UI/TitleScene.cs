@@ -10,7 +10,7 @@ public partial class TitleScene : Node3D
     public override void _Ready()
     {
         Settings.Load(); AddChild(new WorldEnvironment { Environment = Gfx.Interior() }); var v = new SpaceView(); AddChild(v); v.SetMode(SpaceView.Mode.Neptune); AddChild(ArkModule.Create("glass_bridge")); _cam = new Camera3D { Fov = 58, Near = 0.05f, Far = 120000 }; AddChild(_cam); _cam.MakeCurrent(); Pose(0);
-        var layer = new CanvasLayer { Layer = 10 }; AddChild(layer); _card = new TitleLettering(); layer.AddChild(_card); _m = new MenuList { At = new Vector2(120, 610), Shown = false }; layer.AddChild(_m); Hud.I.Clean = true; Hud.I.ShowClock = false; Hud.I.Objective(""); Hud.I.Hint(""); Input.MouseMode = Input.MouseModeEnum.Confined; Main(); Sfx.I.Music("mus_title", 5, -6, true); _ = Hud.I.Fade(0, 3); GetTree().CreateTimer(1.6).Timeout += () => { if (IsInstanceValid(_m)) _m.Shown = true; };
+        var layer = new CanvasLayer { Layer = 10 }; AddChild(layer); _card = new TitleLettering(); layer.AddChild(_card); _m = new MenuList { At = new Vector2(120, 610), Shown = false }; layer.AddChild(_m); Hud.I.Clean = true; Hud.I.ShowClock = false; Hud.I.Objective(""); Hud.I.Hint(""); Input.MouseMode = Input.MouseModeEnum.Confined; Main(); Sfx.I.Music("mus_title", 5, -6, true); _ = Hud.I.Fade(0, 3); GetTree().CreateTimer(1.6).Timeout += () => { if (IsInstanceValid(_m)) _m.Shown = true; }; if (Shot.I.Arg("play") != "" && Shot.I.Arg("saves") == "" && Shot.I.Arg("ui") == "") AddChild(new TitleDriver());
     }
     void Main()
     {
@@ -29,7 +29,7 @@ sealed partial class TitleLettering : Control
     public override void _Process(double d) { _t += (float)d; _s = Mathf.MoveToward(_s, Small ? 1 : 0, (float)d * 4); QueueRedraw(); }
     public override void _Draw()
     {
-        float u = Size.Y / 1080f; for (int i = 0; i < 30; i++) DrawRect(new Rect2(i * 30 * u, 0, 30 * u + 1, Size.Y), new Color(0.008f, 0.007f, 0.006f, 0.62f * (1 - i / 30f)));
+        float u = Size.Y / 1080f; Hud.ShadeLeft(this, (1050 + 250 * _s) * u, 0.94f * Mathf.Clamp(_t / 2.5f, 0, 1));
         const string s = "ASCENSION"; float x = 118 * u; int fs = (int)(108 * u); for (int i = 0; i < s.Length; i++) { float k = Mathf.Clamp((_t - 0.4f - i * 0.16f) / 1.4f, 0, 1) * (1 - _s); k = k * k * (3 - 2 * k); var ch = s[i].ToString(); DrawString(Hud.SansBold, new Vector2(x, 420 * u), ch, HorizontalAlignment.Left, -1, fs, new Color(0.93f, 0.90f, 0.85f, k)); x += Hud.SansBold.GetStringSize(ch, HorizontalAlignment.Left, -1, fs).X + 15 * u; }
         float w = Mathf.Clamp((_t - 1.8f) / 2f, 0, 1) * (1 - _s); DrawLine(new Vector2(122 * u, 452 * u), new Vector2(122 * u + (x - 122 * u) * w * w * (3 - 2 * w), 452 * u), Hud.Amber with { A = 0.9f * (1 - _s) }, 2 * u, true);
     }

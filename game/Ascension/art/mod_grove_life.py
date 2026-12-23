@@ -11,17 +11,17 @@ def put(name, *ps, mat='life'):
     m.body()
 
 # ---------------------------------------------------------------- 0 frond: a straight stem one long; the shader winds it up like a watch spring
-def blade(L, w, n=11, k=5, cup=.18):
-    """One leaflet along +x: a thin foot that widens into a cupped paddle, folded along a bright midrib."""
-    t = np.linspace(0, 1, n); s = np.linspace(-1, 1, k); T, S = np.meshgrid(t, s, indexing='ij'); half = w * (.30 + .10 * np.sin(T * 9) * .3 + .95 * np.exp(-((T - .70) / .24) ** 2)) * np.clip((1 - T) * 7, 0, 1) ** .5 * np.clip(T * 9 + .25, 0, 1); x = T * L * (1 - .06 * S ** 2 * T); y = S * half + .16 * L * T ** 2 - .05 * L * np.sin(T * math.pi); z = cup * L * (S ** 2 * half / w * .55 - T ** 2.2 * .8 + .25 * np.sin(T * math.pi)) + .010 * L * np.sin(T * 21) * np.abs(S); return np.stack([x, y, z], -1), T, S
+def blade(L, w, n=17, k=5, cup=.16):
+    """One leaflet along +x: slender, lobed along both edges, folded along a bright midrib, its point drawn out to a thread."""
+    t = np.linspace(0, 1, n); s = np.linspace(-1, 1, k); T, S = np.meshgrid(t, s, indexing='ij'); half = w * np.clip(np.sin(math.pi * np.clip(T, 0, 1) ** .62), 0, 1) ** .75 * (.70 + .30 * np.abs(np.sin(T * math.pi * 4.0 + .5))) + w * .10 * (1 - T); x = T * L + np.abs(S) * half * .55; y = S * half + .20 * L * T ** 2 - .04 * L * np.sin(T * math.pi); z = cup * L * (S ** 2 * half / w * .30 - T ** 2.0 * .55 + .22 * np.sin(T * math.pi)); return np.stack([x, y, z], -1), T, S
 ps = []; ss = np.linspace(0, 1, 60); rad = .0085 * (1 - ss * .80) * (1 + .35 * np.exp(-ss * 14)); a = np.linspace(0, tau, 8, endpoint=False); P = np.stack([np.column_stack([np.cos(a) * r, np.full(8, s), np.sin(a) * r]) for s, r in zip(ss, rad)]); ps.append((grid(P, False, True, U=np.stack([np.zeros((60, 8)), np.repeat(ss[:, None], 8, 1)], -1).reshape(-1, 2), W=np.full((60, 8), .25), flip=True), .5))
-N = 25
+N = 31
 for i in range(N):
     s = .11 + .87 * (i / (N - 1)) ** .92; ln = .250 * math.sin(math.pi * min(1, (s * .93 + .07)) ** 1.25) ** .85 + .012; tw = math.radians(34 * math.sin(s * 5) * .5)
     for side in (-1, 1):
-        V, T, S = blade(ln, ln * .105 + .0035); d = math.radians(62 - 34 * s); R = rotm(0, 0, 90 - math.degrees(d) - 18); q = V.reshape(-1, 3) @ R.T; q = q * [side, 1, 1]; c, sn = math.cos(tw * side), math.sin(tw * side); q = np.column_stack([q[:, 0] * c + q[:, 2] * sn, q[:, 1], -q[:, 0] * sn + q[:, 2] * c]) + [0, s, 0]
+        V, T, S = blade(ln, ln * .046 + .0028); d = math.radians(62 - 34 * s); R = rotm(0, 0, 90 - math.degrees(d) - 18); q = V.reshape(-1, 3) @ R.T; q = q * [side, 1, 1]; c, sn = math.cos(tw * side), math.sin(tw * side); q = np.column_stack([q[:, 0] * c + q[:, 2] * sn, q[:, 1], -q[:, 0] * sn + q[:, 2] * c]) + [0, s, 0]
         ps.append((sheet(q.reshape(V.shape), np.stack([T, np.full_like(T, s)], -1), np.clip(1 - np.abs(S) * 2.2, 0, 1) * .8 + np.clip((np.abs(S) - .8) * 5, 0, 1) * .45, flip=side > 0), g.random())); e = q.reshape(V.shape)[-1, 2]
-        b = ball(.0052 * (.5 + ln * 3), 8, 6); b.U = np.column_stack([np.full(len(b.V), 1.0), np.full(len(b.V), s)]); b = b.moved(e); b.W = np.ones(len(b.V), np.float32); ps.append((b, g.random()))
+        b = ball(.0040 * (.5 + ln * 3), 6, 4); b.U = np.column_stack([np.full(len(b.V), 1.0), np.full(len(b.V), s)]); b = b.moved(e); b.W = np.ones(len(b.V), np.float32); ps.append((b, g.random()))
 put('frond', *ps)
 
 # ---------------------------------------------------------------- 1 moss: a whorl of tiny keeled leaves, and a hair-thin stalk with a light in its head

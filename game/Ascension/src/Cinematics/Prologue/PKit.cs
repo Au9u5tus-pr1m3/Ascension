@@ -56,7 +56,7 @@ internal static class PKit
             "foam" => Plain(0.012f, 0.012f, 0.014f, 0.95f), "umb" => Plain(0.012f, 0.013f, 0.016f, 0.28f, 0, 1.2f),
             "lensglass" => Shade("lens"), "carglass" => Plain(0.004f, 0.004f, 0.005f, 0.08f),
             "lamp" => Glow(1f, 0.96f, 0.90f, 14f), "lampface" => Glow(1f, 0.66f, 0.32f, 6f), "screenglow" => Glow(0.6f, 0.75f, 1f, 1.6f), "slit" => Glow(0.62f, 0.78f, 1f, 0.28f), "doorlight" => Glow(0.93f, 0.97f, 1f, 4.5f), "halo" => Glow(0.80f, 0.90f, 1f, 2.6f), "vitals" => Glow(0.55f, 0.75f, 1f, 1.2f),
-            "poly" => Shade("poly"), "paint" => Shade("metal_big", ("paint", Lin(0.030f, 0.030f, 0.034f)), ("rust", Lin(0.035f, 0.018f, 0.011f)), ("rusty", 0.75f), ("scale", 1.6f), ("rough", 0.35f), ("metal", 0.4f)),
+            "sheet" => Plain(0.5f, 0.53f, 0.56f, 0.95f), "poly" => Shade("poly"), "paint" => Shade("metal_big", ("paint", Lin(0.030f, 0.030f, 0.034f)), ("rust", Lin(0.035f, 0.018f, 0.011f)), ("rusty", 0.75f), ("scale", 1.6f), ("rough", 0.35f), ("metal", 0.4f)),
             "concrete" => Shade("concrete"), "window" => Shade("window"), "facade" => Shade("tower"), "facade_rib" => Plain(0.035f, 0.034f, 0.036f, 0.7f),
             "perf" => Shade("perf"), "led" => Shade("led"), "cable_a" => Plain(0.020f, 0.032f, 0.050f, 0.5f), "cable_b" => Plain(0.13f, 0.065f, 0.018f, 0.5f),
             "clad" => Shade("metal_big", ("paint", Lin(0.30f, 0.29f, 0.275f)), ("rusty", 0.12f), ("scale", 0.05f), ("panel", 4f), ("rough", 0.5f)), "clad_rib" => Shade("metal_big", ("paint", Lin(0.20f, 0.19f, 0.18f)), ("rusty", 0.16f), ("scale", 0.08f)), "louver" => Plain(0.02f, 0.02f, 0.022f, 0.5f, 0.5f),

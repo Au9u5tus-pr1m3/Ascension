@@ -18,7 +18,15 @@ public partial class FuelTanks : ArkModule
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
         for (int i = 1; i <= 5; i++) { var k = new Tank { Fly = Part($"mv_fly_{i}"), Needle = Part($"mv_needle_{i}"), Rate = 2.6f + 0.7f * (i % 3) }; k.FlyHome = k.Fly?.Basis ?? Basis.Identity; k.NeedleHome = k.Needle?.Basis ?? Basis.Identity; for (int b = 1; Part($"glow_level_{i}_{b}") is { } n; b++) k.Bars.Add(n); _k.Add(k); }
         foreach (var m in Markers.Values.Where(x => x.Name.StartsWith("fx_steam_"))) StarSide.Steam(this, m.At.Origin, new Vector3(0, -0.4f, 0) + new Vector3(-Mathf.Sign(m.At.Origin.X), 0, 0) * 0.3f, 0.10f, 14, 4.2f, 0.46f, 0.10f, new Vector3(0.05f, 0.05f, 0.05f), "#c3ccd2");
-        AddChild(_look); AddUse("tank", "Rest a hand on the tank", () => _look.Open(At("view_tank"), 58, 1.1f));
+        Satin(this); AddChild(_look); AddUse("tank", "Rest a hand on the tank", () => _look.Open(At("view_tank"), 58, 1.1f));
+    }
+
+    /// <summary>These tanks stand an arm's length from Noah's own lamp: give their winding a finer, duller lacquer than the rest of the ship's.</summary>
+    static void Satin(Node n)
+    {
+        if (Mats.Get("fibre") is not ShaderMaterial shared) return; var m = (ShaderMaterial)shared.Duplicate(); m.SetShaderParameter("clear", 0.16f); m.SetShaderParameter("rough", 0.43f); m.SetShaderParameter("pattern_scale", 3.3f); m.SetShaderParameter("pattern_strength", 0.60f);
+        void Go(Node q) { if (q is MeshInstance3D mi && mi.Mesh != null) for (int i = 0; i < mi.Mesh.GetSurfaceCount(); i++) if (mi.GetSurfaceOverrideMaterial(i) == shared) mi.SetSurfaceOverrideMaterial(i, m); foreach (var c in q.GetChildren()) Go(c); }
+        Go(n);
     }
 
     public override void _Process(double delta)

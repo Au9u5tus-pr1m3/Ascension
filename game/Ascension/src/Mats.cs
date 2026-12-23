@@ -63,7 +63,8 @@ public static class Mats
         switch (name)
         {
             case "glass_floor": return Named("bow_floor");      // the bridge floor: dark glass that mirrors the room (see BowMirror)
-            case "chrome": return Named("bow_chrome");
+            case "chrome": return Named("bow_chrome");          // rooms with glass: BowMirror adds the glow of the world outside
+            case "chrome_in": { var c = Named("bow_chrome"); c.SetShaderParameter("cool", new Color("#d8cdbd")); c.SetShaderParameter("studio", 0.42f); return c; }
             case "glass": return Glass(new Color(0.80f, 0.90f, 0.94f), 0.05f, 0.03f);
             case "glass_warm": return Glass(new Color(1f, 0.88f, 0.70f), 0.10f, 0.05f);
             case "glass_frost": return Glass(new Color(0.86f, 0.92f, 0.95f), 0.32f, 0.55f);

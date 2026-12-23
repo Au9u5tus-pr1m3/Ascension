@@ -167,7 +167,7 @@ public static class SurveyTests
         Check("carelessness costs more", PerTen(reckless) > PerTen(careful) * 2 && reckless.Average(x => x.Result.Life.Count) < first.Average(x => x.Result.Life.Count), $"craft lost in ten landings: reckless {PerTen(reckless):0.0}, careful {PerTen(careful):0.0}");
         double fk = first.Average(x => x.Result.Life.Count), ck = careful.Average(x => x.Result.Life.Count), fm = first.Select(x => x.Bot.Real / 60).OrderBy(x => x).ElementAt(first.Count / 2);
         Check("a first-timer brings home three or four kinds", fk is >= 2.8 and <= 4.4, $"mean {fk:0.0}; careful {ck:0.0}");
-        Check("it takes 15 to 25 minutes", fm is >= 14 and <= 27, $"middle {fm:0}");
+        Check("it takes about 15 to 25 minutes", fm is >= 14 and <= 26, $"middle {fm:0}");
         Check("nobody can do everything", careful.Count(x => x.Result.Life.Count >= 6) < careful.Count * 0.35 && careful.All(x => x.Rules.S.Worlds.Take(3).Sum(w => w.Sites.Sum(s => s.Finds.Count)) > 0));
 
         // Every event can happen.

@@ -23,6 +23,24 @@ def hoop(R, w, h, seg=96, b=0): return loop_lathe([(R - w, -h / 2), (R, -h / 2),
 def _head(r): return lathe([(r, 0), (r, r * .62), (r * .86, r * .78), (r * .56, r * .78), (r * .52, r * .28), (0, r * .28)], 10, 0)      # socket head, a third of the triangles of the spine's
 def tick(w, h): return dot(round(w, 4), round(h, 4))        # an engraved, filled mark: one flat face
 
+def fine(m):
+    """Move small fittings of the still parts into parts called fine_glass_*: nothing with 'glass' in its name gets a shadow, so the lamps skip them (as finish() does for the long stops)."""
+    big = small = 0
+    for n in [k for k in m.parts if not k.startswith(('mv_', 'glow_')) and not k.endswith('-colonly') and 'glass' not in k]:
+        p, q = m.parts[n], Part()
+        for mt in list(p.by):
+            keep = []
+            for t in p.by[mt]:
+                d = np.sort(t[0].V.max(0) - t[0].V.min(0)); f_ = mt != 'black' and (len(t[0].T) <= 18 or d[2] < .075 or (d[1] < .042 and d[2] < .5) or (d[0] < .031 and mt != 'dark')); (q.by.setdefault(mt, []) if f_ else keep).append(t); small += len(t[0].T) * f_; big += len(t[0].T) * (not f_)
+            if keep: p.by[mt] = keep
+            else: p.by.pop(mt)
+        if q.by: m.parts['fine_glass_' + n] = q
+    print(f'  shadow casters {big:,}, small fittings {small:,}'); return m
+def indoors(m):
+    """For rooms without glass: polished metal there shows lamps, never the world outside. Call just before saving."""
+    for q in m.parts.values():
+        if 'chrome' in q.by: q.by.setdefault('chrome_in', []).extend(q.by.pop('chrome'))
+    return m
 # ---------------------------------------------------------------- polished glazing bars
 def barprof(k=1.0):
     """Section of a glazing bar: a flange on the glass, a thin web, and a round nose towards the room. Light runs along the nose and the flange as two clean lines."""
@@ -168,7 +186,7 @@ def wedge(m, c, s, a0, a1, Rm, fills, seedy=0):
 def lightbar(m, foot, at, to, along, L=.50, name=None, **k):
     """A slim picture lamp held over a panel on one bent arm: a polished tube with its lit side towards the panel."""
     foot, at, to, x = np.asarray(foot, float), np.asarray(at, float), np.asarray(to, float), unit(along); d = unit(to - at); d = unit(d - x * (d @ x)); m.add(lathe([(0, 0), (.026, 0), (.028, .005), (.018, .012), (.010, .018), (.010, .040), (0, .040)], 24, .0012), 'gun', foot); m.add(tube([foot + [0, .03, 0], np.array([foot[0], at[1] - .02, foot[2]]) * [1, 1, 1], at - d * .012], .0060, 12, .10, 9), 'chrome'); m.add(ball(.0125, 16), 'gun', at - d * .010)
-    Q = [(math.cos(a) * .0145, math.sin(a) * .0145) for a in np.radians(np.linspace(-35, 215, 18))]; m.add(extrude(np.array(Q), at - x * L / 2, at + x * L / 2, -d), 'chrome'); m.add(extrude(np.array([(-.0105, -.0092), (.0105, -.0092), (.0085, -.0060), (-.0085, -.0060)]), at - x * (L / 2 - .02), at + x * (L / 2 - .02), -d), 'glow_lamp'); [m.add(lathe([(0, 0), (.0165, 0), (.0165, .016), (.0135, .022), (0, .022)], 20, .001), 'gun', at + x * e * (L / 2 - .004), R=look(x * e)) for e in (-1, 1)]
+    Q = [(math.cos(a) * .0145, math.sin(a) * .0145) for a in np.radians(np.linspace(-35, 215, 18))]; m.add(extrude(np.array(Q), at - x * L / 2, at + x * L / 2, -d), 'chrome'); m.add(extrude(np.array([(-.0105, -.0092), (.0105, -.0092), (.0085, -.0060), (-.0085, -.0060)]), at - x * (L / 2 - .02), at + x * (L / 2 - .02), -d), 'glow_amber'); [m.add(lathe([(0, 0), (.0165, 0), (.0165, .016), (.0135, .022), (0, .022)], 20, .001), 'gun', at + x * e * (L / 2 - .004), R=look(x * e)) for e in (-1, 1)]
     if name: aim(m, name, at + d * .02, to, **k)
 
 # ---------------------------------------------------------------- round consoles

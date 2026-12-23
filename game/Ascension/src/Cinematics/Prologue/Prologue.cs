@@ -29,19 +29,20 @@ public partial class Prologue : Node3D
         _f.ProLook = _shots[0].Set.ProLook; _f.Fade = 0; Load();
     }
     static bool Probe => Shot.I.Args.ContainsKey("probe");
-    static bool Test => Shot.I.Active || Shot.I.Args.ContainsKey("sheet") || Shot.I.Args.ContainsKey("cost");
+    static bool Test => (Shot.I.Active && !Shot.I.Args.ContainsKey("play")) || Shot.I.Args.ContainsKey("sheet") || Shot.I.Args.ContainsKey("cost");
 
     /// <summary>Build every place behind black, let the graphics card see each one once, then roll.</summary>
     async void Load()
     {
-        var t0 = Time.GetTicksMsec();
+        var t0 = Time.GetTicksMsec(); int snap = 0;
+        void Snap() { if (Shot.I.Args.ContainsKey("load")) GetViewport().GetTexture().GetImage().SaveJpg($"{ProjectSettings.GlobalizePath("res://captures")}/load_{snap++:00}.jpg", 0.8f); } // "--load 1": what is on the screen while it loads?
         if (Test) { _run = true; return; }
         Waiting = true;
         foreach (var f in DirAccess.GetFilesAt("res://assets/models/prologue")) { var n = f.EndsWith(".import") ? f[..^7] : f; if (n.EndsWith(".glb")) ResourceLoader.LoadThreadedRequest("res://assets/models/prologue/" + n); }
         foreach (var n in new[] { "earth_surface.jpg", "earth_clouds.jpg", "earth_height.png", "earth_bath.png" }) ResourceLoader.LoadThreadedRequest("res://assets/textures/prologue/" + n);
         await Frames(2);
-        foreach (var s in _shots.Select(s => s.Set).Distinct()) { if (!IsInsideTree()) return; Ensure(s); s.Visible = false; _film.Titles.Tick(0); await Frames(1); }
-        foreach (var s in _shots) { if (!IsInsideTree()) return; if (_shot >= 0) _shots[_shot].Set.Visible = false; _shot = _shots.IndexOf(s); s.Set.Visible = true; double t = (s.In + s.Out) / 2; Fill(s, t); _f.Fade = 0; _f.Flash = _f.Collapse = _f.Loss = _f.Damage = 0; _film.Titles.Tick(0); _film.Show(_f, t, 0.016, s.Set.Env); await Frames(1); }
+        foreach (var s in _shots.Select(s => s.Set).Distinct()) { if (!IsInsideTree()) return; Ensure(s); s.Visible = false; _film.Titles.Tick(0); await Frames(1); Snap(); }
+        foreach (var s in _shots) { if (!IsInsideTree()) return; if (_shot >= 0) _shots[_shot].Set.Visible = false; _shot = _shots.IndexOf(s); s.Set.Visible = true; double t = (s.In + s.Out) / 2; Fill(s, t); _f.Fade = 0; _f.Flash = _f.Collapse = _f.Loss = _f.Damage = 0; _film.Titles.Tick(0); _film.Show(_f, t, 0.016, s.Set.Env); await Frames(1); Snap(); }
         _shots[_shot].Set.Visible = false; _shot = -2; await Frames(2); if (!IsInsideTree()) return;
         _ready = (Time.GetTicksMsec() - t0) / 1000.0; GD.Print($"[prologue] ready in {_ready:0.0}s"); _run = true; Waiting = false; if (Probe || Shot.I.Args.ContainsKey("mute")) AudioServer.SetBusMute(0, true); _sound.Play((float)_t);
     }
@@ -96,7 +97,7 @@ public partial class Prologue : Node3D
             if (_sheetAt >= _sheet.Length) { File.WriteAllText($"{dir}/{name}.log", _sheetLog.ToString()); GD.Print(_sheetLog.ToString()); _done = true; GetTree().Quit(); return; }
             t = _sheet[_sheetAt]; foreach (var q in _shots) if (q.Set.Ready_) q.Set.Visible = false;
         }
-        Draw(Math.Max(0, t - (warm - _sheetWait) / 60.0), 1 / 60.0); _sheetWait++; if (Shot.I.Args.ContainsKey("caps")) { _t = t; Captions(); }
+        Draw(Math.Max(0, t - (warm - _sheetWait) / 60.0), 1 / 60.0); _sheetWait++; if (Shot.I.Args.ContainsKey("caps")) { _t = t; Captions(); } if (Shot.I.Args.ContainsKey("keys")) { SkipHold = 0.6f; PausedNow = true; }
     }
     readonly System.Text.StringBuilder _sheetLog = new(); ulong _sheetFrom;
 

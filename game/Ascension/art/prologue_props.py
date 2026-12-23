@@ -413,14 +413,27 @@ def patient():
     A, T = [], []
     for i, n in enumerate(N): R = rot(*pose.get(n, (0, 0, 0))); q = par[i]; a = R if q < 0 else A[q] @ R; p = J[i] if q < 0 else A[q] @ J[i] + T[q]; A.append(a); T.append(p - a @ J[i])
     X = sum(W[:, i:i + 1] * (V @ A[i].T + T[i]) for i in range(21)); X = X @ rot(0, 180, 0).T; X -= X[W[:, 0] > .5].mean(0); X += [0, .78, .02]
-    m.add(P(X, F, part), 'body', 'person'); hd = X[part > .7].mean(0) if (part > .7).any() else X[:, 1].max(); print('head at', hd)
-    prof = curve([(0, y, z) for z, y in [(-1.02, .52), (-.78, .55), (-.45, .60), (-.18, .56), (.0, .50), (.16, .54), (.42, .72), (.68, .90), (.88, 1.02)]], .035); bv = BVHTree.FromPolygons([Ve(x) for x in X], F); nx, nz = 60, 110; xs = np.linspace(-.52, .52, nx); zs = np.linspace(-1.12, .40, nz); H = np.zeros((nz, nx))
+    KEEP = [f for f in F if max(X[i][2] for i in f) > .345]; m.add(P(X, KEEP, part), 'body', 'person'); hd = X[part > .7].mean(0) if (part > .7).any() else X[:, 1].max(); print('head at', hd)
+    prof = curve([(0, y, z) for z, y in [(-1.02, .52), (-.78, .55), (-.45, .60), (-.18, .56), (.0, .50), (.16, .54), (.42, .72), (.68, .90), (.88, 1.02)]], .035); bv = BVHTree.FromPolygons([Ve(x) for x in X], F); nx, nz = 64, 128; xs = np.linspace(-.52, .52, nx); zs = np.linspace(-1.24, .40, nz); H = np.zeros((nz, nx))
     for j, z in enumerate(zs):
         for i, x in enumerate(xs):
-            h = np.interp(z, prof[:, 2], prof[:, 1]) + .05 if abs(x) < .33 else .30 - .5 * (abs(x) - .33); hit = bv.ray_cast(Ve((x, 2.2, z)), Ve((0, -1, 0))); H[j, i] = max(h, (hit[0].y + .012) if hit[0] else -9)
-    base = H.copy()
-    for _ in range(70): B2 = (np.roll(H, 1, 0) + np.roll(H, -1, 0) + np.roll(H, 1, 1) + np.roll(H, -1, 1)) / 4; B2[0], B2[-1], B2[:, 0], B2[:, -1] = H[1], H[-2], H[:, 1], H[:, -2]; H = np.maximum(base, B2 - .0022)
-    zz, xx = np.meshgrid(zs, xs, indexing='ij'); H += .010 * (1 - 2 * np.abs(fbm(xx * 7 + 9, zz * 3 + 9, 4, 77) - .5)) + .006 * fbm(xx * 22, zz * 9, 3, 78); edge = np.clip((np.abs(xx) - .36) / .16, 0, 1); H -= .20 * edge ** 1.3 * (1 + .22 * fbm(zz * 2.2 + 5, xx * 0 + 3, 3, 79)); v = np.stack([xx * (1 - .16 * edge) + .010 * np.sin(zz * 13 + 1.5 * np.sin(zz * 5)) * edge, H, zz], -1).reshape(-1, 3); m.add(P(v, [(j * nx + i, (j + 1) * nx + i, (j + 1) * nx + i + 1, j * nx + i + 1) for j in range(nz - 1) for i in range(nx - 1)], None, np.stack([xx + .5, zz], -1).reshape(-1, 2)), 'sheet', 'sheet'); m.save()
+            h = np.interp(z, prof[:, 2], prof[:, 1]) + .05 if abs(x) < .33 else .30 - .5 * (abs(x) - .33); hit = bv.ray_cast(Ve((x, 2.2, z)), Ve((0, -1, 0))); H[j, i] = max(h, (hit[0].y + .012) if hit[0] and z > -1.13 else -9)
+    # cloth does not follow a body into its hollows: it spans them, from toe to toe, from toe to shin, from hip to the edge of the couch
+    def span(h, at, lo, hi, sag):
+        k = [i for i in range(len(at)) if lo <= at[i] <= hi]; hull = []
+        for i in k:
+            q = (at[i], h[i])
+            while len(hull) > 1 and (hull[-1][1] - hull[-2][1]) * (q[0] - hull[-2][0]) <= (q[1] - hull[-2][1]) * (hull[-1][0] - hull[-2][0]): hull.pop()
+            hull.append(q)
+        out = h.copy(); hx, hy = [q[0] for q in hull], [q[1] for q in hull]
+        for i in k: c = np.interp(at[i], hx, hy); out[i] = max(h[i], c - sag * min(1, max(0, c - h[i]) / (sag * 1.35)))
+        return out
+    pd = np.pad(H, 1, mode='edge'); H = np.maximum(H, np.maximum.reduce([pd[1 + a:nz + 1 + a, 1 + c:nx + 1 + c] for a in (-1, 0, 1) for c in (-1, 0, 1)]) - .012); base = H.copy()
+    for j in range(nz): H[j] = span(H[j], xs, -.36, .36, .060)
+    for i in range(nx): H[:, i] = span(H[:, i], zs, -1.14, -.10, .115)
+    base = np.maximum(base, H - .012)
+    for _ in range(16): B2 = (np.roll(H, 1, 0) + np.roll(H, -1, 0) + np.roll(H, 1, 1) + np.roll(H, -1, 1)) / 4; B2[0], B2[-1], B2[:, 0], B2[:, -1] = H[1], H[-2], H[:, 1], H[:, -2]; H = np.maximum(base, B2)
+    zz, xx = np.meshgrid(zs, xs, indexing='ij'); fall = np.clip((-1.05 - zz) / .17, 0, 1); H -= .62 * fall ** 1.6; H += .010 * (1 - 2 * np.abs(fbm(xx * 7 + 9, zz * 3 + 9, 4, 77) - .5)) + .006 * fbm(xx * 22, zz * 9, 3, 78); edge = np.clip((np.abs(xx) - .36) / .16, 0, 1); H -= .20 * edge ** 1.3 * (1 + .22 * fbm(zz * 2.2 + 5, xx * 0 + 3, 3, 79)); v = np.stack([xx * (1 - .16 * edge) + .010 * np.sin(zz * 13 + 1.5 * np.sin(zz * 5)) * edge, np.maximum(H, .16 + .05 * fbm(xx * 5 + 3, zz * 5 + 1, 3, 80)), zz], -1).reshape(-1, 3); m.add(P(v, [(j * nx + i, (j + 1) * nx + i, (j + 1) * nx + i + 1, j * nx + i + 1) for j in range(nz - 1) for i in range(nx - 1)], None, np.stack([xx + .5, zz], -1).reshape(-1, 2)), 'sheet', 'sheet'); m.save()
 for n, fn in MODELS.items():
     if not ONLY or n in ONLY:
         try: fn()

@@ -229,7 +229,7 @@ public sealed partial class LabSheet : Instrument
         {
             var t = (LabTest)i; var o = new Vector2(x, y0 + i * 112); bool done = s.Done.Contains(t), risky = left == 0 && !done && t != LabTest.Dark; string id = "test" + t; bool hot = Spot(id, o, 44, () => _st.Take(t), risky ? 0.7f : 0), on = _st.Test == t; float f = Ease(id, on ? 1 : hot ? 0.8f : 0, 12), hold = HoldShare(id); var c = risky ? Alert : on || done ? Amber : Mix(Dim, Pale, 0.45f + 0.55f * f);
             Dark(o, 45); if (f > 0.02f) Bloom(o, 46, Amber, 0.2f * f); Ring(o, 32, c with { A = 0.95f }, done || on ? 2.2f : 1.6f); if (f > 0.02f) Ring(o, 38, Amber with { A = f * 0.6f }, 1.1f); if (hold > 0) Arc(o, 42, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * hold, Alert, 4); Glyph(t.ToString(), o, 33, c, 1.9f); if (!Pad && !done) Text(o + new Vector2(-40, -24), (i + 1).ToString(), Hud.Mono, 15, Dim, HorizontalAlignment.Center, false);
-            if (done && !on) { Plate(new Rect2(o + new Vector2(44, -30), new Vector2(190, 60)), 0.55f); Record(t, s, new Rect2(o + new Vector2(54, -22), new Vector2(168, 44))); } else if (hot && !on) { Text(o + new Vector2(56, -2), TestNames[i], Hud.SansBold, 23, Pale); Text(o + new Vector2(56, 22), t == LabTest.Dark ? "harms nothing" : risky ? "it won't stand another" : $"{R.TestDays:0} d", Hud.Sans, 18, risky ? Alert : Amber); }
+            if (done && !on) { Plate(new Rect2(o + new Vector2(44, -30), new Vector2(190, 60)), 0.55f); Record(t, s, new Rect2(o + new Vector2(54, -22), new Vector2(168, 44))); } else if (hot && !on && _st.Test == null) { Plate(new Rect2(o + new Vector2(44, -30), new Vector2(214, 62)), 0.55f); Text(o + new Vector2(56, -2), TestNames[i], Hud.SansBold, 23, Pale); Text(o + new Vector2(56, 22), t == LabTest.Dark ? "harms nothing" : risky ? "it won't stand another" : $"{R.TestDays:0} d", Hud.Sans, 18, risky ? Alert : Amber); }
         }
         // how much more it can stand
         var p = new Vector2(x - 24, y0 + n * 112 - 22); Plate(new Rect2(p + new Vector2(-18, -18), new Vector2(172, 36)), 0.5f); int most = R.Data.Forms[s.Form].Nerve; for (int i = 0; i < most; i++) { var q = p + new Vector2(i * 24, 0); var d = new[] { q + new Vector2(0, -8), q + new Vector2(7, 0), q + new Vector2(0, 8), q + new Vector2(-7, 0) }; if (i < left) Fill(d, Amber); Path(d.Append(d[0]).ToArray(), i < left ? Amber : Dim, 1.4f); }
@@ -301,11 +301,12 @@ public sealed partial class LabSheet : Instrument
                 if (shut) Glyph("Cross", o, 30, Alert, 3); else if (c!.Pieces.Count == 0) Glyph("Cradle", o, 27, k, 1.8f);
             }
             else { Ring(o, 36, k, 1.6f); Glyph(place.ToString(), o, 34, k, 1.8f); }
-            if (f <= 0.05f || _st.Test != null) continue; var al = Alpha; Alpha = al * f; var t = o + new Vector2(-68, -4); Text(t, cradle ? "Cradle" : place == Place.Archive ? "Archive" : "Furnace", Hud.SansBold, 25, Pale, HorizontalAlignment.Right);
+            if (f <= 0.05f || _st.Test != null) continue; var al = Alpha; Alpha = al * f; var t = o + new Vector2(-68, -4); bool full = cradle && no == "" && s != null; string odds = ""; double risk = 0; if (full) { (risk, var why) = R.StillHidden(s!); odds = risk > 0.004 ? $"{why}: 1 in {Math.Max(2, Math.Round(1 / risk)):0} it isn't" : why; }
+            float pw = Mathf.Max(196, Wide(odds, Hud.Sans, 19) + 28), ph = full ? c!.Pieces.Count > 0 ? 124 : 98 : 66; Plate(new Rect2(t + new Vector2(12 - pw, -32), new Vector2(pw, ph)), 0.6f); Text(t, cradle ? "Cradle" : place == Place.Archive ? "Archive" : "Furnace", Hud.SansBold, 25, Pale, HorizontalAlignment.Right);
             if (no != "") Text(t + new Vector2(0, 25), no, Hud.Sans, 19, Alert, HorizontalAlignment.Right);
-            else if (cradle && s != null)
+            else if (full)
             {
-                var (risk, why) = R.StillHidden(s); Text(t + new Vector2(0, 25), "it lives, if it is safe", Hud.Sans, 19, Amber, HorizontalAlignment.Right); Text(t + new Vector2(0, 49), risk > 0.004 ? $"{why}: 1 in {Math.Max(2, Math.Round(1 / risk)):0} it isn't" : why, Hud.Sans, 19, risk > 0.12 ? Alert : Pale, HorizontalAlignment.Right); if (c!.Pieces.Count > 0) Text(t + new Vector2(0, 73), $"{c.Pieces.Count} in there to lose", Hud.Sans, 18, Life, HorizontalAlignment.Right);
+                Text(t + new Vector2(0, 25), "it lives, if it is safe", Hud.Sans, 19, Amber, HorizontalAlignment.Right); Text(t + new Vector2(0, 49), odds, Hud.Sans, 19, risk > 0.12 ? Alert : Pale, HorizontalAlignment.Right); if (c!.Pieces.Count > 0) Text(t + new Vector2(0, 73), $"{c.Pieces.Count} in there to lose", Hud.Sans, 18, Life, HorizontalAlignment.Right);
             }
             else Text(t + new Vector2(0, 25), place == Place.Archive ? "the record, not the life" : "nothing kept", Hud.Sans, 19, Amber, HorizontalAlignment.Right);
             Alpha = al;

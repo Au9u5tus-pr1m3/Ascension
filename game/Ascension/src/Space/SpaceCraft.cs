@@ -28,8 +28,7 @@ public partial class SpaceCraft : Node3D
         var f = new Flight { Lat = lat, Lon = lon, Down = down, Time = Mathf.Max(1.5f, seconds), Body = new Node3D() };
         f.Spark = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One }, MaterialOverride = new ShaderMaterial { Shader = _spark, RenderPriority = -40 }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(-Vector3.One * 9000, Vector3.One * 18000) };
         f.Ribbon = new ArrayMesh(); f.Trail = new MeshInstance3D { Mesh = f.Ribbon, MaterialOverride = new ShaderMaterial { Shader = _trail, RenderPriority = -50 }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, TopLevel = true, CustomAabb = new Aabb(-Vector3.One * 200000, Vector3.One * 400000) };
-        foreach (var name in new[] { "res://assets/models/ext/lander.glb", "res://assets/models/props/lander.glb" })
-            if (ResourceLoader.Exists(name) && GD.Load<PackedScene>(name)?.Instantiate() is Node3D n) { f.Body.AddChild(n); Mats.Dress(n); break; }
+        if (Exterior.Ship("descender", 0.8f) is { } n) f.Body.AddChild(n);
         f.Side = new Vector3(GD.Randf() - 0.5f, GD.Randf() - 0.5f, GD.Randf() - 0.5f) * 0.05f;
         AddChild(f.Body); f.Body.AddChild(f.Spark); AddChild(f.Trail); _flights.Add(f);
     }

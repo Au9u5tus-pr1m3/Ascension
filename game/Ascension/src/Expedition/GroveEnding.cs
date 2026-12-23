@@ -53,7 +53,7 @@ public sealed partial class EndCard : Control
     public override void _Process(double d) { _t += (float)d; _a = Mathf.MoveToward(_a, _out ? 0 : 1, (float)d * 0.8f); QueueRedraw(); if (_out && _a <= 0) QueueFree(); }
     public override void _Draw()
     {
-        float u = Size.Y / 1080f; float x = 96 * u, y = Size.Y * 0.36f; for (int i = 0; i < 24; i++) DrawRect(new Rect2(i * 34 * u, 0, 34 * u + 1, Size.Y), new Color(0.01f, 0.008f, 0.006f, 0.78f * _a * (1 - i / 24f)));
+        float u = Size.Y / 1080f; float x = 96 * u, y = Size.Y * 0.36f; Hud.ShadeLeft(this, 1000 * u, 0.92f * _a);
         DrawString(Hud.SansBold, new Vector2(x, y), "The first expedition", HorizontalAlignment.Left, -1, (int)(46 * u), Hud.Pale with { A = _a }); DrawLine(new Vector2(x, y + 22 * u), new Vector2(x + 420 * u * Mathf.Min(1, _t), y + 22 * u), Hud.Amber with { A = _a }, 2 * u, true);
         for (int i = 0; i < Rows.Count; i++) { float k = Mathf.Clamp(_t * 1.3f - 0.8f - i * 0.45f, 0, 1) * _a; DrawString(Hud.Sans, new Vector2(x, y + (72 + i * 42) * u), Rows[i].k, HorizontalAlignment.Left, -1, (int)(22 * u), Hud.Dim with { A = k }); DrawString(Hud.Mono, new Vector2(x + 330 * u, y + (72 + i * 42) * u), Rows[i].v, HorizontalAlignment.Left, -1, (int)(23 * u), Hud.Pale with { A = k }); }
     }

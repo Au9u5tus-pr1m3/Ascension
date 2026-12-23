@@ -33,7 +33,7 @@ for i, p in enumerate((0, 20, 55, 90, 121, 152, 180, 208, 239, 270, 305, 340)):
     m.add(skin(ring_rect(hw * 2, 1.40, 56, (0, 3.29)), S, None, .03, 6, .008), ('pale', 'graphite', 'pale', 'graphite', 'dark')[i % 5]); m.add(seam([(-hw * .72, 2.72), (hw * .72, 2.72), (hw * .72, 3.42), (-hw * .72, 3.42), (-hw * .72, 2.72)], S, .008, .003), 'black'); [m.add(bolt(.012, .008), 'steel', *(lambda q: (q[0],))(spot_on(S, u, v)), R=look(spot_on(S, u, v)[1])) for u in (-hw * .86, hw * .86) for v in (2.66, 3.5)]
 for p in range(0, 360, 30):
     if p not in (0, 90): s = seg(p, 2.52); s.add(rbox(1.42, 4.2, .06, .01, 1), 'dark', (0, 1.55, 0))
-m.add(disc(2.8, .06, 48, .005), 'dark', C + [0, 3.62, 0]); m.add(skin(ring_rect(5.3, 4.3, 120, (0, .52)), flat, ring_rect(1.52, 2.24, 120, (0, 0), .34), .10, 5, .012), 'graphite', (0, 1.08, -.012))
+m.add(disc(2.8, .06, 48, .005), 'dark', C + [0, 3.62, 0]); m.add(skin(ring_rect(5.3, 4.5, 120, (0, .62)), flat, ring_rect(1.52, 2.90, 120, (0, -.33), .34), .10, 5, .012), 'graphite', (0, 1.08, -.012)); m.add(rbox(1.6, .5, .05, .01), 'graphite', (0, -.30, -.10))
 # ceiling boss: the hub the arm's rail hangs from
 m.add(lathe([(0, 3.05), (.16, 3.05), (.20, 3.09), (.20, 3.17), (.34, 3.20), (.62, 3.27), (.64, 3.34), (.62, 3.45), (0, 3.45)], 64, .012), 'graphite', C); m.add(lathe([(.205, 3.10), (.235, 3.11), (.235, 3.15), (.205, 3.16)], 48, .004), 'brass', C)
 for i in range(12): a = i / 12 * tau; m.add(bolt(.013, .01), 'steel', C + [math.cos(a) * .47, 3.225, math.sin(a) * .47], R=look([math.cos(a) * .2, -1, math.sin(a) * .2]))

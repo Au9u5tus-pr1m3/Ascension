@@ -9,7 +9,7 @@ namespace Ascension;
 /// </summary>
 public partial class Playthrough : Node
 {
-    static Noah N => Noah.I; static Helm H => GlassBridge.I!.Helm; static Ark A => Ark.I!; float _speed; int _shot; double _clock; Stage _was = (Stage)(-1); bool _caps; int _stuck; string _until = ""; ulong _t0;
+    static Noah N => Noah.I; static Helm H => GlassBridge.I!.Helm; static Ark A => Ark.I!; float _speed; double _clock; Stage _was = (Stage)(-1); bool _caps; int _stuck; string _until = ""; ulong _t0;
 
     public override void _Ready()
     {
@@ -20,16 +20,17 @@ public partial class Playthrough : Node
     async Task<float> Frame() { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (!IsInsideTree()) throw new OperationCanceledException(); float d = (float)GetProcessDeltaTime(); _clock += d; return d; }
     async Task Wait(double s) { double t = 0; while (t < s) t += await Frame(); }
     async Task<bool> Until(Func<bool> f, double max, string what) { double t = 0; while (!f()) { t += await Frame(); if (t > max) { Log($"PROBLEM: waited {max:0}s for {what}, at {A.Here}, stage {Game.I.Stage}"); return false; } } return true; }
-    async Task Cap(string name) { if (!_caps) return; float ts = (float)Engine.TimeScale; Engine.TimeScale = 0.05; for (int i = 0; i < 14; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/pt_{_shot++:00}_{name}.jpg"); Engine.TimeScale = ts; }
+    Task Cap(string name) => _caps ? Drive.Cap(this, name) : Task.CompletedTask;
 
     async void Go()
     {
         try
         {
             await Until(() => A.Here != "", 20, "Noah to be somewhere"); await Wait(1.5);
+            if (Shot.I.Arg("job") is { Length: > 0 } one) { await OneJob(one); goto done; }
             while (true)
             {
-                var s = Game.I.Stage; if (s != _was) { Log($"STAGE {s}"); _was = s; } if (_until != "" && s.ToString() == _until) break;
+                var s = Game.I.Stage; if (s != _was) { Log($"STAGE {s}{Kept(s)}"); _was = s; } if (_until != "" && s.ToString() == _until) break;
                 switch (s)
                 {
                     case Stage.Prologue: case Stage.Waking: await Wake(); break;
@@ -57,6 +58,13 @@ public partial class Playthrough : Node
         catch (OperationCanceledException) { return; }
         catch (Exception e) { Log($"PROBLEM: the player crashed: {e}"); }
         Shot.I.SaveLog("res://captures/play.png"); GetTree().Quit();
+    }
+
+    /// <summary>Keep the save made at each stage, and check that nothing is lost when it is read back.</summary>
+    static string Kept(Stage s)
+    {
+        if (s == Stage.Waking) return ""; Game.I.Save(); var p = ProjectSettings.GlobalizePath("user://save.json"); if (!File.Exists(p)) return ", PROBLEM: no save"; var a = File.ReadAllText(p); File.WriteAllText(ProjectSettings.GlobalizePath($"user://snap_{s}.json"), a); var b = Game.Again(a);
+        if (a == b) return $", save ok ({a.Length / 1024} KB)"; var x = a.Split('\n'); var y = b.Split('\n'); int i = 0; while (i < x.Length && i < y.Length && x[i] == y[i]) i++; return $", PROBLEM: the save changes when read back at line {i}: {x.ElementAtOrDefault(i)?.Trim()} / {y.ElementAtOrDefault(i)?.Trim()}";
     }
 
     // ---------------------------------------------------------------- walking
@@ -113,9 +121,18 @@ public partial class Playthrough : Node
         while (Game.I.Stage == Stage.Cruise)
         {
             t += await Frame(); if (t > 1500) { Log("PROBLEM: the cruise never ended"); return; } var story = Expedition.I!;
-            if (story.Open.Count > 0) { var j = story.Open[0]; var place = Expedition.PlaceOf[j]; Log($"job {j} at {place}"); c.Speed = 1; if (Jobs.I!.All.TryGetValue(j, out var st)) { bool ok = await Use(A.Places[place], st.UseName); if (ok) { await Until(() => st.Active, 5, $"{j} to open"); await Wait(2); st.Auto = true; await Cap("job_" + place); await Until(() => !st.Active && Game.I.S.Jobs.Done(j), 150, $"{j} to finish"); Log($"job {j} done, quality {Game.I.S.Jobs.Of(j):0.00}"); } else { story.JobDone(j, 0.5); } } else { await WalkTo(place); await Cap("stop_" + place); story.JobDone(j, 0.5); } continue; }
+            if (story.Open.Count > 0) { await DoJob(story.Open[0]); continue; }
             if (!slept && Game.I.S.FlightProgress > 0.5) { slept = true; await SleepOnce(); continue; } if (c.Speed != 16) c.Speed = 16;
         }
+    }
+    async Task DoJob(Job j)
+    {
+        var story = Expedition.I!; var c = Game.I.S.Clock; {{ var place = Expedition.PlaceOf[j]; Log($"job {j} at {place}"); c.Speed = 1; if (Jobs.I!.All.TryGetValue(j, out var st)) { bool ok = await Use(A.Places[place], st.UseName); if (ok) { await Until(() => st.Active, 5, $"{j} to open"); await Wait(2); bool hand = Shot.I.Arg("hands") != ""; TestHands? hands = null; if (hand) { Engine.TimeScale = 1.5; st.Test = hands = new TestHands(); } else st.Auto = true; await Wait(hand ? 3 : 0); await Cap("job_" + place); await Until(() => !st.Active && Game.I.S.Jobs.Done(j), 150, $"{j} to finish"); if (st.Active) { Log($"PROBLEM: {j} not done by hand after {st.Took:0}s"); await Cap("stuck_" + place); st.Test = null; st.Auto = true; await Until(() => !st.Active, 60, "auto finish"); } Log($"job {j} done, quality {Game.I.S.Jobs.Of(j):0.00}{(hand ? $", by hand in {st.Took:0.0}s with {hands?.Clicks} presses" : "")}"); if (hand) { st.Test = null; Engine.TimeScale = _speed; } } else { story.JobDone(j, 0.5); } } else { await WalkTo(place); await Cap("stop_" + place); story.JobDone(j, 0.5); } }}
+    }
+    /// <summary>--job all or --job Gyroscope: go straight to a job (or each in turn) and do it.</summary>
+    async Task OneJob(string which)
+    {
+        await Until(() => Game.I.Stage == Stage.Cruise && Expedition.I != null && N.HasControl, 20, "the cruise"); foreach (var j in Expedition.PlaceOf.Keys) { if (which != "all" && !which.Split(',').Contains(j.ToString())) continue; Expedition.I!.Open.Clear(); Expedition.I.Open.Add(j); Game.I.S.FlightProgress = 0.9; ShipMap.Ride(Expedition.PlaceOf[j]); await Wait(0.3); await Until(() => A.Here == Expedition.PlaceOf[j] && N.HasControl, 20, "the sled"); await Wait(0.5); await DoJob(j); }
     }
     async Task SleepOnce() { Log("going to bed"); if (await Use(A.Places["cabin"], "bunk")) { await Until(() => Choose.IsOpen, 8, "the sleep question"); await Wait(0.8); await Cap("cabin"); Choose.Pick(0); await Until(() => Sleeper.I!.Asleep, 12, "sleep"); await Wait(3); await Cap("asleep"); await Until(() => !Sleeper.I!.Active && N.HasControl, 90, "waking up"); } }
     async Task SleepTill(Stage s) { if (H.Seated) await Stand(); await SleepOnce(); Game.I.S.Clock.Speed = 16; await Until(() => Game.I.Stage != s, 300, $"{s} to pass"); }

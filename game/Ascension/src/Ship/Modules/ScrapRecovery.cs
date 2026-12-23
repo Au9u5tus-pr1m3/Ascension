@@ -14,11 +14,11 @@ public partial class ScrapRecovery : ArkModule
     public float Speed { get; set; } = 1f;
 
     sealed class Piece { public Node3D Node = null!; public Vector3 Home; public Basis Turn; public float S; public bool Biting; }
-    readonly List<Piece> _p = new(); Node3D? _belt, _a, _b, _press; Vector3 _beltHome, _pressHome; float _pitch = 0.135f, _z0 = 1.3f, _span = 7.5f, _run, _spin, _load, _t, _next, _cycle, _pressAt, _dent; GpuParticles3D? _sparks, _dust; OmniLight3D? _flash; readonly RandomNumberGenerator _r = new() { Seed = 77 }; Node3D? _cube; bool _thud; readonly QuietLook _look = new();
+    readonly List<Piece> _p = new(); Node3D? _belt, _a, _b, _press; Vector3 _beltHome, _pressHome; float _pitch = 0.135f, _z0 = 1.3f, _span = 7.5f, _run, _spin, _load, _t, _next, _cycle, _pressAt, _dent; GpuParticles3D? _sparks, _dust; OmniLight3D? _flash; readonly RandomNumberGenerator _r = new() { Seed = 77 }; Node3D? _cube, _needle; Basis _needleHome; float _bar = 0.3f; bool _thud; readonly QuietLook _look = new();
 
     protected override void Built()
     {
-        PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _belt = Part("mv_belt"); _a = Part("mv_drum_a"); _b = Part("mv_drum_b"); _press = Part("mv_press"); _cube = Part("mv_press_cube"); _beltHome = _belt?.Position ?? default; _pressHome = _press?.Position ?? default;
+        PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _belt = Part("mv_belt"); _a = Part("mv_drum_a"); _b = Part("mv_drum_b"); _press = Part("mv_press"); _cube = Part("mv_press_cube"); _needle = Part("mv_pack_needle"); _needleHome = _needle?.Basis ?? Basis.Identity; _beltHome = _belt?.Position ?? default; _pressHome = _press?.Position ?? default;
         if (Mark("belt") is { } m) { _pitch = m.F("pitch", _pitch); _z0 = m.F("z0", _z0); _span = m.F("z1", _z0 + _span) - _z0; }
         foreach (var n in Parts("mv_scrap_")) _p.Add(new Piece { Node = n, Home = n.Position, Turn = n.Basis, S = n.Position.Z - _z0 });
         if (Mark("fx_bite") is { } f) { _sparks = StarSide.Sparks(this, f.At.Origin, new Vector3(0, 0.5f, -1), 30, 2.6f, 0.6f); _flash = new OmniLight3D { Position = f.At.Origin + new Vector3(0, 0, -0.1f), LightColor = new Color("#ffb060"), OmniRange = 2.4f, LightEnergy = 0, LightVolumetricFogEnergy = 0.5f }; AddChild(_flash); }
@@ -51,6 +51,8 @@ public partial class ScrapRecovery : ArkModule
     {
         _cycle = (_cycle + d * Speed) % 13f; float c = _cycle, at = c < 2 ? 0 : c < 4.2f ? 0.86f * StarSide.Ease((c - 2) / 2.2f) : c < 6.4f ? 0.86f + 0.14f * StarSide.Ease((c - 4.2f) / 2.2f) : c < 8.4f ? 1 : 1 - StarSide.Ease((c - 8.4f) / 3f); _pressAt = at; bool on = at > 0.85f;
         if (on != _thud) { _thud = on; if (seen && _press != null) Sfx.I.At(on ? "clamp" : "rcs_puff", _press, on ? -9 : -16, on ? 0.45f : 0.6f, 11); }
+        // the pump set's dial climbs as the press leans in, and trembles with the drums
+        _bar = Mathf.Lerp(_bar, 0.28f + 0.10f * Mathf.Min(at, 0.86f) + 0.50f * Mathf.Max(0, at - 0.86f) / 0.14f, 1 - Mathf.Exp(-d * 2.6f)); if (_needle != null) _needle.Basis = _needleHome * new Basis(Vector3.Back, Mathf.DegToRad(-250 * (_bar + 0.006f * Mathf.Sin(_t * 31) * (0.4f + _load))));
         if (_press != null) _press.Position = _pressHome - new Vector3(0, 0.285f * at, 0); if (_cube != null) _cube.Scale = new Vector3(1 + 0.012f * Mathf.Max(0, at - 0.86f) / 0.14f, 1 - 0.045f * Mathf.Max(0, at - 0.86f) / 0.14f, 1);
     }
 }

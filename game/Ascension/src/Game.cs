@@ -55,6 +55,9 @@ public partial class Game : Node
         catch (Exception e) { GD.PushWarning($"Save failed: {e.Message}"); }
     }
 
+    /// <summary>A save read and written again, to check nothing is lost on the way.</summary>
+    public static string Again(string text) => JsonSerializer.Serialize(JsonSerializer.Deserialize<GameState>(text, Json), Json);
+
     public bool Load()
     {
         try

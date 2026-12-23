@@ -53,8 +53,22 @@ for i, z in enumerate((7.3, 11.6)):
 for n, z, sd in ((5, 7.55, -1), (6, 1.55, 1)):
     f = on(z, sd, .30); f.add(prism(octo(1.0, .05, .01), .8, .008), 'deck_rib', (0, .0, -.28), rot=(0, 0, 0)); m.mark(f'perch_{n:02d}', f(0, .03, -.05), euler(f.R @ rotm(0, 180, 0)))
 
+# ---- spare back shells, hung over the low lockers: port side
+V = on(8.0, -1, .16); V.add(rbox(2.20, 1.95, .06, .01), 'dark', (0, 1.95, -.66)); [V.add(prism([(-.07, .95), (.07, .95), (.07, 2.90), (-.07, 2.90)], .46, .018, 3), 'graphite', (sx * 1.08, 0, -.42)) for sx in (-1, 1)]; [V.panel(.09, .62, (sx * 1.08, 1.62, -.188), mat='pale', t=.010, amber=.4 if sx > 0 else 0, br=.005) for sx in (-1, 1)]
+V.add(prism([(-.10, 2.34), (-.04, 2.46), (-.10, 2.92), (-.62, 2.92), (-.62, 2.34)], 2.02, .018, 3), 'pale', R=SIDE); V.panel(.92, .24, (-.42, 2.66, -.072), rot=(-6, 0, 0), mat='graphite', inset=.04); V.panel(.70, .24, (.52, 2.66, -.072), rot=(-6, 0, 0), mat='graphite', amber=.5)
+for j, y in enumerate((1.38, 1.99)):
+    V.add(rail([(-1.02, y - .02, -.58), (1.02, y - .02, -.58)], .07, .05, .010, 0), 'steel')
+    for i in range(4):
+        x = -.75 + i * .50
+        V.add(rail([(x, y, -.58), (x, y, -.44)], .05, .05, .008, 0), 'graphite')
+        if j == 0 and i < 3: continue          # the lockers stand in front of these
+        q = V.sub((x, y, -.42), rot=(-10 + g.uniform(-3, 3), g.uniform(-5, 5), g.uniform(-12, 12))); q.add(lathe([(.214, -.015), (.226, -.010), (.226, .02), (.212, .075), (.165, .125), (.095, .150), (.040, .155), (.040, .140), (.09, .134), (.155, .110), (.198, .068), (.212, .02)], 56, .004), 'pale', R=LZ); q.add(lathe([(.228, -.018), (.238, -.014), (.238, .010), (.228, .014)], 56, .003), 'graphite', R=LZ); q.add(lathe([(0, .12), (.038, .12), (.038, .165), (.026, .172), (0, .172)], 28, .003), 'brass' if (i + j) % 3 == 0 else 'steel', R=LZ)
+        for a in range(6): t = math.radians(a * 60 + 20); q.add(bolt(.009, .006), 'steel', (math.cos(t) * .188, math.sin(t) * .188, .100), R=look([math.cos(t) * .75, math.sin(t) * .75, .7]))
+        if (i + 2 * j) % 3 == 1: q.add(rbox(.030, .075, .004, .001, 1), 'amber', (.0, .118, .143), rot=(-28, 0, 0))
+aim(m, 'spot_shells', V(.25, 2.32, .30), V(-.05, 1.55, -.55), energy=3.6, range=3, angle=66, color='#ffdcb4'); ql = F(m, V(0, 2.328, -.28), R=V.R, part='glow_shells'); ql.add(rbox(1.3, .012, .03, .004), 'glow_lamp')
+
 # ---- spare legs, hung in a row, and a bench of tool heads: port side
-K = on(11.0, -1, .16); K.add(rbox(3.2, 3.0, .08, .01), 'dark', (0, 1.5, -.66)); 
+K = on(11.0, -1, .28); K.add(rbox(3.2, 3.0, .08, .01), 'dark', (0, 1.5, -.66)); 
 def leg(f, k=1.0, bend=0):
     """A crawler's leg off the machine: hip, thigh, shin and claw, hanging."""
     f.add(lathe([(0, -.045), (.040, -.045), (.045, -.03), (.045, .03), (.040, .045), (0, .045)], 26, .004), 'graphite', R=LX); [f.add(pinned(.036, .010, 24, b=.001), 'steel', (s * .045, 0, 0), R=look(X * s)) for s in (-1, 1)]

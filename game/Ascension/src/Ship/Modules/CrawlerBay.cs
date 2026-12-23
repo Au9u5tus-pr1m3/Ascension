@@ -24,6 +24,13 @@ public partial class CrawlerBay : ArkModule
         for (int i = 0; i < 4; i++) { var b = _b[i] = new Bay { Head = Part($"mv_charge_{i + 1}"), Light = GetNodeOrNull<SpotLight3D>($"spot_dock_{i + 1}"), Travel = Mark($"charge_{i + 1}")?.F("travel", 0.16f) ?? 0.16f, Seat = Mark($"perch_{i + 1:00}")?.At.Origin ?? default }; b.Home = b.Head?.Position ?? default; b.LightE = b.Light?.LightEnergy ?? 0; }
         _tools = Part("mv_carousel"); AddChild(_look); AddUse("dock", "Look in", () => _look.Open(At("view_dock"), 46, 1.0f));
         Residents(Ark.I == null ? [1, 3, 4, 7, 8] : [2, 3, 7]);
+        if (Shot.I.Arg("dock") != "") { _ = TryDock(1); _ = TryDock(2); }
+    }
+    /// <summary>Review only (--dock 1): work the heads of an alcove by hand, let go, and write down what they did.</summary>
+    async Task TryDock(int i)
+    {
+        async Task Hold(float t) => await ToSignal(GetTree().CreateTimer(t), SceneTreeTimer.SignalName.Timeout);
+        await Hold(1); Dock(i, true); await Hold(2); bool down = Charging(i); Dock(i, false); await Hold(2); bool up = !Charging(i); Release(i); await Hold(2.4f); Shot.I.Log($"[crawler_bay] dock {i}: came down {down}, went up {up}, charging after release {Charging(i)}");
     }
     /// <summary>A few robots that are always here, long asleep. Their docks are taken off the list the working crawlers use.</summary>
     void Residents(int[] docks)

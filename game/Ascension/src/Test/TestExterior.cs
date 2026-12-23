@@ -47,16 +47,17 @@ public partial class TestExterior : Node3D
             // walk the starboard side and the spine at Noah's own pace, and note how near the robots let him come
             foreach (var (from, to) in new[] { (new Vector3(26, 0.05f, 3), 62f), (new Vector3(0, 0.05f, 3), 46f) })
             {
-                Noah.I.Place(from, 180, -14); await Wait(1.2); double t = 0, stuck = 0; float least = 9, z0 = from.Z; int bumps = 0, seen = 0; bool touching = false; var met = new HashSet<Crawler>(); int k = 0; double next = 4;
+                Noah.I.Place(from, 180, -14); await Wait(1.2); double t = 0, stuck = 0; float least = 9, z0 = from.Z; int bumps = 0, seen = 0; bool touching = false; var met = new HashSet<Crawler>(); int k = 0; double next = 4, inside = 0; float tight = 9; var pairs = new HashSet<(int, int)>();
                 while (Noah.I.GlobalPosition.Z < to && t < 60)
                 {
                     float d = (float)GetProcessDeltaTime(); t += d; var p = Noah.I.GlobalPosition; var m = Ark.I!.Places[Ark.I.Here]; float want = 0; if (m.Mark("path") is { } pm && pm.Props.TryGetValue("pts", out var v)) { var l = m.GlobalTransform.AffineInverse() * p; var ahead = v.EnumerateArray().Select(q => new Vector3((float)q[0].GetDouble(), 0, (float)q[1].GetDouble())).FirstOrDefault(q => q.Z > l.Z + 0.9f, new Vector3(0, 0, l.Z + 2)); var w = m.GlobalTransform * ahead - p; want = Mathf.Atan2(-w.X, -w.Z); } else want = Mathf.Pi;
                     Noah.I.Look = new Vector2(Mathf.LerpAngle(Noah.I.Look.X, want, 1 - Mathf.Exp(-d * 4)), Mathf.DegToRad(-14)); Noah.I.Drive = new Vector2(0, -1); if (p.Z - z0 < 0.002f) stuck += d; z0 = p.Z;
-                    bool touch = false; foreach (var c in CrawlerLife.I!.All) { if (c.Detail > 0 || c.Upward.Y < 0.7f) continue; var q = c.Standing - p; if (Mathf.Abs(q.Y) > 0.5f) continue; q.Y = 0; float g = q.Length(); if (g < 3) met.Add(c); least = Mathf.Min(least, g); if (g < 0.42f) touch = true; } if (touch && !touching) bumps++; touching = touch; seen = Math.Max(seen, CrawlerLife.I.Awake);
+                    bool touch = false; foreach (var c in CrawlerLife.I!.All) { if (c.Detail > 0 || c.Upward.Y < 0.7f) continue; var q = c.Standing - p; if (Mathf.Abs(q.Y) > 0.5f) continue; q.Y = 0; float g = q.Length(); if (g < 3) met.Add(c); least = Mathf.Min(least, g); if (g < 0.42f) { touch = true; if (!touching) GD.Print($"bump: robot {c.GetIndex()} {c.Now} arrived {c.Arrived} hold {c.Hold} at {c.Spot} aside {c.Aside} standing {c.Standing} facing {c.Facing}, Noah at {p} heading {Noah.I.Look.X:0.00} in {Ark.I.Here}"); } } if (touch && !touching) bumps++; touching = touch; seen = Math.Max(seen, CrawlerLife.I.Awake);
+                    var all = CrawlerLife.I.All; for (int i = 0; i < all.Count; i++) for (int j = i + 1; j < all.Count; j++) if (all[i].Detail < 2 && all[j].Detail < 2 && all[i].Upward.Dot(all[j].Upward) > 0.6f) { float g = all[i].Standing.DistanceTo(all[j].Standing); tight = Mathf.Min(tight, g); if (g < 0.36f) { if (pairs.Add((i, j))) foreach (var c in new[] { all[i], all[j] }) GD.Print($"tight {t:0.0}: robot {c.GetIndex()} {c.Now} arrived {c.Arrived} hold {c.Hold} detail {c.Detail} at {c.Spot} aside {c.Aside} standing {c.Standing} facing {c.Facing} up {c.Upward}"); inside += d; } }
                     if (t > next && DisplayServer.GetName() != "headless") { next = t + 4; Shot.I.Grab($"res://captures/walk_{(from.X > 5 ? "s" : "c")}{k++}.jpg"); }
                     await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                 }
-                Noah.I.Drive = null; GD.Print($"now at {Noah.I.GlobalPosition} in {Ark.I!.Here}"); Shot.I.Log($"walk from {from}: {t:0} s, met {met.Count} robots, nearest {least:0.00} m, walked into {bumps}, stood still {stuck:0.0} s, most awake {seen}, cost {CrawlerLife.I!.Cost:0.000} ms");
+                Noah.I.Drive = null; GD.Print($"now at {Noah.I.GlobalPosition} in {Ark.I!.Here}"); Shot.I.Log($"walk from {from}: {t:0} s, met {met.Count} robots, nearest {least:0.00} m, walked into {bumps}, stood still {stuck:0.0} s, most awake {seen}, robots inside each other {pairs.Count} times for {inside:0.0} s (nearest {tight:0.00} m), cost {CrawlerLife.I!.Cost:0.000} ms");
             }
             Shot.I.SaveLog("res://captures/game.png"); GetTree().Quit(); return;
         }
@@ -77,7 +78,7 @@ public partial class TestExterior : Node3D
             }
             d.QueueFree();
         }
-        foreach (var (id, r) in new[] { ("harvester", 72f), ("forge", 92f), ("cradle", 56f), ("seedrunner", 38f), ("lantern", 30f), ("warden", 42f) }) { if (Exterior.Ship(id) is not { } s) continue; AddChild(s); _cam.LookAtFromPosition(new Vector3(-0.72f, 0.36f, -0.78f) * r, new Vector3(0, 0, id == "forge" ? -8 : 0), Vector3.Up); _cam.Fov = 46; await Wait(0.7); Shot.I.Grab($"res://captures/ext_{id}.jpg"); s.QueueFree(); await Wait(0.1); }
+        foreach (var (id, r) in new[] { ("harvester", 72f), ("forge", 92f), ("cradle", 56f), ("seedrunner", 38f), ("lantern", 30f), ("warden", 42f), ("descender", 13f) }) { if (Exterior.Ship(id) is not { } s) continue; AddChild(s); _cam.LookAtFromPosition(new Vector3(-0.72f, 0.36f, -0.78f) * r, new Vector3(0, 0, id == "forge" ? -8 : 0), Vector3.Up); _cam.Fov = 46; await Wait(0.7); Shot.I.Grab($"res://captures/ext_{id}.jpg"); s.QueueFree(); await Wait(0.1); }
         Shot.I.SaveLog("res://captures/ext.png"); GetTree().Quit();
     }
     async Task Wait(double s) => await ToSignal(GetTree().CreateTimer(s), SceneTreeTimer.SignalName.Timeout);

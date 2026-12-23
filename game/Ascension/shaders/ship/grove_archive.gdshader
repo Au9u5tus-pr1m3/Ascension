@@ -33,6 +33,7 @@ void vertex() {
 	float scan = fract(t * 0.055) * 22.0 - 8.0; float d = p.y - scan; float band = exp(-d * d * 5.0); lit *= 1.0 + 2.2 * band; float tear = step(0.62, hash(floor(p.y * 3.0) + floor(t * 7.0))) * band * (1.0 - hold); p.x += tear * 0.09; p.z -= tear * 0.05;
 	float glitch = step(0.988, hash(floor(t * 5.0))) * step(0.5, hash(floor(p.y * 1.7) + floor(t * 5.0) * 3.0)) * (1.0 - hold); p.x += glitch * 0.14; lit *= 1.0 + glitch * 0.8;
 	lit *= COLOR.g * smoothstep(show * 1.08, show * 1.08 - 0.08, UV.y); lit *= 1.0 + near * 0.5;
+	lit *= mix(1.0, smoothstep(1.05, 2.1, length(p - life_at)), life);     // the picture of a tree makes room for the living thing
 	float rp = length(p - life_at) - ripple; lit *= 1.0 + 3.2 * exp(-rp * rp * 1.4) * step(0.01, ripple) * smoothstep(24.0, 12.0, ripple);
 	vec3 v = CAMERA_POSITION_WORLD - p; float dist = length(v); vec3 s = cross(NORMAL, v); s /= max(length(s), 1e-5);
 	float px = dist * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); float want = width * COLOR.b; float w = max(want, px * min_px);

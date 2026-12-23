@@ -24,7 +24,7 @@ uniform vec3 lift = vec3(0.0);
 uniform float sat = 1.0;
 uniform float contrast = 1.0;
 uniform float exposure = 1.0;
-uniform float fade = 1.0;
+uniform float fade = 0.0; // black until the film says otherwise
 uniform float flash = 0.0;
 uniform float news = 0.0;
 uniform float damage = 0.0;
@@ -94,8 +94,8 @@ void fragment() {
 	col = mix(col, vec3(1.0, 0.985, 0.96), clamp(flash, 0.0, 1.0));
 	if (news > 0.0) {
 		float sl = 0.5 + 0.5 * sin(UV.y * lines_v * 0.5 * 3.14159); col *= 1.0 - 0.10 * news * sl;
-		col += (h1(vec2(floor(UV.x * 460.0), floor(UV.y * lines_v * 0.5)) + f) - 0.5) * 0.050 * news;
-		col += vec3(0.02, 0.03, 0.045) * news * smoothstep(0.0, 0.02, fract(UV.y * 0.5 - clock * 0.09)) * (1.0 - smoothstep(0.02, 0.11, fract(UV.y * 0.5 - clock * 0.09)));
+		col += (h1(vec2(floor(UV.x * 460.0), floor(UV.y * lines_v * 0.5)) + f) - 0.5) * 0.050 * news * fade;
+		col += vec3(0.02, 0.03, 0.045) * news * fade * smoothstep(0.0, 0.02, fract(UV.y * 0.5 - clock * 0.09)) * (1.0 - smoothstep(0.02, 0.11, fract(UV.y * 0.5 - clock * 0.09)));
 	}
 	if (dmg > 0.001) {
 		col += vec3(0.20, 0.28, 0.34) * h1(floor(UV * vec2(430.0, 220.0)) + f) * dmg * (step(0.89, fine) * 0.4 + step(0.87, stripe) * step(0.6, h1(floor(UV * vec2(24.0, 44.0)) + f)) * 0.6);

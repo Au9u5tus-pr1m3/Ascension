@@ -334,7 +334,7 @@ public sealed partial class SurveySheet : Instrument
 
     void SiteCard()
     {
-        if (R.Site(_site) is not { } s) return; const float w = 408; var team = R.TeamAt(s.Id); var ready = R.Ready.ToList(); if (ready.Count > 0 && ready.All(c => c.Id != _craft)) _craft = Best(s); var craft = R.CraftOf(_craft); bool can = team == null && craft is { Status: CraftStatus.Ready } && s.Finds.Count > 0;
+        if (R.Site(_site) is not { } s) return; const float w = 436; var team = R.TeamAt(s.Id); var ready = R.Ready.ToList(); if (ready.Count > 0 && ready.All(c => c.Id != _craft)) _craft = Best(s); var craft = R.CraftOf(_craft); bool can = team == null && craft is { Status: CraftStatus.Ready } && s.Finds.Count > 0;
         float h = can ? 528 : 218; var o = Sheet(w, h, Amber); float x = o.X + 26, y = o.Y + 42, rw = w - 52;
         Text(new Vector2(x, y), R.SiteName(s.Id), Hud.SansBold, 29, Pale); Text(new Vector2(x + rw, y), $"{Math.Abs(s.Lat):0}°{(s.Lat < 0 ? "S" : "N")} {Math.Abs(s.Lon):0}°{(s.Lon < 0 ? "W" : "E")}", Hud.Mono, 16, Dim, HorizontalAlignment.Right, false);
         // what each pass has said about it
@@ -397,7 +397,7 @@ public sealed partial class SurveySheet : Instrument
         {
             var c = e.Choices[i]; int n = i; var b = new Rect2(x - 12, y, rw + 24, 58); string id = "choice" + i; bool hot = SpotBox(id, b, () => Choose(n)); float f = Ease(id, hot ? 1 : 0, 13); double risk = R.ChoiceRisk(c, t); bool helped = R.Helped(c, t); var rc = risk < 0.005 ? Pale with { A = 0.7f } : Heat(risk * 0.8);
             DrawRect(b, Amber with { A = (0.05f + 0.13f * f) * Alpha }, true); Line(b.Position, b.Position + new Vector2(0, b.Size.Y), Amber with { A = 0.4f + 0.6f * f }, 2 + 2 * f, 0); if (!Pad) Text(b.Position + new Vector2(20, 26), (i + 1).ToString(), Hud.Mono, 17, Dim, HorizontalAlignment.Center, false);
-            Text(b.Position + new Vector2(38, 26), c.Label, Hud.SansBold, 23, Mix(Pale, Colors.White, f)); var nc = c.Helps == "" ? Dim : helped ? Amber : Pale with { A = 0.6f }; float nx = 38; if (c.Helps != "") { Glyph(helped ? "Tick" : "Cross", b.Position + new Vector2(44, 41), 11, nc, 1.8f); nx = 56; } Text(b.Position + new Vector2(nx, 47), c.Helps == "" || helped ? c.Note : c.Note + ", and you have none", Hud.Sans, 18, nc);
+            Text(b.Position + new Vector2(38, 26), c.Label, Hud.SansBold, 23, Mix(Pale, Colors.White, f)); var nc = c.Helps == "" ? Dim : helped ? Amber : Pale with { A = 0.6f }; float nx = 38; if (c.Helps != "") { Glyph(helped ? "Tick" : "Cross", b.Position + new Vector2(44, 41), 11, nc, 1.8f); nx = 56; } Text(b.Position + new Vector2(nx, 47), c.Helps == "" || helped ? c.Note : c.Note.Contains("helps") ? c.Note.Replace("helps", "would help") : c.Note + ", and you have none", Hud.Sans, 18, nc);
             // risk as a short bar with its number
             float bx = b.End.X - 118; Line(new Vector2(bx, y + 20), new Vector2(bx + 56, y + 20), Pale with { A = 0.25f }, 3, 0); if (risk > 0.005) Line(new Vector2(bx, y + 20), new Vector2(bx + 56 * (float)Math.Min(1, risk / 0.6), y + 20), rc, 5, 0); Text(new Vector2(b.End.X - 12, y + 26), risk < 0.005 ? "safe" : $"{risk * 100:0}%", risk < 0.005 ? Hud.Sans : Hud.Mono, 18, rc, HorizontalAlignment.Right); if (risk >= 0.005) Text(new Vector2(b.End.X - 12, y + 47), t is { Hurt: true } ? "could lose her" : t == null ? "could limp home" : "risk", Hud.Sans, 16, rc, HorizontalAlignment.Right); y += 66;
         }

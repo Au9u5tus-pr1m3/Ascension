@@ -310,7 +310,7 @@ public partial class Expedition : Node
     async Task GroveStage()
     {
         if (_cold) { Stand(Stage.Grove); await Arrive("grove", Ark.Places["grove"].GlobalPosition + new Vector3(0, 0.02f, 1.2f), 180); }
-        Hud.I.Objective(""); Sfx.I.Play("grove_open"); await Wait(2.5); await Say.Lines("gr_1", "gr_2"); Hud.I.Objective("Plant what you brought", "In the middle of the Grove"); var end = new GroveEnding(Ark.Places["grove"]); AddChild(end); await end.Planted; Hud.I.Objective(""); Say.Queue("gr_3"); await Wait(3.5); await end.Grow(); await Say.Lines("gr_4", "gr_5"); await Wait(2); await Say.Lines("gr_6", "gr_7"); await end.Card();
+        Hud.I.Objective(""); Sfx.I.Play("grove_open"); await Wait(2.5); await Say.Lines("gr_1", "gr_2"); Hud.I.Objective("Plant what you brought", "In the middle of the Grove"); var end = new GroveEnding(Ark.Places["grove"]); AddChild(end); await end.Planted; Hud.I.Objective(""); N.CanUse = false; Say.Queue("gr_3"); await Wait(3.5); await end.Grow(); await Say.Lines("gr_4", "gr_5"); await Wait(2); await Say.Lines("gr_6", "gr_7"); await end.Card(); N.CanUse = true;
     }
     async Task Roam()
     {

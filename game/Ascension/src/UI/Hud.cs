@@ -17,7 +17,9 @@ public partial class Hud : CanvasLayer
     Label _dot = null!, _promptKey = null!, _promptText = null!, _objective = null!, _objectiveSub = null!, _speaker = null!, _caption = null!, _toast = null!, _clock = null!, _clockSub = null!, _hint = null!;
     HBoxContainer _prompt = null!;
     VBoxContainer _objBox = null!, _clockBox = null!;
-    float _bars, _barsTo, _toastTime;
+    float _bars, _barsTo, _toastTime, _lift;
+    /// <summary>Moves captions up by this much (at 1080 lines), to clear something drawn low in the picture.</summary>
+    public float Lift { get; set; }
 
     /// <summary>Hides everything except fades and captions.</summary>
     public bool Clean { get; set; }
@@ -77,12 +79,20 @@ public partial class Hud : CanvasLayer
         if (c is Label l) l.HorizontalAlignment = al;
     }
 
+    static GradientTexture2D? _shadeX, _shadeY;
+    static GradientTexture2D Shade(bool down) { var g = new Gradient { InterpolationMode = Gradient.InterpolationModeEnum.Cubic, Offsets = new[] { 0f, 0.35f, 0.7f, 1f }, Colors = new[] { new Color(1, 1, 1, 1), new Color(1, 1, 1, 0.80f), new Color(1, 1, 1, 0.26f), new Color(1, 1, 1, 0) } }; return new GradientTexture2D { Gradient = g, Width = down ? 4 : 256, Height = down ? 256 : 4, FillFrom = Vector2.Zero, FillTo = down ? new Vector2(0, 1) : new Vector2(1, 0) }; }
+    /// <summary>A smooth dark edge behind writing, from the left side or from the top.</summary>
+    public static void ShadeLeft(Control c, float width, float a) { _shadeX ??= Shade(false); c.DrawTextureRect(_shadeX, new Rect2(0, 0, width, c.Size.Y), false, new Color(0.008f, 0.007f, 0.006f, a)); }
+    public static void ShadeTop(Control c, float height, float a) { _shadeY ??= Shade(true); c.DrawTextureRect(_shadeY, new Rect2(0, 0, c.Size.X, height), false, new Color(0, 0, 0, a)); }
+
     // ---- prompts and text ----
     public void Prompt(string key, string text) { _promptKey.Text = key; _promptText.Text = text; _prompt.Visible = !Clean && text != ""; }
     public void NoPrompt() => _prompt.Visible = false;
 
+    public string ObjectiveNow { get; private set; } = "";
     public void Objective(string text, string sub = "")
     {
+        ObjectiveNow = text;
         if (_objective.Text == text && _objectiveSub.Text == sub) return;
         var t = CreateTween();
         t.TweenProperty(_objBox, "modulate:a", 0f, 0.25);
@@ -117,7 +127,7 @@ public partial class Hud : CanvasLayer
     public override void _Process(double delta)
     {
         float d = (float)delta;
-        _bars = Mathf.MoveToward(_bars, _barsTo, d * 0.8f);
+        _bars = Mathf.MoveToward(_bars, _barsTo, d * 0.8f); float up = Mathf.Max(Lift, Choose.IsOpen ? 470 : 0); if (_lift != up) { _lift = Mathf.MoveToward(_lift, up, d * 900); _speaker.OffsetTop = -176 - _lift; _speaker.OffsetBottom = -150 - _lift; _caption.OffsetTop = -150 - _lift; _caption.OffsetBottom = -50 - _lift; }
         var size = GetViewport().GetVisibleRect().Size;
         float h = Mathf.SmoothStep(0, 1, _bars) * Mathf.Max(0, (size.Y - size.X / 2.39f) * 0.5f);
         _barTop.Position = Vector2.Zero; _barTop.Size = new Vector2(size.X, h);

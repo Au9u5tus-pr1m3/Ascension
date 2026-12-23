@@ -32,6 +32,11 @@ public partial class SwitchgearJob : JobStation
         if (_drag > 0) { Noah.I.Hand.Reach(G.Grip(_drag), "lever"); Noah.I.Hand.Press = 0.6f; } else if (_on == 0) Noah.I.Hand.Reach(Stop.At("hand_isolator"), "grip"); else Noah.I.Hand.Rest();
         int shut = Enumerable.Range(1, 3).Count(i => _c[i] > 0.97f), moving = Enumerable.Range(1, 3).Count(i => _c[i] is > 0.1f and < 0.97f); bool set = _iso > 0.98f && _isoWant > 0.5f && shut == 1 && moving == 0 && _touched; _still = set ? _still + d : 0; if (_still > 0.9f) { int w = Enumerable.Range(1, 3).First(i => _c[i] > 0.97f); Game.I.S.Jobs.Power = (PowerRoute)w; Finish(Math.Max(0.4, 1 - 0.25 * _arcs), new[] { "", "jb_switch_engines", "jb_switch_sensors", "jb_switch_lab" }[w]); }
     }
+    protected override TestHands.Next? Coach()
+    {
+        if (_iso > 0.5f && _c[2] < 0.97f) return _isoWant > 0.5f ? new(TestHands.Act.Click, Go(OnScreen(Iso))) : null; if (_iso > 0.02f && _isoWant < 0.5f) return null;
+        if (_c[2] < 0.97f) return new(TestHands.Act.Drag, Go(OnScreen(At(2, _c[2]))), Go(OnScreen(At(2, 1)))); return _isoWant < 0.5f ? new(TestHands.Act.Click, Go(OnScreen(Iso))) : null;
+    }
     bool _touched; void Toggle() { _isoWant = _isoWant > 0.5f ? 0 : 1; if (_isoWant < 0.5f) _touched = true; Sfx.I.At("lever", G, -2, _isoWant > 0.5f ? 1.05f : 0.9f); }
     void Robot(float d) { _wait -= d; if (_wait > 0) return; if (_step == 0) { Toggle(); _step = 1; _wait = 1; } else if (_step == 1) { _v[2] = 2.4f; _step = 2; _wait = 1.6f; } else if (_step == 2) { Toggle(); _step = 3; } }
     public override void Paint(JobSheet s)
@@ -45,7 +50,7 @@ public partial class SwitchgearJob : JobStation
 public partial class GyroJob : JobStation
 {
     public override Job Kind => Job.Gyroscope; public override string UseName => "gyro"; protected override string Hands => "Take hold of an amber weight and slide it round its ring until the shaking stops";
-    protected override (string, string, string) Words => ("jb_gyro_how", "jb_gyro_good", "jb_gyro_fair");
+    protected override (string, string, string) Words => ("jb_gyro_how", "jb_gyro_good", "jb_gyro_fair"); protected override float Lift => 150;
     Gyroscope G => (Gyroscope)Stop; readonly float[] _at = new float[3], _true = new float[3], _w = { 1, 1, 1 }; int _on = -1, _drag = -1; float _still; readonly float[,] _trace = new float[3, 160]; int _head; float _tick, _grab; AudioStreamPlayer? _hum; bool _used;
     protected override void Start() { for (int i = 0; i < 3; i++) { _true[i] = Rand(0, Mathf.Tau); _at[i] = _true[i] + Rand(1.5f, 2.7f) * (Rand(0, 1) < 0.5f ? -1 : 1); } _still = 0; _used = false; _hum = Sfx.I.Bed("ui_scan_loop", -50, "Ui"); }
     protected override void Closing() { base.Closing(); G.Held = 0; _hum?.QueueFree(); _hum = null; }
@@ -61,6 +66,11 @@ public partial class GyroJob : JobStation
         _tick += d; while (_tick > 0.02f) { _tick -= 0.02f; _head = (_head + 1) % 160; for (int i = 0; i < 3; i++) _trace[i, _head] = (Mathf.Sin(T * (31 + i * 9)) * 0.7f + Mathf.Sin(T * (47 + i * 5) + i) * 0.3f) * _w[i]; }
         _still = worst < 0.05f && _drag < 0 ? _still + d : 0; if (_still > 1.0f) Finish(1); else if (_used && Input.IsActionJustPressed("use")) Finish(Mathf.Clamp(1 - sum / 3 * 1.35f, 0.1f, 0.95f));
     }
+    protected override TestHands.Next? Coach()
+    {
+        int i = _drag >= 0 && _w[_drag] > 0.02f ? _drag : Array.FindIndex(_w, w => w > 0.05f); if (i < 0) return new(TestHands.Act.Move, Test!.At); if (_drag >= 0 && _drag != i) return new(TestHands.Act.Move, Test!.At);
+        float go = Mathf.AngleDifference(_at[i], _true[i]); return new(TestHands.Act.Drag, Go(OnScreen(Bead(i, _at[i]))), Go(OnScreen(Bead(i, _at[i] + Mathf.Clamp(go, -0.35f, 0.35f)))));
+    }
     public override void Paint(JobSheet s)
     {
         float u = s.U; for (int i = 0; i < 3; i++) { var prev = OnScreen(Bead(i, _at[i] - 0.34f)); for (int k = -16; k <= 17; k++) { var q = OnScreen(Bead(i, _at[i] + k * 0.02f)); if (prev is { } a && q is { } b) s.DrawLine(a, b, Hud.Amber with { A = (_on == i || _drag == i ? 0.75f : 0.35f) * (1 - Mathf.Abs(k) / 18f) }, 4 * u, true); prev = q; } if (OnScreen(Bead(i, _at[i])) is { } p) { s.DrawCircle(p, (_drag == i ? 12 : 9) * u, Hud.Amber); s.Ring(p, _on == i || _drag == i ? 24 : 17, Hud.Amber with { A = 0.8f }, 2); } }
@@ -75,7 +85,8 @@ public partial class FibreJob : JobStation
     public override Job Kind => Job.FibreArch; public override string UseName => "fibre"; protected override string Hands => _found ? "Drag the loose plug to its socket and hold it still while the glass joins" : "Click a strand to send a light down it. One of them will not answer";
     protected override (string, string, string) Words => ("jb_fibre_how", "jb_fibre_good", "jb_fibre_fair");
     FibreArch G => (FibreArch)Stop; int _dead, _on = -1, _tests; bool _found, _held; float _join, _slow; readonly float[] _pulse = new float[13]; readonly int[] _known = new int[13]; Vector3 _plug, _vel; float _auto;
-    protected override void Start() { _dead = RandInt(3, 11); _found = _held = false; _tests = 0; _join = 0; _slow = 0; _on = -1; for (int i = 1; i <= 12; i++) { _pulse[i] = 0; _known[i] = 0; G.SetLive(i, 0.05f); G.SetMark(i, 0); } }
+    float _near; Transform3D _wide;
+    protected override void Start() { _near = 0; _wide = ViewAt; _dead = RandInt(3, 11); _found = _held = false; _tests = 0; _join = 0; _slow = 0; _on = -1; for (int i = 1; i <= 12; i++) { _pulse[i] = 0; _known[i] = 0; G.SetLive(i, 0.05f); G.SetMark(i, 0); } }
     protected override void Closing() { base.Closing(); for (int i = 1; i <= 12; i++) { G.SetMark(i, 0); if (i != _dead || Over) G.SetLive(i, 1); } }
     protected override void Left() { G.SetSeat(_dead, 1); G.SetLive(_dead, 1); }
     Vector3 Sock(int i) => G.Socket(i).Origin;
@@ -83,13 +94,17 @@ public partial class FibreJob : JobStation
     {
         for (int i = 1; i <= 12; i++) if (_pulse[i] > 0) { _pulse[i] = Mathf.Max(0, _pulse[i] - d / 0.9f); float p = _pulse[i]; G.SetLive(i, i == _dead ? (p > 0.72f ? 0.35f * GD.Randf() : 0.02f) : (_known[i] == 1 && p <= 0 ? 0.32f : 0.25f + 0.75f * p)); } else if (_known[i] == 1) G.SetLive(i, 0.3f);
         if (!_found) { int was = _on; _on = Nearest(Enumerable.Range(1, 12).Select(i => (i, Sock(i))), 70); if (Auto) { _auto -= d; if (_auto <= 0) { _auto = 0.35f; _on = ++_tests; Test(_on); return; } } if (was != _on) { if (was > 0) G.SetMark(was, 0); if (_on > 0) { G.SetMark(_on, 1); Sfx.I.Play("ui_move", -20, 1, "Ui"); } } if (_on > 0) Noah.I.Hand.Reach(new Transform3D(Stop.At("hand_fibre").Basis, Sock(_on) + Stop.At("hand_fibre").Basis * new Vector3(0, 0.02f, 0.10f)), "point"); else Noah.I.Hand.Rest(); if ((Clicked || Input.IsActionJustPressed("use")) && _on > 0) { _tests++; Test(_on); } return; }
-        _slow += d; var so = G.Socket(_dead); var n = so.Basis.Z.Normalized(); var goal = so.Origin; var plane = new Plane(Cam.GlobalBasis.Z, goal + n * 0.012f); if (Auto) { _held = true; _plug = _plug.Lerp(goal, 1 - Mathf.Exp(-d * 3)); }
+        _slow += d; var so = G.Socket(_dead); var n = so.Basis.Z.Normalized(); var goal = so.Origin; _near = Mathf.MoveToward(_near, 1, d / 1.4f); { float k = Ease(_near); var eye = goal + (_wide.Origin - goal).Normalized() * 0.52f + _wide.Basis.X * 0.05f; var look = goal + _wide.Basis.X * 0.035f - _wide.Basis.Y * 0.03f; var near = new Transform3D(Basis.LookingAt((look - eye).Normalized(), Vector3.Up), eye); ViewAt = new Transform3D(new Basis(_wide.Basis.GetRotationQuaternion().Slerp(near.Basis.GetRotationQuaternion(), k)), _wide.Origin.Lerp(near.Origin, k)); } var plane = new Plane(Cam.GlobalBasis.Z, goal + n * 0.012f); if (Auto) { _held = true; _plug = _plug.Lerp(goal, 1 - Mathf.Exp(-d * 3)); }
         else if (Clicked && OnScreen(_plug) is { } sp && sp.DistanceTo(Pointer) < 90 * GetViewport().GetVisibleRect().Size.Y / 1080f) { _held = true; Sfx.I.Play("fibre_pick", -4); } else if (!Holding && _held) { _held = false; }
         if (_held && !Auto && Ray(plane) is { } hit) { var sway = new Vector3(Mathf.Sin(T * 1.9f) + 0.5f * Mathf.Sin(T * 4.3f), Mathf.Cos(T * 1.5f) + 0.4f * Mathf.Sin(T * 3.7f), Mathf.Sin(T * 1.1f)) * 0.0045f; _vel = _vel.Lerp((hit + sway - _plug) * 9, 1 - Mathf.Exp(-d * 10)); _plug += _vel * d; } else if (!_held) { _plug = _plug.Lerp(goal + so.Basis * new Vector3(0.01f, -0.085f, 0.06f), 1 - Mathf.Exp(-d * 3)); }
         var off = _plug - goal; float err = (off - Cam.GlobalBasis.Z * off.Dot(Cam.GlobalBasis.Z)).Length(); _err = err; _join = Mathf.Clamp(_join + (_held && err < 0.011f ? d / 1.7f : -d * 0.8f), 0, 1); G.HoldPlug(_dead, _plug); G.SetLive(_dead, _join * 0.6f * (0.6f + 0.4f * GD.Randf())); G.SetMark(_dead, 0.5f + 0.5f * _join); Noah.I.Hand.Reach(new Transform3D(Stop.At("hand_fibre").Basis, _plug + Stop.At("hand_fibre").Basis * new Vector3(0, 0.02f, 0.06f)), "pinch");
         if (_join >= 1) { G.Join(_dead); for (int i = 1; i <= 12; i++) G.SetLive(i, 1); Finish(Mathf.Clamp(1.25f - _slow / 26f, 0.35f, 1)); }
     }
     float _err;
+    protected override TestHands.Next? Coach()
+    {
+        if (!_found) { for (int i = 1; i <= 12; i++) if (_known[i] == 0) return new(TestHands.Act.Click, Go(OnScreen(Sock(i)))); return null; } return new(TestHands.Act.Drag, Go(OnScreen(_plug)), Go(OnScreen(Sock(_dead))));
+    }
     void Test(int i)
     {
         if (i is < 1 or > 12) return; _pulse[i] = 1; if (i != _dead) { _known[i] = 1; Sfx.I.Play("sample_light", -10, 0.8f + i * 0.05f); return; }

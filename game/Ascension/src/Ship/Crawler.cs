@@ -123,6 +123,8 @@ public partial class Crawler : Node3D
     }
     /// <summary>Set the feet down where the robot is now, after a time out of sight.</summary>
     public void Settle() { if (_dead || _legs[0] == null) return; Root(); foreach (var l in _legs) { l.At = Goal(l, 0, out l.Norm); l.Up = false; l.T = 1; } Solve(); }
+    /// <summary>Take the sidestep at once. For a robot nobody has seen yet.</summary>
+    public void StepAside() => _off = Aside - _up * Aside.Dot(_up);
     /// <summary>Turn one direction towards another. Safe when they are the same or opposite.</summary>
     static Vector3 Lean(Vector3 a, Vector3 b, float t) { var v = a.Lerp(b, t); if (v.LengthSquared() < 0.02f) v += (Mathf.Abs(a.Y) < 0.9f ? Vector3.Up : Vector3.Right) * 0.2f; return v.Normalized(); }
     static Vector3 Flat(Vector3 f, Vector3 up) { f -= up * f.Dot(up); if (f.LengthSquared() < 1e-5f) { f = Mathf.Abs(up.Y) < 0.9f ? Vector3.Up : Vector3.Forward; f -= up * f.Dot(up); } return f.Normalized(); }
@@ -221,7 +223,8 @@ public partial class Crawler : Node3D
         float low = Now switch { Mode.Sleep => -0.105f, Mode.Weld => -0.030f, Mode.Drill => -0.045f, Mode.Inspect => -0.012f, _ => 0 }; if (Watch is { } w && w.DistanceTo(_at) < 1.7f && _track == null && Now == Mode.Stand) low -= 0.035f;
         _crouch = Mathf.Lerp(_crouch, low, 1 - Mathf.Exp(-dt * 3.2f)); float y = (front + back + port + star) / 12f;
         float breathe = Mathf.Sin(_clock * 1.1f) * 0.0022f, work = Working ? Mathf.Sin(_clock * 5.3f) * 0.0014f : 0;
-        _bobV += (-_bob * 210f - _bobV * 17f) * dt; _bob += _bobV * dt;
+        for (float left = dt; left > 1e-5f; left -= 0.02f) { float h = Mathf.Min(left, 0.02f); _bobV += (-_bob * 210f - _bobV * 17f) * h; _bob += _bobV * h; } // small steps, or a slow frame throws the body off its legs
+        if (!float.IsFinite(_bob) || !float.IsFinite(_bobV)) _bob = _bobV = 0;
         _sway = _sway.Lerp(sway, 1 - Mathf.Exp(-dt * 9));
         var lean = new Vector3(Mathf.Atan2((front - back) / 2f, 0.47f) * 0.8f - _lean.X, 0, Mathf.Atan2((star - port) / 3f, 0.6f) * 0.7f);
         float gaze = Now == Mode.Stand && Watch is { } wn && wn.DistanceTo(_at) < 3.2f ? 0.16f : Now == Mode.Weld ? -0.07f : 0; lean.X += gaze + (_v > 0.02f ? -0.03f * _v / 0.4f : 0);

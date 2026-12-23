@@ -36,9 +36,9 @@ for i, q in enumerate(QC):
     F = Frame(m, r.at(q, XO), R=rotm(0, r.yaw(q), 0) @ rotm(LEAN, 0, 0)); frames_.append(F); nw = 5; pt = WD / nw
     for j in range(nw):
         F.add(pack(A0, A1, round(pt - .010, 4), round(TH + g.choice([0, .004, .008]), 4)), 'winding', (0, 0, (j + .5) * pt - WD / 2))
-        if j: F.add(rail(arc(RI + TH / 2, A0, A1, 40), .012, TH - .03, .002, 0), 'dark', (0, 0, j * pt - WD / 2))
+        if j: quiet(F.add(rail(arc(RI + TH / 2, A0, A1, 40), .012, TH - .03, .002, 0), 'dark', (0, 0, j * pt - WD / 2)))
     for sz in (-1,):
-        for j in range(7): rr = RI + .045 + (j + .5) * (TH - .09) / 7; F.add(scale_uv(rail(arc(rr, A0 + 1, A1 - 1, 72), .016, (TH - .09) / 7 - (.004 if j % 3 else .010), .0035, 0), 9.0, 1.0), 'winding' if j != 5 or sz > 0 else 'dark', (0, 0, sz * (WD / 2 + .004)))
+        for j in range(7): rr = RI + .045 + (j + .5) * (TH - .09) / 7; quiet(F.add(scale_uv(rail(arc(rr, A0 + 1, A1 - 1, 72), .016, (TH - .09) / 7 - (.004 if j % 3 else .010), .0035, 0), 9.0, 1.0), 'winding' if j != 5 or sz > 0 else 'dark', (0, 0, sz * (WD / 2 + .004))))
     # back iron: a heavy ribbed arch outside the copper
     F.add(rail(arc(RI + TH + .15, -30, 210, 48), .60, .20, .024, 0), 'graphite'); F.add(rail(arc(RI + TH + .03, -30, 210, 48), .66, .05, .012, 0), 'gun')
     for a in np.arange(-24, 206, 11.5): F.add(rbox(.66, .17, .05, .009, 1), 'dark', P(RI + TH + .17, a), R=tang(a))
@@ -58,9 +58,9 @@ for i, q in enumerate(QC):
         F.socks([P(RI - .0375, a) + [0, 0, z] for z in (-.20, .20)], -T[:, 1], .013)
     # feet: foil, hose clamps, a cast shoe, cooling pipes
     for sd in (1, -1):
-        F.add(wrap(sd, i * 3.1 + sd), 'foil')
+        quiet(F.add(wrap(sd, i * 3.1 + sd), 'foil'))
         for a in ((-15, -26) if sd > 0 else (195, 206)):
-            T = tang(a); c = P(RI + TH / 2, a); F.add(girdle(WD / 2 + .052, TH / 2 + .058, .030, .007), 'steel', c, R=T); e = c + T @ np.array([(-.20 if a % 2 else .12), -(TH / 2 + .066), 0]); F.add(prism(octo(.085, .038, .008), .030, .005), 'steel', e, R=T @ rotm(90, 0, 0)); F.add(lathe([(0, -.036), (.0105, -.036), (.0105, .036), (0, .036)], 12, .001), 'brass', e - T[:, 1] * .014, R=look(T[:, 0]))
+            T = tang(a); c = P(RI + TH / 2, a); quiet(F.add(girdle(WD / 2 + .052, TH / 2 + .058, .030, .007), 'steel', c, R=T)); e = c + T @ np.array([(-.20 if a % 2 else .12), -(TH / 2 + .066), 0]); F.add(prism(octo(.085, .038, .008), .030, .005), 'steel', e, R=T @ rotm(90, 0, 0)); F.add(lathe([(0, -.036), (.0105, -.036), (.0105, .036), (0, .036)], 12, .001), 'brass', e - T[:, 1] * .014, R=look(T[:, 0]))
         F.add(girdle(WD / 2 + .020, TH / 2 + .022, .026, .024), 'brass', P(RI + TH / 2, -10.2 if sd > 0 else 190.2), R=tang(-10.2 if sd > 0 else 190.2))
         G = Frame(m, r.at(q, 0), r.yaw(q)); kx = sd * (.725 + .04); bz = lambda poly, ln, mt, b=.016, z=0: G.add(prism([(kx + sd * x, y) for x, y in poly], ln, b, 3), mt, (0, 0, z))
         bz([(.0, -.08), (.0, .12), (.05, .17), (1.35, .17), (1.35, -.08)], .92, 'graphite'); bz([(.02, .10), (.02, .27), (.085, .37), (.235, .37), (.30, .26), (.30, .10)], .60, 'graphite'); bz([(1.06, .1), (1.06, .74), (1.18, .98), (1.60, .98), (1.60, .1)], .80, 'dark', .02)

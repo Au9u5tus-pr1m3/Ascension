@@ -14,7 +14,7 @@ public partial class Shot : Node
     public static Shot I { get; private set; } = null!;
     public Dictionary<string, string> Args { get; } = new();
     public bool Active => Args.ContainsKey("shot") || Args.ContainsKey("play") || Args.ContainsKey("views");
-    double _t, _next, _dieAt; int _n; Camera3D? _cam; readonly System.Text.StringBuilder _log = new(); ulong _t0;
+    int _child = -1; double _look; System.Diagnostics.Process? _parent; double _t, _next, _dieAt; int _n; Camera3D? _cam; readonly System.Text.StringBuilder _log = new(); ulong _t0;
 
     public override void _EnterTree()
     {
@@ -22,6 +22,13 @@ public partial class Shot : Node
         var a = OS.GetCmdlineUserArgs().ToList();
         if (a.Count == 0 && Godot.FileAccess.FileExists("res://autotest.txt")) a = Godot.FileAccess.GetFileAsString("res://autotest.txt").Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).ToList();
         for (int i = 0; i < a.Count; i++) if (a[i].StartsWith("--")) Args[a[i][2..]] = i + 1 < a.Count && !a[i + 1].StartsWith("--") ? a[++i] : "1";
+        if (Args.TryGetValue("exe", out var exe))
+        {
+            // try the finished, exported game: start it as our own child, wait for it, and end when it does
+            var c = new List<string> { "--" }; for (int i = 0; i < a.Count; i++) { if (a[i] == "--exe") { i++; continue; } c.Add(a[i]); } c.AddRange(new[] { "--out", ProjectSettings.GlobalizePath("res://captures"), "--parent", OS.GetProcessId().ToString() });
+            _child = OS.CreateProcess(ProjectSettings.GlobalizePath("res://") + exe, c.ToArray()); GD.Print($"[shot] started {exe} as {_child}"); Args.Clear(); Args["idle"] = "1"; _t0 = Time.GetTicksMsec(); return;
+        }
+        if (Args.TryGetValue("parent", out var par)) try { _parent = System.Diagnostics.Process.GetProcessById(int.Parse(par)); } catch { GetTree().Quit(); }
         _dieAt = Args.ContainsKey("gpu") || Args.ContainsKey("play") || Args.ContainsKey("shot") || Args.ContainsKey("views") ? F(Arg("max", "170")) : 0;
         Gfx.ShotMode = (Args.ContainsKey("shot") || Args.ContainsKey("views")) && !Args.ContainsKey("gpu");
         if (Args.TryGetValue("haste", out var h)) Say.Haste = F(h);
@@ -40,13 +47,20 @@ public partial class Shot : Node
     public static double F(string s) => double.Parse(s, CultureInfo.InvariantCulture);
     public string Arg(string k, string d = "") => Args.TryGetValue(k, out var v) ? v : d;
 
+    /// <summary>Where a review file really goes. An exported game cannot write beside itself, so tests name a folder with --out.</summary>
+    string Real(string p) { if (Arg("out") is { Length: > 0 } o && p.StartsWith("res://captures")) return o + p["res://captures".Length..]; return p.StartsWith("res://") || p.StartsWith("user://") ? ProjectSettings.GlobalizePath(p) : p; }
+
     /// <summary>Write a line to the review log (saved beside the pictures).</summary>
     public void Log(string s) { _log.AppendLine($"{_t,8:0.00} {s}"); GD.Print(s); }
 
     public override void _Process(double delta)
     {
+        if (_child > 0 && !OS.IsProcessRunning(_child)) { _child = -1; GD.Print("[shot] the exported game has closed"); GetTree().Quit(); return; }
+        // stopping the run that started this game stops this game too
+        if (_parent != null && (_look += delta) > 0.5) { _look = 0; if (_parent.HasExited) { SaveLog("res://captures/play.png"); GetTree().Quit(); return; } }
         // a review run never outlives its welcome on Praj's PC
         if (_dieAt > 0 && (Time.GetTicksMsec() - _t0) / 1000.0 > _dieAt) { _dieAt = 0; Log("TIME LIMIT reached"); SaveLog(Args.ContainsKey("play") ? "res://captures/play.png" : Arg("shot", "res://captures/views.png")); GetTree().Quit(); return; }
+        if (Args.ContainsKey("play") && (_scan += delta) > 1.5) { _scan = 0; Broken(GetTree().Root); }
         if (!Args.TryGetValue("shot", out var path)) return;
         _t += delta;
         if (_cam == null && Args.TryGetValue("cam", out var c))
@@ -63,14 +77,22 @@ public partial class Shot : Node
         if (_n >= count) { SaveLog(path); GetTree().Quit(); }
     }
 
+    double _scan; readonly HashSet<string> _bad = new();
+    /// <summary>Names anything whose place has turned into nonsense, once each.</summary>
+    void Broken(Node n)
+    {
+        if (n is Node3D d && !d.GlobalTransform.IsFinite()) { var p = n.GetPath().ToString(); if (_bad.Count < 12 && _bad.Add(p)) { Log($"PROBLEM: broken place at {p}, {n.GetType().Name}, own {d.Transform}"); SaveLog("res://captures/live.png"); } return; }
+        foreach (var c in n.GetChildren()) Broken(c);
+    }
+
     public void Grab(string path)
     {
         var img = GetViewport().GetTexture().GetImage();
-        if (path.StartsWith("res://") || path.StartsWith("user://")) path = ProjectSettings.GlobalizePath(path);
+        path = Real(path);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         if (path.EndsWith(".jpg")) img.SaveJpg(path, 0.92f); else img.SavePng(path);
         Log($"[shot] {path} at {_t:0.00}s, draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}, tris {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)}, vram {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB, wall {(Time.GetTicksMsec() - _t0) / 1000.0:0.0}s");
     }
 
-    public void SaveLog(string beside) { try { var p = beside.StartsWith("res://") ? ProjectSettings.GlobalizePath(beside) : beside; File.WriteAllText(Path.ChangeExtension(p, ".log"), $"gpu {RenderingServer.GetVideoAdapterName()}\n{_log}"); } catch { } }
+    public void SaveLog(string beside) { try { var p = Real(beside); Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllText(Path.ChangeExtension(p, ".log"), $"gpu {RenderingServer.GetVideoAdapterName()}\n{_log}"); } catch { } }
 }

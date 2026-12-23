@@ -75,7 +75,7 @@ def shed(r, h, n):
     """A stacked white insulator, standing along +Y."""
     P = [(0, 0), (r * .60, 0)]; k = h / n
     for i in range(n): y = i * k; P += [(r * .60, y + k * .14), (r * .96, y + k * .30), (r, y + k * .46), (r * .94, y + k * .60), (r * .60, y + k * .74)]
-    return lathe(P + [(r * .60, h), (0, h)], 40, r * .07, n=2)
+    return lathe(P + [(r * .60, h), (0, h)], 28, r * .07, n=1)
 def insulator(F, at, d=(0, 1, 0), r=.07, h=.26, n=4, base='gun', cap='brass'):
     """Insulator with its metal foot and cap. Returns the point at its top."""
     at = np.asarray(at, float); d = unit(d); R = look(d); F.add(lathe([(0, 0), (r * 1.12, 0), (r * 1.12, r * .22), (r * .92, r * .42), (0, r * .42)], 32, r * .06), base, at, R=R)
@@ -197,18 +197,22 @@ def duct(r, side, s0, s1, x=1.33, y=2.60, a=.52, b=.40):
     for i, (dx, yy, rr, mt) in enumerate(((-.36, 2.215, .024, 'brass'), (-.30, 2.21, .018, 'copper'), (-.10, 2.17, .035, 'steel'), (.12, 2.16, .05, 'dark'))): m.add(tube(r.line(s0, s1, side * (x + dx + .12), yy, .3), rr, 11, 0), mt)
     for c in np.arange(s0 + .4, s1 - .2, 1.05): F = Frame(m, r.at(c, side * (x - .20), 2.205), r.yaw(c)); F.add(prism(octo(.24, .085, .02), .045, .008), 'pale' if g.random() < .5 else 'gun'); F.bolts([(q2, -.03, -.0225) for q2 in (-.09, .09)], (0, 0, -1), .008)
 
+QUIET = set()
+def quiet(q): QUIET.add(id(q)); return q   # this piece lies on something bigger: it needs no shadow of its own
 def finish(m, step=3.7):
-    """Cut the still parts into lengths, so lamps and the camera only draw what is near them, then save."""
+    """Cut the still parts into lengths, so lamps and the camera only draw what is near them, then save.
+    Small fittings and thin covers go into parts called fine_glass_n: the ship gives nothing with 'glass' in its name a shadow, so the lamps skip them."""
     n = max(1, round(m.L / step)); B = m.parts.pop('body'); old = m.parts; m.parts = {}
     for i in range(n): m.parts[f'body_{i + 1}'] = Part()
+    for i in range(n): m.parts[f'fine_glass_{i + 1}'] = Part()
     for mt, lst in B.by.items():
         for t in lst:
-            z = t[0].V[:, 2]; a, b = z.min(), z.max()
+            V = t[0].V; lo, hi = V.min(0), V.max(0); d = np.sort(hi - lo); a, b = lo[2], hi[2]; tag = 'fine_glass' if mt != 'black' and (id(t[0]) in QUIET or len(t[0].T) <= 18 or d[2] < .075 or (d[1] < .042 and d[2] < .5) or (d[0] < .031 and mt != 'dark')) else 'body'
             if b - a > step * 1.6 and len(t[0].T) > 60:   # long pipes and rails are cut where they cross
-                c = np.clip((t[0].V[t[0].T, 2].mean(1) / m.L * n).astype(int), 0, n - 1)
-                for i in np.unique(c): T = t[0].T[c == i]; u, inv = np.unique(T, return_inverse=True); q = t[0]; m.parts[f'body_{i + 1}'].by.setdefault(mt, []).append((Piece(q.V[u], inv.reshape(-1, 3), q.N[u], q.W[u], q.U[u]), t[1], t[2]))
-            else: m.parts[f'body_{int(np.clip((a + b) / 2 / m.L * n, 0, n - 1)) + 1}'].by.setdefault(mt, []).append(t)
-    m.parts.update(old); return m.save()
+                c = np.clip((V[t[0].T, 2].mean(1) / m.L * n).astype(int), 0, n - 1)
+                for i in np.unique(c): T = t[0].T[c == i]; u, inv = np.unique(T, return_inverse=True); q = t[0]; m.parts[f'{tag}_{i + 1}'].by.setdefault(mt, []).append((Piece(q.V[u], inv.reshape(-1, 3), q.N[u], q.W[u], q.U[u]), t[1], t[2]))
+            else: m.parts[f'{tag}_{int(np.clip((a + b) / 2 / m.L * n, 0, n - 1)) + 1}'].by.setdefault(mt, []).append(t)
+    m.parts.update(old); k = lambda s_: sum(len(q.T) for nm, p in m.parts.items() if nm.startswith(s_) for l in p.by.values() for q, _, _ in l); print(f'  shadow casters {k("body"):,}, small fittings {k("fine"):,}'); return m.save()
 
 def ways(m, tag, pts, kind='floor', up=(0, 1, 0), loop=False):
     """Crawler path points in a chain. Their own +y is the surface normal and -z the way ahead."""

@@ -15,7 +15,7 @@ def solid(path):
         n = g['nodes'][i]; R2 = R @ (qm(n['rotation']) if 'rotation' in n else np.eye(3)); t2 = t + R @ np.array(n.get('translation', [0, 0, 0]), float); nm = n['name']
         if 'mesh' in n and not nm.endswith('-colonly') and not nm.startswith(('mv_', 'glow_')):
             for p in g['meshes'][n['mesh']]['primitives']:
-                if g['materials'][p['material']]['name'].startswith(('glass', 'glow')): continue
+                if (mn := g['materials'][p['material']]['name']).startswith(('glass', 'glow')) and not mn.startswith('glass_floor'): continue
                 v = acc(p['attributes']['POSITION']) @ R2.T + t2; V.append(v); T.append(acc(p['indices']).reshape(-1, 3).astype(np.int64) + o); o += len(v)
         for c in n.get('children', []): walk(c, R2, t2)
     for r in g['scenes'][0]['nodes']: walk(r, np.eye(3), np.zeros(3))
@@ -59,10 +59,23 @@ def settle(s, S):
                 t = float(cast(s, [p + v * o], [-v], o + .7)[0]); room = float(cast(s, [p + v * o], [v], .5)[0])
                 if t < o + .699 and room > .15:
                     a1 = unit(np.cross(v, (0, 1., 0)) if abs(v[1]) < .9 else (1., 0, 0)); a2 = np.cross(v, a1); G_ = np.array([p + v * (o + .02) + a1 * i * .24 + a2 * j * .24 for i in (-1, 0, 1) for j in (-1, 0, 1)]); q = o + .02 - cast(s, G_, np.repeat(-v[None], 9, 0), 1.2); good = np.abs(q - (o - t)) < .14; sc = abs(o - t) + pen + (1 - good.mean()) * .9; best = (sc, v, o - t, good.mean()) if best is None or sc < best[0] - .02 else best; break
-        if best and (best[3] >= .5 or k == 'floor' or hull): S[n] = (p + best[1] * float(np.clip(best[2], -.46, .36)), best[1], k, hull)
+        if best and (best[3] >= .64 or k == 'floor' or hull): S[n] = (p + best[1] * float(np.clip(best[2], -.46, .36)), best[1], k, hull)
         elif k != 'floor' and not hull: bad.append(n)
     for n in bad: S.pop(n)
     return bad
+def footing(s, P, N, d):
+    """Share of the six feet that find metal, at each of these places."""
+    P, N, d = (np.atleast_2d(np.asarray(v, float)) for v in (P, N, d)); X = np.cross(d, N); X /= np.linalg.norm(X, axis=1, keepdims=True) + 1e-9; d = np.cross(N, X)
+    return np.array([cast(s, P + X * x + d * z + N * .30, -N, .56) < .559 for x in (-.31, .31) for z in (-.25, 0, .25)]).mean(0)
+def loose(s, d, S):
+    """Work spots from markers whose standing place hangs in the air. The place is worked out as CrawlerLife.AddSpot does."""
+    out = []; ids = [v for v in S.values()]
+    for m in d['markers']:
+        if not m['name'].startswith('weld_') or not ids: continue
+        at = np.array(m['pos'], float); p, up, k, hull = min(ids, key=lambda v: np.linalg.norm(v[0] - at)); f = at - p; f = f - up * (f @ up); L = np.linalg.norm(f)
+        if hull or k == 'floor' or L < .32: continue
+        if footing(s, p + f / L * (L - .31), up, f / L)[0] < .6: out.append(m['name'])
+    return out
 def line(a, na, b, nb):
     """Straight run, by way of the corner where two surfaces meet. As Track.To in Crawler.cs."""
     P = [(a, na)]
@@ -95,6 +108,10 @@ if __name__ == '__main__':
         t = time.time(); S, L, P = stops(id, json.load(open(j)))
         if not L and (len(P) < 3 or id in QUIET): continue
         s = solid(glb); bad = settle(s, S); L = {(a, b) for a, b in L if a in S and b in S and S[a][1] @ S[b][1] > -.3 and np.linalg.norm(S[a][0] - S[b][0]) < 6.5}
+        for a, b in sorted(L):
+            if S[a][3] or min(S[a][1][1], S[b][1][1]) > .7: continue
+            q = np.array([v[:6] for v in fit(s, S[a], S[b])], float)
+            if len(q) > 1 and footing(s, q[:, :3], q[:, 3:], np.gradient(q[:, :3], axis=0)).mean() < .58: L.discard((a, b))
         if sum(not S[a][3] for a, b in L) < 6 and len(P) >= 3 and id not in QUIET: lanes(P, S, L)
-        used = {n for l in L for n in l}; bad += [n for n in S if n not in used]; S = {n: v for n, v in S.items() if n in used}; R[id] = {f'{a}>{b}': fit(s, S[a], S[b]) for a, b in sorted(L)}; h = [q for v in R[id].values() for q in v]; R[id].update({'@' + n: [round(float(x), 3) for x in (*v[0], *v[1])] for n, v in S.items()}); print(f'{id}: {len(S)} way points ({len(bad)} left out: nothing to stand on), {len(L)} stretches, {len(h)} samples, {time.time() - t:.1f}s', flush=True)
+        used = {n for l in L for n in l}; bad += [n for n in S if n not in used]; S = {n: v for n, v in S.items() if n in used}; R[id] = {f'{a}>{b}': fit(s, S[a], S[b]) for a, b in sorted(L)}; h = [q for v in R[id].values() for q in v]; R[id].update({'@' + n: [round(float(x), 3) for x in (*v[0], *v[1])] for n, v in S.items()}); air = loose(s, json.load(open(j)), S); R[id].update({'loose': air} if air else {}); print(f'{id}: {len(S)} way points ({len(bad)} left out: nothing to stand on; work spots in the air: {len(air)}), {len(L)} stretches, {len(h)} samples, {time.time() - t:.1f}s', flush=True)
     json.dump(R, open(f, 'w'), separators=(',', ':')); print(round(os.path.getsize(f) / 1e3), 'KB')

@@ -69,7 +69,7 @@ internal sealed partial class ProStageSet : ProFilmSet
     static readonly double[] Beats = { 35.48, 35.66, 36.20, 36.48, 36.68, 37.2, 37.34, 37.48, 37.56, 38.33, 38.64, 38.96, 39.22, 39.56, 39.78, 40.38, 40.51, 41.01, 41.48, 41.72, 42.04, 42.76, 43.57, 44.32, 44.51, 45.44, 45.82, 46.12, 46.68, 47.6, 47.96, 48.7, 49.48, 50.14, 50.22, 50.8, 51.34, 52.77, 53.22, 53.38, 54.1, 54.53, 54.72, 55.04, 55.5, 55.9 };
     public override void Build()
     {
-        Env = PKit.Env(L(0.5f, 0.62f, 0.85f), 0.02f, 1.0f); Haze(Env, 0.020f, 34, L(0.86f, 0.92f, 1f), 0.40f); Env.SsrEnabled = true; Env.SsrMaxSteps = 48;
+        Env = PKit.Env(L(0.5f, 0.62f, 0.85f), 0.02f, 1.0f); Haze(Env, 0.0125f, 34, L(0.86f, 0.92f, 1f), 0.40f); Env.SsrEnabled = true; Env.SsrMaxSteps = 48;
         ProLook = new(V(0.86f, 0.98f, 1.14f), V(0.97f, 1f, 1.04f), V(1f, 1f, 1.0f), 0.80f, 1.36f, 1f, 0.055f, 0.40f, 0.45f, 0f, 0.55f, 0.0024f);
         Ground(Shade("floor_tiles", ("base", L(0.018f, 0.019f, 0.022f)), ("tile", 1.8f), ("gloss", 0.09f), ("vents", 0f)), 90, 70, V(0, 0, 10));
         var plat = new CylinderMesh { TopRadius = 6.2f, BottomRadius = 6.3f, Height = 0.86f, RadialSegments = 96, Rings = 1 }; Put(this, plat, At(V(0, 0.43f, -3.2f)), Shade("floor_tiles", ("base", L(0.05f, 0.052f, 0.056f)), ("tile", 1.2f), ("gloss", 0.12f), ("vents", 0f))); foreach (var (r, y) in new[] { (6.27f, 0.80f), (6.30f, 0.12f) }) Put(this, new TorusMesh { InnerRadius = r, OuterRadius = r + 0.05f, Rings = 96, RingSegments = 8 }, At(V(0, y, -3.2f)), Shade("flat_glow", ("tint", L(0.85f, 0.93f, 1f)), ("energy", y > 0.5f ? 5f : 1.4f)), false);

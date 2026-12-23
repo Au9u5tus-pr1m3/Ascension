@@ -1,5 +1,7 @@
 """Noah's chair. It rides a rail, turns to face the glass, and folds its controls in around him. Faces -z; origin on the rail."""
-from kit import *; from parts_lead import *
+from parts_bow import *
+from parts_bow import _head, _scr
+from parts_lead import knob
 m = Mod('chair', 0, 77); g = m.rng; Y = np.array([0, 1., 0])
 # ---- carriage on the rail
 m.add(prism(octo(.98, 1.16, .20), .10, .018, 3), 'graphite', (0, .13, 0), rot=(-90, 0, 0)); m.add(prism(octo(.86, 1.02, .18), .05, .012, 3), 'pale', (0, .195, 0), rot=(-90, 0, 0)); m.add(prism(octo(.60, .74, .14), .03, .008, 2), 'graphite', (0, .23, 0), rot=(-90, 0, 0))
@@ -17,20 +19,32 @@ m.add(prism(octo(.42, .46, .08), .05, .014, 3), 'graphite', (0, .478, .02), rot=
 # ---- shell, swept along the line of the body
 B = [(-.36, .43), (-.30, .465), (-.10, .475), (.12, .468), (.25, .50), (.33, .64), (.385, .86), (.425, 1.10), (.445, 1.30), (.44, 1.47), (.405, 1.57)]; P, _ = fillet([(0, y, z) for z, y in B], .12, 5); d, n, s = frames(P); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); LT = L[-1]
 def on(q, x=0, up=0): i = np.clip(np.searchsorted(L, q) - 1, 0, len(P) - 2); t = (q - L[i]) / (L[i + 1] - L[i] + 1e-9); p = P[i] * (1 - t) + P[i + 1] * t; nn = unit(n[i] * (1 - t) + n[i + 1] * t); return p + np.array([1, 0, 0]) * x + nn * up, nn, unit(d[i] * (1 - t) + d[i + 1] * t)
-def shellpart(q0, q1, pr, mat, k=40, b=.012): Q = [on(q)[0] for q in np.linspace(q0, q1, k)]; O, ow = fillet(pr, b, 3, True); m.add(sweep(O, Q, False, ow), mat)
+def shellpart(q0, q1, pr, mat, k=40, b=.012): Q = [on(q)[0] for q in np.linspace(q0, q1, k)]; O, ow = fillet(pr, b, 3, True); d0 = unit(np.gradient(np.array(Q), axis=0)[0]); O = np.stack([-O[:, 1], O[:, 0]], 1) if abs(d0[1]) >= .9 else O; m.add(sweep(O, Q, False, ow), mat)      # a path that starts upright gets its outline turned a quarter
 shellpart(.02, LT, [(-.335, .115), (-.355, .115), (-.375, -.01), (-.31, -.075), (-.20, -.10), (.20, -.10), (.31, -.075), (.375, -.01), (.355, .115), (.335, .115), (.325, .02), (.26, -.03), (-.26, -.03), (-.325, .02)], 'pale', 60, .014)
 for sx in (-1, 1): m.add(tube([on(q, sx * .347, .118)[0] for q in np.linspace(.03, LT - .02, 60)], .013, 12, 0), 'steel')
 for q0, q1, w in ((.10, .52, .40), (.60, .98, .44), (1.02, 1.36, .40), (1.40, LT - .06, .30)): shellpart(q0, q1, [(-w / 2 - .03, -.085), (-w / 2, -.125), (w / 2, -.125), (w / 2 + .03, -.085)], 'graphite', 24, .010); [m.bolts([on(q, x, -.126)[0]], -on(q)[1], .011, .007) for q in (q0 + .035, q1 - .035) for x in (-w / 2 + .04, w / 2 - .04)]
-m.add(rail([on(q, 0, -.145)[0] for q in np.linspace(.14, LT - .1, 50)], .10, .05, .014, 0), 'gun'); m.pipe([on(q, .16, -.140)[0] for q in np.linspace(.62, LT - .25, 9)], .012, 'brass', .05); m.pipe([on(q, -.16, -.140)[0] for q in np.linspace(.62, LT - .25, 9)], .012, 'steel', .05)
+m.add(rail([on(q, 0, -.145)[0] for q in np.linspace(.14, .985, 36)], .10, .05, .014, 0), 'gun'); m.add(rail([on(q, 0, -.145)[0] for q in np.linspace(1.385, LT - .175, 10)], .05, .10, .014, 0), 'gun'); [m.add(prism(octo(.125, .075, .018), .060, .008, 2), 'graphite', on(q, 0, -.142)[0], R=np.column_stack([[1., 0, 0], on(q)[2], -on(q)[1]]) if np.linalg.det(np.column_stack([[1., 0, 0], on(q)[2], -on(q)[1]])) > 0 else np.column_stack([[-1., 0, 0], on(q)[2], -on(q)[1]])) for q in (.985, 1.385)]; m.pipe([on(q, .16, -.140)[0] for q in np.linspace(.62, LT - .25, 9)], .012, 'brass', .05); m.pipe([on(q, -.16, -.140)[0] for q in np.linspace(.62, LT - .25, 9)], .012, 'steel', .05)
+def rear(q, x=0, up=-.127): p, nn, dd = on(q, x, up); return F(m, p, R=np.column_stack([unit(np.cross(dd, -nn)), dd, -nn]))
+f = rear(1.19); t = tray(f, .27, .20, (0, .02, -.001), c=.018); display(t, .12, .075, 'rows', (-.045, .026, .006), 'gun'); [dial(t, .024, (.072, .050 - i * .058, .006)) for i in range(2)]; [jewel(t, (-.092 + i * .022, -.050, .006), .0052, i != 3, 'glow_amber' if i != 4 else 'glow_white') for i in range(5)]; [toggle(t, (.010 + i * .022, -.052, .006), i % 2 == 0, .8) for i in range(3)]
+f = rear(.79); f.vent(.24, .12, (0, .03, .002)); [f.add(_head(.009), 'steel', (x * .165, y, .0), R=LZ) for x in (-1, 1) for y in (-.10, .12)]
+f = rear(LT - .115, 0, -.104); f.add(tube([(-.105, 0, 0), (-.105, 0, .055), (.105, 0, .055), (.105, 0, 0)], .0095, 14, .03), 'chrome'); [f.add(lathe([(.0095, 0), (.022, 0), (.022, .006), (.014, .012), (.0095, .012)], 22, .001), 'gun', (x, 0, .001), R=LZ) for x in (-.105, .105)]
+for sx in (-1, 1):
+    m.add(rail([on(q, sx * .247, -.0905)[0] for q in np.linspace(.66, LT - .22, 40)], .005, .007, .001, 0), 'glow_amber'); m.add(rail([on(q, sx * .247, -.0890)[0] for q in np.linspace(.65, LT - .21, 40)], .006, .016, .001, 0), 'gun')
+    for q in (.56, 1.00, 1.38): f = rear(q, sx * .285, -.081); f.R = f.R @ rotm(0, -sx * 14, 0); f.add(prism(octo(.030, .075, .006), .014, .003), 'gun'); f.add(rbox(.012, .046, .012, .003), 'steel', (0, .004, .010), rot=(9, 0, 0)); [f.add(_scr(.0050), 'steel', (0, y, .008), R=LZ) for y in (-.030, .031)]
+    m.add(tube([on(q, sx * .335, .02 + .06 * math.sin((q - .3) * 2.6))[0] + [sx * .036, 0, 0] for q in np.linspace(.42, LT - .30, 26)], .0065, 8, 0), 'rubber'); [m.add(prism(octo(.022, .030, .005), .018, .003), 'gun', on(q, sx * .335, .02 + .06 * math.sin((q - .3) * 2.6))[0] + [sx * .038, 0, 0], rot=(0, 90, 0)) for q in (.62, .95, 1.26)]
 for sx in (-1, 1):
     for q in (.75, 1.12): p, nn, dd = on(q, sx * .372, .03); m.add(lathe([(0, 0), (.05, 0), (.05, .012), (.036, .022), (0, .022)], 32, .004), 'brass', p, R=look((sx, 0, 0))); m.add(lathe([(0, .02), (.020, .02), (.020, .030), (0, .030)], 20, .003), 'steel', p, R=look((sx, 0, 0)))
 # ---- upholstery: ribbed leather, thick at the edges, stitched between the ribs
-def cush(q, w, h, t, x=0, up=.01, puff=.3, tilt=0): p, nn, dd = on(q, x, up); R = np.column_stack([unit(np.cross(dd, nn)), dd, nn]) @ rotm(0, tilt, 0); m.add(pillow(w, h, t, puff), 'leather', p, R=R)
+def cush(q, w, h, t, x=0, up=.01, puff=.3, tilt=0): p, nn, dd = on(q, x, up); R = np.column_stack([unit(np.cross(dd, nn)), dd, nn]) @ rotm(0, tilt, 0); pw = pillow(w, h, t, puff); pw.W = np.clip((pw.V[:, 2] / max(1e-6, pw.V[:, 2].max()) - .62) / .38, 0, 1).astype(np.float32) * .85; m.add(pw, 'leather', p, R=R)
+stitch = rbox(.0026, .0115, .0024, .0008, 1); thread = lambda q, x, up, along=True: (lambda e: m.add(stitch, 'cloth', e[0], R=np.column_stack([unit(np.cross(e[2], e[1])), e[2], e[1]]) @ (np.eye(3) if along else rotm(0, 0, 90)), rnd=.9))(on(q, x, up))
 q = .07
 while q < LT - .36: cush(q + .052, .46, .112, .105, 0, .012); (m.add(tube([on(q + .108, x, .012)[0] for x in np.linspace(-.20, .20, 5)], .0035, 6, 0), 'cloth')); q += .105
+q = .07
+while q < LT - .36:                                      # two rows of stitches along every furrow
+    [thread(q + .108 + d, x, .0345 - abs(x) * .012, False) for d in (-.0125, .0125) for x in np.arange(-.186, .187, .0186)]; q += .105
 cush(LT - .19, .36, .22, .13, 0, .03); cush(LT - .19, .22, .15, .10, 0, .07)
 for sx in (-1, 1):
-    pr = [(-.045, -.03), (.03, -.04), (.055, .03), (.045, .10), (.0, .125), (-.04, .08)]; Q = [on(q, sx * .275, .0)[0] for q in np.linspace(.05, LT - .33, 46)]; O, _ = fillet([(x * sx, y) for x, y in pr], .03, 5, True); m.add(sweep(O, Q), 'leather'); m.add(tube([on(q, sx * .240, .085)[0] for q in np.linspace(.07, LT - .36, 46)], .004, 6, 0), 'cloth')
+    pr = [(-.045, -.03), (.03, -.04), (.055, .03), (.045, .10), (.0, .125), (-.04, .08)]; Q = [on(q, sx * .275, .0)[0] for q in np.linspace(.05, LT - .33, 46)]; O, _ = fillet([(x * sx, y) for x, y in pr], .03, 5, True); bl = sweep(O, Q); bl.W = np.tile(np.clip((O[:, 1] - .07) / .05, 0, 1) * .8, len(Q)).astype(np.float32) if len(bl.V) == len(O) * len(Q) else np.concatenate([np.tile(np.clip((O[:, 1] - .07) / .05, 0, 1) * .8, len(Q)), np.zeros(len(bl.V) - len(O) * len(Q))]).astype(np.float32); m.add(bl, 'leather'); [thread(q, sx * x, u) for x, u in ((.2545, .1035), (.2985, .1130)) for q in np.arange(.08, LT - .36, .0190)]; m.add(tube([on(q, sx * .240, .085)[0] for q in np.linspace(.07, LT - .36, 46)], .004, 6, 0), 'cloth')
 # headrest wings with small lamps
 for sx in (-1, 1): p, nn, dd = on(LT - .16, sx * .30, .10); R = np.column_stack([unit(np.cross(dd, nn)), dd, nn]) @ rotm(0, -sx * 26, 0); m.add(prism(octo(.10, .30, .03), .05, .012, 3), 'pale', p, R=R); m.add(pillow(.085, .24, .06), 'leather', p + R @ [-.0, 0, .025], R=R); m.add(rbox(.006, .14, .010, .002), 'glow_amber', p + R @ [sx * .052, 0, .0], R=R)
 # legs and foot plate
@@ -42,6 +56,10 @@ for sx in (-1, 1):
     m.part(f'mv_arm_{"r" if sx > 0 else "l"}', (sx * .42, .72, -.24), parent='mv_seat')
     m.add(rail([(sx * .42, .70, -.24), (sx * .43, .70, -.34), (sx * .36, .72, -.46), (sx * .34, .74, -.62)], .055, .07, .014, .07), 'gun'); T = rotm(0, sx * 8, 0) @ rotm(16, 0, 0); c = np.array([sx * .335, .785, -.52]); put = lambda x, y, z, T=T, c=c: c + T @ np.array([x, y, z], float)
     m.add(prism([(-.105, -.03), (.105, -.03), (.12, .0), (.112, .024), (-.112, .024), (-.12, .0)], .40, .008, 3), 'graphite', c, R=T); m.add(prism(octo(.20, .37, .02), .008, .003), 'dark', put(0, .025, 0), R=T @ rotm(-90, 0, 0)); [m.add(rail([put(x, .030, -.19), put(x, .030, .19)], .010, .014, .003, 0), 'steel') for x in (-.108, .108)]; m.add(rbox(.20, .006, .006, .002), 'glow_amber', put(0, .012, .202), R=T); m.pipe([put(-sx * .06, -.03, .12), put(-sx * .06, -.08, .16), (sx * .42, .66, -.30)], .010, 'rubber', .05, ends=False)
+    pf = F(m, put(0, .0292, 0), R=T @ rotm(-90, 0, 0), part=m.cur); [pf.add(_scr(.0048), 'steel', (x * .088, y * .172, 0), R=LZ) for x in (-1, 1) for y in (-1, 1)]; pf.add(tick(.17, .0016), 'pale', (0, .186 if False else .1765 - .016, .0004), wear=0)
+    m.add(extrude(np.array([(-.012, 0), (.012, 0), (.012, .005), (.006, .010), (-.006, .010), (-.012, .005)]), put(-.102, .004, .206), put(.102, .004, .206), T @ [0, 0, 1.]), 'leather'); [m.add(_scr(.0060), 'brass', put(e * .1165, .010, z), R=T @ look((e, 0, 0))) for e in (-1, 1) for z in (-.15, 0, .15)]
+    if sx > 0: display(pf, .110, .026, 'level', (-.020, .146, 0), 'gun'); [jewel(pf, (.066, .158 - i * .020, 0), .0050, i != 1, 'glow_amber' if i else 'glow_white') for i in range(3)]; [pf.add(tick(.0014, .012), 'pale', (-.072 + i * .013, -.012, .0002), wear=0) for i in range(9)]
+    else: [jewel(pf, (.022 - i * .018, .150, 0), .0048, i != 2, 'glow_amber' if i != 3 else 'glow_white') for i in range(0)]
     if sx < 0:                                          # left: speed lever, two displays, keys
         m.add(rbox(.016, .004, .20, .002, 1), 'black', put(.055, .030, .02), R=T); m.add(prism(octo(.055, .24, .01), .006, .002), 'gun', put(.055, .028, .02), R=T @ rotm(-90, 0, 0)); [m.add(rbox(.012, .002, .0025, .0008, 1), 'glow_amber' if i % 4 == 0 else 'pale', put(.078, .031, .115 - i * .012), R=T) for i in range(17)]
         m.add(quad(.10, .085), 'scr_wave', put(-.045, .0302, -.115), R=T @ rotm(-90, 0, 0)); m.add(quad(.10, .085), 'scr_bars', put(-.045, .0302, -.012), R=T @ rotm(-90, 0, 0)); [m.add(prism(octo(.112, .097, .006), .004, .0015), 'steel', put(-.045, .0275, z), R=T @ rotm(-90, 0, 0)) for z in (-.115, -.012)]

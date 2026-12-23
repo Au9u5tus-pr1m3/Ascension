@@ -167,7 +167,21 @@ public partial class HandRig : Node3D
         var shift = new Vector3(_now[24], _now[25], _now[26]) * 0.001f + new Vector3(Drift(0.45f, 31), Drift(0.6f, 32), Drift(0.5f, 33)) * 0.0011f * life + new Vector3(Mathf.Sin(w) * 0.055f, 0, Mathf.Cos(w * 0.5f) * 0.018f) * sweep + (pressing ? new Vector3(0, 0, -0.006f * press) : Vector3.Zero);
         var turn = Basis.FromEuler(new Vector3(Mathf.DegToRad(_now[21] + Drift(0.5f, 41) * 0.6f * life), Mathf.DegToRad(_now[22] + Drift(0.4f, 42) * 0.5f * life - Mathf.Sin(w) * 9f * sweep), Mathf.DegToRad(_now[23] + Drift(0.45f, 43) * 0.6f * life)));
         _hand.Transform = new Transform3D(_handHome.Basis * turn, _handHome.Origin + shift);
-        if (_arm != null) { _arm.Transform = new Transform3D(new Basis(AimArm(shift)) * _armHome.Basis, _armHome.Origin + shift); }
+        if (_arm != null) { var q = AimArm(shift); _arm.Transform = new Transform3D(new Basis(q) * _armHome.Basis, _armHome.Origin + shift); Upper(_armHome.Origin + shift + q * new Vector3(0, 0, 0.288f)); }
+    }
+
+    Node3D? _upper; MeshInstance3D? _elbow;
+    /// <summary>When he reaches far, the forearm alone would end in mid-air: an elbow and an upper arm carry on to the shoulder, out of the picture.</summary>
+    void Upper(Vector3 end)
+    {
+        if (!IsInsideTree() || GetViewport()?.GetCamera3D() is not { } c) return; var seen = c.GlobalTransform.AffineInverse() * (GlobalTransform * end); bool on = Elbow == null && seen.Z < -0.03f;
+        if (!on) { if (_upper != null) { _upper.Visible = false; _elbow!.Visible = false; } return; }
+        if (_upper == null)
+        {
+            _upper = (Node3D)_arm!.Duplicate(); _upper.Name = "upper"; AddChild(_upper); _elbow = new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.0445f, Height = 0.089f, RadialSegments = 40, Rings = 20 }, MaterialOverride = Mats.Get("dark") }; AddChild(_elbow);
+        }
+        var s = GlobalTransform.AffineInverse() * (c.GlobalTransform * new Vector3(0.27f, -0.42f, 0.14f)); var v = end - s; float len = v.Length(); if (len < 0.02f) return; v /= len; float k = Mathf.Max(0.2f, len / 0.296f);
+        var x = (Mathf.Abs(v.Y) < 0.95f ? Vector3.Up : Vector3.Right).Cross(v).Normalized(); _upper.Visible = _elbow!.Visible = true; _upper.Transform = new Transform3D(new Basis(x * 1.06f, v.Cross(x) * 1.06f, v * k), s - v * (0.007f * k)); _elbow.Position = end;
     }
 
     void Set(int f, int j, float bend, float spread)

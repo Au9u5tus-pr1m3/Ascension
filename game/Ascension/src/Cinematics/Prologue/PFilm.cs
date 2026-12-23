@@ -23,7 +23,7 @@ internal sealed partial class ProFilm : CanvasLayer
 {
     public SubViewport Stage = null!; public Camera3D Eye = null!; public ProTitleCard Titles = null!; public Rect2 Area;
     SubViewport _accum = null!, _halo = null!, _titleVp = null!; ColorRect _screen = null!, _mix = null!, _haloRect = null!, _black = null!; ShaderMaterial _grade = null!, _mixMat = null!, _haloMat = null!;
-    readonly CameraAttributesPractical _lens = new(); Vector2I _size; bool _cut = true;
+    readonly CameraAttributesPractical _lens = new(); Vector2I _size; bool _cut = true; int _since;
     public Texture2D Picture => _accum.GetTexture();
 
     public override void _Ready()
@@ -62,7 +62,9 @@ internal sealed partial class ProFilm : CanvasLayer
 
     public void Show(ProFrame f, double t, double delta, Godot.Environment env)
     {
-        Fit(); Eye.Environment = env; Eye.Near = f.Near; Eye.Far = f.Far;
+        Fit(); if (_cut) _since = 0; // the haze is blended over time: start it afresh, or the last place colours the first half second of this one
+        if (env.VolumetricFogEnabled && _since < 12) { env.VolumetricFogTemporalReprojectionAmount = Mathf.Min(0.9f, _since / (_since + 1f)); _since++; }
+        Eye.Environment = env; Eye.Near = f.Near; Eye.Far = f.Far;
         float br = 1f + 0.0035f * Mathf.Sin((float)t * 0.8f); float fov = Mathf.RadToDeg(2 * Mathf.Atan(24.9f / (2 * f.Lens))); Eye.Fov = Mathf.Clamp(fov, 1, 150);
         var d = (f.At - f.Pos); if (d.LengthSquared() < 1e-6f) d = Vector3.Forward; var b = Basis.LookingAt(d.Normalized(), Mathf.Abs(d.Normalized().Dot(f.Up)) > 0.995f ? Vector3.Forward : f.Up);
         float a = Mathf.DegToRad(f.Shake) * Mathf.Min(1.6f, 40f / f.Lens + 0.35f); b *= Basis.FromEuler(new Vector3(a * N(t, 1), a * N(t, 5), a * 0.6f * N(t, 9) + Mathf.DegToRad(f.Roll))); Eye.GlobalTransform = new Transform3D(b, f.Pos + b * new Vector3(N(t, 13), N(t, 17), 0) * f.Shake * 0.01f * Mathf.Min(3f, f.Focus * 0.5f));
@@ -87,6 +89,7 @@ internal sealed partial class ProTitleCard : Control
     void Type(string s, float x, float y, int size, float gap, float a) { for (int i = 0; i < s.Length; i++) DrawString(Hud.Mono, new Vector2(x + i * gap, y), s[i].ToString(), HorizontalAlignment.Left, -1, size, new Color(0.90f, 0.94f, 0.98f, a)); }
     void Cursor(int n, float gap, double since) { if (since % 0.5 < 0.28) DrawRect(new Rect2(Left + n * gap + 2, Base - 23, 13, 26), new Color(0.90f, 0.94f, 0.98f, 0.85f)); }
 
+    void Note(string text, float y) { var at = new Vector2(Size.X - 330, y); DrawStringOutline(Hud.Sans, at, text, HorizontalAlignment.Left, -1, 23, 9, new Color(0, 0, 0, 0.45f)); DrawString(Hud.Sans, at, text, HorizontalAlignment.Left, -1, 23, new Color(0.97f, 0.95f, 0.91f, 0.95f)); }
     public void Tick(double t) { T = t; if (_mark != null) { float a = SS(3.2, 4.35, t) * (1 - SS(6.12, 7.44, t)); _mark.Visible = a > 0.001f; ((ShaderMaterial)_mark.Material).SetShaderParameter("a", a); } QueueRedraw(); }
 
     public override void _Draw()
@@ -111,8 +114,8 @@ internal sealed partial class ProTitleCard : Control
             if (s < 0) { int n = Math.Clamp(c - 8, 0, 2); Type("20"[..n], x, Base, 32, gap, 1); Cursor(Math.Min(8, c) + n, gap, 0); }
             else { float blur = SS(1.1, 2.85, s); for (int i = 0; i < 7; i++) { long y = 2060 + (long)(5.0 * (Math.Exp(Math.Max(0, s - i * 0.004) * 3.15) - 1)); Type(y.ToString(), x, Base + i * blur * 2.2f, 32, gap, i == 0 ? 1 - 0.72f * blur : blur * 0.19f); } }
         }
-        if (Prologue.SkipHold > 0.02f) { DrawString(Hud.Sans, new Vector2(Size.X - 330, 926), "Hold Esc to skip", HorizontalAlignment.Left, -1, 23, new Color(0.9f, 0.88f, 0.84f, 0.8f)); DrawRect(new Rect2(Size.X - 330, 940, 180, 2), new Color(1, 1, 1, 0.2f)); DrawRect(new Rect2(Size.X - 330, 940, 180 * Prologue.SkipHold, 2), new Color(1f, 0.72f, 0.4f, 0.95f)); }
-        if (Prologue.PausedNow) DrawString(Hud.Sans, new Vector2(Size.X - 330, 890), "Paused", HorizontalAlignment.Left, -1, 23, new Color(0.9f, 0.88f, 0.84f, 0.8f));
+        if (Prologue.SkipHold > 0.02f) { Note("Hold Esc to skip", 926); DrawRect(new Rect2(Size.X - 330, 940, 180, 2), new Color(1, 1, 1, 0.2f)); DrawRect(new Rect2(Size.X - 330, 940, 180 * Prologue.SkipHold, 2), new Color(1f, 0.72f, 0.4f, 0.95f)); }
+        if (Prologue.PausedNow) Note("Paused", 890);
     }
 }
 

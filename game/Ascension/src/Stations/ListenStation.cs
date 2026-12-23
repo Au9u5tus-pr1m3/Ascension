@@ -144,7 +144,7 @@ public sealed partial class ListenSheet : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; _mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ui/spectrum.gdshader") };
         AddChild(new ListenDark(this) { ShowBehindParent = true, MouseFilter = MouseFilterEnum.Ignore }); _band = new ColorRect { Material = _mat, MouseFilter = MouseFilterEnum.Ignore, ShowBehindParent = true }; AddChild(_band);
     }
-    Rect2 Band() { float w = Size.X * 0.66f, h = Size.Y * 0.13f; return new Rect2((Size.X - w) / 2, Size.Y * 0.60f, w, h); }
+    Rect2 Band() { float w = Size.X * 0.66f, h = Size.Y * 0.13f; return new Rect2((Size.X - w) / 2, Size.Y * 0.525f, w, h); }
     float X(Rect2 b, float nm) => b.Position.X + (nm - 380) / 400f * b.Size.X;
     public override void _Process(double delta)
     {
@@ -201,7 +201,7 @@ public sealed partial class ListenSheet : Control
         void Row(string k, string v, bool known) { float f = Mathf.Clamp(t * 1.4f - row * 0.5f, 0, 1); T(k, new Vector2(x, y + 74 * u + row * 40 * u), (int)(18 * u), Dim with { A = a * f }); T(v, new Vector2(x + 190 * u, y + 74 * u + row * 40 * u), (int)(20 * u), known ? P(f) : A(f * 0.9f), HorizontalAlignment.Left, Hud.Mono); row++; }
         T(_s.Known ? Gate4System.StarName : "No match", new Vector2(x, y + 20 * u), (int)(40 * u), _s.Known ? P() : A(), HorizontalAlignment.Left, Hud.SansBold);
         Row("Star", _s.Found[0] == 1 ? $"orange dwarf, {Gate4System.StarType}" : "?", _s.Found[0] == 1); Row("Distance from Sol", _s.Known ? $"{Gate4System.DistanceLy} light-years" : "?", _s.Known); Row("Worlds", _s.Known ? "6 in the catalogue" : "?", _s.Known); Row("Water", _s.Found[1] == 1 ? "present, in air" : "?", _s.Found[1] == 1); Row("Oxygen", _s.Found[2] == 1 ? "present" : "?", _s.Found[2] == 1); Row("Light gathered", $"{_s.Signal * 100:0}%", true);
-        if (t > 5.5f) Key("E", "Close the book", new Vector2(x + 90 * u, y + 360 * u));
+        if (t > 5.5f) Key("E", "Close the book", new Vector2(x + 90 * u, y + 316 * u));
     }
 }
 

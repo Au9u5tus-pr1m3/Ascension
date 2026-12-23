@@ -7,7 +7,7 @@ r.floor(); r.skirt(-1); r.skirt(1); r.wall(-1); r.wall(1); r.frames(3.7, 1.5); r
 seal(m, 22, open_=[(1, 17.66, 20.14, 1.36)]); bulkhead(m, 22)
 
 # ================================================================ the bench bay
-B = F(m, (.38, 0, 4.7), rot=(0, -90, 0)); L = 4.5       # +x runs along the path, +z faces it
+B = F(m, (.45, 0, 4.7), rot=(0, -90, 0)); L = 4.5       # +x runs along the path, +z faces it
 B.add(prism([(0, .36), (0, .54), (-.27, .90), (-.40, .90), (-.40, .36)], L * .56 - .01, .016, 3), 'pale', (-L * .22, 0, 0), R=SIDE); B.add(prism([(-.02, .36), (-.02, .56), (-.27, .90), (-.40, .90), (-.40, .36)], L * .44 - .01, .016, 3), 'graphite', (L * .28, 0, 0), R=SIDE)
 Rs = rotm(-math.degrees(math.atan2(.27, .36)), 0, 0)
 B.panel(1.5, .30, (-1.25, .725, -.138), R=Rs, mat='pale', t=.012, inset=.0, bolts=True, c=.04); B.panel(.62, .30, (-.05, .725, -.138), R=Rs, mat='pale', t=.012, amber=.55, c=.04); B.panel(1.0, .30, (1.05, .735, -.142), R=Rs, mat='graphite', t=.014, inset=.05); B.panel(.60, .3, (1.92, .735, -.142), R=Rs, mat='graphite', t=.014, amber=.4)
