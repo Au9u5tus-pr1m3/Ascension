@@ -50,7 +50,7 @@ public partial class Noah : CharacterBody3D
         Body.Stepped += (left, at, hard) => { if (NoahBody.Real && Body.Stance == "") Step(hard > 0.8f, hard); }; if (!InputMap.HasAction("behind")) { InputMap.AddAction("behind"); InputMap.ActionAddEvent("behind", new InputEventKey { PhysicalKeycode = Key.C }); InputMap.ActionAddEvent("behind", new InputEventJoypadButton { ButtonIndex = JoyButton.RightStick }); }
         if (Shot.I.Arg("over") != "") AddChild(new OverTour { Name = "OverTour" }); if (Shot.I.Arg("ashore") != "") AddChild(new NoahAshore { Name = "Ashore" }); Behind = Shot.I.Arg("behind") != "";      // --behind 1 starts with the camera over his shoulder
         _yaw = Rotation.Y; Rotation = Vector3.Zero;
-        if (!Shot.I.Active) Input.MouseMode = Input.MouseModeEnum.Captured;
+        if (!Shot.I.Active) Pointer.Mode = Input.MouseModeEnum.Captured;
     }
 
     /// <summary>Put Noah somewhere, facing along a yaw in degrees (0 is the bow).</summary>
@@ -93,7 +93,7 @@ public partial class Noah : CharacterBody3D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (e is InputEventMouseMotion m && _station == null && CanLook && Input.MouseMode == Input.MouseModeEnum.Captured)
+        if (e is InputEventMouseMotion m && _station == null && CanLook && Pointer.Mode == Input.MouseModeEnum.Captured)
         { float k = _sens * Settings.Look; _yaw -= m.Relative.X * k; _pitch = Mathf.Clamp(_pitch - m.Relative.Y * k * (Settings.InvertY ? -1 : 1), -1.45f, 1.45f); }
     }
 

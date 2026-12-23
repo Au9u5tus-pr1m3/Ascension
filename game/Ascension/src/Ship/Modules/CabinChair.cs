@@ -20,7 +20,7 @@ public partial class CabinChair : Station
 
     public async void Sit()
     {
-        if (Active) return; Locked = true; _look = Vector2.Zero; _spin = 0; _in = Body != null ? 0 : 1; Hud.I.NoPrompt(); Open(Body != null ? Room.At("view_chair_side") : Eyes, Body != null ? 46 : 62, 1.3f); Input.MouseMode = Input.MouseModeEnum.Captured; Sfx.I.Play("cloth", -8);
+        if (Active) return; Locked = true; _look = Vector2.Zero; _spin = 0; _in = Body != null ? 0 : 1; Hud.I.NoPrompt(); Open(Body != null ? Room.At("view_chair_side") : Eyes, Body != null ? 46 : 62, 1.3f); Pointer.Mode = Input.MouseModeEnum.Captured; Sfx.I.Play("cloth", -8);
         try
         {
             if (Body is { } b) { b.Take("sit", Room.Seat, 1.6f); await Hold(1.1); Sfx.I.Play("chair_sit", -6); await Hold(1.5); await Over(1.8f, k => _in = Soft(k)); } else { await Hold(0.7); Sfx.I.Play("chair_sit", -6); await Hold(0.6); }
@@ -33,7 +33,7 @@ public partial class CabinChair : Station
     public override void _Input(InputEvent e)
     {
         if (!Active || Leaving || _in < 0.9f) return;
-        if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured) { float k = 0.0019f * Settings.Look; _look = new Vector2(Mathf.Clamp(_look.X - m.Relative.X * k, -1.35f, 1.35f), Mathf.Clamp(_look.Y - m.Relative.Y * k * (Settings.InvertY ? -1 : 1), -0.95f, 0.85f)); }
+        if (e is InputEventMouseMotion m && Pointer.Mode == Input.MouseModeEnum.Captured) { float k = 0.0019f * Settings.Look; _look = new Vector2(Mathf.Clamp(_look.X - m.Relative.X * k, -1.35f, 1.35f), Mathf.Clamp(_look.Y - m.Relative.Y * k * (Settings.InvertY ? -1 : 1), -0.95f, 0.85f)); }
         if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } && _aimed && !Locked) { Room.Tune(); _said = ""; Say(); }
     }
 

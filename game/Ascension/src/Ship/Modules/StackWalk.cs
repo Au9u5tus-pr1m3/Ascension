@@ -29,7 +29,7 @@ public partial class Bench : Station
     readonly ArkModule _m; readonly string _n; Transform3D _seat; Vector2 _look, _want; public float Yaw = 80, Down = 58, Up = 40, Fov = 64;
     public Bench(ArkModule m, string name) { _m = m; _n = name; Name = "seat_" + name; }
     public void Sit() { if (Active || Noah.I is not { HasControl: true }) return; _seat = _m.At("view_" + _n); _look = _want = Vector2.Zero; NoahBody.I?.Take("sit", _m.At("sit_" + _n), 1.1f); Sfx.I.Play("cloth", -14); Open(_seat, Fov, 1.3f); }
-    protected override void Opened() => Input.MouseMode = Input.MouseModeEnum.Captured;
+    protected override void Opened() => Pointer.Mode = Input.MouseModeEnum.Captured;
     protected override void Closing() { NoahBody.I?.Free(0.9f); Sfx.I.Play("cloth", -16, 1.1f); }
     public override void _UnhandledInput(InputEvent e)
     {

@@ -108,14 +108,14 @@ public partial class Helm : Station
         if (Body is { } b)
         {
             // seen from beside the rail: he turns his back to the seat, lets himself down, and is swung round to face the stars
-            _out = 1; ViewAt = SideAt; Locked = true; Open(SideAt, 50, 1.5f); Input.MouseMode = Input.MouseModeEnum.Captured; b.Take("stand", FeetAt, 1.0f); await Over(1.15f, _ => { });
+            _out = 1; ViewAt = SideAt; Locked = true; Open(SideAt, 50, 1.5f); Pointer.Mode = Input.MouseModeEnum.Captured; b.Take("stand", FeetAt, 1.0f); await Over(1.15f, _ => { });
             b.Take("ride", SeatAt, 1.5f); await Over(0.75f, _ => { }); Sfx.I.Play("chair_sit"); await Over(0.95f, _ => { }); Hands(true);
             Sfx.I.Play("chair_turn"); const float Turn = 3.4f, In = 2.6f, There = 4.3f;      // the camera starts in while the chair is still coming round, so that he meets the stars with his own eyes
             await Over(Turn, k => { _turn = 180 * (1 - Ease(k)); _out = 1 - Soft(Part(k * Turn, In, There)); Pose(); }); Sfx.I.Play("chair_lock"); await Over(There - Turn, k => _out = 1 - Soft(Part(Turn + k * (There - Turn), In, There)));
         }
         else
         {
-            _out = 0; ViewAt = SeatEye(); Locked = true; Open(ViewAt, 66, 1.7f); Input.MouseMode = Input.MouseModeEnum.Captured; Sfx.I.Play("chair_sit"); await Over(2.1f, _ => { });
+            _out = 0; ViewAt = SeatEye(); Locked = true; Open(ViewAt, 66, 1.7f); Pointer.Mode = Input.MouseModeEnum.Captured; Sfx.I.Play("chair_sit"); await Over(2.1f, _ => { });
             Sfx.I.Play("chair_turn"); await Over(3.5f, k => { _turn = 180 * (1 - Ease(k)); Pose(); }); Sfx.I.Play("chair_lock"); await Over(0.8f, _ => { });
         }
         _out = 0; bool arms = false; Sfx.I.Play("chair_glide", 0, 0.82f);
@@ -128,7 +128,7 @@ public partial class Helm : Station
     public void SitNow()
     {
         if (Active) return; _turn = 0; _rail = 1; _fold = 1; _out = 0; Pose(); _look = Vector2.Zero; ViewAt = SeatEye(); Locked = true; Open(ViewAt, 66, 0.02f); Body?.Take("ride", SeatAt, 0.02f); Hands(true);
-        Input.MouseMode = Input.MouseModeEnum.Captured; _busy = false; Where = Spot.Front; AtGlass?.Invoke();
+        Pointer.Mode = Input.MouseModeEnum.Captured; _busy = false; Where = Spot.Front; AtGlass?.Invoke();
     }
 
     /// <summary>Fold the controls away, ride back, turn, and only then stand up.</summary>
@@ -199,7 +199,7 @@ public partial class Helm : Station
 
     public override void _Input(InputEvent e)
     {
-        if (Active && !Suspended && _out < 0.5f && e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured && _aimPull < 0.9f)
+        if (Active && !Suspended && _out < 0.5f && e is InputEventMouseMotion m && Pointer.Mode == Input.MouseModeEnum.Captured && _aimPull < 0.9f)
             _look = new Vector2(Mathf.Clamp(_look.X - m.Relative.X * 0.0019f * Settings.Look, -2.5f, 2.5f), Mathf.Clamp(_look.Y - m.Relative.Y * 0.0019f * Settings.Look * (Settings.InvertY ? -1 : 1), -1.05f, 1.25f));
     }
 

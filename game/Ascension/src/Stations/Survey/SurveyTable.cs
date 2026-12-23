@@ -330,7 +330,7 @@ public partial class SurveyTable : Station
         if (Landfall.Go is { } go && Landfall.Plays.Contains(how))
         {
             Suspended = true; _layer.Visible = false; await Hud.I.Fade(1, 0.6f); LandingResult r; try { r = await go(s, how); } catch (Exception e) { GD.PushError($"[survey] the ground failed: {e}"); r = R.StandIn(s.Id, how); }
-            if (!IsInstanceValid(this)) return r; Noah.I.Take(this); Cam.MakeCurrent(); Input.MouseMode = Input.MouseModeEnum.Confined; Suspended = false; _layer.Visible = true; Hud.I.Clean = true; _ = Hud.I.Fade(0, 0.8f); return r;
+            if (!IsInstanceValid(this)) return r; Noah.I.Take(this); Cam.MakeCurrent(); Pointer.Mode = Input.MouseModeEnum.Confined; Suspended = false; _layer.Visible = true; Hud.I.Clean = true; _ = Hud.I.Fade(0, 0.8f); return r;
         }
         Showing = Card.None; Sheet.Working = how; float t = 0; while (t < 4.2f) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (!IsInsideTree()) throw new OperationCanceledException(); if (!GetTree().Paused) t += (float)GetProcessDeltaTime(); Sheet.WorkShare = t / 4.2f; D.Hold = true; } Sheet.Working = null; return R.StandIn(s.Id, how, 0.7);
     }
@@ -338,7 +338,7 @@ public partial class SurveyTable : Station
     /// <summary>Turn round to the sample cell and back again.</summary>
     public void GoBench()
     {
-        if (Bench == null || R.S.Samples.Count == 0) return; Drop(); Close_(); Suspended = true; _layer.Visible = false; Bench.Back = () => (View(), _fovNow); void Done() { Bench.Closed -= Done; Bench.Back = null; Noah.I.Take(this); Suspended = false; _layer.Visible = true; Hud.I.Clean = true; Input.MouseMode = Input.MouseModeEnum.Confined; Hud.I.ShowDot = false; _settle = 0; Hall.Hush = 1; }
+        if (Bench == null || R.S.Samples.Count == 0) return; Drop(); Close_(); Suspended = true; _layer.Visible = false; Bench.Back = () => (View(), _fovNow); void Done() { Bench.Closed -= Done; Bench.Back = null; Noah.I.Take(this); Suspended = false; _layer.Visible = true; Hud.I.Clean = true; Pointer.Mode = Input.MouseModeEnum.Confined; Hud.I.ShowDot = false; _settle = 0; Hall.Hush = 1; }
         Bench.Closed += Done; Hall.Hush = 0.3f; Bench.OpenBench();
     }
     /// <summary>A place on the picture, or null when it is behind the eye.</summary>

@@ -12,13 +12,13 @@ public sealed partial class Choose : Control
     /// <summary>Ask, and wait for an answer. Returns the index picked.</summary>
     public static Task<int> Ask(string title, params Option[] options)
     {
-        _open?.Finish(_open._at); var c = new Choose { _title = title, _o = options, _mouse = Input.MouseMode }; c._at = Mathf.Max(0, Array.FindIndex(options, o => o.Enabled)); if (options.Length == 3 && options[1].Enabled) c._at = 1;
-        Hud.I.AddChild(c); _open = c; Input.MouseMode = Input.MouseModeEnum.Confined; Sfx.I.Play("ui_objective", -12, 1.1f, "Ui"); return c._done.Task;
+        _open?.Finish(_open._at); var c = new Choose { _title = title, _o = options, _mouse = Pointer.Mode }; c._at = Mathf.Max(0, Array.FindIndex(options, o => o.Enabled)); if (options.Length == 3 && options[1].Enabled) c._at = 1;
+        Hud.I.AddChild(c); _open = c; Pointer.Mode = Input.MouseModeEnum.Confined; Sfx.I.Play("ui_objective", -12, 1.1f, "Ui"); return c._done.Task;
     }
     /// <summary>Answer for the player (scripted playthroughs).</summary>
     public static void Pick(int i) { if (_open != null) _open._auto = i; }
     public override void _Ready() { SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; ProcessMode = ProcessModeEnum.Always; }
-    void Finish(int i) { if (_out) return; _out = true; if (_open == this) _open = null; Input.MouseMode = _mouse; Sfx.I.Play("ui_select", -6, 1, "Ui"); _done.TrySetResult(i); }
+    void Finish(int i) { if (_out) return; _out = true; if (_open == this) _open = null; Pointer.Mode = _mouse; Sfx.I.Play("ui_select", -6, 1, "Ui"); _done.TrySetResult(i); }
 
     public override void _Process(double delta)
     {

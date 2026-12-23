@@ -79,13 +79,13 @@ public partial class PauseMenu : CanvasLayer
 {
     ColorRect _veil = null!; MenuList _m = null!; bool _open; Input.MouseModeEnum _was; double _since;
     public override void _Ready() { Layer = 60; ProcessMode = ProcessModeEnum.Always; _veil = new ColorRect { Color = new Color(0.01f, 0.008f, 0.007f, 0.80f), Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore }; AddChild(_veil); _veil.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); _m = new MenuList { Shown = false, At = new Vector2(150, 420) }; AddChild(_m); }
-    void Main() => _m.Set("Paused", new() { new() { Text = "Carry on", Pick = Shut }, new() { Text = "Settings", Pick = () => _m.Set("Settings", MenuList.SettingsItems(Main)) }, new() { Text = "Controls", Pick = () => _m.Set("Controls", MenuList.ControlItems(Main)) }, new() { Text = "Save and go to the title", Pick = () => { Game.I.Save(); Shut(); Input.MouseMode = Input.MouseModeEnum.Confined; Director.I.Goto("res://scenes/title.tscn"); } }, new() { Text = "Save and quit", Pick = () => { Game.I.Save(); GetTree().Quit(); } } });
-    void Shut() { _open = false; _m.Shown = false; _veil.Visible = false; GetTree().Paused = false; Input.MouseMode = _was; _since = 0; }
+    void Main() => _m.Set("Paused", new() { new() { Text = "Carry on", Pick = Shut }, new() { Text = "Settings", Pick = () => _m.Set("Settings", MenuList.SettingsItems(Main)) }, new() { Text = "Controls", Pick = () => _m.Set("Controls", MenuList.ControlItems(Main)) }, new() { Text = "Save and go to the title", Pick = () => { Game.I.Save(); Shut(); Pointer.Mode = Input.MouseModeEnum.Confined; Director.I.Goto("res://scenes/title.tscn"); } }, new() { Text = "Save and quit", Pick = () => { Game.I.Save(); GetTree().Quit(); } } });
+    void Shut() { _open = false; _m.Shown = false; _veil.Visible = false; GetTree().Paused = false; Pointer.Mode = _was; _since = 0; }
     public override void _Process(double d)
     {
         _since += d; if (!Input.IsActionJustPressed(Nm.Of("menu"))) return; if (_open) { Shut(); return; }
         // Escape is the menu and nothing else, wherever he is and whatever he is doing
         if (_since < 0.2 || Director.I.Busy) return; ShipMap.I?.Hide();
-        _open = true; _was = Input.MouseMode; GetTree().Paused = true; _veil.Visible = true; _m.Shown = true; Main(); Input.MouseMode = Input.MouseModeEnum.Confined;
+        _open = true; _was = Pointer.Mode; GetTree().Paused = true; _veil.Visible = true; _m.Shown = true; Main(); Pointer.Mode = Input.MouseModeEnum.Confined;
     }
 }

@@ -20,7 +20,7 @@ public partial class Prologue : Node3D
 
     public override void _Ready()
     {
-        ProcessMode = ProcessModeEnum.Always; SkipHold = 0; PausedNow = Waiting = false; Game.I.HoldClock = true; Hud.I.Clean = true; Hud.I.Bars(1); if (!Test) Input.MouseMode = Input.MouseModeEnum.Hidden;
+        ProcessMode = ProcessModeEnum.Always; SkipHold = 0; PausedNow = Waiting = false; Game.I.HoldClock = true; Hud.I.Clean = true; Hud.I.Bars(1); if (!Test) Pointer.Mode = Input.MouseModeEnum.Hidden;
         PKit.Reset(); ProPeople.Reset(); _film = new ProFilm(); AddChild(_film); _shots = ProShotList.Make(_film);
         _sound = new AudioStreamPlayer { Bus = "Master" }; AddChild(_sound); if (ResourceLoader.Exists("res://assets/audio/prologue/prologue.ogg")) _sound.Stream = Keep.Load<AudioStream>("res://assets/audio/prologue/prologue.ogg");
         try { foreach (var c in JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://assets/audio/prologue/captions.json")).RootElement.EnumerateArray()) _cues.Add((c[0].GetDouble(), c[1].GetDouble(), c[2].GetString() ?? "")); } catch (Exception e) { GD.PushWarning($"[prologue] captions: {e.Message}"); }
@@ -182,7 +182,7 @@ public partial class Prologue : Node3D
 
     void Finish()
     {
-        if (_done) return; _done = true; Waiting = false; _sound.Stop(); Hud.I.Caption("", ""); Hud.I.Clean = false; Hud.I.Bars(0); _f.Fade = 0; _f.Loss = _f.Damage = _f.Collapse = _f.Flash = 0; if (_shot >= 0) _shots[_shot].Set.Visible = false; _film.Show(_f, _t, 1, _shots[0].Set.Env ?? new Godot.Environment()); Game.I.HoldClock = false; SkipHold = 0; PausedNow = false; Input.MouseMode = Input.MouseModeEnum.Captured;
+        if (_done) return; _done = true; Waiting = false; _sound.Stop(); Hud.I.Caption("", ""); Hud.I.Clean = false; Hud.I.Bars(0); _f.Fade = 0; _f.Loss = _f.Damage = _f.Collapse = _f.Flash = 0; if (_shot >= 0) _shots[_shot].Set.Visible = false; _film.Show(_f, _t, 1, _shots[0].Set.Env ?? new Godot.Environment()); Game.I.HoldClock = false; SkipHold = 0; PausedNow = false; Pointer.Mode = Input.MouseModeEnum.Captured;
         if (Probe) SaveNote();
         if (Test || Probe) { GetTree().Quit(); return; }
         if (Shot.I.Args.ContainsKey("after")) GetTree().Root.AddChild(new ProAfter());

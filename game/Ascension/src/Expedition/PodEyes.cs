@@ -16,7 +16,7 @@ public partial class PodEyes : Station
 
     /// <summary>The floor under him, for the place his eyes are at.</summary>
     static Transform3D Under(Transform3D eye) { var b = new Basis(Vector3.Up, eye.Basis.GetEuler().Y); return new Transform3D(b, eye.Origin + b * new Vector3(0, -1.733f, 0.097f)); }
-    public void Begin() { NoahBody.Fill = 0.55f; if (NoahBody.Real) Noah.I.Body.Take("pod", Under(EyeAt), 0.01f); ViewAt = EyeAt; Locked = true; Open(ViewAt, 60, 0.02f); Input.MouseMode = Input.MouseModeEnum.Captured; _look = new Vector2(0.05f, 0.16f); }
+    public void Begin() { NoahBody.Fill = 0.55f; if (NoahBody.Real) Noah.I.Body.Take("pod", Under(EyeAt), 0.01f); ViewAt = EyeAt; Locked = true; Open(ViewAt, 60, 0.02f); Pointer.Mode = Input.MouseModeEnum.Captured; _look = new Vector2(0.05f, 0.16f); }
     public override void _Input(InputEvent e) { if (FreeLook && Active && e is InputEventMouseMotion m) _look = new Vector2(Mathf.Clamp(_look.X - m.Relative.X * 0.0017f, -0.85f, 0.85f), Mathf.Clamp(_look.Y - m.Relative.Y * 0.0017f, -0.75f, 0.55f)); }
 
     public override void _Process(double delta)

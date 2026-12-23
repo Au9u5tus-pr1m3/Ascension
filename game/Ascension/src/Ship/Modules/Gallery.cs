@@ -104,7 +104,7 @@ public partial class Scope : Station
     Transform3D Stand() { var l = _pivot.Origin + new Basis(Vector3.Up, _aim.X) * new Vector3(0, 0, -0.98f); return _m.GlobalTransform * new Transform3D(new Basis(Vector3.Up, _aim.X + Mathf.Pi), new Vector3(l.X, 0, l.Z)); }
     static Vector2 Held(Vector2 v) => new(Mathf.Clamp(v.X, -Mathf.DegToRad(Side), Mathf.DegToRad(Side)), Mathf.Clamp(v.Y, -Mathf.DegToRad(Down), Mathf.DegToRad(Up)));
 
-    protected override void Opened() { Input.MouseMode = Input.MouseModeEnum.Captured; Locked = true; _layer.Visible = true; Hud.I.Clean = true; }
+    protected override void Opened() { Pointer.Mode = Input.MouseModeEnum.Captured; Locked = true; _layer.Visible = true; Hud.I.Clean = true; }
     protected override void Closing() { NoahBody.I?.Free(0.8f); Hud.I.Clean = false; }
     public override void _UnhandledInput(InputEvent e)
     {

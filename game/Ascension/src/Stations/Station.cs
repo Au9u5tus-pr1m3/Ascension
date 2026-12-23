@@ -30,7 +30,7 @@ public partial class Station : Node3D
         if (Active) return;
         ViewAt = view; ViewFov = fov; Seconds = seconds; Active = true; _leaving = false; _t = 0;
         var n = Noah.I; _from = n.Eye.GlobalTransform; _fromFov = n.Eye.Fov; Cam = n.Eye; n.Take(this);
-        Input.MouseMode = Input.MouseModeEnum.Confined; Hud.I.NoPrompt(); Hud.I.ShowDot = false;
+        Pointer.Mode = Input.MouseModeEnum.Confined; Hud.I.NoPrompt(); Hud.I.ShowDot = false;
         Opened();
     }
 
@@ -52,7 +52,7 @@ public partial class Station : Node3D
         var view = ViewAt with { Origin = ViewAt.Origin + ViewAt.Basis * Lean };
         if (!_leaving) { Cam.GlobalTransform = _from.InterpolateWith(view, k); Cam.Fov = Mathf.Lerp(_fromFov, ViewFov, k); }
         else { Cam.GlobalTransform = view.InterpolateWith(home, k); Cam.Fov = Mathf.Lerp(ViewFov, homeFov, k); }
-        if (_leaving && _t >= 1) { Active = false; Noah.I.Give(this); Input.MouseMode = Input.MouseModeEnum.Captured; Hud.I.ShowDot = true; Closed?.Invoke(); return; }
+        if (_leaving && _t >= 1) { Active = false; Noah.I.Give(this); Pointer.Mode = Input.MouseModeEnum.Captured; Hud.I.ShowDot = true; Closed?.Invoke(); return; }
         if (!_leaving && _t >= 1) { if (!Locked && Input.IsActionJustPressed(Nm.Of("leave"))) { Close(); return; } Work(d); }
     }
 

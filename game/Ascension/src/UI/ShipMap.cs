@@ -30,7 +30,7 @@ sealed partial class MapSheet : Control
     public bool Open; float _a; string _pick = ""; float _t; readonly Dictionary<string, Vector2> _at = new(); bool _clean;
     static Dictionary<string, string> Names => ShipPaths.Names;
     public override void _Ready() { SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; Visible = false; }
-    public void Toggle(bool on) { if (on == Open) return; Open = on; Sfx.I.Play(on ? "ui_select" : "ui_back", -12, 1, "Ui"); if (on) { _pick = ""; Noah.I.CanLook = Noah.I.CanMove = Noah.I.CanUse = false; Input.MouseMode = Input.MouseModeEnum.Confined; } else { Noah.I.CanLook = Noah.I.CanMove = Noah.I.CanUse = true; Input.MouseMode = Input.MouseModeEnum.Captured; } }
+    public void Toggle(bool on) { if (on == Open) return; Open = on; Sfx.I.Play(on ? "ui_select" : "ui_back", -12, 1, "Ui"); if (on) { _pick = ""; Noah.I.CanLook = Noah.I.CanMove = Noah.I.CanUse = false; Pointer.Mode = Input.MouseModeEnum.Confined; } else { Noah.I.CanLook = Noah.I.CanMove = Noah.I.CanUse = true; Pointer.Mode = Input.MouseModeEnum.Captured; } }
     Vector2 P(Vector3 w) { float u = Size.Y / 1080f; return new Vector2(Size.X / 2 + (w.Z - 40) * 10.2f * u, Size.Y * 0.5f - w.X * 7.6f * u * -1); }
     Vector3 Mid(Ark.Slot s) => s.Id switch { "node" => s.At, "glass_bridge" => s.At + new Vector3(0, 0, -14), "crown" => s.At + new Vector3(8.5f, 0, 0), "waking_pod" => s.At + new Vector3(0, 0, -3), "cabin" => s.At + new Vector3(-7f, 0, 7), _ => s.At + new Basis(Vector3.Up, Mathf.DegToRad(s.Yaw)) * new Vector3(0, 0, s.Length / 2) };
 

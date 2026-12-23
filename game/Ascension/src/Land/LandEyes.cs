@@ -34,7 +34,7 @@ public abstract partial class LandEyes : Node3D, ILandOne
     protected bool Hits(Vector3 a, Vector3 b) => GetWorld3D().DirectSpaceState.IntersectRay(new PhysicsRayQueryParameters3D { From = a, To = b, CollisionMask = 1 }).Count > 0;
     protected LandHud.Mark Mark_(LandThing t, bool known) { var f = t.Spot.Find; if (!MarkOf.TryGetValue(t, out var m)) { MarkOf[t] = m = new() { At = t.Heart, Find = true }; Sight.Marks.Add(m); } float w = LandWords.Worth(f); m.Worth = !known ? -1 : f.Nature == Nature.Inert ? 0 : w < 0.34f ? 1 : w < 0.67f ? 2 : 3; m.Bites = known && f.Nature == Nature.Danger; m.Tint = !known ? Hud.Amber : f.Nature == Nature.Danger ? Hud.Alert : f.Nature == Nature.Useful ? new Color(0.76f, 0.88f, 0.30f) : Hud.Dim; m.Text = known ? LandWords.Name(f, Kinds) : ""; return m; }
 
-    public override void _Input(InputEvent e) { if (Live && !Auto && e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured) Turn(-m.Relative.X * 0.0021f * Settings.Look, -m.Relative.Y * 0.0021f * Settings.Look * (Settings.InvertY ? -1 : 1)); }
+    public override void _Input(InputEvent e) { if (Live && !Auto && e is InputEventMouseMotion m && Pointer.Mode == Input.MouseModeEnum.Captured) Turn(-m.Relative.X * 0.0021f * Settings.Look, -m.Relative.Y * 0.0021f * Settings.Look * (Settings.InvertY ? -1 : 1)); }
     protected virtual void Turn(float yaw, float pitch) { Yaw += yaw; Pitch = Mathf.Clamp(Pitch + pitch, -1.2f, 1.0f); }
 
     /// <summary>The weather and what comes with it, as on foot.</summary>

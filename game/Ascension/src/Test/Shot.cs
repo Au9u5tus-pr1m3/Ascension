@@ -39,6 +39,7 @@ public partial class Shot : Node
         var a = OS.GetCmdlineUserArgs().ToList();
         if (a.Count == 0 && Godot.FileAccess.FileExists("res://autotest.txt")) a = Godot.FileAccess.GetFileAsString("res://autotest.txt").Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).ToList();
         for (int i = 0; i < a.Count; i++) if (a[i].StartsWith("--")) Args[a[i][2..]] = i + 1 < a.Count && !a[i + 1].StartsWith("--") ? a[++i] : "1";
+        if (Args.Count > 0) { Pointer.Loose = true; Aside(); }
         if (Args.Count > 0 && !Args.ContainsKey("disk") && !Args.ContainsKey("kill") && Playing(-1)) { Yield("not started"); return; }
         if (Args.TryGetValue("kill", out var old))
         {
@@ -54,6 +55,8 @@ public partial class Shot : Node
             var c = new List<string>(); if (exe == "self") c.AddRange(new[] { "--path", here }); c.AddRange(new[] { "--log-file", here + "captures/game.log", "--" });
             for (int i = 0; i < a.Count; i++) { if (a[i] is "--exe" or "--data") { i++; continue; } c.Add(a[i]); } c.AddRange(new[] { "--out", here + "captures", "--parent", System.Environment.ProcessId.ToString() });
             _again = int.Parse(Arg("starts", "1")); int si = c.IndexOf("--starts"); if (si >= 0) c.RemoveRange(si, 2); _exe = exe == "self" ? OS.GetExecutablePath() : here + exe; _exeArgs = c.ToArray(); if (_again > 1) File.WriteAllText(here + "captures/starts.log", ""); int fi = c.IndexOf("--fresh"); if (fi >= 0) { c.RemoveRange(fi, 2); _exeArgs = c.ToArray(); _fresh = data; Fresh(); }      // "--fresh 1": every start is the very first one, with no cache at all
+            // no sound out of his speakers and no window in his way, from the first moment on ("--sound 1" lets a test be heard)
+            var quiet = new List<string> { "--windowed", "--position", "30000,0" }; if (!c.Contains("--sound")) quiet.AddRange(new[] { "--audio-driver", "Dummy" }); _exeArgs = quiet.Concat(_exeArgs).ToArray(); DisplayServer.WindowSetMode(DisplayServer.WindowMode.Minimized);
             _child = OS.CreateProcess(_exe, _exeArgs); GD.Print($"[shot] started {exe} as {_child}"); Args.Clear(); Args["idle"] = "1"; _t0 = Time.GetTicksMsec(); _childDie = F(a.SkipWhile(x => x != "--max").Skip(1).FirstOrDefault() ?? "170") + 30; return;
         }
         if (Args.TryGetValue("parent", out var par)) try { _parent = System.Diagnostics.Process.GetProcessById(int.Parse(par)); } catch { GetTree().Quit(); }
@@ -95,7 +98,13 @@ public partial class Shot : Node
         // (a covered window, a loading screen). That ends the game without a word. A cap keeps two frames longer than any mixing step.
         else if (DisplayServer.GetName() != "headless") Engine.MaxFps = 200;
         if (DisplayServer.GetName() == "headless") GetTree().Root.Size = Arg("root", "1920x1080").Split('x') is [var rw, var rh] ? new Vector2I(int.Parse(rw), int.Parse(rh)) : new Vector2I(1920, 1080);      // --root 1728x1080 tries a 16:10 screen
-        if (Args.TryGetValue("window", out var w)) { DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed); var p = w.Split('x'); DisplayServer.WindowSetSize(new Vector2I(int.Parse(p[0]), int.Parse(p[1]))); }
+        if (Args.TryGetValue("window", out var w)) { DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed); var p = w.Split('x'); DisplayServer.WindowSetSize(new Vector2I(int.Parse(p[0]), int.Parse(p[1]))); Aside(); }
+    }
+    /// <summary>The tests run on Praj's PC while he may be sitting at it. Their window takes no keys and stands beside his last screen, where it is in nobody's way; it draws there all the same.</summary>
+    static void Aside()
+    {
+        if (!OperatingSystem.IsWindows() || DisplayServer.GetName() == "headless") return; DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed); DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.NoFocus, true);
+        int right = 0; for (int i = 0; i < DisplayServer.GetScreenCount(); i++) right = Math.Max(right, DisplayServer.ScreenGetPosition(i).X + DisplayServer.ScreenGetSize(i).X); DisplayServer.WindowSetPosition(new Vector2I(right + 200, 0));
     }
     public static double F(string s) => double.Parse(s, CultureInfo.InvariantCulture);
     public string Arg(string k, string d = "") => Args.TryGetValue(k, out var v) ? v : d;

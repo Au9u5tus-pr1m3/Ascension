@@ -54,7 +54,7 @@ public partial class ListenStation : Station
     public void Begin()
     {
         if (Active) return; var to = GateDir(); var ear = _crown.Ear?.GlobalPosition ?? _crown.GlobalPosition + new Vector3(0, 1.6f, 0); _inside = false; _lens = 0; _eyeIn = ear + to * 4.4f; var v = new Transform3D(Basis.Identity, ear - to * 0.86f + Vector3.Up * 0.03f); _aim = new Vector2(0.16f, -0.10f); _t = 0; Signal = 0; Element = 0; Array.Clear(Found); NameT = 0; Now = Step.Gather;
-        Open(new Transform3D(Basis.LookingAt(to, Vector3.Up), v.Origin), 40, 1.7f); Input.MouseMode = Input.MouseModeEnum.Captured; Game.I.HoldClock = true;
+        Open(new Transform3D(Basis.LookingAt(to, Vector3.Up), v.Origin), 40, 1.7f); Pointer.Mode = Input.MouseModeEnum.Captured; Game.I.HoldClock = true;
     }
     Vector3 _eyeIn;
     static Vector3 GateDir() => SpaceView.I?.GateDirection ?? new Vector3(0.5f, 0.2f, -0.8f).Normalized();

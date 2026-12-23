@@ -26,7 +26,7 @@ public partial class Sleeper : Station
 
     public async void Lie()
     {
-        if (Active || Ark.I?.Places.TryGetValue("cabin", out _room) != true) return; Locked = true; _look = Vector2.Zero; _in = Body != null ? 0 : 1; Hud.I.NoPrompt(); Open(Body != null ? Side : _room!.At("view_bunk"), 50, 1.8f); Input.MouseMode = Input.MouseModeEnum.Captured; Sfx.I.Play("cloth", -6);
+        if (Active || Ark.I?.Places.TryGetValue("cabin", out _room) != true) return; Locked = true; _look = Vector2.Zero; _in = Body != null ? 0 : 1; Hud.I.NoPrompt(); Open(Body != null ? Side : _room!.At("view_bunk"), 50, 1.8f); Pointer.Mode = Input.MouseModeEnum.Captured; Sfx.I.Play("cloth", -6);
         try
         {
             if (Body is { } b) { b.Take("sit_edge", _room!.At("bed_edge"), 1.7f); await Hold(1.9); Sfx.I.Play("cloth", -4); b.Take("lie", _room.At("bed_lie"), 2.6f); await Hold(2.7); await Over(1.7f, k => _in = Soft(k)); } else await Hold(2.0);
@@ -70,7 +70,7 @@ public partial class Sleeper : Station
     async Task Hold(double s) { double t = 0; while (t < s) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (!GetTree().Paused) t += GetProcessDeltaTime() * Say.Pace; } }
     async Task Over(float s, Action<float> f) { double t = 0; while (t < 1) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (GetTree().Paused) continue; t = Math.Min(1, t + GetProcessDeltaTime() * Say.Pace / s); f((float)t); } }
 
-    public override void _Input(InputEvent e) { if (Active && !_asleep && _in > 0.9f && e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured) _look = new Vector2(Mathf.Clamp(_look.X - m.Relative.X * 0.0016f * Settings.Look, -1.1f, 1.1f), Mathf.Clamp(_look.Y - m.Relative.Y * 0.0016f * Settings.Look, -0.7f, 0.7f)); }
+    public override void _Input(InputEvent e) { if (Active && !_asleep && _in > 0.9f && e is InputEventMouseMotion m && Pointer.Mode == Input.MouseModeEnum.Captured) _look = new Vector2(Mathf.Clamp(_look.X - m.Relative.X * 0.0016f * Settings.Look, -1.1f, 1.1f), Mathf.Clamp(_look.Y - m.Relative.Y * 0.0016f * Settings.Look, -0.7f, 0.7f)); }
     public override void _Process(double delta)
     {
         if (Active && !Leaving && _room != null)
