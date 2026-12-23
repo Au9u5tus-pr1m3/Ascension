@@ -78,7 +78,7 @@ internal sealed partial class ProStageSet : ProFilmSet
         var tr = new List<Transform3D>(); for (int i = -3; i <= 3; i++) { tr.Add(At(V(i * 3, 7.6f, -4))); tr.Add(At(V(i * 3, 8.2f, 3))); tr.Add(At(V(-9.6f, 7.8f, i * 3), 90)); tr.Add(At(V(9.6f, 7.8f, i * 3), 90)); } Many(this, Part("truss"), tr); var hung = new List<Transform3D>(); for (int i = -5; i <= 5; i++) hung.Add(At(V(i * 1.7f, 7.0f, -4), 0, -24)); Many(this, Part("blinder"), hung); Many(this, Part("blinder", "lamp"), hung, null, _lamps, false);
         Her = new ProLead("she_white", ("cloth", L(0.60f, 0.62f, 0.66f)), ("legs", L(0.50f, 0.52f, 0.56f)), ("skin", L(0.46f, 0.31f, 0.24f)), ("knit", 0f), ("fuzz", 0.10f)); AddChild(Her); Her.Hair.SetShaderParameter("tint", L(0.10f, 0.055f, 0.032f)); Her.Hair.SetShaderParameter("through", L(1f, 0.86f, 0.70f)); Her.Hair.SetShaderParameter("wind", 0.2f);
         _face = Shine(this, Vector3.Zero, 0.40f, L(1f, 0.98f, 0.94f), 0, 3.2f, 0.0f);
-        _key = new AreaLight3D { AreaSize = new Vector2(2.2f, 1.6f), AreaRange = 9, LightColor = L(0.86f, 0.93f, 1f), LightEnergy = 0, LightVolumetricFogEnergy = 0, ShadowEnabled = true, Transform = new Transform3D(Basis.LookingAt(V(0.80f, -0.38f, -0.72f), Vector3.Up), V(-2.9f, 3.35f, 0.9f)) }; AddChild(_key);
+        _key = new AreaLight3D { AreaSize = new Vector2(2.2f, 1.6f), AreaRange = 9, LightColor = L(0.86f, 0.93f, 1f), LightEnergy = 0, LightVolumetricFogEnergy = 0, Transform = new Transform3D(Basis.LookingAt(V(0.80f, -0.38f, -0.72f), Vector3.Up), V(-2.9f, 3.35f, 0.9f)) }; AddChild(_key);
         _desk = new Node3D { Position = V(0, 0.86f, -1.05f) }; AddChild(_desk); Put(_desk, "lectern", "main", Transform3D.Identity);
         for (int i = 0; i < 11; i++) { float x = (i - 5) * 0.082f + Rf(-0.012f, 0.012f); bool big = i % 3 == 1; Put(_desk, "mic", big ? "big" : "main", At(V(x, 1.158f, 0.10f + Rf(-0.04f, 0.04f)), 180 + Rf(-22, 22) + (big ? 0 : x * -60), big ? 24 : 0, 0, (big ? 0.80f : Rf(0.72f, 0.86f)))); }
         // the press: rows of people behind their cameras
@@ -102,9 +102,9 @@ internal sealed partial class ProStageSet : ProFilmSet
     public static float Flash(double t) { float e = 0; foreach (var b in Beats) if (t >= b && t < b + 0.3) e = Mathf.Max(e, Mathf.Exp((float)(b - t) * 17)); return e; }
     float _wall = 1;
     /// <summary>The wall of lamps: full in the wide shots, low when she has to be the brightest thing in the frame.</summary>
-    public void Lamps(float k) { _wall = k; _lamps.SetShaderParameter("power", k); _back.LightEnergy = 11 * Mathf.Lerp(0.45f, 1f, k); _back.LightVolumetricFogEnergy = Mathf.Lerp(0.45f, 1f, k); for (int i = 0; i < 4; i++) _side[i].LightEnergy = i % 2 == 0 ? 7 : 5; }
+    public void Lamps(float k) { _wall = k; _lamps.SetShaderParameter("power", k); _back.LightEnergy = 11 * Mathf.Lerp(0.45f, 1f, k); _back.LightVolumetricFogEnergy = Mathf.Lerp(0.45f, 1f, k); for (int i = 0; i < 4; i++) _side[i].LightEnergy = i % 2 == 0 ? 7 : 5; _back.ShadowEnabled = true; _side[0].ShadowEnabled = _front.ShadowEnabled = false; }
     /// <summary>Seen from behind: the wall is at our back and nearly out, one lamp from the side shows her, and the pit has its bulbs.</summary>
-    public void Behind(float side = 1) { Lamps(0.12f); _back.LightEnergy = 0.55f; _back.LightVolumetricFogEnergy = 0.3f; _side[0].LightEnergy = 4.2f * side; _side[1].LightEnergy = 1.6f * side; _side[2].LightEnergy = 0.25f * side; _side[3].LightEnergy = 0.2f * side; }
+    public void Behind(float side = 1) { Lamps(0.12f); _back.LightEnergy = 0.55f; _back.LightVolumetricFogEnergy = 0.3f; _side[0].LightEnergy = 4.2f * side; _side[1].LightEnergy = 1.6f * side; _side[2].LightEnergy = 0.25f * side; _side[3].LightEnergy = 0.2f * side; _back.ShadowEnabled = false; _side[0].ShadowEnabled = true; }
     public Vector3 Eye; public float Storm;
     /// <summary>How far her face is lost in the light: 0 a face, 1 only light, 3 the light takes all of her.</summary>
     float _lost;
@@ -119,5 +119,5 @@ internal sealed partial class ProStageSet : ProFilmSet
     public void AtDesk(double s, float key = 1, string more = "") { Block(V(0, 0.86f, -1.60f), 0, "desk", s, true, key); float b = 0.004f * Mathf.Sin((float)s * 1.3f); Her.Lean("desk", s, RightHand * V(-1, 1, 1) + V(0, b, 0), RightHand + V(0, b * 0.6f, 0), V(0.10f, 0.25f, 0.96f), V(0, 1, -0.25f), more); }
     public static readonly Vector3 RightHand = new(-0.205f, 1.974f, -1.335f);
     /// <summary>key: how much light reaches her front.</summary>
-    public void Block(Vector3 at, float yaw, string clip, double s, bool desk = true, float key = 1, string more = "", float k = 1) { Her.Transform = At(at, yaw); Her.Play(clip, s, more, k); _desk.Visible = desk; _key.LightEnergy = 1.5f * key; _front.LightEnergy = 5.5f * key; var h = Her.Transform * Her.Joint("head", clip, s).Origin; _face.Position = h + V(0, 0.075f, 0.05f); ((ShaderMaterial)_face.MaterialOverride).SetShaderParameter("energy", 0.30f * Mathf.Min(_lost, 2.5f)); }
+    public void Block(Vector3 at, float yaw, string clip, double s, bool desk = true, float key = 1, string more = "", float k = 1) { Her.Transform = At(at, yaw); Her.Play(clip, s, more, k); _desk.Visible = desk; _key.LightEnergy = 1.5f * key; _key.ShadowEnabled = key > 2; _front.LightEnergy = 5.5f * key; var h = Her.Transform * Her.Joint("head", clip, s).Origin; _face.Position = h + V(0, 0.075f, 0.05f); ((ShaderMaterial)_face.MaterialOverride).SetShaderParameter("energy", 0.30f * Mathf.Min(_lost, 2.5f)); }
 }

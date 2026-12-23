@@ -20,7 +20,6 @@ public partial class Station : Node3D
     /// <summary>Set while another station has borrowed the camera from this one.</summary>
     public bool Suspended;
     protected bool Leaving => _leaving;
-    Vector3 _step;
     /// <summary>Extra sway or lean the station adds to its camera.</summary>
     protected Vector3 Lean;
     /// <summary>Stop E from leaving (for story beats).</summary>
@@ -51,7 +50,6 @@ public partial class Station : Node3D
         float k = _t * _t * (3 - 2 * _t);
         var (home, homeFov) = Back?.Invoke() ?? (Noah.I.EyeHome, Noah.I.BaseFov);
         var view = ViewAt with { Origin = ViewAt.Origin + ViewAt.Basis * Lean };
-        _step = _step.Lerp(!_leaving && _t >= 1 && NoahBody.I is { } him ? him.StepIn(view) : Vector3.Zero, 1 - Mathf.Exp(-d * 4.5f)); view.Origin += _step;      // he steps in to what is out of his reach, along the line to it, so it stays under the pointer
         if (!_leaving) { Cam.GlobalTransform = _from.InterpolateWith(view, k); Cam.Fov = Mathf.Lerp(_fromFov, ViewFov, k); }
         else { Cam.GlobalTransform = view.InterpolateWith(home, k); Cam.Fov = Mathf.Lerp(ViewFov, homeFov, k); }
         if (_leaving && _t >= 1) { Active = false; Noah.I.Give(this); Input.MouseMode = Input.MouseModeEnum.Captured; Hud.I.ShowDot = true; Closed?.Invoke(); return; }

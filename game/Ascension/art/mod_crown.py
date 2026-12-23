@@ -5,11 +5,9 @@ m = Mod('crown', 6, 61); g = m.rng; Y = np.array([0, 1., 0]); R0 = 2.95; ring = 
 # floor: rings of plate round the instrument, with the lift well cut out on the port side
 def sector(r0, r1, a0, a1, t=.04, mat='deck', y=0): n = max(3, int(abs(a1 - a0) * r1 / .12)); A = np.linspace(a0, a1, n); P = [(math.sin(a) * r1, -math.cos(a) * r1) for a in A] + [(math.sin(a) * r0, -math.cos(a) * r0) for a in A[::-1]]; ar = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(P, P[1:] + P[:1])); m.add(prism(P if ar > 0 else P[::-1], t, .006, 2), mat, (0, y - t / 2, 0), rot=(-90, 0, 0))
 gap = .52; PF = F                                          # F is a facing matrix below, so keep the panel frame under another name
-for i in range(9): a0 = LA + gap + i * (tau - 2 * gap) / 9 + .006; a1 = LA + gap + (i + 1) * (tau - 2 * gap) / 9 - .006; sector(1.02, 2.62, a0, a1, .04, 'deck'); m.bolts([ring(r, a, 0) for r in (1.12, 2.5) for a in (a0 + .06, a1 - .06)], Y, .012, .004)
-sector(.0 + .30, 1.0, LA + gap, LA + tau - gap, .05, 'deck_rib', -.0); sector(1.02, 1.08, LA - gap, LA + gap, .05, 'steel'); sector(2.45, 2.62, LA - gap, LA + gap, .05, 'steel'); m.add(band(2.70, .07, .06, 120, .01), 'steel', (0, -.01, 0)); m.add(band(1.03, .025, .006, 90, .002), 'amber', (0, .002, 0)); m.add(lathe([(0, -.3), (2.9, -.3), (2.9, -.12), (0, -.12)], 64, .02), 'dark')
-c = np.array([-1.75, 0, 0]); [m.add(loop_lathe([(.70, -.07), (.82, -.07), (.82, h), (.70, h)], 64, .01), 'steel', c) for h in (.004,)]
-for y in (.55, 1.02): m.add(tube([c + [math.sin(a) * .80, y, math.cos(a) * .80] for a in np.radians(np.linspace(142, 398, 40))], .018, 12, 0), 'steel')
-for a in np.radians(np.linspace(142, 398, 7)): m.add(lathe([(.02, 0), (.02, 1.02), (0, 1.03)], 14, .004), 'graphite', c + [math.sin(a) * .80, 0, math.cos(a) * .80])
+for i in range(9): a0 = LA + gap + i * (tau - 2 * gap) / 9 + .006; a1 = LA + gap + (i + 1) * (tau - 2 * gap) / 9 - .006; sector(1.02, 2.62, a0, a1, .018, 'deck'); m.bolts([ring(r, a, 0) for r in (1.12, 2.5) for a in (a0 + .06, a1 - .06)], Y, .012, .004)
+sector(.0 + .30, 1.0, LA + gap, LA + tau - gap, .05, 'deck_rib', -.0); sector(1.02, 1.08, LA - gap, LA + gap, .018, 'steel'); sector(2.45, 2.62, LA - gap, LA + gap, .018, 'steel'); m.add(band(2.70, .07, .06, 120, .01), 'steel', (0, -.01, 0)); m.add(band(1.03, .025, .006, 90, .002), 'amber', (0, .002, 0)); 
+c = np.array([-1.75, 0, 0]); import parts_lift; parts_lift.top(m, c, sector, gap, LA)      # the hole for the lift, the iris that shuts it, the rail and its gate
 # waist: instrument housings in a ring, low lamps between them
 for i in range(14):
     a = (i + .5) / 14 * tau; p = ring(R0, a); M = rotm(0, math.degrees(a), 0); near = abs((a - LA + math.pi) % tau - math.pi) < .5

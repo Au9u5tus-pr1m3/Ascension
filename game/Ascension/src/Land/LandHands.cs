@@ -60,21 +60,21 @@ public partial class LandVisit
     public async Task Take(LandThing t)
     {
         if (_busy || !_live || t.Spot.Gone) return; var f = t.Spot.Find; if (Run.Full) { Hud.I.Toast("Six carriers, all full. R puts down the least of them.", 4); Sfx.I.Play("land_no", -8); LandTalk.Once("ld_six"); return; }
-        _busy = true; var n = N; Raise(false); n.CanMove = n.CanLook = n.CanUse = false; Hud.I.NoPrompt(); LandKeys.Clear_(); var grip = t.Grip; _kneelTo = grip; var flat = (grip - Feet) with { Y = 0 }; if (flat.Length() < 0.05f) flat = new Basis(Vector3.Up, n.Look.X) * Vector3.Forward; float yaw = Mathf.Atan2(-flat.X, -flat.Z); bool low = grip.Y - Feet.Y < 0.75f;
+        _busy = true; var n = N; Raise(false); n.CanMove = n.CanLook = n.CanUse = false; LandSign.NoAsk(); LandKeys.Clear_(); var grip = t.Grip; _kneelTo = grip; var flat = (grip - Feet) with { Y = 0 }; if (flat.Length() < 0.05f) flat = new Basis(Vector3.Up, n.Look.X) * Vector3.Forward; float yaw = Mathf.Atan2(-flat.X, -flat.Z); bool low = grip.Y - Feet.Y < 0.75f;
         Vector3 stand = Feet; float away = flat.Length(), near = Mathf.Max(0.62f, low ? 0.66f : 0.55f); if (away > near) stand += flat.Normalized() * (away - near); stand.Y = Mathf.Max(R.Near(stand.X, stand.Z), Feet.Y - 0.4f); var from = Feet; Sfx.I.Play("land_kneel", -12); if (low) n.Body.Take("kneel", new Transform3D(new Basis(Vector3.Up, yaw), stand), 0.5f); float yaw0 = n.Look.X, turn = Mathf.AngleDifference(yaw0, yaw);
-        for (float u = 0; u < 1; u += (float)GetProcessDeltaTime() / 0.5f) { float k = u * u * (3 - 2 * u); _kneel = low ? k : 0.35f * k; n.Look = new Vector2(yaw0 + turn * k, Mathf.Lerp(n.Look.Y, low ? -0.5f : -0.2f, k * 0.3f)); n.GlobalPosition = from.Lerp(stand, k); await Frame(); }
+        for (float u = 0; u < 1; u += LandTime.Of(this) / 0.5f) { float k = u * u * (3 - 2 * u); _kneel = low ? k : 0.35f * k; n.Look = new Vector2(yaw0 + turn * k, Mathf.Lerp(n.Look.Y, low ? -0.5f : -0.2f, k * 0.3f)); n.GlobalPosition = from.Lerp(stand, k); await Frame(); }
         _kneel = low ? 1 : 0.35f; t.Near(true); Reach(t, 0); bool got = false, first = !_quiet; float held = 0, wait = 0.32f; LandKeys.Clear_();
         while (_live && !t.Spot.Gone)
         {
-            float d = (float)GetProcessDeltaTime(); wait -= d; held += d; Reach(t, 0.0f); Sight.Beat = t.Resting ? 1 - t.Pulse : -t.Pulse; Sight.BeatAt = grip; Hud.I.Prompt(Hud.Click, t.Lively ? t.Resting ? "Now" : "Wait for it to rest" : "Take it"); if (LandKeys.Stop && held > 0.5f) break;
+            float d = LandTime.Of(this); wait -= d; held += d; Reach(t, 0.0f); Sight.Beat = t.Resting ? 1 - t.Pulse : -t.Pulse; Sight.BeatAt = grip; LandSign.Ask(Hud.Click, t.Lively ? t.Resting ? "Now" : "Wait for it to rest" : "Take it"); if (LandKeys.Stop && held > 0.5f) break;
             if (LandKeys.Clicked && wait <= 0) { if (t.Resting || !t.Lively) { got = true; break; } wait = 0.8f; t.Flinch(); n.Tremor = 0.004f; Sfx.I.At("land_flinch", t, -4, 1, 10); if (f.Nature == Nature.Danger) { Run.Sting(0.5f); break; } LandTalk.Once("ld_flinch"); }
             await Frame();
         }
-        Hud.I.NoPrompt(); Sight.Beat = 0; Sight.BeatAt = null; if (got)
+        LandSign.NoAsk(); Sight.Beat = 0; Sight.BeatAt = null; if (got)
         {
-            _quiet = true; Sfx.I.At("land_take", t, -4, (float)GD.RandRange(0.94, 1.06), 12); for (float u = 0; u < 1; u += (float)GetProcessDeltaTime() / 0.45f) { Reach(t, u); await Frame(); } bool sting = f.Nature == Nature.Danger && !Run.Known(f); if (Run.Take(f, t.Spot.Extra)) { t.Spot.Gone = true; t.Leave(); Unmark(t); Sight.Slot(Run.Carried.Count - 1); Sfx.I.Play("land_stow", -8); Fx.Took(grip, f.Nature != Nature.Inert); if (!sting) LandTalk.Any(Run.Carried.Count == 1 ? "ld_first" : "ld_took"); }
+            _quiet = true; Sfx.I.At("land_take", t, -4, (float)GD.RandRange(0.94, 1.06), 12); for (float u = 0; u < 1; u += LandTime.Of(this) / 0.45f) { Reach(t, u); await Frame(); } bool sting = f.Nature == Nature.Danger && !Run.Known(f); if (Run.Take(f, t.Spot.Extra)) { t.Spot.Gone = true; t.Leave(); Unmark(t); Sight.Slot(Run.Carried.Count - 1); Sfx.I.Play("land_stow", -8); Fx.Took(grip, f.Nature != Nature.Inert); if (!sting) LandTalk.Any(Run.Carried.Count == 1 ? "ld_first" : "ld_took"); }
         }
-        t.Near(false); n.Body.HandTo(false, null); if (low) n.Body.Free(0.45f); for (float u = 1; u > 0; u -= (float)GetProcessDeltaTime() / 0.4f) { _kneel = (low ? 1 : 0.35f) * u; await Frame(); } _kneel = 0; if (_live) { n.CanMove = n.CanLook = n.CanUse = true; } _busy = false;
+        t.Near(false); n.Body.HandTo(false, null); if (low) n.Body.Free(0.45f); for (float u = 1; u > 0; u -= LandTime.Of(this) / 0.4f) { _kneel = (low ? 1 : 0.35f) * u; await Frame(); } _kneel = 0; if (_live) { n.CanMove = n.CanLook = n.CanUse = true; } _busy = false;
     }
     SignalAwaiter Frame() => ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     /// <summary>His right hand at the thing: close over it, then draw it up and towards him.</summary>

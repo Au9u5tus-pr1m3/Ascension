@@ -13,7 +13,7 @@ public partial class LandWalker : Node
     public override void _Process(double delta) { _t += (float)delta; _ms.Add(delta * 1000); if (_every > 0 && (_shot -= (float)delta) < 0) { _shot = _every; Shot.I.Grab($"res://captures/w{_pic++:00}.jpg"); Shot.I.Log($"w{_pic - 1:00} {_doing} at {Visit.Feet.X:0},{Visit.Feet.Z:0} danger {Visit.Run.Danger:0.00} body {Visit.Run.Body:0.00} gpu {RenderingServer.ViewportGetMeasuredRenderTimeGpu(GetViewport().GetViewportRid()):0.0}"); } }
     public override void _ExitTree() { if (_ms.Count > 60) { var l = _ms.Skip(30).OrderBy(x => x).ToList(); Shot.I.Log($"frames {l.Count}: middle {l[l.Count / 2]:0.0} ms, worst twentieth {l[(int)(l.Count * 0.95)]:0.0} ms, worst {l[^1]:0.0} ms, over 25 ms: {l.Count(x => x > 25)}"); } }
     SignalAwaiter Frame() => ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-    float D => (float)GetProcessDeltaTime();
+    float D => LandTime.Of(this);
 
     async Task Run()
     {
@@ -41,6 +41,7 @@ public partial class LandWalker : Node
     /// <summary>Walk there by a way the ground allows, round what stands in it.</summary>
     async Task<bool> To(Vector3 to, float near, string why, bool hurry = true)
     {
+        if (Visit.Craft.Aboard(Visit.Feet) || Visit.Feet.Length() < 40 && Mathf.Abs(Visit.Feet.X) < 1.6f && Visit.Feet.Z is > 0 and < 8) await Straight(Visit.Craft.GlobalTransform * new Vector3(0, 0, 9), 9);
         _doing = why; var n = Noah.I; _way = Visit.Way.Find(Visit.Feet.X, Visit.Feet.Z, to.X, to.Z); if (_way.Count == 0) _way.Add((to.X, to.Z)); _leg = 0; _stuck = 0; _was = Visit.Feet; float all = 0, side = 0; while (Visit.Run.End == null)
         {
             float d = D; all += d; var f = Visit.Feet; if (new Vector2(to.X - f.X, to.Z - f.Z).Length() < near) { n.Drive = Vector2.Zero; return true; } while (_leg < _way.Count - 1 && new Vector2(_way[_leg].X - f.X, _way[_leg].Z - f.Z).Length() < 3) _leg++; var g = new Vector3(_way[_leg].X, f.Y, _way[_leg].Z); var v = g - f; Look(n.Eye.GlobalPosition + v.Normalized() * 8 + new Vector3(0, -0.4f, 0), d * 3.2f); n.Drive = new Vector2(side, -1).Normalized(); n.DriveHurry = hurry && all > 0.4f;

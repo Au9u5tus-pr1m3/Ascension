@@ -29,7 +29,7 @@ public partial class ArkScene : Node3D
     /// <summary>Room tone for wherever Noah is.</summary>
     void Bed(string place)
     {
-        string want = place switch { "glass_bridge" or "crown" => "bed_bridge", "cabin" => "", "core_p2" or "core_s2" => "bed_core", "waking_pod" => "", "grove" => "bed_grove_empty", _ => place[0] is 'P' or 'S' || place.StartsWith("bridge_") || Ark.Places[place].Position.X is > 5 or < -5 ? "bed_flank" : "bed_spine" };
+        string want = place switch { "glass_bridge" or "crown" => "bed_bridge", "cabin" => "", "core_p2" or "core_s2" or "stacks_p" or "stacks_s" => "bed_core", "gallery_p" or "gallery_s" => "bed_flank", "waking_pod" => "", "grove" => "bed_grove_empty", _ => place[0] is 'P' or 'S' || place.StartsWith("bridge_") || Ark.Places[place].Position.X is > 5 or < -5 ? "bed_flank" : "bed_spine" };
         if (want == _bedName) return; _bedName = want; if (_bed is { } old) { var t = CreateTween(); t.TweenProperty(old, "volume_db", -60f, 2.2); t.TweenCallback(Callable.From(old.QueueFree)); }
         _bed = want == "" ? null : Sfx.I.Bed(want, -40); if (_bed != null) CreateTween().TweenProperty(_bed, "volume_db", 0f, 2.0).SetEase(Tween.EaseType.Out);
     }
@@ -46,7 +46,7 @@ public partial class ArkScene : Node3D
     {
         Catch((float)delta);
         // starlight only where there is glass, and only as far as can be seen through it
-        bool outside = Outside.I is { On: true }; var here = Ark.Here; bool deep = !outside && here is "mind_archive" or "fibre_arch" or "J2" or "gyroscope" or "switchgear" or "magnetic_spine" or "J3" or "reactor_shield" or "core_p2" or "core_s2" or "fuel_tanks" or "grove"; bool wide = outside || here is "glass_bridge" or "crown" or "approach" or "J1" or "cabin" or "airlock" or "lab_windows" || here.StartsWith("bridge_");
+        bool outside = Outside.I is { On: true }; var here = Ark.Here; bool deep = !outside && here is "mind_archive" or "fibre_arch" or "J2" or "gyroscope" or "switchgear" or "magnetic_spine" or "J3" or "reactor_shield" or "core_p2" or "core_s2" or "stacks_p" or "stacks_s" or "fuel_tanks" or "grove"; bool wide = outside || here is "glass_bridge" or "crown" or "approach" or "J1" or "cabin" or "airlock" or "lab_windows" || here.StartsWith("bridge_");
         if (Space.SunShut != deep) { Space.SunShut = deep; if (deep) Space.Sun.Visible = false; } var split = wide ? DirectionalLight3D.ShadowMode.Parallel4Splits : DirectionalLight3D.ShadowMode.Parallel2Splits; if (Space.Sun.DirectionalShadowMode != split) { Space.Sun.DirectionalShadowMode = split; Space.Sun.DirectionalShadowMaxDistance = wide ? 190 : 46; Space.Sun.DirectionalShadowSplit1 = wide ? 0.06f : 0.22f; }
         // the air is dusty among the machines and clean behind the glass, where the stars have to stay sharp
         float dust = outside ? 0f : here switch { "glass_bridge" or "crown" => 0.0012f, "approach" => 0.010f, "cabin" => 0.012f, _ => Ark.Here.StartsWith("bridge_") ? 0.004f : 0.022f }; _env.VolumetricFogDensity = Mathf.Lerp(_env.VolumetricFogDensity, dust, 1 - Mathf.Exp(-(float)delta * 1.8f)); _env.VolumetricFogEnabled = Gfx.Quality != Gfx.Level.Low && _env.VolumetricFogDensity > 0.0004f;

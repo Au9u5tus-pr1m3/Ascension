@@ -63,10 +63,10 @@ public partial class ShellTest : Node3D
     /// <summary>One door dim, leading the way, shut by the story and half open; then every line of res://views.txt: "x,y,z,pitch,yaw,fov name", in the ship's own space.</summary>
     async Task Pics()
     {
-        Noah.I.CanMove = false; var cam = new Camera3D { Near = 0.03f, Far = 120000 }; AddChild(cam); cam.AddChild(new BodyLamp());
+        Noah.I.CanMove = false; var cam = new Camera3D { Near = 0.03f, Far = 120000 }; cam.CullMask &= ~(uint)NoahBody.Seen; AddChild(cam); cam.AddChild(new BodyLamp());          // the camera stands inside his head
         async Task Stand(Vector3 at, float pitch, float yaw, float fov) { cam.Position = at; cam.RotationDegrees = new Vector3(pitch, yaw, 0); cam.Fov = fov; cam.ResetPhysicsInterpolation(); cam.MakeCurrent(); var floor = at with { Y = at.Y > 5 ? 5.22f : 0.02f }; if (Noah.I.GlobalPosition.DistanceTo(floor) > 1.2f) Noah.I.Place(floor, yaw, 0); await Wait(1.5); }
-        async Task Take(string name) { await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/{name}.jpg"); Say_(name); }
-        if (Shot.I.Arg("only") == "")
+        async Task Take(string name) { await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/{name}.jpg"); Say_($"{name}   he is in {Ark.I!.Here} at {Noah.I.GlobalPosition:0.00}, drawn: {string.Join(' ', Ark.I.Drawn)}"); }
+        if (Shot.I.Arg("doorpics") != "0")
         {
             Ark.I!.Goal = ""; foreach (var d in Door.All) { d.Auto = false; d.Want = false; } await Stand(new Vector3(26, 1.62f, -0.9f), -4, 180, 62); await Take("door_dim");
             Ark.ClosedWays.Add(("S1", "bridge_s1")); Ark.I!.Goal = "glass_bridge"; await Wait(1.2); for (int i = 0; i < 4; i++) { await Take($"door_run_{i + 1}"); await Wait(0.3); }

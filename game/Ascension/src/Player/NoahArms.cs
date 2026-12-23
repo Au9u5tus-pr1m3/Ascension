@@ -10,7 +10,7 @@ public partial class NoahBody
 {
     sealed class HandState
     {
-        public Transform3D? Want; public Transform3D Last = Transform3D.Identity; public string Pose = "rest"; public float Reach, Time = 0.35f, Press; public bool Far; public readonly float[] Now = new float[21], From = new float[21], To = new float[21]; public float T = 1, Dur = 0.25f; public Node3D? Thing; public string How = "raise"; public float Hold;
+        public Transform3D? Want; public Transform3D Last = Transform3D.Identity; public string Pose = "rest"; public float Reach, Time = 0.35f, Press; public bool Far, Shut; public readonly float[] Now = new float[21], From = new float[21], To = new float[21]; public float T = 1, Dur = 0.25f; public Node3D? Thing; public string How = "raise"; public float Hold;
     }
     readonly HandState[] _h = { new(), new() }; float _lookYaw, _lookPitch, _breath, _blink = 2, _shut; double _clock;
 
@@ -35,7 +35,7 @@ public partial class NoahBody
     /// <summary>True when that hand has arrived.</summary>
     public bool HandThere(bool left) { var h = _h[left ? 0 : 1]; return h.Want != null && !h.Far && h.Reach > 0.98f; }
     /// <summary>True when what that hand was asked for is further than he can reach from here.</summary>
-    public bool HandFar(bool left) { var h = _h[left ? 0 : 1]; return h.Want != null && h.Far; }
+    public bool HandFar(bool left) { var h = _h[left ? 0 : 1]; return h.Want != null && (h.Far || h.Shut); }
     /// <summary>Carry something in a hand while he walks, or null to put it away. "raise": forearm up in front, so it is in his own picture. "low": hanging at his side.
     /// The thing's own -Z is where it aims.</summary>
     public void Hold(bool left, Node3D? thing, string how = "raise") { var h = _h[left ? 0 : 1]; h.Thing = thing; h.How = how; if (thing != null) { HandPose(left, "grip"); if (!thing.IsInsideTree()) AddChild(thing); } else HandPose(left, "rest"); }
@@ -73,7 +73,7 @@ public partial class NoahBody
                 bool own = !_whole && Noah.I is { } n && n.HasControl; var e = own ? Noah.I.Eye.GlobalTransform : new Transform3D(fig.Basis * new Basis(ChestTurn(r) * new Quaternion(Vector3.Right, _lookPitch * 0.6f)), fig * EyeMiddle(r)); h.Last = e * new Transform3D(new Basis(Vector3.Back, side * -1.15f) * new Basis(Vector3.Right, 0.22f), new Vector3(side * (own ? 0.20f : 0.17f), own ? -0.255f : -0.30f, own ? -0.33f : -0.34f)); want = h.Last;
             }
             else if (want is { } a) h.Last = a.Orthonormalized();
-            h.Reach = Mathf.MoveToward(h.Reach, want != null && !h.Far ? 1 : 0, d / h.Time); w[s] = Ease(h.Reach); h.Hold = Mathf.MoveToward(h.Hold, h.Thing != null || h.Want != null && !h.Far ? 1 : 0, d * 4); goal[s] = inv * h.Last.Origin; goalG[s] = (fr.Inverse() * HandTurn(h.Last.Basis)).Normalized();
+            h.Reach = Mathf.MoveToward(h.Reach, want != null && !h.Far && !h.Shut ? 1 : 0, d / h.Time); w[s] = Ease(h.Reach); h.Hold = Mathf.MoveToward(h.Hold, h.Thing != null || h.Want != null && !h.Far ? 1 : 0, d * 4); goal[s] = inv * h.Last.Origin; goalG[s] = (fr.Inverse() * HandTurn(h.Last.Basis)).Normalized();
         }
         // lean: shoulder first, then the back, never more than a man would
         float full = (r.UpperArm + r.ForeArm) * 0.985f;
@@ -91,7 +91,13 @@ public partial class NoahBody
             // the elbow hangs down and out; for a hand turned palm up or reaching across it moves with the hand
             var back = turn * Vector3.Up; var pole = ChestTurn(r) * new Vector3(side * 0.62f, -1f, 0.22f) - back * 0.45f; var own = freeEl[s] - S; own -= (free[s] - S).Normalized() * own.Dot((free[s] - S).Normalized()); pole = (own.LengthSquared() > 1e-5f ? own.Normalized() : pole.Normalized()).Lerp(pole.Normalized(), w[s]); r.Arm(s, at, turn, pole);
         }
-        r.Solve(); for (int s = 0; s < 2; s++) Fingers(r, s, d);
+        r.Solve(); for (int s = 0; s < 2; s++) Fingers(r, s, d); if (_log && (_logT -= d) < 0) { _logT = 0.5f; Tell(r, fig); }
+    }
+    readonly bool _log = Shot.I?.Arg("handlog") is { Length: > 0 }; float _logT;
+    // --handlog 1: what his hands are doing, twice a second
+    void Tell(NoahRig r, Transform3D fig)
+    {
+        r.Solve(); for (int s = 0; s < 2; s++) if (_h[s].Want != null || _h[s].Reach > 0.01f) { var h = _h[s]; var cam = GetViewport()?.GetCamera3D()?.GlobalTransform ?? Transform3D.Identity; var c = cam.Basis.Inverse() * fig.Basis; Vector3 V(int b, Vector3 a) => c * (r.G[b] * a); var palm = V(r.Hand[s], Vector3.Back); string t = ""; for (int f = 0; f < 5; f++) t += $" {V(_fin[s, f, 2], Vector3.Up).Dot(palm):0.0}/{V(_fin[s, f, 2], Vector3.Up).Dot(V(r.Hand[s], Vector3.Up)):0.0}"; Shot.I!.Log($"[hand {(s == 0 ? "left" : "right")}] {h.Pose} reach {h.Reach:0.00} far {h.Far} shut {h.Shut} t {h.T:0.00}; along {V(r.Hand[s], Vector3.Up):0.00} palm {palm:0.00} thumb side {V(r.Hand[s], Vector3.Right) * (s == 0 ? -1 : 1):0.00}; tips palm/along, thumb first:{t}; now {string.Join(',', h.Now.Select(x => $"{x:0}"))}"); }
     }
 
     void Fingers(NoahRig r, int s, float d)

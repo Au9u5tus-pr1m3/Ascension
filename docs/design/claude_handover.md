@@ -3,26 +3,38 @@
 Read this first, then `CLAUDE.md`, `AGENTS.md`, `tracking/STATE.md` and `tracking/REVIEW.md`. A copy of this file is in the Ascension project on claude.ai as `claude/HANDOVER.md`.
 
 ## Where things stand
-**Claude builds the game now.** On 23 Dec 2026 Praj asked for the first expedition to be rebuilt from nothing, overnight, with the mechanics designed before Astra. Everything he approved is in `docs/design/blueprint-first-expedition.md`. The result is on branch `claude/first-expedition`, in `game/Ascension/`; `tracking/STATE.md` says what is in it, how it was tested and what is rough. `main` and `codex/helios-first-light` hold Astra's version and stay untouched unless Praj says otherwise.
+**Claude builds the game.** On 23 Dec 2026 Praj asked for the first expedition to be rebuilt from nothing; it was delivered that morning. He played 47 minutes of it, as far as the survey, and sent a long list. **The second pass answers that list.** His words and what became of each: `tracking/REVIEW.md`. The rules that came out of it: `docs/design/second-pass-decisions.md`. The plan and who built what: `docs/build/PASS2.md`. What is in the build now, how it was tested and what is rough: `tracking/STATE.md`.
 
-**He has not played it yet.** The next job is his feedback: write it in `tracking/REVIEW.md`, fix what he names, then ask what comes next.
+Branch `claude/first-expedition`, game in `game/Ascension/`. `main` and `codex/helios-first-light` hold Astra's version and stay untouched unless Praj says otherwise.
+
+**Next:** his feedback on the second pass goes into `tracking/REVIEW.md` first, then fix what he names, then ask what comes next.
 
 ## Working on the build
-- `docs/build/PLAN.md` is the map of the project, `docs/build/MODULES.md` says how a stop of the ship is made, `game/Ascension/data/cues.md` lists the sounds.
+- `docs/build/PLAN.md` is the map of the project, `docs/build/MODULES.md` says how a stop of the ship is made (and that the crawlers' footing has to be measured again after a stop changes), `game/Ascension/data/cues.md` lists the sounds.
 - **Load files with `Keep.Load`, never `GD.Load`** (see `src/Keep.cs` for why).
-- Quick check without a picture: run the project headless with `-- --scene scenes/ark.tscn --stage Waking --play 1 --hands 1 --caps 0`. It plays the whole expedition by itself in under a minute and writes `captures/live.log`. Look for PROBLEM and STUCK.
-- On the PC: `project_lead/autotest.txt` holds the arguments, the Godot connector runs `project_lead`, pictures and logs land in `project_lead/captures`. `--exe self` or `--exe ../Ascension/Ascension.exe` runs the project or the finished game as a child with its saves in `Claude Build/test_data`.
-- Export: from any machine with Godot 4.8 .NET and its templates, preset `Windows`. When only code or data changed, `pckd.py` in `Claude Build` puts the changed files into the package already there, and `Ascension.dll` goes into `data_Ascension_windows_x86_64`.
+- Quick checks without a picture, each under a minute: run the project headless with
+  - `-- --scene scenes/ark.tscn --stage Waking --play 1 --hands 1 --caps 0` plays the whole expedition by itself. Look for PROBLEM and STUCK in `captures/live.log`.
+  - `-- --scene scenes/ark.tscn --stage Free --uses all --caps 0` goes to every prompt in the ship, presses E and comes out again.
+  - `-- --saves Praj` with a save copied to `user://snap_Praj.json` opens it from the title.
+- With pictures: `--stage Cruise --chair 1` (sit, ride, stand, call the chair back), `--stage Cruise --bed 1` (lie down, sleep, wake, get up), `scenes/test_bow.tscn --views ...` (a list of camera places), `--perf 1` (what a frame costs at every stop).
+- On the PC: `docs/build/PC_REVIEW.md`. Models, textures and compile checks run in the Linux shell there; the container is slow. `ex2.py "Folder"` in `Claude Build` exports the Windows game straight into that folder in about a minute.
+
+## Things that cost hours, worth knowing
+- **A stop that is culled stops running and has no floor** (`ProcessMode.Disabled` takes its colliders out unless `DisableMode` is KeepActive). Anything it had switched on for the whole ship stays on. `SpaceView.RoomTurn` goes back by itself every frame for that reason.
+- **Where two places overlap, `Ark.Locate(p, keep)` must keep the one he is in**, or a room vanishes round him and he falls out of the world.
+- **The engine frees a sound's old settings two frames after they change**, and the sound thread may still be reading them when frames are only a millisecond or two long. That ends the game without a word (seen once headless). Hence the cap of 200 frames a second in `Shot.cs`.
+- `Sfx` shares sound files: never mark a shared file as looping; that was the wind Praj heard in the survey.
+- One C# file saved half done stops everybody's compile. Build right after saving.
 
 ## Drive C on Praj's PC
-At about 06:05 on 23 Dec drive C had no room left at all. Part of it was this work: the Linux workspace of the Claude app keeps its disk on drive C, it grew by several gigabytes overnight and does not shrink by itself. Since then that workspace cannot write to its own disk (reading, and writing to `D:`, still work), so `up2.py` and `ex.py` in `Claude Build` do not run until the app has been restarted with room on C. Keep big work off that disk. The game started from `Play Ascension.bat` keeps everything on D.
+It is nearly full. The Linux workspace of the Claude app keeps its disk there and never shrinks by itself: keep big work off that disk (about 1.5 GB is free inside it). The game started from `Play Ascension.bat` keeps everything on D. The `project_*` folders and `sync` in `Claude Build` are working copies (about 25 GB) that can go when nobody is building; ask Praj before deleting anything.
 
 ## How Praj likes to work
 - Design questions go in the multiple-choice question box, a few at a time, recommended option first.
 - He is usually on his phone: short replies, answer first.
 - Image prompts as `.md` files with file names and aspect ratios; he generates them himself.
 - Record his raw decisions in `docs/design/vision-space-view-and-contact.md` (repo) and the project doc of the same name, then fold them into `docs/mechanics/` and the phase files.
-- **Standing instruction: remind him when a new idea contradicts an earlier ruling.** Above all: Noah never talks to Mira in person; he learns her story from her recordings; she is not woken.
+- **Standing instruction: remind him when a new idea contradicts an earlier ruling.** Since 23 Dec 2026 the game does not mention Mira at all, only Lumen; what becomes of her story is his to decide.
 
 ## Where the rules live
 - `docs/mechanics/` is binding. Every rule has an ID (RUN, SPC, GAT, LIS, ARR, SUR, UND, HOM, TIM, SLP, ARK, SAV, UI, PLN, SPE, END, OPN, STO, CRW, THK). Phase files ask for a test per ID.
@@ -32,6 +44,7 @@ At about 06:05 on 23 Dec drive C had no room left at all. Part of it was this wo
 - `phases/`: 01 to 17. `docs/roadmap.md` has their status.
 
 ## Story canon in brief
+(Background. Nothing about Mira may be spoken or shown in the game since 23 Dec 2026.)
 Noah (fixed, voiced) and Mira, first names only. She said "I chose this" in 2052; he protested and was uploaded by force; she was told he died. She merged in 2060, searched 100,000 years for him, founded Lumen, found the gates 10,000 years ago and Noah 1,000 years ago, built the mission, and shelved herself 100 years ago. Her 48 recordings are in his quarters, one per Brain node. Atlas is their son, does not know and never learns; he calls Noah "Commander", then "Noah" after a few missions; chatty and joyful but strictly professional until late. No named crew. Ending: the gates close for good, minds move into biological brains, the long way to the tree world. Full version: `docs/lore/canon.md`.
 
 ## Decided on 17 Dec 2026

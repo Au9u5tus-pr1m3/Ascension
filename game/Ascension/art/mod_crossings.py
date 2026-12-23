@@ -29,7 +29,7 @@ def core_bridge():
     L = 22; m = Walk('core_bridge', L, 41); r = Route(m, [(0, 0), (0, L)], 1.5); m.parts.pop('walls-colonly', None); W = Frame(m); A0, A1, B0, B1 = 4.25, 5.62, 16.38, 17.75; w = 2.6; G0, G1 = 9.5, 12.5
     vestibule(m, r, 0, A0, [2, 0, 4]); vestibule(m, r, B1, L, [1, 5, 3]); mouth_plate(m, A0 + .05); mouth_plate(m, B1 - .05)
     for z0, z1 in ((A0, A1), (B0, B1)): deck(W, z1 - z0, 2.1, z0, True, .7, False, False)
-    deck(W, B0 - A1, w, A1, False); truss(W, B0 - A1 - .1, w, A1 + .05, (2.5, 1.0, 2.5), 1.34); runs(W, B0 - A1, w, A1)
+    deck(W, B0 - A1, w, A1, False); truss(W, B0 - A1 - .1, w, A1 + .05, (2.5, 1.0, 2.5), 1.34); runs(W, B0 - A1, w, A1, ext=(A1 - A0 - .02, B1 - B0 - .02))
     X = w / 2 + .065
     for sd in (-1, 1):
         n = 'l' if sd < 0 else 'r'
@@ -56,7 +56,7 @@ def core_bridge():
     r.lamps([(-1, 2.1), (1, 3.4), (1, 19.6), (-1, 20.9)]); [m.mark(f'omni_v{i + 1}', (0, 2.35, z), energy=.32, range=2.6, color='#ffc892') for i, z in enumerate((2.1, 19.9))]
     # a lamp over each mouth, that lies along the bridge
     for i, (z, d) in enumerate(((A1 + .02, 1), (B0 - .02, -1))):
-        o = np.array([0, 2.86, z + d * .42]); m.add(rail([(0, 3.02, z), (0, 3.02, z + d * .42), o + [0, .06, 0]], .05, .06, .010, .08, 3), 'graphite'); m.add(spin([(.045, .10), (.085, .06), (.10, -.03), (.094, -.03), (.075, .04)][::-1], 20, .003), 'graphite', o); m.add(disc(.088, 20), 'glow_lamp', o + [0, -.012, 0], rot=(180, 0, 0)); aim(m, f'spot_{"ab"[i]}', o + [0, -.03, 0], (0, 0, z + d * 1.5), energy=3.2, range=6.5, angle=58, color='#ffd2a0', fog=.5)
+        o = np.array([0, 2.86, z + d * .42]); m.add(rail([(0, 3.02, z - d * .56), (0, 3.02, z + d * .42), o + [0, .06, 0]], .05, .06, .010, .08, 3), 'graphite'); m.add(rbox(.17, .045, .30, .010, 2), 'graphite', (0, 2.992, z - d * .38)); [m.add(_head(.012), 'steel', (x_, 3.014, z - d * q_), R=look((0, 1, 0))) for x_ in (-.06, .06) for q_ in (.28, .48)]; m.add(spin([(.045, .10), (.085, .06), (.10, -.03), (.094, -.03), (.075, .04)][::-1], 20, .003), 'graphite', o); m.add(disc(.088, 20), 'glow_lamp', o + [0, -.012, 0], rot=(180, 0, 0)); aim(m, f'spot_{"ab"[i]}', o + [0, -.03, 0], (0, 0, z + d * 1.5), energy=3.2, range=6.5, angle=58, color='#ffd2a0', fog=.5)
     m.mark('probe_a', (0, 1.5, 11), size=[9, 9, 23]); hush(m, lambda c, d: c[1] < -.05 or c[1] > 1.5 or abs(c[0]) > .95)
     # crawlers: along both girders, down the truss, and through the vestibules
     for sd, t in ((-1, 'a'), (1, 'b')): ways(m, t, [(sd * .68, .30, z) for z in (.9, 2.4, 3.9)] + [(sd * 1.20, .0, z) for z in (5.9, 7.4, 8.9)]); ways(m, t + 'x', [(sd * 1.20, .0, z) for z in (13.1, 14.6, 16.1)] + [(sd * .68, .30, z) for z in (18.1, 19.6, 21.1)])

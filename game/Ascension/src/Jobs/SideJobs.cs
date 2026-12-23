@@ -6,7 +6,7 @@ namespace Ascension;
 /// <summary>Five loops and not enough coolant to go round. Keep them all out of the red while Atlas warms them up.</summary>
 public partial class HeatJob : JobStation
 {
-    public override Job Kind => Job.HeatExchange; public override string UseName => "heat"; protected override (float, float) Closer => (1.64f, 1.24f); protected override string Hands => "Hold left on a wheel to open it, right to close it. Open one and the others get less";
+    public override Job Kind => Job.HeatExchange; public override string UseName => "heat"; protected override string Hands => "Hold left on a wheel to open it, right to close it. Open one and the others get less";
     protected override (string, string, string) Words => ("jb_heat_how", "jb_heat_good", "jb_heat_fair");
     HeatExchange G => (HeatExchange)Stop; const float Long = 42; readonly float[] _v = new float[6], _h = new float[6], _phase = new float[6]; int _on = -1; float _red, _t, _puff; int _last = -1; AudioStreamPlayer? _warn;
     protected override void Start() { _t = _red = 0; G.Held = true; for (int i = 1; i <= 5; i++) { _v[i] = 0.25f; _h[i] = 0.30f + 0.05f * i % 0.2f; _phase[i] = Rand(0, 6.28f); } }

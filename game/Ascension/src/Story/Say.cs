@@ -12,7 +12,7 @@ public partial class Say : Node
     public static Say I { get; private set; } = null!;
     public sealed record LineDef(string Id, string Who, string Text, string Note = "", double Gap = 0.35);
     readonly Dictionary<string, LineDef> _lines = new();
-    readonly Queue<(LineDef line, TaskCompletionSource done)> _queue = new();
+    readonly Queue<(LineDef line, TaskCompletionSource done, Func<bool>? still)> _queue = new();
     AudioStreamPlayer _voice = null!;
     bool _busy; int _epoch;
     /// <summary>Speeds captions up in automated playthroughs.</summary>
@@ -47,10 +47,11 @@ public partial class Say : Node
     }
 
     /// <summary>Say a line and wait for it to finish.</summary>
-    public Task Line(string id)
+    public Task Line(string id) => Line(id, null);
+    Task Line(string id, Func<bool>? still)
     {
         if (!_lines.TryGetValue(id, out var l)) { GD.PushWarning($"[say] no line '{id}'"); return Task.CompletedTask; }
-        var tcs = new TaskCompletionSource(); _queue.Enqueue((l, tcs)); if (!_busy) _ = Run(); return tcs.Task;
+        var tcs = new TaskCompletionSource(); _queue.Enqueue((l, tcs, still)); if (!_busy) _ = Run(); return tcs.Task;
     }
 
     /// <summary>Queue several lines and wait for the last.</summary>
@@ -58,6 +59,9 @@ public partial class Say : Node
 
     /// <summary>Queue lines without waiting.</summary>
     public void Queue(params string[] ids) { foreach (var id in ids) _ = Line(id); }
+
+    /// <summary>Queue lines that only make sense for a while: each is left out if that has passed when its turn comes (he has run on to the next room).</summary>
+    public void While(Func<bool> still, params string[] ids) { foreach (var id in ids) _ = Line(id, still); }
 
     /// <summary>Say the first line of a set not heard yet; start the set again when it is used up.</summary>
     public void OneOf(params string[] ids)
@@ -68,7 +72,7 @@ public partial class Say : Node
     }
 
     /// <summary>A line made at run time (for example with a name in it). Shown, never voiced.</summary>
-    public Task Raw(string who, string text) { var tcs = new TaskCompletionSource(); _queue.Enqueue((new LineDef("raw", who, text), tcs)); if (!_busy) _ = Run(); return tcs.Task; }
+    public Task Raw(string who, string text) { var tcs = new TaskCompletionSource(); _queue.Enqueue((new LineDef("raw", who, text), tcs, null)); if (!_busy) _ = Run(); return tcs.Task; }
 
     public void Clear()
     {
@@ -97,7 +101,7 @@ public partial class Say : Node
         _busy = true; int epoch = _epoch;
         while (_queue.TryDequeue(out var item))
         {
-            var (l, done) = item; Game.I.S.Heard.Add(l.Id);
+            var (l, done, still) = item; if (still != null && !still()) { done.TrySetResult(); continue; } Game.I.S.Heard.Add(l.Id);
             double seconds = 1.1 + l.Text.Length * 0.052;
             if (Recording(l.Id) is { } a) { _voice.Stream = a; _voice.Play(); seconds = a.GetLength() + 0.15; if (Shot.I.Arg("play") != "") GD.Print($"[voice] {l.Id}: {a.GetType().Name}, {a.GetLength():0.0}s"); }
             Hud.I.Caption(l.Who, l.Text);

@@ -3,9 +3,9 @@ using Godot;
 namespace Ascension;
 
 /// <summary>
-/// A walk through the hollows in the real ship, doors and all: -- --gpu --scene scenes/test_stacktour.tscn --stage Cruise --views tour [--do pic+walk_p+walk_s+room_p+room_s+edge_stacks_p+edge_core_p2+speed]
+/// A walk through the hollows in the real ship, doors and all: -- --gpu --scene scenes/test_stacktour.tscn --stage Cruise --views tour [--do pic+walk_p+walk_s+room_p+room_s+edge_stacks_p+edge_core_p2+speed+wells]
 /// walk_x goes from the core crossing through the Stacks to the hull crossing and checks the floor under him all the way, sits on the bench, and looks at him from the side on the stairs.
-/// room_x sits down in the viewing room and puts his eye to the telescope. edge_place runs him at the rails. speed measures every stop of the hollows with the real lights on. Notes go to captures/tour.log. No key pressed by whoever uses the PC reaches it.
+/// room_x sits down in the viewing room and puts his eye to the telescope. edge_place runs him at the rails. speed measures every stop of the hollows with the real lights on. wells looks out of every round window. Notes go to captures/tour.log. No key pressed by whoever uses the PC reaches it.
 /// </summary>
 public partial class StacksTour : Node3D
 {
@@ -21,7 +21,7 @@ public partial class StacksTour : Node3D
         try
         {
             while (Ark.I is not { Here: not "" }) await Frame(); await Wait(4); Say.I.Clear(); Noah.I.CanUse = true;
-            foreach (var what in Shot.I.Arg("do", "walk_p+walk_s+room_p+room_s").Split('+')) switch (what) { case "walk_p": await Walk(true); break; case "walk_s": await Walk(false); break; case "room_p": await Room(true); break; case "room_s": await Room(false); break; case "pic": await Picture(); break; case "speed": await Speed(); break; default: if (what.StartsWith("edge_")) await Edges(what[5..]); break; }
+            foreach (var what in Shot.I.Arg("do", "walk_p+walk_s+room_p+room_s").Split('+')) switch (what) { case "walk_p": await Walk(true); break; case "walk_s": await Walk(false); break; case "room_p": await Room(true); break; case "room_s": await Room(false); break; case "pic": await Picture(); break; case "speed": await Speed(); break; case "wells": await Wells(); break; default: if (what.StartsWith("edge_")) await Edges(what[5..]); break; }
         }
         catch (Exception e) { Note($"PROBLEM: {e}"); }
         Note("TOUR DONE"); Shot.I.SaveLog("res://captures/views.png"); GetTree().Quit();
@@ -67,6 +67,17 @@ public partial class StacksTour : Node3D
         n.Drive = null; Note($"{walk}: {t:0.0} s, furthest from the floor {worst:0.00} m, {falls} frames far off, ended at {n.GlobalPosition:0.0} in {Ark.I.Here}");
     }
     static float Floor(Vector2[] p, float[] y, Vector2 at) { float best = 1e9f, h = 0; for (int i = 1; i < p.Length; i++) { var d = p[i] - p[i - 1]; float k = Mathf.Clamp((at - p[i - 1]).Dot(d) / Mathf.Max(1e-6f, d.LengthSquared()), 0, 1), r = at.DistanceTo(p[i - 1] + d * k); if (r < best) { best = r; h = Mathf.Lerp(y[i - 1], y[i], k); } } return h; }
+
+    /// <summary>Every round window of the outer junctions, from where one stands to look out: straight, and from one side.</summary>
+    async Task Wells()
+    {
+        var n = Noah.I; n.CanMove = false; Hud.I.Visible = false; if (MiniMap.I is { } map) map.Off = true;
+        foreach (var (key, name, at, yaw) in new[] { ("P1", "w_p1w", new Vector3(-0.75f, 0, 0.05f), 90f), ("P1", "w_p1w2", new Vector3(-1.2f, 0, 0.55f), 62f), ("P1", "w_p1n", new Vector3(0, 0, -0.75f), 0f), ("P3", "w_p3w", new Vector3(-0.75f, 0, 0), 90f), ("P3", "w_p3w2", new Vector3(-1.2f, 0, -0.55f), 118f), ("P3", "w_p3s", new Vector3(0, 0, 0.75f), 180f), ("S1", "w_s1e", new Vector3(0.75f, 0, 0), -90f), ("S1", "w_s1e2", new Vector3(1.2f, 0, 0.55f), -62f), ("S3", "w_s3e", new Vector3(0.75f, 0, 0), -90f), ("S3", "w_s3s", new Vector3(0, 0, 0.75f), 180f) })
+        {
+            var s = Ark.Map.First(x => x.Key == key); n.Place(s.At + at + new Vector3(0, 0.03f, 0), yaw, -9); await Wait(1.7); await Grab(name); Note($"{name}: {Ark.I!.Here}, wells drawn: {string.Join(' ', Stacks.I?.GetChildren().OfType<Node3D>().Where(x => x.Visible).Select(x => x.Name.ToString()) ?? [])}");
+        }
+        Hud.I.Visible = true; if (MiniMap.I is { } m2) m2.Off = false; n.CanMove = true;
+    }
 
     /// <summary>Real time from one picture to the next with nothing holding it back, everything lit, turning right round at several places in each stop of the hollows.</summary>
     async Task Speed()

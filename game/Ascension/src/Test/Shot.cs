@@ -72,7 +72,7 @@ public partial class Shot : Node
         // The engine throws away a sound's old settings two frames after they change, and the sound thread may still be reading them if frames are only a millisecond or two long
         // (a covered window, a loading screen). That ends the game without a word. A cap keeps two frames longer than any mixing step.
         else if (DisplayServer.GetName() != "headless") Engine.MaxFps = 200;
-        if (DisplayServer.GetName() == "headless") GetTree().Root.Size = new Vector2I(1920, 1080);
+        if (DisplayServer.GetName() == "headless") GetTree().Root.Size = Arg("root", "1920x1080").Split('x') is [var rw, var rh] ? new Vector2I(int.Parse(rw), int.Parse(rh)) : new Vector2I(1920, 1080);      // --root 1728x1080 tries a 16:10 screen
         if (Args.TryGetValue("window", out var w)) { DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed); var p = w.Split('x'); DisplayServer.WindowSetSize(new Vector2I(int.Parse(p[0]), int.Parse(p[1]))); }
     }
     public static double F(string s) => double.Parse(s, CultureInfo.InvariantCulture);

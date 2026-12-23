@@ -291,6 +291,7 @@ def casing(m, name, q, kind=0, L=10.0):
     for y, r, mt, z in runs:                                # what runs along it
         m.add(pole(r, L, 14 if fine and r > .1 else 8 if fine else 6, 10 if fine else 4), mt, (-L / 2, y, z), R=look((1, 0, 0)))
         if fine: [m.add(spin([(r, -.05), (r * 1.22 + .01, -.05), (r * 1.22 + .01, .05), (r, .05)], 14, .008), 'gun', (x, y, z), R=look((1, 0, 0))) for x in np.arange(-L / 2 + .6 + g.uniform(0, .5), L / 2, 1.25 if r < .12 else 2.5)]
+        if fine: [m.add(spin([(r, -.018), (r + .034, -.018), (r + .034, .018), (r, .018)], 12, 0), 'gun', (x + sd * .137, y, z), R=look((1, 0, 0))) for x in np.arange(-L / 2, L / 2 - .1, 2.5) for sd in (-1, 1) if x + sd > -L / 2]          # a flange on each side of every frame it goes through
     for b in range(4):                                      # what fills the bays
         c = -L / 2 + 1.25 + 2.5 * b; w = 2.14; r = (b * 2 + kind * 3) % 5; f = Frame(m, (c, .5, .10))
         if r in (0, 3):
@@ -307,6 +308,7 @@ def casing(m, name, q, kind=0, L=10.0):
                 f.add(pole(.075, 2.5, 8 if fine else 5, 3), 'copper' if j in (1, 3) else 'dark', (-.8 + j * .4, -1.25, .17))
                 if fine: f.add(spin([(.075, 0), (.12, .02), (.12, .12), (.075, .14)], 10, 0), 'brass', (-.8 + j * .4, -.2 + .13 * (j % 3), .17))
             [f.add(block(w, .10, .20, bv(.015)), 'gun', (0, y, .16)) for y in (.8, -.8)]
+            for y in (1.27, -1.27): f.add(block(w + .22, .30, .30, bv(.03)), 'graphite', (0, y, .17)); [f.add(spin([(.075, 0), (.125, 0), (.125, .05), (.075, .05)], 10, 0), 'gun', (-.8 + j * .4, y - .15 * np.sign(y) - (.05 if y > 0 else 0), .17)) for j in range(5)] if fine else None          # every pipe comes out of one box and goes into another
         else:
             R_ = .52; f.add(spin([(R_ * .7, -w / 2), (R_, -w / 2 + .2), (R_, w / 2 - .2), (R_ * .7, w / 2)], 24 if fine else 10, bv(.02)), 'dark', (0, .10, .10), rot=(0, 0, 90)); [f.add(spin([(R_, -.05), (R_ + .05, -.05), (R_ + .05, .05), (R_, .05)], 24 if fine else 10, 0), 'gun', (x, .10, .10), rot=(0, 0, 90)) for x in (-.6, 0, .6)]; f.add(winq(w, .37, 10, 3, int(g.integers(40))), 'stk_win', (0, 1.02, .05)); f.add(slab(w, .09, .18, .01), 'gun', (0, .95, .16))
         if g.random() < .75: m.add(slab(1.5, .5, .10, .02), 'graphite', (c + g.uniform(-.3, .3), 4.75, .22))

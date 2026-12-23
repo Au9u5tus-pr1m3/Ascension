@@ -69,11 +69,14 @@ public partial class Expedition : Node
     }
     void Next(Stage s) => Game.I.SetStage(s);
 
+    /// <summary>Lines about a place, only while he is in it.</summary>
+    void There(string place, params string[] ids) => Say.While(() => Ark.Here == place, ids);
+
     void OnEnter(string place)
     {
         if (_onEnter.Remove(place, out var a)) a();
-        if (place == "cabin" && S.Stage > Stage.Waking && First("cabin_seen")) Say.Queue("cb_1", "cb_2"); if (place.StartsWith("gallery") && First("gallery_seen")) Say.Queue("gl_1"); if (place.StartsWith("stacks") && S.Stage > Stage.FirstWalk && First("stacks_seen")) Say.Queue("fw_stacks", "fw_bench");
-        N.FloorKind = place switch { "glass_bridge" => "glass", "core_p2" or "core_s2" => "grate", "cabin" => "soft", "grove" => "soft", _ => "metal" };
+        if (place == "cabin" && S.Stage > Stage.Waking && First("cabin_seen")) There(place, "cb_1", "cb_2"); if (place.StartsWith("gallery") && First("gallery_seen")) There(place, "gl_1"); if (place.StartsWith("stacks") && S.Stage > Stage.FirstWalk && First("stacks_seen")) There(place, "fw_stacks", "fw_bench");
+        N.FloorKind = place switch { "glass_bridge" => "glass", "core_p2" or "core_s2" or "stacks_p" or "stacks_s" => "grate", "cabin" => "soft", "grove" => "soft", _ => "metal" };
     }
 
     /// <summary>Put the world as it should be at the start of a stage: used for saves and tests.</summary>
@@ -121,8 +124,8 @@ public partial class Expedition : Node
     {
         if (_cold) { Stand(Stage.FirstWalk); if (WakingPod.I is { } p) { p.RoomDoorFree = true; p.RoomLight = 1; p.Frost = 0; } await Arrive("waking_pod", Ark.Places["waking_pod"].GlobalPosition + new Vector3(0, 0.02f, -1.6f), 180); }
         Shutter(true); Lead("glass_bridge", "Go to the bridge", "Follow the lamps"); _ = Later(16, () => { if (S.Stage == Stage.FirstWalk) Hud.I.Toast(NoahBody.Real ? "Tab opens the whole ship. C looks over your shoulder." : "Tab opens the whole ship.", 7); }); Ark.Closed.Add(("S1", "bridge_s1")); Sfx.I.Music("mus_walk", 6, -9, true);
-        _onEnter["S1"] = () => Say.Queue("fw_block"); _onEnter["fabrication"] = () => Say.Queue("fw_fab", "fw_body"); _onEnter["scrap_recovery"] = () => Say.Queue("fw_scrap"); _onEnter["core_s2"] = () => Say.Queue("fw_core"); _onEnter["stacks_s"] = _onEnter["stacks_p"] = () => { if (First("stacks_seen")) Say.Queue("fw_stacks", "fw_bench"); };
-        _onEnter["fibre_arch"] = () => Say.Queue("fw_fibre"); _onEnter["mind_archive"] = () => Say.Queue("fw_archive"); _onEnter["approach"] = () => { Say.Clear(); Say.Queue("fw_j1"); };
+        _onEnter["S1"] = () => Say.Queue("fw_block"); _onEnter["fabrication"] = () => There("fabrication", "fw_fab", "fw_body"); _onEnter["scrap_recovery"] = () => There("scrap_recovery", "fw_scrap"); _onEnter["core_s2"] = () => There("core_s2", "fw_core"); _onEnter["stacks_s"] = _onEnter["stacks_p"] = () => { if (First("stacks_seen")) There(Ark.Here, "fw_stacks", "fw_bench"); };
+        _onEnter["fibre_arch"] = () => There("fibre_arch", "fw_fibre"); _onEnter["mind_archive"] = () => There("mind_archive", "fw_archive"); _onEnter["approach"] = () => { Say.Clear(); Say.Queue("fw_j1"); };
         await Until(() => Ark.Here == "glass_bridge"); Ark.Goal = ""; Hud.I.Objective(""); Shutter(false); Ark.Closed.Clear(); await Wait(1.4); Sfx.I.Music("", 6);
         await Say.Lines("br_1", "br_2", "br_3", "br_4", "br_5", "br_6");
     }

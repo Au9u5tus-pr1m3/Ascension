@@ -42,8 +42,8 @@ def ring_floor(r0, r1, n, off=0, mat='deck_rib'):
     for i in range(n): O.add(subdivide(prism(sector(r0 + .005, r1 - .005, 90 - (i + 1) * 360 / n - off + .22, 90 - i * 360 / n - off - .22, 9), .036, .005, 1), 1), mat, (0, -.018, 0), rot=(-90, 0, 0))
 ring_floor(.98, 2.02, 8, 11); ring_floor(2.02, R, 14, 4); O.add(spin([(.97, -.04), (.97, -.004), (.90, .006), (.80, .006), (.78, -.002), (.30, -.002), (.28, .010), (.10, .014)], 72, .003), 'gun'); O.add(spin([(.10, .014), (.0, .014)], 24, 0), 'gun'); O.add(spin([(.875, .0075), (.845, .0075)], 72, 0), 'glow_amber'); [O.add(_head(.016), 'steel', ang(a, .925, .004)) for a in np.arange(0, 360, 30)]; [O.add(rbox(.03, .010, .40, .003, 1), 'steel', ang(a, .54, .001), rot=(0, a, 0)) for a in np.arange(15, 360, 45)]
 O.add(spin([(R - .02, -.31), (R + .11, -.31), (R + .11, .025), (R + .03, .025), (R + .03, -.02), (R - .02, -.02)], 120, .012), 'graphite'); O.add(spin([(R + .115, -.23), (R + .13, -.23), (R + .13, -.06), (R + .115, -.06)], 120, 0), 'dark'); [O.add(_head(.016), 'steel', ang(a, R + .13, -.145), R=look(ang(a, 1))) for a in np.arange(0, 360, 7.5)]
-for a in np.arange(0, 360, 30): O.add(prism([(.7, -1.55), (.7, -.34), (R + .02, -.34), (R + .02, -.50), (1.55, -.78)], .10, .014, 1), 'graphite', rot=(0, a - 90, 0)); O.add(prism([(.9, -.40), (R - .2, -.40), (R - .2, -.36), (.9, -.36)], .22, .006, 1), 'dark', rot=(0, a - 90, 0))
-O.add(spin([(.80, -1.75), (.98, -1.75), (.98, -1.60), (.80, -1.60)], 40, .02), 'gun'); O.add(spin([(R - .5, -.55), (R - .34, -.55), (R - .34, -.34), (R - .5, -.34)], 90, .012), 'graphite'); O.add(spin([(1.7, -.60), (1.84, -.60), (1.84, -.34), (1.7, -.34)], 60, .012), 'graphite')
+for a in np.arange(0, 360, 30): O.add(prism([(.7, -1.55), (.7, -.34), (R + .02, -.34), (R + .02, -.50), (1.55, -.78)], .10, .014, 1), 'graphite', rot=(0, a - 90, 0)); O.add(prism([(.9, -.36), (R - .05, -.36), (R - .05, -.034), (.9, -.034)], .09, .006, 1), 'dark', rot=(0, a - 90, 0))
+O.add(spin([(.62, -1.68), (.86, -1.68), (.86, -1.46), (.62, -1.46)], 40, .02), 'gun'); O.add(spin([(.90, -.075), (1.06, -.075), (1.06, -.037), (.90, -.037)], 72, .003), 'dark'); O.add(spin([(R - .5, -.55), (R - .34, -.55), (R - .34, -.34), (R - .5, -.34)], 90, .012), 'graphite'); O.add(spin([(1.7, -.60), (1.84, -.60), (1.84, -.34), (1.7, -.34)], 60, .012), 'graphite')
 slab_solid(m, [tuple(D + v2((sind(a), cosd(a))) * R) for a in np.arange(0, 360, 15)], LOW)
 GAP = math.degrees(1.13 / R); aE = deg(C - D) % 360; AB = -13.0; HB = 19.5                                 # the bench looks out along AB; HB: half the width of its glass, in degrees
 arcs = [(a2 + GAP, aE - GAP), (aE + GAP, 360 + AB - HB), (360 + AB + HB, 360 + a2 - GAP)]
@@ -76,12 +76,12 @@ m.part('mv_end_core'); [railing(Frame(m), [at3(I - rb * hw * t, 0), (t * 1.5, 0,
 guard_wall(m, [at3(E + r2, LOW), at3(F + r2, 0), at3(H + rb, 0), at3(I + rb, 0), (-1.42, 0, 44.05)], 2.2); guard_wall(m, [at3(E - r2, LOW), at3(F - r2, 0), at3(K2 + r2 * .1 + d2 * .1, 0), at3(K3 + r2 * .1 - d2 * .1, 0), at3(K4 + rb * .05, 0), at3(I - rb, 0), (1.42, 0, 44.05)], 2.2)
 
 # ---------------------------------------------------------------- 5. the long bridge
-W3 = Frame(m, at3(H, 0), ab); deck(W3, LB, w, 0, False); girder(W3, 1, LB - 1.6, w, 1.6); girder(W3, -1, LB, w, 0); truss(W3, LB - .1, w, .05, (2.7, 1.0, 2.2), 1.38); runs(W3, LB, w); slab_solid(m, [q(H, rb, -w / 2 - .05), q(H, rb, w / 2 + .05), q(I, rb, w / 2 + .05), q(I, rb, -w / 2 - .05)])
+W3 = Frame(m, at3(H, 0), ab); deck(W3, LB, w, 0, False); girder(W3, 1, LB - 1.6, w, 1.6); girder(W3, -1, LB, w, 0); truss(W3, LB - .1, w, .05, (2.7, 1.0, 2.2), 1.38); runs(W3, LB, w, boxes=True); slab_solid(m, [q(H, rb, -w / 2 - .05), q(H, rb, w / 2 + .05), q(I, rb, w / 2 + .05), q(I, rb, -w / 2 - .05)])
 PE = [q(I, rb, -w / 2), q(I, rb, w / 2), (-1.44, 44), (1.44, 44)]; polyfloor(m, PE, 0, 0); slab_solid(m, [q(I, rb, -w / 2 - .05), q(I, rb, w / 2 + .05), (-1.5, 44.05), (1.5, 44.05)]); edge_run(m, [tuple(I + rb * hw), (-1.505, 43.98)], 0, -1); edge_run(m, [tuple(I - rb * hw), (1.505, 43.98)], 0, 1)
 for i, z in enumerate(np.arange(1.0, LB - .6, 2.42)):       # a line of lamps down one side, as in the picture, and every third on the other
     block_lamp(W3, (-hw + .085, .08, z), -90) if i in (1, 4, 7) else brick(W3, (-hw + .13, 0, z), 90)
     if i % 3 == 2: brick(W3, (hw - .13, 0, z + 1.2), 90)
-    for sd in (-1, 1): glowblock(W3, (sd * (w / 2 + .160), -.115, z), -90 * sd, .20, .058, .035)          # and one on the outside of each girder: seen from the landing they run away in a line
+    for sd in (-1, 1): glowblock(W3, (sd * (w / 2 + .160), -.115, z), -90 * sd, .20, .058, .035) if sd < 0 or z > 1.7 else None          # and one on the outside of each girder: seen from the landing they run away in a line
 
 # ---------------------------------------------------------------- 6. the machine on the left of the steps
 Md = E + d2 * 2.62 - r2 * (hw + .20); M = Frame(m, at3(Md, 0), R=rotm(0, deg(r2), 0)); X0, X1 = -2.35, 2.35; Y0, Y1 = -5.7, 1.75          # faces the steps: x runs down them, z towards them
@@ -102,7 +102,7 @@ for nm, yaw, off, ww in (('end', 90, X1 + .0, 1.60), ('end2', -90, -X0 + .0, 1.6
     for i in range(n_):
         x = (i + .5) * cw - ww / 2
         for y0, y1 in ((-5.4, -3.3), (-3.1, -1.3), (-.78, .75), (.95, 1.6)): B_.panel(cw - .10, y1 - y0 - .06, (x, (y0 + y1) / 2, off), mat=g.choice(['graphite', 'dark', 'gun'], p=[.5, .3, .2]), c=.06, t=.05, inset=.08 if y1 - y0 > 1 else 0, br=.014)
-        B_.add(winq(cw - .2, .37, max(4, int(cw / .24)), 2, int(g.integers(40))), 'stk_win', (x, -1.24, off + .012)); [B_.add(slab(cw - .06, .07, .10, .012), 'gun', (x, y, off + .10)) for y in (-1.29, -.82)]
+        B_.add(winq(cw - .2, .37, max(4, int(cw / .24)), 2, int(g.integers(40))), 'stk_win', (x, -1.24, off + .008)); [B_.add(slab(cw - .06, .07, .10, .012), 'gun', (x, y, off + .10)) for y in (-1.29, -.82)]
     [B_.add(post(.12, Y1 - Y0, .14, .014, 9), 'graphite', (x, Y0, off + .13)) for x in np.linspace(-ww / 2 + .04, ww / 2 - .04, n_ + 1)]
     [B_.add(pole(r, Y1 - Y0 - .06, 12, 9), mt, (ww / 2 - .22 - j * .17, Y0, off + .17)) for j, (r, mt) in enumerate(((.055, 'copper'), (.04, 'dark')))]
     for y in (Y1 - .06, -3.2): B_.add(slab(ww + .1, .16, .22, .02), 'graphite', (0, y, off + .16))

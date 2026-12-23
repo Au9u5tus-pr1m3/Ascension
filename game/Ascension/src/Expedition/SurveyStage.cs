@@ -21,7 +21,7 @@ public partial class Expedition
         while (!_dir.Finished)
         {
             await Frame(); bool lab = Ark.Here == "lab_windows"; if (lab && !_table.Woken && N.GlobalPosition.DistanceTo(_table.T.GlobalPosition) < 7.5f) { _table.Wake(); if (First("sv_table")) Say.Queue("sv_table_1"); }
-            if (_table.Active || _lab is { Active: true }) { Ark.Goal = ""; if (Hud.I.ObjectiveNow != "") Hud.I.Objective(""); continue; } Work(); if (!Say.Busy) Guide(lab);
+            if (_table.Active || _lab is { Active: true }) { Ark.Goal = ""; if (Hud.I.ObjectiveNow != "") Hud.I.Objective(""); continue; } Work(); Guide(lab);
         }
         _table.GoingDown -= OwnCraft; if (_table is { Active: true }) _table.Close(); if (_lab is { Active: true }) _lab.Close(); await Until(() => _table is not { Active: true } && _lab is not { Active: true }); Open.Remove(Job.Hangar); Hud.I.Objective("");
     }

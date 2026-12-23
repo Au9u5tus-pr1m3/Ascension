@@ -81,9 +81,11 @@ def handrail(W, P, r=.043, step=.62, mat='brass'):
     for i in range(n + 1):
         s = np.clip(i / n * L[-1], .02, L[-1] - .02); k = int(np.clip(np.searchsorted(L, s) - 1, 0, len(Q) - 2)); d = unit(Q[k + 1] - Q[k]); W.add(spin([(r * .98, -.015), (r + .0065, -.012), (r + .0065, .012), (r * .98, .015)], 16, 0), 'gun', Q[k] + d * (s - L[k]), R=look(d))
     for p, q in ((Q[0], Q[1]), (Q[-1], Q[-2])): W.add(lathe([(r + .006, .02), (r + .006, -.004), (r * .7, -.018), (0, -.022)][::-1], 16, .003), 'gun', p, R=look(q - p))
-def stanchion(W, at, H=1.04, out=1, yaw=0, foot=True, r=.043, mids=()):
-    """One post: two flat bars with a gap, bolted to the girder, a saddle for the rail."""
-    F_ = Frame(W.m, W.p(at), R=W.R @ rotm(0, yaw, 0)); F_.add(rbox(.060, H - .03, .078, .010, 2), 'graphite', (0, (H - .03) / 2 - .10, 0)); F_.add(rbox(.076, .24, .094, .008, 1), 'dark', (0, .02, 0)); F_.add(spin([(r, -.036), (r + .010, -.032), (r + .010, .032), (r, .036)], 18, .003), 'graphite', (0, H, 0), R=LZ); F_.add(rbox(.036, .05, .06, .006, 1), 'graphite', (0, H - .055, 0))
+def stanchion(W, at, H=1.04, out=1, yaw=0, foot=True, r=.043, mids=(), rise=0.0):
+    """One post: a flat bar bolted to the girder, and a saddle that holds the rail. rise: how steeply the rail climbs along the post's own z."""
+    F_ = Frame(W.m, W.p(at), R=W.R @ rotm(0, yaw, 0)); lean = look(unit((0, rise, 1.))); top = H - .064 - .040 * abs(rise)          # as high as it can go without coming through a sloping rail
+    F_.add(rbox(.060, top + .10, .078, .010, 2), 'graphite', (0, (top - .10) / 2, 0)); F_.add(rbox(.076, .24, .094, .008, 1), 'dark', (0, .02, 0))
+    F_.add(spin([(r, -.036), (r + .010, -.032), (r + .010, .032), (r, .036)], 18, .003), 'graphite', (0, H, 0), R=lean); F_.add(rbox(.044, H - top + .004, .056, .006, 1), 'graphite', (0, (H - .022 + top - .026) / 2, 0))
     [F_.add(_head(.011), 'steel', (s * .038, y, 0), R=look((s, 0, 0))) for s in (-1, 1) for y in (-.03, .075)]
 def railing(W, P, H=1.04, step=1.2, mids=(.66, .33), lamps=0, start=True, end=True, toe=False, mat='brass', post0=.0, inner=-1):
     """Posts and rails along points at floor level (slopes allowed). inner = -1 if the walk lies on the -x side, for the lamps."""
@@ -92,7 +94,7 @@ def railing(W, P, H=1.04, step=1.2, mids=(.66, .33), lamps=0, start=True, end=Tr
     for h in mids: W.add(tube([p + up * h for p in P], .019, 10, .10, 4), 'gun')
     for i, (a, b, l) in enumerate(zip(P, P[1:], seg)):
         n = max(1, round(l / step)); d = (b - a) / l; yaw = math.degrees(math.atan2(d[0], d[2])); lv = math.hypot(d[0], d[2]); ks = [k for k in range(n + 1) if not (k == 0 and (i > 0 or not start)) and not (k == n and i == len(seg) - 1 and not end)]
-        for k in ks: q = a + d * (l * k / n if 0 < k < n else (.05 if k == 0 else l - .05)); stanchion(W, q, H, yaw=yaw)
+        for k in ks: q = a + d * (l * k / n if 0 < k < n else (.05 if k == 0 else l - .05)); stanchion(W, q, H, yaw=yaw, rise=d[1] / max(lv, .05))
         for h in mids:
             for k in ks: q = a + d * np.clip(l * k / n, .05, l - .05); W.add(spin([(.019, -.052), (.029, -.047), (.029, .047), (.019, .052)], 10, 0), 'gun', q + up * h, R=look(d))
 def guard_wall(m, P, h=1.7, name='walls-colonly'):
@@ -116,12 +118,12 @@ def truss(W, L, w, z0=0.0, deep=(2.1, 1.0, 2.1), bay=1.25, y=-.30, ends=True):
             if 0 < i < n or ends: W.add(strut(X(i, 0) + [0, .02, 0], X(i, 1), .055, .085, (0, 0, 1), .009), 'dark')
             for low in (0, 1): c = X(i, low); W.add(plate(.30, .24, .018, .05, .004, 1), 'gun', c + [sd * .058, .06 if low else -.09, 0], rot=(0, 90 * sd, 0)); [W.add(_head(.013), 'steel', c + [sd * .068, (.06 if low else -.09) + b, a], R=look((sd, 0, 0))) for a in (-.09, .09) for b in (-.05, .05)]
     for i in range(n + 1): zc = z0 + i * s; yy = y - D[i]; W.add(rod((-w / 2 * .94, yy, zc), (w / 2 * .94, yy, zc), .035, 8), 'dark'); (W.add(rod((-w / 2 * .94, yy, zc), (w / 2 * .94, y - D[i + 1], zc + s), .018, 6), 'gun') if i < n else None)
-def runs(W, L, w, z0=0.0, y=-.30):
-    """Pipes and cables slung under a deck."""
-    g = W.m.rng
-    for x, r, mt, dy in ((-.42, .055, 'copper', -.10), (-.28, .032, 'gun', -.06), (.10, .075, 'dark', -.13), (.30, .028, 'copper', -.06), (.44, .040, 'graphite', -.07)): W.add(pole(r, L, 11, max(2, int(L / 1.5))), mt, (x * w / 2 * 1.5, y + dy, z0), R=look((0, 0, 1)))
-    for z in np.arange(z0 + .6, z0 + L, 1.8): W.add(rbox(w * .86, .035, .05, .006, 1), 'gun', (0, y - .20, z)); [W.add(rod((x, y - .20, z), (x, y + .08, z), .008, 6), 'steel') for x in (-w * .40, w * .40)]
-
+def runs(W, L, w, z0=0.0, y=-.30, rows=1.2, ext=(0, 0), boxes=False):
+    """Pipes and cables on trays slung under a deck of the same length; the hangers are let into the deck's own cross beams. ext: how far the pipes go on beyond each end. boxes: they end in a box under the deck."""
+    n = max(1, round(L / rows)); s = L / n; bed = y - .1865; Lp = L + sum(ext)
+    for x, r, mt in ((-.42, .055, 'copper'), (-.28, .032, 'gun'), (.10, .075, 'dark'), (.30, .028, 'copper'), (.44, .040, 'graphite')): W.add(pole(r, Lp, 11, max(2, int(Lp / 1.5))), mt, (x * w / 2 * 1.5, bed + r, z0 - ext[0]), R=look((0, 0, 1)))
+    for i in [i for i in range(n) if i % 2 == 0 or i == n - 1]: z = z0 + i * s + .05; W.add(rbox(w * .86, .035, .05, .006, 1), 'gun', (0, y - .20, z)); [W.add(rod((x, y - .21, z), (x, -.10, z), .009, 6), 'steel') for x in (-w * .40, w * .40)]
+    for z, sd in ((z0, -1), (z0 + L, 1)) if boxes else (): W.add(rbox(w * .94, .52, .32, .016, 2), 'graphite', (0, -.30, z)); [W.add(rbox(w * .27, .36, .02, .006, 1), 'dark', (x * w * .305, -.31, z + sd * .165)) for x in (-1, 0, 1)]; [W.add(_head(.014), 'steel', (x * w * .44, y_, z + sd * .162), R=look((0, 0, sd))) for x in (-1, 1) for y_ in (-.50, -.10)]
 # ---------------------------------------------------------------- steps
 def steps(W, n, rise=1 / 6, run=.30, w=2.1, lamps=2, side=-1, first=1, real=()):
     """A flight going down along +z from the edge of a floor at z = 0, y = 0. side = -1 puts the lamps on the left of someone climbing; those in 'real' are real lamps, the others only glow. Returns the foot (y, z)."""
@@ -178,7 +180,7 @@ def flare(m, a0, a1, b0, b1, nu, nv, mats=('hull', 'hull', 'graphite', 'hull_pal
     a0, a1, b0, b1 = (np.asarray(v, float) for v in (a0, a1, b0, b1)); g = m.rng; mid = np.asarray(mid, float)
     for i in range(nu):
         for j in range(nv):
-            u0, u1, v0, v1 = i / nu, (i + 1) / nu, j / nv, (j + 1) / nv; q = lambda u, v: (a0 + (a1 - a0) * u) * (1 - v) + (b0 + (b1 - b0) * u) * v; V = [q(u0, v0), q(u1, v0), q(u1, v1), q(u0, v1)]; c = np.mean(V, 0); n = unit(np.cross(V[1] - V[0], V[3] - V[0])); n = n if n @ (mid - c) > 0 else -n; x = unit(V[1] - V[0]); y = np.cross(n, x); R_ = np.column_stack([x, y, n]); O = [((v - c) @ x, (v - c) @ y) for v in V]; O = O if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(O, O[1:] + O[:1])) > 0 else O[::-1]; O = [tuple(np.array(o) * (1 - .03 / max(.3, np.linalg.norm(o)))) for o in O]; m.add(prism(O, .14, .025, 2), g.choice(mats, p=p), c + n * g.uniform(-.05, .05), R=R_)
-            if g.random() < .35: [m.add(_head(.03), 'steel', c + n * .09 + x * a + y * b, R=look(n)) for a in (-.4, .4) for b in (-.35, .35)]
-            if g.random() < .16: m.vent(.7, .4, c + n * .08, R=R_, n=6)
-    ov = [a0, a1, b1, b0]; k = np.cross(a1 - a0, b0 - a0); k = unit(k) * (1 if k @ (mid - a0) > 0 else -1); m.add(Piece([v - k * .16 for v in ov] * 2, [(0, 1, 2), (0, 2, 3), (4, 6, 5), (4, 7, 6)], [k] * 4 + [-k] * 4), 'dark')
+            u0, u1, v0, v1 = i / nu, (i + 1) / nu, j / nv, (j + 1) / nv; q = lambda u, v: (a0 + (a1 - a0) * u) * (1 - v) + (b0 + (b1 - b0) * u) * v; V = [q(u0, v0), q(u1, v0), q(u1, v1), q(u0, v1)]; c = np.mean(V, 0); n = unit(np.cross(V[1] - V[0], V[3] - V[0])); n = n if n @ (mid - c) > 0 else -n; x = unit(V[1] - V[0]); y = np.cross(n, x); R_ = np.column_stack([x, y, n]); O = [((v - c) @ x, (v - c) @ y) for v in V]; O = O if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(O, O[1:] + O[:1])) > 0 else O[::-1]; O = [tuple(np.array(o) * (1 - .03 / max(.3, np.linalg.norm(o)))) for o in O]; off = g.uniform(-.035, .035); m.add(prism(O, .25, .025, 2), g.choice(mats, p=p), c + n * off, R=R_)
+            if g.random() < .35: [m.add(_head(.03), 'steel', c + n * (off + .126) + (x * o[0] + y * o[1]) * .80, R=look(n)) for o in O]
+            if g.random() < .16: m.vent(.7, .4, c + n * (off + .126), R=R_, n=6)
+    ov = [a0, a1, b1, b0]; k = np.cross(a1 - a0, b0 - a0); k = unit(k) * (1 if k @ (mid - a0) > 0 else -1); m.add(Piece([v - k * .078 for v in ov] * 2, [(0, 1, 2), (0, 2, 3), (4, 6, 5), (4, 7, 6)], [k] * 4 + [-k] * 4), 'dark')

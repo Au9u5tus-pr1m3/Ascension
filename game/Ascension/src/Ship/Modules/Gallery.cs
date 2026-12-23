@@ -66,17 +66,17 @@ public partial class Scope : Station
         var foot = _pivot.Origin + new Basis(Vector3.Up, _aim.X) * new Vector3(0, 0, -1.02f); o.Position = foot with { Y = 0 }; o.Hand = _m.GlobalTransform * new Transform3D(Turned * new Basis(Vector3.Up, Mathf.Pi), _pivot.Origin + Turned * new Vector3(0.075f, 0.02f, -0.43f));
     }
     /// <summary>The offer to look through it, which moves with the eyepiece.</summary>
-    public UsePoint? Offer; bool _touched; float _rest;
+    public UsePoint? Offer; bool _touched, _aimed; float _rest;
     /// <summary>Until somebody touches it, it stands a little to one side of something worth finding, and follows it as the sky turns.</summary>
     void Rest(float d)
     {
-        if (_touched || !_m.Near || SpaceView.I is null || (_rest -= d) > 0) return; _rest = 1; var eye = _m.GlobalTransform * _pivot.Origin; var outward = _m.GlobalBasis.Z; float best = -1; Vector2 to = _aim;
+        if (_touched || !_m.Near || SpaceView.I is null || (_rest -= d) > 0) return; _rest = 1; if (_aimed && Noah.I is { } n && n.GlobalPosition.DistanceTo(_m.GlobalPosition) < 11) return;      /* not while he looks at it */ var eye = _m.GlobalTransform * _pivot.Origin; var outward = _m.GlobalBasis.Z; float best = -1; Vector2 to = _aim;
         foreach (var (dir, size, name, _) in Things(eye))
         {
             var at = dir; bool world = size > 0.3f; if (world) { float a = dir.AngleTo(outward); at = a <= size ? outward : dir.Slerp(outward, size / a); } var l = _m.GlobalBasis.Transposed() * at; var q = new Vector2(Mathf.Atan2(l.X, l.Z), Mathf.Asin(Mathf.Clamp(l.Y, -1, 1))); if (!world) q += new Vector2(l.X > 0 ? -0.045f : 0.045f, -0.026f);
             if (q != Held(q)) continue; float s = (name == "Gate 4" ? 3 : world ? 2.5f : size > 0.012f ? 2 : 1) - q.Length() * 0.2f; if (s > best) { best = s; to = q; }
         }
-        if (best > 0) { _aim = _want = to; Pose(); }
+        if (best > 0) { _aimed = true; _aim = _want = to; Pose(); }
     }
     Transform3D Eye(float back) => _m.GlobalTransform * new Transform3D(Turned * new Basis(Vector3.Up, Mathf.Pi), _pivot.Origin + Turned * new Vector3(0, 0, -back));
     /// <summary>Beyond the hull, with nothing of the ship in the way. What he looks at is so far off that it makes no difference.</summary>

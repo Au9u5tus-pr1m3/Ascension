@@ -6,7 +6,7 @@ namespace Ascension;
 /// <summary>Three buses and one isolator. Kill the power, move the breaker you want, bring the power back. Out of order, it arcs.</summary>
 public partial class SwitchgearJob : JobStation
 {
-    public override Job Kind => Job.Switchgear; public override string UseName => "switchgear"; protected override (float, float) Closer => (1.67f, 1.36f); protected override string Hands => "Drag a lever up or down. Isolator off first, then one breaker home, then isolator on";
+    public override Job Kind => Job.Switchgear; public override string UseName => "switchgear"; protected override string Hands => "Drag a lever up or down. Isolator off first, then one breaker home, then isolator on";
     protected override (string, string, string) Words => ("jb_switch_how", "jb_switch_engines", "jb_switch_engines");
     Switchgear G => (Switchgear)Stop; int _on = -1, _drag = -1, _arcs; float _iso = 1, _isoWant = 1; readonly float[] _c = new float[4], _v = new float[4]; readonly Vector3[] _g = new Vector3[4]; float _still, _kick; int _step; float _wait;
     static readonly string[] Names = { "Isolator", "Engines", "Sensors", "Lab" }, Subs = { "", "stop with more fuel left", "clearer scans, sooner", "samples read in half the time" };

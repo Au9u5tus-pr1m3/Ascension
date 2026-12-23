@@ -108,7 +108,7 @@ public partial class LandVisit : Node3D
         if (_out > 0.2f) { Hud.I.Toast("The lander loses you beyond this line. Turn back.", 2); }
         if (_wade > 1.15f) LandTalk.Once("ld_deep");
         var (head, sub) = Run.Stage switch { >= LandStage.Over => ("Get aboard", "It lifts with you or without you"), LandStage.Last => ("Get back to the lander", "It cannot stand here much longer"), LandStage.Worse => ("Get back to the lander", "What you carry counts only if it gets home"), _ => (Run.Carried.Count + Run.Safe.Count == 0 ? "Find something worth carrying home" : "Fill the six carriers, or go home with what you have", Run.Safe.Count > 0 ? $"{Run.Safe.Count} with the team, safe" : "") };
-        if (Crew.Asking is { } ask && Run.Stage < LandStage.Worse) { head = ask.Head; sub = ask.Sub; } if (aboard && Run.Time > 20) { head = "Lift off when you are ready"; sub = Run.Carried.Count > 0 ? $"{Run.Carried.Count} aboard" : ""; } Hud.I.Objective(head, sub);
+        if (Crew.Asking is { } ask && Run.Stage < LandStage.Worse) { head = ask.Head; sub = ask.Sub; } if (aboard && Run.Time > 20) { head = "Lift off when you are ready"; sub = Run.Carried.Count > 0 ? $"{Run.Carried.Count} aboard" : ""; } LandSign.Goal(head, sub);
         Sight.Shown = aboard && Run.Time < 2 ? 0 : 1; _idle += d; if (_idle > 26 && !Say.I.Busy && LandTalk.Quiet > 24 && Run.Stage < LandStage.Worse) { _idle = 0; LandTalk.Any("ld_idle_" + World.Kind.ToString().ToLowerInvariant()); }
     }
 
@@ -121,9 +121,9 @@ public partial class LandVisit : Node3D
     }
     async Task Over(LandEnd e)
     {
-        Craft.Seat.Enabled = false; Sight.Shown = 0; Hud.I.Objective(""); Hud.I.NoPrompt(); Raise(false); N.Push = Vector3.Zero;
+        Craft.Seat.Enabled = false; Sight.Shown = 0; LandSign.Goal(""); LandSign.NoAsk(); Raise(false); N.Push = Vector3.Zero;
         if (e == LandEnd.Fell) { Falling = true; N.CanMove = N.CanUse = false; Fx.Fall(); LandTalk.Any("ld_fell", true); await Wait(4.2f); }
         Restore(); _done.TrySetResult(Run.Tale(Things.Where(t => !t.Spot.Gone).Select(t => t.Spot.Find)));
     }
-    public async Task Wait(float s) { while (s > 0 && IsInsideTree()) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); s -= (float)GetProcessDeltaTime(); } }
+    public async Task Wait(float s) { while (s > 0 && IsInsideTree()) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); s -= LandTime.Of(this); } }
 }

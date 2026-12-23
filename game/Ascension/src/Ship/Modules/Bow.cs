@@ -25,31 +25,9 @@ public partial class GlassBridge : ArkModule
 public partial class Approach : ArkModule
 {
     public static Approach? I { get; private set; }
-    const float Rise = 5.2f; Node3D? _pad; float _at; bool _busy; Vector3 _pad0;
     public override void _EnterTree() => I = this;
     public override void _ExitTree() { if (I == this) I = null; }
-    protected override void Built()
-    {
-        _pad = Part("mv_lift"); _pad0 = _pad?.Position ?? Vector3.Zero;
-        var u = AddUse("lift", "Go up to the crown", () => Ride(true), 1.5f); if (u != null) u.When = () => !_busy;
-    }
-    /// <summary>Carry Noah between the approach and the crown.</summary>
-    public async void Ride(bool up)
-    {
-        if (_busy) return; _busy = true; var n = Noah.I; n.CanMove = false; n.CanUse = false; float want = up ? 0 : 1;
-        if (Mathf.Abs(_at - want) > 0.01f) { Sfx.I.At("lift_start", _pad ?? this); await Slide(_at, want, 1.4f, false); Sfx.I.At("lift_stop", _pad ?? this); }
-        var c = GlobalTransform * (_pad0 with { Y = up ? 0 : Rise }); var from = n.GlobalPosition; float yaw0 = n.Look.X;
-        float t = 0; while (t < 1) { t = Mathf.Min(1, t + await Tick() / 0.95f); float k = t * t * (3 - 2 * t); n.GlobalPosition = new Vector3(Mathf.Lerp(from.X, c.X, k), c.Y, Mathf.Lerp(from.Z, c.Z, k)); }
-        Sfx.I.At("lift_start", n); var hum = Sfx.I.Swell("lift_loop", -2); await Slide(want, 1 - want, 5.2f, true); Sfx.I.Fade(hum, 0.35f); Sfx.I.At("lift_stop", n);
-        var off = up ? Crown.I?.At("use_lift").Origin ?? c + new Vector3(0.95f, 0, 0) : GlobalTransform * new Vector3(-0.35f, 0, 3.0f); from = n.GlobalPosition; off.Y = from.Y;
-        t = 0; while (t < 1) { t = Mathf.Min(1, t + await Tick() / 0.9f); float k = t * t * (3 - 2 * t); n.GlobalPosition = from.Lerp(off, k); }
-        n.CanMove = true; n.CanUse = true; _busy = false;
-    }
-    async Task<float> Tick() { await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame); return (float)GetPhysicsProcessDeltaTime() * (float)Say.Pace; }
-    async Task Slide(float a, float b, float seconds, bool carry)
-    {
-        float t = 0; while (t < 1) { t = Mathf.Min(1, t + await Tick() / seconds); float k = t * t * t * (t * (t * 6 - 15) + 10); _at = Mathf.Lerp(a, b, k); if (_pad != null) _pad.Position = _pad0 + new Vector3(0, _at * Rise, 0); if (carry) { var p = Noah.I.GlobalPosition; Noah.I.GlobalPosition = new Vector3(p.X, GlobalPosition.Y + _at * Rise, p.Z); } }
-    }
+    protected override void Built() => BuildLift();       // Lift.cs
 }
 
 /// <summary>The observatory above the approach, and the ear Noah turns to the gates.</summary>
@@ -63,7 +41,7 @@ public partial class Crown : ArkModule
     protected override void Built()
     {
         Yoke = Part("mv_yoke"); Ear = Part("mv_ear"); Station = new ListenStation(this); AddChild(Station);
-        AddUse("lift", "Go down", () => Approach.I?.Ride(false), 1.4f);
+        if (AddUse("lift", "Go down", () => Approach.I?.Ride(false), 1.5f) is { } down) down.When = () => Approach.I is { } a && a.Offer(down, false); BuildGate();
         Use = AddUse("ear", "Listen", Station.Begin, 1.6f); if (Use != null) Use.When = () => !Station.Active && Station.Allowed;
     }
 }

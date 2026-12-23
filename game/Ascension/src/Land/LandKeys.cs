@@ -30,6 +30,8 @@ public static class LandTalk
     /// <summary>Say a line now, or after what is being said.</summary>
     public static Task Line(string id) { _last = Time.GetTicksMsec(); if (Say.I.Has(id)) return Say.I.Line(id); if (Own.TryGetValue(id, out var l)) return Say.I.Raw(l.Who, l.Text); GD.PushWarning($"[land] no line {id}"); return Task.CompletedTask; }
     public static bool Once(string id) { if (_said.Contains(id) || !Has(id)) return false; _said.Add(id); _ = Line(id); return true; }
+    /// <summary>A line that belongs to this very moment: it waits a breath for whoever is speaking, then speaks anyway.</summary>
+    public static async void Now(string id, double wait = 2.2) { if (_said.Contains(id) || !Has(id)) return; _said.Add(id); var t = (SceneTree)Engine.GetMainLoop(); while (Say.I.Busy && wait > 0) { await t.ToSignal(t, SceneTree.SignalName.ProcessFrame); if (!t.Paused) wait -= t.Root.GetProcessDeltaTime(); } if (Say.I.Busy) Say.I.Clear(); _ = Line(id); }
     /// <summary>One of a set (id_1, id_2, ...), not one he has heard on this landing while there are others. Quiet while someone speaks, unless it matters.</summary>
     public static bool Any(string set, bool now = false)
     {
@@ -37,4 +39,41 @@ public static class LandTalk
     }
     /// <summary>Seconds since anything was said here.</summary>
     public static double Quiet => (Time.GetTicksMsec() - _last) / 1000.0;
+}
+
+/// <summary>Seconds of the last frame, or none while the menu is open: the landing waits on frames, and frames go on when the game stands still.</summary>
+public static class LandTime { public static float Of(Node n) => n.IsInsideTree() && n.GetTree().Paused ? 0 : (float)n.GetProcessDeltaTime(); }
+
+/// <summary>
+/// The few words the landing puts on the screen: what to do, the key for it, a hint. The ship's own are veiled while he is away, because the survey goes on writing there.
+/// They look the same and stand in the same places.
+/// </summary>
+public partial class LandSign : CanvasLayer
+{
+    static LandSign? _i; static LandSign? I => _i != null && IsInstanceValid(_i) ? _i : null; Label _head = null!, _sub = null!, _key = null!, _text = null!, _hint = null!, _dot = null!; VBoxContainer _box = null!; HBoxContainer _ask = null!; string _to = "", _toSub = "", _k = "", _t = ""; float _a, _wait; bool _veil;
+    /// <summary>Show nothing of it, for pictures.</summary>
+    public static bool Bare;
+    public override void _EnterTree() { _i = this; Layer = 49; _veil = Hud.I.Veil; Hud.I.Veil = true; }
+    public override void _ExitTree() { if (_i == this) _i = null; Hud.I.Veil = _veil; }
+    public override void _Ready()
+    {
+        var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore }; AddChild(root); root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); _box = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Position = new Vector2(56, 48), Modulate = Colors.Transparent }; root.AddChild(_box); _head = Hud.Text("", Hud.SansBold, 24, Hud.Pale, _box); _sub = Hud.Text("", Hud.Sans, 18, Hud.Dim, _box);
+        _dot = Hud.Text("·", Hud.Sans, 30, Hud.Pale with { A = 0.55f }, root); Put(_dot, 0.5f, 0.5f, -10, -24, 20, 40, HorizontalAlignment.Center); _hint = Hud.Text("", Hud.Sans, 16, Hud.Dim, root); Put(_hint, 1, 1, -760, -58, 704, 24, HorizontalAlignment.Right);
+        _ask = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore }; _ask.AddThemeConstantOverride("separation", 10); root.AddChild(_ask); _ask.AnchorLeft = _ask.AnchorRight = _ask.AnchorTop = _ask.AnchorBottom = 0.5f; _ask.OffsetLeft = 30; _ask.OffsetTop = 24; _ask.OffsetRight = 630; _ask.OffsetBottom = 56; _key = Hud.Text("E", Hud.SansBold, 20, new Color("#1a120a"), _ask);
+        var key = new StyleBoxFlat { BgColor = Hud.Amber, ContentMarginLeft = 9, ContentMarginRight = 9, ContentMarginTop = 1, ContentMarginBottom = 2 }; key.SetCornerRadiusAll(4); _key.AddThemeStyleboxOverride("normal", key); _text = Hud.Text("", Hud.Sans, 21, Hud.Pale, _ask); _ask.Visible = false;
+    }
+    static void Put(Control c, float ax, float ay, float x, float y, float w, float h, HorizontalAlignment al) { c.AnchorLeft = c.AnchorRight = ax; c.AnchorTop = c.AnchorBottom = ay; c.OffsetLeft = x; c.OffsetTop = y; c.OffsetRight = x + w; c.OffsetBottom = y + h; if (c is Label l) l.HorizontalAlignment = al; }
+    /// <summary>What there is to do. The words change only when the need does.</summary>
+    public static void Goal(string head, string sub = "") { if (I is { } s) (s._to, s._toSub) = (head, sub); }
+    public static string GoalNow => I?._to ?? "";
+    /// <summary>A key and what it does here. Without one, the thing he looks at gives its own.</summary>
+    public static void Ask(string key, string text) { if (I is { } s) (s._k, s._t) = (key, text); }
+    public static void NoAsk() => Ask("", "");
+    public static void Hint(string text) { if (I is { } s && s._hint.Text != text) s._hint.Text = text; }
+    public override void _Process(double delta)
+    {
+        float d = (float)delta; if (!Hud.I.Veil) Hud.I.Veil = true; if (_head.Text != _to || _sub.Text != _toSub) { _a = Mathf.MoveToward(_a, 0, d * 4); if (_a <= 0) { if (_to != "" && _head.Text != _to) Sfx.I.Play("ui_objective", -10, 1f, "Ui"); _head.Text = _to; _sub.Text = _toSub; _sub.Visible = _toSub != ""; } } else _a = Mathf.MoveToward(_a, _to != "" ? 1 : 0, d * 2);
+        _box.Modulate = new Color(1, 1, 1, _a); var n = Noah.I; bool free = n != null && n.HasControl && n.CanUse; string k = _k, t = _t; if (t == "" && free && n!.Aimed is { } u && u.Label != "") (k, t) = (Input.GetConnectedJoypads().Count > 0 && _pad ? "A" : "E", u.Label); _ask.Visible = t != "" && !Bare; if (_ask.Visible) { if (_key.Text != k) _key.Text = k; if (_text.Text != t) _text.Text = t; } _dot.Visible = free && !Bare; _box.Visible = _hint.Visible = !Bare;
+    }
+    bool _pad; public override void _Input(InputEvent e) { if (e is InputEventJoypadButton or InputEventJoypadMotion { AxisValue: > 0.4f or < -0.4f }) _pad = true; else if (e is InputEventKey or InputEventMouseMotion) _pad = false; }
 }

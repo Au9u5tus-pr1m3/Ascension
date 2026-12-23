@@ -31,8 +31,8 @@ for name in sys.argv[1:] or ('fore', 'aft'):
     for i, z in enumerate(np.arange(1.0, S[-1][0] - .8, 1.55)):
         s = at(z)
         for x, yaw, on in ((s[2] - .06, 90, i % 2 == 0), (s[1] + .06, -90, i % 2 == 1)):
-            if on: glowblock(W, (x, s[3] + .50, z), yaw, .24, .070, .30)
-        if i % 3 == 1: glowblock(W, ((s[1] + s[2]) / 2, s[4] - .05, z), 0, .30, .060, .22)
+            if on: glowblock(W, (x, s[3] + .50, z), yaw, .24, .070, .30); m.add(rbox(.30, .12, .30, .012, 1), 'graphite', (x + math.copysign(.18, yaw), s[3] + .50, z))
+        if i % 3 == 1: glowblock(W, ((s[1] + s[2]) / 2, s[4] - .05, z), 0, .30, .060, .22); m.add(rbox(.36, .34, .07, .012, 1), 'graphite', ((s[1] + s[2]) / 2, s[4] + .06, z + .05))
     # pipes along the lower corners, clamped to the frames
     for x_, sx in ((1, 1), (2, -1)):
         for k, (r, mt) in enumerate(((.060, 'copper'), (.040, 'gun'), (.030, 'dark'))):
