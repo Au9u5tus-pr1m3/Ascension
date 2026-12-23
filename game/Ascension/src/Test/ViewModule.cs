@@ -15,6 +15,7 @@ public partial class ViewModule : Node3D
     {
         AddChild(new WorldEnvironment { Environment = Gfx.Interior() });
         if (Shot.I.Args.ContainsKey("bright")) AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-50, 30, 0), LightEnergy = 0.8f });
+        if (Shot.I.Arg("space") is { Length: > 0 }) { var sp = new SpaceView(); AddChild(sp); sp.SetMode(SpaceView.Mode.Neptune); }
         if (Shot.I.Arg("views") is { Length: > 0 } f) { _ = Tour(f); return; }
         AddChild(ArkModule.Create(Shot.I.Arg("module", "gyroscope")));
     }

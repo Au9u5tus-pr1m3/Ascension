@@ -40,41 +40,34 @@ float pressure(vec3 q) {
 	return p;
 }
 
-// warm: 0 cold to 1 hottest. live: glow of real life. sparks: lightning. Returns the new colour.
+// warm: 0 cold to 1 hottest. night_glow: light the world makes by itself. Returns the new colour.
 vec3 scan(vec3 col, vec3 q, vec3 s, float nv, float px, float warm, vec3 night_glow) {
 	if (scan_kind == 0 || scan_amount <= 0.0) return col;
 	float x = dot(q, scan_axis), xs = mix(-1.06, 1.06, scan_amount);
-	float m = smoothstep(0.0, 0.05, xs - x) * smoothstep(0.0, 0.03, scan_amount), edge = exp(-sq((x - xs) / 0.0045)) + 0.28 * exp(-max(xs - x, 0.0) * 26.0) * step(x, xs);
+	float m = smoothstep(0.0, 0.05, xs - x) * smoothstep(0.0, 0.03, scan_amount), edge = exp(-sq((x - xs) / max(0.0016, px * 0.9))) + 0.20 * exp(-max(xs - x, 0.0) * 30.0) * step(x, xs);
 	float limb = smoothstep(0.03, 0.30, nv);
-	vec3 base = mix(col, vec3(lum(col)) * vec3(0.50, 0.56, 0.62) * 0.42, 0.82), o = base;
+	vec3 base = mix(col, vec3(lum(col)) * vec3(0.55, 0.62, 0.70), 0.75), o; base = base / (1.0 + lum(base) * 2.2) * 0.34;      // the ground stays readable underneath, but quiet
 	if (scan_kind == 1) {
 		float p = pressure(q), lat = asin(clamp(q.y, -1.0, 1.0)), lon = atan(q.x, q.z);
-		vec2 w = vec2(lon * 0.15915494 * 7.0 - clock * 0.006 * cos(lat * 5.0), lat * 0.31830989 * 6.0 + p * 0.55);
+		vec2 w = vec2(lon * 0.15915494 * 7.0 - clock * 0.005 * cos(lat * 5.0), lat * 0.31830989 * 6.0 + p * 0.55);
 		float l = log2(max(px * 7.0 * 0.16 * float(textureSize(detail_tile, 0).x), 1.0));
-		float f = textureLod(detail_tile, w * vec2(1.0, 2.6), l * 0.7).r, th = smoothstep(0.60, 0.86, f);
-		o += PALE * th * 0.20 * limb;
-		o += AMBER * (iso(p * 11.0) * 0.55 + iso(p * 2.75) * 0.75) * limb;
-		o += AMBER * 0.055 * smoothstep(0.75, 0.15, p);
+		float f = textureLod(detail_tile, w * vec2(0.8, 3.2), l * 0.7).r, th = smoothstep(0.57, 0.80, f);
+		o = base + PALE * th * 0.085 * limb + AMBER * (iso(p * 12.0) * 0.36 + iso(p * 3.0) * 0.62) * limb + AMBER * 0.045 * smoothstep(0.60, 0.05, p);
 	} else if (scan_kind == 2) {
-		vec3 h = mix(mix(vec3(0.010, 0.012, 0.020), vec3(0.16, 0.045, 0.012), smoothstep(0.08, 0.38, warm)), mix(vec3(0.95, 0.36, 0.06), vec3(1.5, 1.22, 0.86), smoothstep(0.66, 0.98, warm)), smoothstep(0.34, 0.76, warm));
-		o = base * 0.55 + h * (0.55 + 0.45 * nv);
-		o += mix(AMBER, PALE, 0.55) * iso(warm * 9.0) * 0.34 * limb;
+		vec3 h = mix(mix(vec3(0.004, 0.006, 0.012), vec3(0.085, 0.022, 0.006), smoothstep(0.10, 0.36, warm)), mix(vec3(0.52, 0.17, 0.028), vec3(1.25, 0.92, 0.58), smoothstep(0.62, 0.96, warm)), smoothstep(0.32, 0.72, warm));
+		o = base * 0.40 + h * (0.45 + 0.55 * nv) + mix(AMBER, PALE, 0.6) * (iso(warm * 10.0) * 0.20 + iso(warm * 2.5) * 0.34) * limb;
 	} else if (scan_kind == 3) {
-		o = base * 0.55;
+		o = base * 0.70;
 		float lat = asin(clamp(q.y, -1.0, 1.0)) * 57.29578 / 15.0, lon = atan(q.x, q.z) * 57.29578 / 15.0;
-		o += PALE * (iso(lat) + iso(lon) * smoothstep(0.985, 0.90, abs(q.y))) * 0.07 * limb;
+		o += PALE * (iso(lat) + iso(lon) * smoothstep(0.985, 0.90, abs(q.y))) * 0.045 * limb;
 		for (int i = 0; i < 6; i++) if (storm_at[i].w > 0.0) {
-			float d = acos(clamp(dot(q, storm_at[i].xyz), -1.0, 1.0)), ph = d * 13.0 - clock * 0.55 + float(i) * 1.7, r = fract(ph), wv = smoothstep(0.80, 0.985, r) * (1.0 - smoothstep(0.985, 1.0, r));
-			float burst = 0.55 + 0.45 * sin(clock * (1.1 + float(i) * 0.37) + float(i) * 2.0);
-			o += AMBER * wv * exp(-d * 3.6) * 1.15 * burst * limb + mix(AMBER, vec3(1.0), 0.6) * exp(-sq(d / 0.012)) * 2.6 * burst;
+			float d = 2.0 * asin(clamp(length(q - storm_at[i].xyz) * 0.5, 0.0, 1.0)), ph = d * 15.0 - clock * 0.42 + float(i) * 1.7, burst = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(clock * (0.8 + float(i) * 0.27) + float(i) * 2.0), 2.0), fall = exp(-d * 3.4) * burst;
+			o += AMBER * (iso(ph) * 1.05 + 0.10 * smoothstep(0.30, 1.0, fract(ph))) * fall * limb + mix(AMBER, vec3(1.0), 0.65) * (exp(-sq(d / max(0.0045, px * 1.4))) * 3.0 + 0.10 * exp(-d / 0.020)) * burst;
 		}
-		vec3 g = rnd3(ivec3(floor(q * 170.0)) + ivec3(0, 0, int(clock * 5.0)));
-		o += PALE * step(0.9955, g.x) * 0.30 * g.y * limb;
 	} else {
-		o = col * 0.045 + vec3(0.006, 0.009, 0.014) * (0.4 + nv) + night_glow * 3.4;
-		o += PALE * iso(dot(q, s) * 0.5 + 0.5) * 0.10 * limb;                    // where day meets night
+		o = col * 0.020 + vec3(0.0030, 0.0046, 0.0075) * (0.35 + nv) + night_glow * 2.6 + PALE * iso(dot(q, s) * 0.5 + 0.5) * 0.09 * limb;      // the thin line is where day meets night
 	}
-	return mix(col, o, m) + mix(AMBER, vec3(1.0, 0.9, 0.75), 0.4) * edge * 0.95 * limb;
+	return mix(col, o, m) + mix(AMBER, vec3(1.0, 0.9, 0.75), 0.4) * edge * 0.85 * limb;
 }
 
 // Shells of air drawn above the limb during the atmosphere scan.
@@ -92,6 +85,7 @@ vec3 scan_shells(float r0, vec3 q, float px_r, float height) {
 vec4 join(Air a, Look k, vec3 rd, vec3 s, vec3 ground, float top, int steps, float gain) {
 	float xs = sqrt(max(0.0, top * top - k.r0 * k.r0)), xh = -sqrt(max(0.0, 1.0 - k.r0 * k.r0));
 	vec3 glow, pass; march_air(a, k.closest, rd, k.r0, -xs, mix(xs, xh, k.cover), s, steps, glow, pass);
+	if (scan_kind > 0) glow *= mix(1.0, 0.30, scan_amount);
 	return vec4(ground * pass * k.cover + glow * light_col * gain, 1.0 - (1.0 - k.cover) * lum(pass));
 }
 
@@ -102,66 +96,56 @@ uniform vec3 ring_pole = vec3(0.0, 1.0, 0.0);   // in the ship frame
 uniform float ring_gain = 1.0;
 
 vec4 neptune(vec3 c, mat3 turn, vec3 rd0, vec3 s0, float px) {
-	const float H = 0.0052, TOP = 1.0 + H * 9.0;
+	const float H = 0.0046, TOP = 1.0 + H * 9.0;
 	vec3 rd = turn * rd0, cc = turn * c, s = turn * s0; Look k = look_at_globe(cc, rd, px, TOP);
 	if (!k.any) return vec4(0.0);
 	vec3 ground = vec3(0.0);
 	if (k.cover > 0.0) {
 		vec3 q = k.p, v = -rd; float mu = dot(q, s), nv = max(dot(q, v), 0.02), foot = px * k.t, l = map_lod(foot, nv); vec2 uv = globe(q);
 		vec3 m = textureLod(neptune_map, uv, l).rgb;
-		float lf = max(0.0, log2(foot / sqrt(nv) * 0.32 * float(textureSize(detail_tile, 0).x)));
-		vec2 w = uv + vec2(m.r * 0.010, m.g * 0.004);
-		float f1 = textureLod(detail_tile, w * vec2(11.0, 13.0), lf + 1.0).r, f2 = textureLod(detail_tile, w * vec2(37.0, 41.0) + 0.3, lf + 2.7).r, f3 = textureLod(detail_tile, w * vec2(113.0, 97.0) + 0.6, lf + 4.2).r;
-		float fine = (f1 - 0.5) * 0.52 + (f2 - 0.5) * 0.34 + (f3 - 0.5) * 0.24;
-		float cl = sat(m.g * (1.0 + fine * 2.0) + fine * smoothstep(0.02, 0.45, m.g) * 0.75);
-		cl = smoothstep(0.05, 0.88, cl);
+		float ts = float(textureSize(detail_tile, 0).x), lf = max(0.0, log2(foot / sqrt(nv) * 0.32 * ts));
+		vec2 w = uv + vec2(m.r * 0.012, m.g * 0.005);
+		float f1 = textureLod(detail_tile, w * vec2(10.0, 14.0), lf + 0.9).r, f2 = textureLod(detail_tile, w * vec2(34.0, 45.0) + 0.3, lf + 2.6).r, f3 = textureLod(detail_tile, w * vec2(118.0, 143.0) + 0.6, lf + 4.3).r;
+		float fine = (f1 - 0.5) * 0.50 + (f2 - 0.5) * 0.42 + (f3 - 0.5) * 0.34;
+		float cl = smoothstep(0.06, 0.95, sat(m.g * (1.0 + fine * 2.4) + fine * smoothstep(0.02, 0.40, m.g) * 0.85));
+		float wisp = smoothstep(0.10, 0.62, m.g * 0.9 + 0.16 + fine * 1.3) * 0.16;                        // thin veil between the bright clouds
 		// clouds stand above the deck: they shade it on the side away from the sun
 		vec3 e = east_of(q), n = cross(q, e); float cl2 = max(sqrt(1.0 - q.y * q.y), 0.1);
-		vec2 toward = vec2(dot(s, e) / cl2 * 0.15915494, -dot(s, n) * 0.31830989) * min(0.0030 / max(mu, 0.12), 0.013);
-		float sh = textureLod(neptune_map, uv + toward, l + 0.5).g, sh2 = textureLod(neptune_map, uv + toward * 0.35, l).g;
-		float relief = clamp(1.0 + (m.g - sh2) * 1.9 + fine * 0.5, 0.45, 1.7);
-		float tone = sat(m.r + fine * 0.30);
-		vec3 deck = mix(vec3(0.0055, 0.026, 0.092), vec3(0.030, 0.135, 0.330), smoothstep(0.12, 0.92, tone));
-		deck = mix(deck, vec3(0.085, 0.235, 0.440), smoothstep(0.62, 1.0, tone) * 0.55);
-		deck = mix(deck, vec3(0.0032, 0.0105, 0.040), m.b * 0.88);
-		deck *= 1.0 - 0.55 * smoothstep(0.05, 0.7, sh) * (1.0 - cl);
-		float day = smoothstep(-0.05, 0.22, mu) * max(mu, 0.0) + 0.028 * smoothstep(-0.16, 0.10, mu);
-		vec3 sunlight = exp(-(vec3(0.05, 0.10, 0.20)) * min(air_path(1.0 / H, max(mu, 0.0)), 30.0) * 0.55);
-		vec3 white = vec3(0.70, 0.78, 0.86) * relief;
-		ground = (mix(deck, white, cl * 0.90) * day * sunlight * 0.3183) * light_col;
+		vec2 toward = vec2(dot(s, e) / cl2 * 0.15915494, -dot(s, n) * 0.31830989) * min(0.0026 / max(mu, 0.12), 0.012);
+		float sh = textureLod(neptune_map, uv + toward, l + 0.4).g, sh2 = textureLod(neptune_map, uv + toward * 0.30, l).g;
+		float relief = clamp(1.0 + (m.g - sh2) * 2.4 + fine * 0.7, 0.35, 1.75), tone = sat(m.r + fine * 0.34);
+		vec3 deck = mix(vec3(0.0030, 0.0098, 0.0300), vec3(0.0120, 0.0440, 0.1120), smoothstep(0.15, 0.95, tone));
+		deck = mix(deck, vec3(0.034, 0.092, 0.180), smoothstep(0.60, 1.0, tone) * 0.45);
+		deck = mix(deck, vec3(0.0018, 0.0050, 0.0190), m.b * 0.86);
+		deck *= 1.0 - 0.62 * smoothstep(0.05, 0.7, sh) * (1.0 - cl);
+		float day = smoothstep(-0.04, 0.20, mu) * max(mu, 0.0) + 0.012 * smoothstep(-0.14, 0.10, mu);
+		vec3 sunlight = exp(-vec3(0.030, 0.055, 0.110) * min(air_path(1.0 / H, max(mu, 0.0)), 30.0) * 0.55), white = vec3(0.50, 0.60, 0.70) * relief;
+		ground = (mix(deck, white, sat(cl * 0.88 + wisp * (1.0 - cl))) * day * sunlight * 0.3183) * light_col;
 	}
-	Air a; a.ray = vec3(0.036, 0.115, 0.320); a.absorb = vec3(0.050, 0.013, 0.0015); a.haze = 0.010; a.haze_tint = vec3(0.82, 0.93, 1.0); a.height = H; a.haze_h = 0.42; a.g = 0.72; a.soft = 0.42;
-	return join(a, k, rd, s, ground, TOP, 12, 1.0);
+	Air a; a.ray = vec3(0.0034, 0.0118, 0.0350); a.absorb = vec3(0.0036, 0.0036, 0.0); a.haze = 0.0030; a.haze_tint = vec3(0.70, 0.86, 1.0); a.height = H; a.haze_h = 0.36; a.g = 0.70; a.soft = 0.30;
+	return join(a, k, rd, s, ground, TOP, 14, 2.35);
 }
 
-// Neptune's rings: thin dust, and ice that catches the light. Grains keep the same size on screen at any distance.
-vec3 neptune_rings(vec3 c, vec3 rd, vec3 s, float px, float solid_t, float hide, out float veil) {
-	veil = 0.0; float dn = dot(rd, ring_pole), t = dot(c, ring_pole) / (abs(dn) > 1e-5 ? dn : 1e-5);
+// Neptune's rings: thin dust, and ice that catches the light one grain at a time.
+vec3 neptune_rings(Ray k, vec3 c, mat3 turn, vec3 s, float solid_t, float hide, out float veil) {
+	veil = 0.0; vec3 rd = k.d; float dn = dot(rd, ring_pole), t = dot(c, ring_pole) / (abs(dn) > 1e-5 ? dn : 1e-5);
 	if (t <= 0.0 || (t > solid_t && hide > 0.5)) return vec3(0.0);
 	vec3 p = rd * t - c; float r = length(p);
-	if (r < 1.55 || r > 2.62) return vec3(0.0);
-	float foot = px * t, slant = foot / max(abs(dn), 0.02);
-	float den = 0.0;                                                          // three broad bands and a few bright strands
-	den += 0.55 * exp(-sq((r - 2.06) / 0.085)) + 0.34 * exp(-sq((r - 1.78) / 0.060)) + 0.20 * exp(-sq((r - 2.38) / 0.10)) + 0.05;
-	den += 0.60 * exp(-sq((r - 2.105) / 0.008)) + 0.40 * exp(-sq((r - 1.835) / 0.006)) + 0.30 * exp(-sq((r - 2.30) / 0.005));
-	den *= (0.65 + 0.7 * vnoise(vec3(r * 60.0, 3.0, 1.0))) * smoothstep(1.55, 1.68, r) * (1.0 - smoothstep(2.45, 2.62, r));
-	vec3 u = normalize(cross(ring_pole, vec3(0.13, 0.31, 0.94))), v = cross(ring_pole, u); float az = atan(dot(p, v), dot(p, u)) + clock * 0.0006;
-	den *= 0.72 + 0.56 * vnoise(vec3(cos(az) * 5.0, sin(az) * 5.0, r * 7.0));
-	float mu = dot(rd, s), fwd = 0.30 + 2.6 * pow(sat(mu), 14.0) + 0.55 * pow(sat(mu), 3.0) + 0.35 * sat(-mu);
-	// the planet's shadow lies across the far part of the ring
-	float along = dot(p, s); float shade = along < 0.0 ? smoothstep(0.985, 1.03, length(p - s * along)) : 1.0;
-	vec3 col = vec3(0.80, 0.86, 0.94) * den * 0.030 * fwd;
-	float lev = log2(max(slant, 1e-7)) , fl = floor(lev), fr = lev - fl;
-	for (int i = 0; i < 3; i++) {
-		float size = exp2(fl + float(i)) * 5.5, na = floor(TAU_ * r / size); vec2 g = vec2(r / size, (az / TAU_ + 0.5) * na); vec2 id = floor(g), f = g - id;
-		vec3 h = rnd3(ivec3(ivec2(id), int(fl) + i + 40)), h2 = rnd3(ivec3(ivec2(id) + 7919, int(fl) + i + 40));
-		float weight = i == 0 ? 1.0 - fr : (i == 2 ? fr : 1.0);
-		vec2 o = (f - 0.25 - 0.5 * h.xy) * size / vec2(slant, slant); float turn = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(clock * (0.25 + 1.3 * h2.x) + h2.y * 40.0), 6.0);
-		float grain = exp(-0.5 * dot(o, o) / (0.22 + 0.35 * h2.z)) * step(h.z, den * 0.85) * pow(h2.z, 5.0) * turn;
-		col += mix(vec3(0.75, 0.88, 1.0), vec3(1.0, 0.83, 0.62), h2.x) * grain * weight * 3.4 * fwd;
-	}
-	veil = sat(den * 0.10) * ring_gain;
-	return col * light_col * shade * ring_gain * 0.42 * smoothstep(0.0, 0.05, t);
+	if (r < 1.52 || r > 2.66) return vec3(0.0);
+	float foot = k.px * t / max(abs(dn), 0.02), soft = foot * foot;                                       // strands thinner than a pixel fade, never flicker
+	float den = 0.62 * exp(-sq((r - 2.02) / 0.105)) + 0.30 * exp(-sq((r - 1.74) / 0.075)) + 0.22 * exp(-sq((r - 2.36) / 0.10)) + 0.03;
+	den += 0.9 * exp(-sq(r - 2.085) / (0.00012 + soft)) * inversesqrt(1.0 + soft / 0.00012) + 0.5 * exp(-sq(r - 1.80) / (0.00006 + soft)) * inversesqrt(1.0 + soft / 0.00006);
+	den *= smoothstep(1.52, 1.66, r) * (1.0 - smoothstep(2.46, 2.66, r));
+	vec3 q = turn * p; float az = atan(q.x, q.z);
+	float clump = vnoise(vec3(cos(az) * 9.0, sin(az) * 9.0, r * 9.0)) * 0.62 + vnoise(vec3(cos(az) * 31.0, sin(az) * 31.0, r * 34.0)) * 0.38;
+	den *= 0.18 + 2.7 * clump * clump;
+	float mu = dot(rd, s), fwd = 0.40 + 3.4 * pow(sat(mu), 22.0) + 1.1 * pow(sat(mu), 5.0) + 0.3 * sat(-mu);
+	float along = dot(p, s), shade = along < 0.0 ? smoothstep(0.985, 1.03, length(p - s * along)) : 1.0;   // the planet's shadow lies across the far part
+	Ray g = k; g.d = turn * k.d; g.er = turn * k.er; g.et = turn * k.et;
+	vec3 col = vec3(0.70, 0.80, 0.95) * den * 0.0042;
+	col += glitter(g, 58.0, 901, den * 0.34, 0.050) * 1.5 + glitter(g, 113.0, 917, den * 0.62, 0.030) + glitter(g, 197.0, 933, den * 0.90, 0.020) + glitter(g, 311.0, 951, den, 0.014);
+	veil = sat(den * 0.06) * ring_gain;
+	return col * light_col * fwd * shade * ring_gain * 0.62 * smoothstep(0.0, 0.05, t);
 }
 #endif
 
@@ -183,7 +167,7 @@ vec4 living_world(vec3 c, mat3 turn, vec3 rd0, vec3 s0, float px, int steps, boo
 	const float H = 0.0044, TOP = 1.0 + H * 9.0;
 	vec3 rd = turn * rd0, cc = turn * c, s = turn * s0; Look k = look_at_globe(cc, rd, px, TOP);
 	if (!k.any) return vec4(0.0);
-	Air a; a.ray = vec3(0.050, 0.122, 0.285) * 1.12; a.absorb = vec3(0.012, 0.022, 0.001); a.haze = 0.016; a.haze_tint = vec3(1.0, 0.95, 0.88); a.height = H; a.haze_h = 0.30; a.g = 0.76; a.soft = 0.36;
+	Air a; a.ray = vec3(0.0088, 0.0215, 0.0540); a.absorb = vec3(0.0020, 0.0036, 0.0); a.haze = 0.0042; a.haze_tint = vec3(0.96, 0.97, 1.0); a.height = H; a.haze_h = 0.30; a.g = 0.76; a.soft = 0.30;
 	vec3 ground = vec3(0.0), veil = vec3(0.0);
 	if (k.cover > 0.0) {
 		vec3 q = k.p, v = -rd; float mu = dot(q, s), nv = max(dot(q, v), 0.02), foot = px * k.t, l = map_lod(foot, nv), spread = foot / sqrt(nv); vec2 uv = globe(q);
@@ -201,21 +185,21 @@ vec4 living_world(vec3 c, mat3 turn, vec3 rd0, vec3 s0, float px, int steps, boo
 		vec3 e = east_of(q), n = cross(q, e); float cs = max(sqrt(1.0 - q.y * q.y), 0.1);
 		vec2 toward = vec2(dot(s, e) / cs * 0.15915494, -dot(s, n) * 0.31830989);
 		float near = cloud_at(uc + toward * 0.0024, l, fine * 0.6), sh = cloud_at(uv + vec2(cloud_drift, 0.0) + toward * min(0.0036 / max(mu, 0.1), 0.016), l + 0.6, fine * 0.4);
-		float relief = clamp(1.0 + (cl - near) * 1.5 + fine * 0.45, 0.42, 1.6);
+		float relief = clamp(1.0 + (cl - near) * 2.0 + fine * 0.8, 0.30, 1.6);
 		float cirrus = smoothstep(0.10, 0.9, raw.g) * 0.42 * (0.7 + fine);
 		// light
-		float path = min(air_path(1.0 / H, max(mu, 0.0)), 34.0); vec3 sunlight = exp(-(a.ray * 0.62 + a.absorb + a.haze * 0.4) * path) * light_col;
-		float day = smoothstep(-0.02, 0.10, mu); vec3 sky = vec3(0.055, 0.105, 0.175) * smoothstep(-0.12, 0.30, mu) * light_col;
+		float path = min(air_path(1.0 / H, max(mu, 0.0)), 34.0); vec3 sunlight = exp(-vec3(0.013, 0.036, 0.080) * path) * light_col;
+		float day = smoothstep(-0.02, 0.10, mu); vec3 sky = vec3(0.030, 0.060, 0.105) * smoothstep(-0.12, 0.30, mu) * light_col;
 		float nl = max(dot(N, s), 0.0) * day;
 		vec3 land = alb * 0.3183 * (sunlight * nl * (1.0 - 0.80 * sh) + sky * 0.9);
 		vec3 sea = alb * 0.3183 * (sunlight * max(mu, 0.0) * (1.0 - 0.72 * sh) * 0.85 + sky * 1.3);
 		// the star's glint on open water, broken by wind lanes
-		vec3 hv = normalize(v + s); float rough = 0.235 + 0.10 * (d1.r - 0.5) + 0.05 * (d2.r - 0.5), a2 = sq(rough * rough), nh = max(dot(q, hv), 0.0);
+		vec3 hv = normalize(v + s); float rough = 0.36 + 0.16 * (d1.r - 0.5) + 0.10 * (d2.r - 0.5), a2 = sq(rough * rough), nh = max(dot(q, hv), 0.0);
 		float D = a2 / (PI_ * sq(nh * nh * (a2 - 1.0) + 1.0)), fr = 0.02 + 0.98 * pow(1.0 - max(dot(v, hv), 0.0), 5.0);
-		sea += sunlight * D * fr / (4.0 * max(nv, 0.16)) * day * (1.0 - 0.85 * sh) * 0.85;
+		sea += sunlight * D * fr / (4.0 * max(nv, 0.16)) * day * (1.0 - 0.85 * sh) * sq(sq(1.0 - cl)) * (1.0 - 0.8 * cirrus) * 0.42;
 		sea += sky * (0.02 + 0.55 * pow(1.0 - nv, 5.0));
 		ground = mix(land, sea, water);
-		vec3 white = vec3(0.86, 0.87, 0.88) * 0.3183 * (sunlight * (max(mu, 0.0) * 0.86 + 0.10 * day) * relief + sky * 1.5);
+		vec3 white = vec3(0.80, 0.83, 0.86) * 0.3183 * (sunlight * (max(mu, 0.0) * 0.90 + 0.06 * day) * relief + sky * 1.6);
 		ground = mix(ground, white, sat(cirrus * (1.0 - cl)));
 		ground = mix(ground, white * mix(1.0, 0.86, raw.b), cl * 0.965);
 		// night: the sea glows where life is thick, storms flash, no lights of any makers
@@ -225,18 +209,21 @@ vec4 living_world(vec3 c, mat3 turn, vec3 rd0, vec3 s0, float px, int steps, boo
 			float tt = clock * 1.7 + float(i) * 3.1; vec3 r = rnd3(ivec3(int(floor(tt)), i, 77)); float f = fract(tt); vec3 at = normalize(storm_at[i].xyz + (r - 0.5) * storm_at[i].w * 1.3);
 			ng += vec3(0.66, 0.74, 1.0) * exp(-length(q - at) / 0.014) * step(0.45, r.x) * exp(-f * 7.0) * (0.6 + 0.4 * sin(f * 60.0)) * (0.3 + cl) * 0.8;
 		}
-		float am = length(k.p - vec3(0.0, sign(q.y), 0.0) * 1.0); vec3 mp = normalize(vec3(0.16, 0.98, 0.10)) * sign(q.y); float col = acos(clamp(dot(q, mp), -1.0, 1.0)), az = atan(q.x, q.z);
-		float fold = vnoise(vec3(q.xz * 7.0, clock * 0.05)) * 0.09 + vnoise(vec3(q.xz * 26.0, clock * 0.09)) * 0.022, band1 = col - 0.36 - fold;
-		float ray = 0.35 + 0.65 * vnoise(vec3(q.xz * 120.0, clock * 0.25));
-		vec3 aur = (vec3(1.0, 0.20, 0.42) * exp(-sq(band1 / 0.012)) * ray + vec3(0.42, 0.30, 1.0) * exp(-abs(band1 + 0.018) / 0.030) * 0.42) * step(0.0, band1 + 0.12);
-		ng += aur * 0.16;
+		// aurora: thin folded ribbons round the magnetic pole, rose and violet
+		vec3 mp = normalize(vec3(0.16, 0.98, 0.10)) * sign(q.y); float colat = acos(clamp(dot(q, mp), -1.0, 1.0));
+		if (colat < 0.60) {
+			float slow = vnoise(vec3(q.xz * 6.0, clock * 0.035)), fold = slow * 0.085 + vnoise(vec3(q.xz * 21.0, clock * 0.07)) * 0.020; vec3 aur = vec3(0.0);
+			for (int i = 0; i < 3; i++) {
+				float x = colat - 0.300 - float(i) * 0.026 - fold * (1.0 - 0.25 * float(i)), on = smoothstep(0.42, 0.78, vnoise(vec3(q.xz * 9.0 + float(i) * 5.0, clock * 0.05))), rays = 0.45 + 0.75 * vnoise(vec3(q.xz * 190.0, clock * 0.30 + float(i) * 9.0));
+				aur += (vec3(1.0, 0.34, 0.50) * exp(-sq(x / 0.0030)) * rays * 0.62 + vec3(0.40, 0.30, 0.95) * exp(-abs(x) / 0.0145) * step(x, 0.0) * 0.26 * rays + vec3(0.28, 0.18, 0.62) * exp(-abs(x) / 0.040) * 0.055) * on;
+			}
+			ng += aur * 0.36;
+		}
 		ground += ng * dark;
-		float t0 = 0.60 - 0.42 * sq(q.y) + 0.16 * mu + (1.0 - water) * (0.10 + 0.10 * alb.r * 4.0) - dat.r * 0.42 - cl * 0.20 + 0.03 * (d1.r - 0.5);
-		ground = scan(ground, q, s, nv, spread, sat(t0), ng);
+		if (full) { vec2 soft = textureLod(living_data, uv, max(l, 3.5)).rg; ground = scan(ground, q, s, nv, spread, sat(0.62 - 0.46 * sq(q.y) + 0.15 * mu + (1.0 - soft.g) * 0.13 - soft.r * 0.55 + 0.10 * (vnoise(q * 5.0) - 0.5)), ng); }
 	}
-	vec4 o = join(a, k, rd, s, ground, TOP, steps, 1.0);
-	if (scan_kind == 4 && full) o.rgb *= 1.0 - 0.80 * scan_amount * (1.0 - k.cover);
-	if (full) o.rgb += scan_shells(k.r0, normalize(k.closest), px * dot(cc, rd), H);
+	vec4 o = join(a, k, rd, s, ground, TOP, steps, 2.6);
+		if (full) o.rgb += scan_shells(k.r0, normalize(k.closest), px * dot(cc, rd), H);
 	return o;
 }
 #endif
@@ -257,18 +244,18 @@ vec4 ice_world(vec3 c, mat3 turn, vec3 rd0, vec3 s0, float px, bool full) {
 		vec3 alb = textureLod(ice_map, uv, l).rgb, N = q; float hh = textureLod(ice_height, uv, l).r, fr = 0.5;
 		if (full) {
 			vec3 d1 = tri(detail_tile, q, 6.0, spread), d2 = tri(detail_tile, q, 27.0, spread); fr = d2.b;
-			N = normalize(q + lean(ice_height, uv, q, l, 0.0165, 0) + lean_tile(q, 9.0, spread, 0.0013) + lean_tile(q, 41.0, spread, 0.00034));
-			alb *= 0.80 + 0.22 * d1.b + 0.20 * d2.b;
+			N = normalize(q + lean(ice_height, uv, q, l, 0.0064, 0) + lean_tile(q, 9.0, spread, 0.00036) + lean_tile(q, 41.0, spread, 0.00011));
+			alb *= 0.90 + 0.12 * d1.b + 0.12 * d2.b;
 		}
 		// tall ridges throw shadow when the star is low
 		vec3 e = east_of(q), n = cross(q, e); float cs = max(sqrt(1.0 - q.y * q.y), 0.1); vec2 toward = vec2(dot(s, e) / cs * 0.15915494, -dot(s, n) * 0.31830989); float sh = 0.0;
-		if (full) for (int i = 1; i < 4; i++) sh = max(sh, textureLod(ice_height, uv + toward * float(i) * 0.0011, l).r - hh - float(i) * 0.014 * max(mu, 0.02) / 0.35);
+		if (full) for (int i = 1; i < 4; i++) sh = max(sh, textureLod(ice_height, uv + toward * float(i) * 0.0011, l).r - hh - float(i) * 0.035 * max(mu, 0.02) / 0.35);
 		float day = smoothstep(-0.015, 0.035, mu), nl = max(dot(N, s), 0.0), lom = nl / max(nl + max(dot(N, v), 0.05), 0.1);
-		vec3 light = light_col * day * mix(nl, lom * 1.25, 0.42) * (1.0 - 0.85 * smoothstep(0.0, 0.05, sh));
+		vec3 light = light_col * day * mix(nl, lom * 1.25, 0.42) * (1.0 - 0.70 * smoothstep(0.0, 0.16, sh));
 		vec3 col = alb * 0.3183 * light + alb * vec3(0.55, 0.72, 0.95) * 0.0045 * light_col * smoothstep(-0.05, 0.4, mu);
 		float inner = pow(max(dot(N, normalize(s + v)), 0.0), 34.0) * 0.16 * day * (0.4 + fr); col += light_col * inner * alb;      // glaze
 		vec3 pd = turn * parent_dir; col += alb * vec3(0.020, 0.036, 0.046) * max(dot(N, pd), 0.0);              // light sent back by the ocean world
-		if (full) { float warm = 0.16 + 0.26 * max(mu, 0.0) + smoothstep(0.75, 0.2, alb.b / max(alb.r, 0.01)) * 0.1 + (alb.r - alb.b) * 0.8; float vent = 0.0;
+		if (full) { vec3 sf = textureLod(ice_map, uv, max(l, 3.5)).rgb; float warm = 0.14 + 0.24 * max(mu, 0.0) + (sf.r - sf.b) * 1.1; float vent = 0.0;
 			for (int i = 0; i < 8; i++) { float d = length(q - vents[i].xyz); vent = max(vent, exp(-sq(d / 0.05))); }
 			col = scan(col, q, s, nv, spread, sat(warm + vent * 0.7), vec3(0.24, 0.34, 0.5) * vent * 0.10); }
 		o = vec4(col * k.cover, k.cover);
@@ -371,7 +358,7 @@ vec4 giant_world(vec3 c, mat3 turn, vec3 rd0, vec3 s0, float px) {
 		o.rgb += scan_shells(k.r0, normalize(k.closest), px * dot(cc, rd), H);
 	}
 	// the rings
-	float t = -(-cc.y) / (abs(rd.y) > 1e-6 ? rd.y : 1e-6);
+	float flat_y = abs(rd.y) > 1e-6 ? rd.y : 1e-6, t = cc.y / flat_y;
 	if (t > 0.0 && !(k.cover > 0.5 && t > k.t)) {
 		vec3 p = rd * t - cc; float r = length(p), foot = px * t / max(abs(rd.y), 0.03); vec4 g = ring_at(r, foot);
 		if (g.a > 0.001) {

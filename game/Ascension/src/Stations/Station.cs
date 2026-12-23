@@ -14,7 +14,12 @@ public partial class Station : Node3D
     public float ViewFov = 55;
     public event Action? Closed;
     protected Camera3D Cam = null!;
-    Transform3D _from; float _fromFov; float _t; bool _leaving; float _seconds = 0.9f;
+    Transform3D _from; float _fromFov; float _t; bool _leaving; protected float Seconds = 0.9f;
+    /// <summary>Where the eyes go back to when this closes. Left empty, they go back to Noah standing.</summary>
+    public Func<(Transform3D at, float fov)>? Back;
+    /// <summary>Set while another station has borrowed the camera from this one.</summary>
+    public bool Suspended;
+    protected bool Leaving => _leaving;
     /// <summary>Extra sway or lean the station adds to its camera.</summary>
     protected Vector3 Lean;
     /// <summary>Stop Escape from leaving (for story beats).</summary>
@@ -23,7 +28,7 @@ public partial class Station : Node3D
     public void Open(Transform3D view, float fov = 55, float seconds = 0.9f)
     {
         if (Active) return;
-        ViewAt = view; ViewFov = fov; _seconds = seconds; Active = true; _leaving = false; _t = 0;
+        ViewAt = view; ViewFov = fov; Seconds = seconds; Active = true; _leaving = false; _t = 0;
         var n = Noah.I; _from = n.Eye.GlobalTransform; _fromFov = n.Eye.Fov; Cam = n.Eye; n.Take(this);
         Input.MouseMode = Input.MouseModeEnum.Confined; Hud.I.NoPrompt(); Hud.I.ShowDot = false;
         Opened();
@@ -40,13 +45,13 @@ public partial class Station : Node3D
 
     public override void _Process(double delta)
     {
-        if (!Active) return;
-        float d = (float)delta; _t = Mathf.Min(1, _t + d / _seconds);
+        if (!Active || Suspended) return;
+        float d = (float)delta; _t = Mathf.Min(1, _t + d / Seconds);
         float k = _t * _t * (3 - 2 * _t);
-        var home = Noah.I.EyeHome;
+        var (home, homeFov) = Back?.Invoke() ?? (Noah.I.EyeHome, Noah.I.BaseFov);
         var view = ViewAt with { Origin = ViewAt.Origin + ViewAt.Basis * Lean };
         if (!_leaving) { Cam.GlobalTransform = _from.InterpolateWith(view, k); Cam.Fov = Mathf.Lerp(_fromFov, ViewFov, k); }
-        else { Cam.GlobalTransform = view.InterpolateWith(home, k); Cam.Fov = Mathf.Lerp(ViewFov, Noah.I.BaseFov, k); }
+        else { Cam.GlobalTransform = view.InterpolateWith(home, k); Cam.Fov = Mathf.Lerp(ViewFov, homeFov, k); }
         if (_leaving && _t >= 1) { Active = false; Noah.I.Give(this); Input.MouseMode = Input.MouseModeEnum.Captured; Hud.I.ShowDot = true; Closed?.Invoke(); return; }
         if (!_leaving && _t >= 1) { if (!Locked && Input.IsActionJustPressed("cancel")) { Close(); return; } Work(d); }
     }

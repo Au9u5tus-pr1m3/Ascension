@@ -7,7 +7,7 @@ def finished(name):
     p = os.path.join(OUT, name + ".ogg")
     if not os.path.exists(p): c = CUES[name]; write(name, master(c["fn"](c), c), c["q"])
     return sf.read(p, always_2d=True)[0].T
-HULLF = [(28, -3), (42, 0), (75, 0), (140, -2), (280, -6), (560, -10), (1100, -16), (2200, -23), (4500, -33), (9000, -46), (16000, -60)]
+HULLF = [(28, -4), (42, -1), (75, 0), (140, -1), (280, -4), (560, -8), (1100, -15), (2200, -23), (4500, -33), (9000, -46), (16000, -60)]
 def _roar(n, r, circ, lows, mids, flutter, rattle, tones):
     F = cbut if circ else but; am = 1 + flutter * (.6 * wander(n, 2.5, 9, r) + .4 * wander(n, .15, .9, r)); lo = cnoise(n, lows, r, 2); lo = .6 * lo + .55 * lo.mean(0); lo = unit(lo * am); md = unit(cnoise(n, mids, r, 2) * (1 + flutter * wander(n, 4, 22, r, 2)) * am)
     push = np.abs(F(lo.mean(0), "lp", 95, 2)); push /= np.percentile(push, 97); rt = np.maximum(push - .55, 0) ** 1.4      # panels only buzz when the push is hard enough to lift them
@@ -17,7 +17,7 @@ def _roar(n, r, circ, lows, mids, flutter, rattle, tones):
     return y
 def _engine(n, r, circ=True):
     y = _roar(n, r, circ, [(18, -10), (30, -1), (44, 0), (78, -3), (130, -10), (260, -24), (900, -48)], [(60, -14), (110, -2), (190, 0), (380, -4), (800, -11), (1800, -21), (5000, -38)], .42, .30, ((36.7, [-3, 0, -4, -6, -7, -10, -12, -15, -17, -20], .50), (55, [0, -5, -8, -12, -15], .28), (293.7, [0, -8, -15], .035)))
-    ck = dust(n, 26, r, circ, 1.); h = conv(pulse(.0016), bank(*plate(3, 2, .02, r, 1800, (9, .012)), .7)); y += .16 * unit((cconv if circ else lambda a, b: conv(a, b)[:n])(ck, h)); return weight(sat(y * .42, 1.3), 80, 2.6, .5, circ)
+    ck = dust(n, 26, r, circ, 1.); h = conv(pulse(.0016), bank(*plate(3, 2, .02, r, 1800, (9, .012)), .7)); y += .16 * unit((cconv if circ else lambda a, b: conv(a, b)[:n])(ck, h)); return weight(sat(y * .42, 1.3), 80, 2.8, .7, circ)
 @cue("engine_loop", "flight", -18, 2, True, note="Main engines at burn, felt through the hull. The loop engine_ignite ends in.", q=.6)
 def engine_loop(c): r = rng("engine", 1); n = loopn(24); y = _engine(n, r); return tone(y + dbg(-9) * cconv(y.mean(0), space("deep", 2)), HULLF, .6, circ=True)
 @cue("brake_loop", "flight", -17.5, 2, True, note="Forward jets tearing past the glass. Rougher and brighter than the main engines.", q=.6)
@@ -63,15 +63,15 @@ def brake_end(c):
     for i, a in enumerate(.7 + np.cumsum(r.exponential(1, 9) * np.linspace(.14, .45, 9))): add(y, pan(g, r.uniform(-.8, .8)), a, .05 * r.uniform(.3, 1))
     add(y, dbg(-8) * conv(y.mean(0), space("glass", 2))[:, :n], 0); y[:, -ns(.8):] *= np.linspace(1, 0, ns(.8)) ** 1.5; return y
 
-@cue("hull_groan", "flight", -23, 2, takes=5, win=.4, note="Kilometres of structure taking load. Use rarely.")
+@cue("hull_groan", "flight", -18, 2, takes=5, win=.4, note="Kilometres of structure taking load. Use rarely.")
 def hull_groan(c):
-    r = rng(c["name"]); k = c["take"]; d = (4.2, 3.2, 5.2, 3.6, 4.6)[k - 1]; big = join(shell(5.5 + k * .4, .05, r, 14, 1100, (1.3, .010)), plate(7, 4.5, .07, r, 1300, (1.6, .012)), (np.array([31, 43, 58, 79, 104.]), np.array([1.8, 1.6, 1.4, 1.1, .9]), np.array([5, 5, 4, 3, 2.]))); y = np.zeros(ns(d + .3))
+    r = rng(c["name"]); k = c["take"]; d = (4.2, 3.2, 5.2, 3.6, 4.6)[k - 1]; big = join(shell(5.5 + k * .4, .05, r, 14, 1100, (1.3, .010)), plate(7, 4.5, .07, r, 1300, (1.6, .012)), (np.array([31, 43, 58, 79, 104.]), np.array([1.8, 1.6, 1.4, 1.1, .9]), np.array([5, 5, 4, 3, 2.]))); y = np.zeros(ns(d + 3.2))
     path = ([(0, 14), (1.6, 41), (2.8, 30), (4.2, 11)], [(0, 46), (1., 27), (2.2, 19), (3.2, 34)], [(0, 9), (1.4, 22), (3., 57), (4.4, 38), (5.2, 16)], [(0, 30), (.9, 62), (2., 44), (3.6, 21)], [(0, 21), (2., 15), (3.4, 36), (4.6, 24)])[k - 1]
     n = ns(d); base = ramp(n, *path) * (1 + .06 * wander(n, 1, 7, r)); f = slips(n, base, r, .10) * swell(n, 0, d * .25, d * .6, d, 1.4); g = conv(f, pulse(.0011)); add(y, top(conv(g, bank(*big, 2.4))), 0, 1.)
-    ph = np.cumsum(base * 2.02) / SR; moan = sum(a * np.sin(TAU * h * ph) * (1 + .3 * wander(n, .5, 6, r)) for h, a in ((1, .5), (2, .9), (3, 1.), (4, .8), (5, .7), (6, .5), (7, .45), (9, .3), (11, .22), (14, .14))) * swell(n, .2, d * .4, d * .55, d, 2.); moan = conv(sat(moan * .35, 1.8), bank(*plate(5, 3, .05, r, 2200, (5, .012)), .6))[:n]; add(y, top(moan), 0, .75)
+    ph = np.cumsum(base * 2.02) / SR; moan = sum(a * np.sin(TAU * h * ph) * (1 + .3 * wander(n, .5, 6, r)) for h, a in ((1, .5), (2, .9), (3, 1.), (4, .8), (5, .7), (6, .5), (7, .45), (9, .3), (11, .22), (14, .14))) * swell(n, .2, d * .4, d * .55, d, 2.); moan = conv(sat(moan * .35, 1.8), bank(*plate(5, 3, .05, r, 2200, (5, .012)), 1.2)); add(y, top(moan), 0, .75)
     for a in r.uniform(.3, d * .8, 3): add(y, top(conv(pulse(.0014), bank(*big, 1.6))), a, r.uniform(.10, .3))
-    y = weight(top(y), 85, 2.6, .5); y = .8 * stereo(pad(y, 3.5)) + dbg(-1) * conv(y, space("vast", 2))[:, :len(y) + ns(3.5)]; return tone(y, [(28, -10), (45, -3), (85, 0), (170, 0), (340, -1), (680, -4), (1300, -10), (2600, -19), (5000, -32), (10000, -48)], .6, 12)
-@cue("hull_tick", "flight", -31, takes=6, win=.1, note="One tick of metal finding its size.")
+    y[-ns(1.2):] *= np.linspace(1, 0, ns(1.2)) ** 2; y = weight(top(y), 85, 2.6, .5); y = .8 * stereo(pad(y, 1.6)) + dbg(-1) * conv(y, space("vast", 2))[:, :len(y) + ns(1.6)]; return tone(y, [(28, -10), (45, -3), (85, 0), (170, 0), (340, -1), (680, -4), (1300, -10), (2600, -19), (5000, -32), (10000, -48)], .6, 12)
+@cue("hull_tick", "flight", -24, takes=6, win=.1, db=-2, note="One tick of metal finding its size.")
 def hull_tick(c):
     r = rng(c["name"]); m = join(plate(r.uniform(.9, 2.2), r.uniform(.6, 1.4), r.uniform(.01, .022), r, 5200, (8, .011)), beam(r.uniform(170, 520), r, 8, .35)); y = seq(1.2, (.002, 1., top(conv(contact(r, .0016, .0006, .002, 4, .3), bank(*m, 1.)))), (.002 + r.uniform(.05, .3), r.choice([0, .35]), top(conv(pulse(.0008), bank(*m, .7))))); y = inroom(y, "deep", -4, seed=c["take"] % 3); return tone(y, [(70, -14), (140, -4), (300, 0), (650, -1), (1300, -4), (2600, -9), (5000, -18), (10000, -32)], .4)
 @cue("launch_clamps", "flight", -15, 2, win=.4, note="Six clamps the size of houses let go, stern to bow, and the ship is held by nothing.")
@@ -81,7 +81,7 @@ def launch_clamps(c):
         p = .75 * (-1) ** i; g = .7 + .06 * i; h = clunk(r, 9 + r.uniform(0, 4), .0010, .012, .38, 1.6, low=1.3, k=24); lat = clunk(r, 3.5, .0008, .005, .16, low=.4); add(y, pan(h, p), t0, g); add(y, pan(lat, p), t0 - .07 if i else 0, .28 * g); add(y, pan(gas(r, .9, .7, 1300, 1.6, whoomp=.4, sweep=-1.), p), t0 + .05, .12); add(y, stereo(boom(r, 34 + i, .7, 1.6, .3, .014)), t0, .55 * g)
     add(y, stereo(boom(r, 27, 2.2, 3.2, .4, .05)), 2.62, .8); d = 2.4; n = ns(d); f = slips(n, ramp(n, (0, 12), (1.2, 38), (2.4, 14)), r, .12) * np.sin(np.pi * tt(n) / d); big = shell(6, .05, r, 14, 900, (1.4, .010)); add(y, stereo(top(conv(conv(f, pulse(.003)), bank(*big, 2.)))), 2.7, .36)
     y = weight(y, 80, 2.4, .4); y = pad(y, 2.); y += dbg(-4) * conv(y.mean(0), space("vast", 2))[:, :y.shape[1]]; return tone(y, [(28, -4), (42, 0), (80, 0), (170, -2), (380, -5), (800, -9), (1600, -14), (3000, -20), (6000, -29), (12000, -42)], .5)
-@cue("rcs_puff", "flight", -25, takes=4, win=.2, note="A steering thruster coughs on the far side of the hull.")
+@cue("rcs_puff", "flight", -20.5, takes=4, win=.2, note="A steering thruster coughs on the far side of the hull.")
 def rcs_puff(c):
     r = rng(c["name"]); d = r.uniform(.16, .38); y = seq(1.1, (0, .35, clunk(r, 1.6, .0007, .003, .08, .3, low=.4)), (.025, .9, boom(r, r.uniform(52, 66), .22, .7)), (.025, .8, top(paint(ns(d + .35), lambda t, f: (t < d) * np.minimum(t / .008, 1) * (hump(f, 420, 1.5) + .5 * hump(f, 1500, 1.1)) + (t >= d) * np.exp(-(t - d) / .05) * hump(f, 360, 1.3), r, 1, 512))), (.025 + d, .4, clunk(r, 1.3, .0007, .003, .07, .3, low=.5)))
     return tone(inroom(lp(y, 3400, 1), "deep", -9), [(40, -9), (70, 0), (150, 0), (320, -2), (700, -5), (1400, -10), (2800, -17), (5500, -28), (11000, -44)], .5)

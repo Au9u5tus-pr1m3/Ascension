@@ -43,30 +43,34 @@ Bent bend(vec3 rd, float px) {
 	return o;
 }
 
-// The bright thread of light trapped at the rim, and the hoops of light that run down the throat.
+// Light trapped at the rim: a few hair-thin threads, bright in some places and almost gone in others.
 vec3 rim_light(vec3 rd, float px, Bent b) {
-	float a = b.a, d = a - gate_angle, w = max(px * 0.85, gate_angle * 0.0045 + 0.00035);
+	float d = b.a - gate_angle, g = max(gate_angle, 1e-5);
+	if (abs(d) > 0.5 * g + 0.06) return vec3(0.0);
 	vec3 up = normalize(cross(gate_axis, vec3(0.31, 0.9, 0.2))), sd = cross(gate_axis, up);
-	float az = atan(dot(b.e, sd), dot(b.e, up));
-	float n = vnoise(vec3(cos(az) * 3.2, sin(az) * 3.2, clock * 0.11)) * 0.65 + vnoise(vec3(cos(az) * 11.0, sin(az) * 11.0, clock * 0.23 + 4.0)) * 0.35;
-	float thread = exp(-0.5 * sq(d / w)) * (0.35 + 1.5 * n * n);
-	float soft = 1.0 / (1.0 + sq(d / (w * 5.0 + gate_angle * 0.02)));
-	vec3 c = mix(rim_far, rim_near, smoothstep(-w * 1.5, w * 1.5, d)) * thread * 5.5 + mix(rim_far, rim_near, smoothstep(-0.02, 0.02, d)) * soft * 0.10 * (0.5 + n);
+	vec2 az = vec2(dot(b.e, up), dot(b.e, sd));
+	float slow = vnoise(vec3(az * 1.7 + 3.0, clock * 0.05)), mid = vnoise(vec3(az * 5.0, clock * 0.09 + 7.0)), fast = vnoise(vec3(az * 19.0, clock * 0.21 + 11.0));
+	float n = sat(slow * 0.62 + mid * 0.30 + fast * 0.18 - 0.05), far = smoothstep(0.002, 0.03, g);
+	float arcs = pow(abs(dot(az, vec2(0.829, 0.559))), 2.6) + 0.35 * pow(sat(dot(az, vec2(-0.45, 0.893))), 9.0);       // brightest where the galaxy crosses behind
+	vec3 c = vec3(0.0);
+	for (int i = 0; i < 4; i++) {
+		float side = float(i) - 1.4, off = g * 0.011 * side * abs(side) * (1.0 + 0.5 * (mid - 0.5)), w = max(px * (0.55 + 0.25 * float(i == 1)), g * 0.0011);
+		float lit = i == 1 ? 0.10 + arcs * (0.22 + 2.6 * n * n) : pow(sat(n + 0.35 * sin(float(i) * 2.1 + slow * 9.0)), 3.0) * (0.15 + 0.85 * arcs);
+		c += mix(rim_far, rim_near, smoothstep(-0.9, 0.9, side)) * exp(-0.5 * sq((d - off) / w)) * lit * min(1.0, g * 0.0011 / (px * 0.55) + 0.55);
+	}
+	float s = abs(d) / (g * 0.045 + 0.0012);
+	c = c * mix(1.0, 3.4, far) + mix(rim_far, rim_near, smoothstep(-0.25, 0.25, d / (g * 0.05 + 0.001))) * (0.044 / (1.0 + s * s) + 0.006 * exp(-s * 0.26)) * (0.25 + 1.1 * n * (0.4 + 0.6 * arcs)) * mix(6.0, 1.0, far);
+	if (far < 1.0) {                                                                // seen from very far: a warm point, and the faint ring of starlight a lens throws round itself
+		float e = sqrt(bend_out * g), q = (b.a - e) / (px * 0.9 + e * 0.11), h = vnoise(vec3(az * 2.6, clock * 0.42));
+		c += (mix(rim_far, rim_near, h) * exp(-q * q) * 0.034 * (0.25 + 1.5 * h * h) + rim_far * (0.10 * exp(-b.a / (e * 0.16)) + 0.016 * exp(-b.a / (e * 0.62))) * (0.75 + 0.5 * mid)) * (1.0 - far);
+	}
 	return c * rim_power;
 }
 
-vec3 throat_light(Bent b, float px) {
-	if (pulse <= 0.0) return vec3(0.0);
-	vec3 c = vec3(0.0);
-	vec3 up = normalize(cross(gate_axis, vec3(0.31, 0.9, 0.2))), sd = cross(gate_axis, up);
-	float az = atan(dot(b.e, sd), dot(b.e, up)), t = tan(min(b.a, 1.55));
-	for (int i = 0; i < 7; i++) {                                               // hoops at different depths, coming towards us and passing
-		vec3 r = rnd3(ivec3(i, 5, 91)); float z = fract(r.x + clock * (0.030 + 0.030 * r.y));
-		float depth = mix(16.0, 0.35, z * z * (3.0 - 2.0 * z)), at = 1.0 / depth;    // seen at this slope from the axis
-		float w = max(px * 1.4, 0.010 * at + 0.0025), x = (t - at) / w;
-		float n = vnoise(vec3(cos(az + r.z * 6.0) * 2.3, sin(az + r.z * 6.0) * 2.3, float(i) * 7.0 + clock * 0.35));
-		float tail = x > 0.0 ? exp(-x * 0.16) : exp(-x * x * 0.7);
-		c += mix(rim_near, rim_far, smoothstep(0.35, 0.8, r.z + 0.25 * n)) * tail * smoothstep(0.38, 0.85, n) * smoothstep(0.0, 0.12, z) * (1.0 - smoothstep(0.86, 1.0, z)) * (0.35 + 0.65 * r.y);
-	}
-	return c * pulse;
+// Pulses of light run down the throat. They wake the bent sky as they pass, so what lights up is always real starlight.
+float throat_gain(Bent b) {
+	if (pulse <= 0.0) return 1.0;
+	float z = log(1.0 / max(tan(min(b.a, 1.50)), 0.02)), wave = 0.0;                  // how deep, in ring radii, on a log scale
+	for (int i = 0; i < 4; i++) { float f = fract(clock * 0.085 + float(i) * 0.25), c = mix(3.6, -2.2, f); wave += exp(-sq((z - c) / 0.42)) * smoothstep(0.0, 0.15, f) * (1.0 - smoothstep(0.82, 1.0, f)); }
+	return 1.0 + pulse * (2.5 + 15.0 * wave) * smoothstep(0.5, 2.6, b.wind - (b.inside ? b.a : PI_ - b.a));
 }

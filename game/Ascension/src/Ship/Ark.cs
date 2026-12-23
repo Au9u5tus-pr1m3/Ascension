@@ -55,10 +55,13 @@ public partial class Ark : Node3D
     public string Here { get; private set; } = "";
     /// <summary>Where the lamps should lead, or empty.</summary>
     public string Goal { get; set; } = "";
+    /// <summary>Ways that are shut for now, as pairs of places.</summary>
+    public static readonly List<(string, string)> ClosedWays = new();
+    public List<(string, string)> Closed => ClosedWays;
     public event Action<string>? Entered;
     float _wave;
 
-    public override void _EnterTree() => I = this;
+    public override void _EnterTree() { I = this; ClosedWays.Clear(); }
     public override void _ExitTree() { if (I == this) I = null; }
 
     public override void _Ready()
@@ -107,7 +110,7 @@ public partial class Ark : Node3D
     public static List<string> Route(string from, string to)
     {
         var prev = new Dictionary<string, string> { [from] = "" }; var q = new Queue<string>(); q.Enqueue(from);
-        while (q.Count > 0) { var c = q.Dequeue(); if (c == to) break; foreach (var n in Slots[c].Next) if (prev.TryAdd(n, c)) q.Enqueue(n); }
+        while (q.Count > 0) { var c = q.Dequeue(); if (c == to) break; foreach (var n in Slots[c].Next) if (!ClosedWays.Contains((c, n)) && !ClosedWays.Contains((n, c)) && prev.TryAdd(n, c)) q.Enqueue(n); }
         var r = new List<string>(); if (!prev.ContainsKey(to)) return r;
         for (var c = to; c != ""; c = prev[c]) r.Add(c); r.Reverse(); return r;
     }

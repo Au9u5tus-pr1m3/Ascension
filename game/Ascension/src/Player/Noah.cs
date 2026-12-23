@@ -62,7 +62,7 @@ public partial class Noah : CharacterBody3D
     public override void _UnhandledInput(InputEvent e)
     {
         if (e is InputEventMouseMotion m && _station == null && CanLook && Input.MouseMode == Input.MouseModeEnum.Captured)
-        { _yaw -= m.Relative.X * _sens; _pitch = Mathf.Clamp(_pitch - m.Relative.Y * _sens, -1.45f, 1.45f); }
+        { float k = _sens * Settings.Look; _yaw -= m.Relative.X * k; _pitch = Mathf.Clamp(_pitch - m.Relative.Y * k * (Settings.InvertY ? -1 : 1), -1.45f, 1.45f); }
     }
 
     /// <summary>Set by scripted playthroughs to walk without a keyboard.</summary>
@@ -130,33 +130,31 @@ public partial class Noah : CharacterBody3D
 }
 
 /// <summary>
-/// Noah's right hand: pale plates over dark joints. Rests out of sight, reaches to what he touches.
-/// The model and finger poses are supplied by assets/models/props/hand.glb.
+/// Noah's right hand: pale plates over dark joints. Rests out of sight and reaches to what he touches.
+/// The fingers and forearm belong to <see cref="HandRig"/>; this decides where the hand goes.
 /// </summary>
 public partial class Hand : Node3D
 {
-    Node3D? _model; AnimationPlayer? _anim; Transform3D? _target; float _reach; Transform3D _shown; string _pose = "rest";
+    HandRig _rig = null!; Transform3D? _target; float _reach; Transform3D _shown;
     static readonly Transform3D Hidden = new(Basis.FromEuler(new Vector3(-0.5f, 0.3f, 0.1f)), new Vector3(0.34f, -0.55f, -0.32f));
+    static readonly Dictionary<string, string> Also = new() { ["press"] = "point", ["touch"] = "rest_on" };
 
-    public override void _Ready()
-    {
-        const string p = "res://assets/models/props/hand.glb";
-        if (ResourceLoader.Exists(p) && GD.Load<PackedScene>(p) is { } s)
-        { _model = s.Instantiate<Node3D>(); AddChild(_model); Mats.Dress(_model); _anim = _model.FindChild("AnimationPlayer", true, false) as AnimationPlayer; }
-        _shown = Hidden; Transform = Hidden; Visible = false;
-    }
+    public override void _Ready() { _rig = new HandRig(); AddChild(_rig); _shown = Hidden; Transform = Hidden; Visible = false; }
     /// <summary>Reach for a place in the world. The marker's -Z points along the fingers, +Y is the back of the hand.</summary>
     public void Reach(Transform3D world, string pose = "rest_on") { _target = world; Pose(pose); }
     public void Rest() { _target = null; Pose("rest"); }
-    public void Pose(string pose) { if (_pose == pose) return; _pose = pose; if (_anim != null && _anim.HasAnimation(pose)) _anim.Play(pose, 0.25); }
+    public void Pose(string pose) => _rig.Pose(Also.TryGetValue(pose, out var p) ? p : pose);
+    /// <summary>A push or squeeze on top of the pose, 0 to 1.</summary>
+    public float Press { get => _rig.Press; set => _rig.Press = value; }
+    /// <summary>True once the hand has arrived.</summary>
+    public bool There => _reach > 0.98f;
 
     public override void _Process(double delta)
     {
         float d = (float)delta; _reach = Mathf.MoveToward(_reach, _target == null ? 0 : 1, d * 2.6f);
-        Visible = _reach > 0.01f && _model != null; if (!Visible) return;
+        Visible = _reach > 0.01f; if (!Visible) return;
         float k = _reach * _reach * (3 - 2 * _reach);
-        var goal = _target is { } w ? GetParentNode3D().GlobalTransform.AffineInverse() * w : _shown;
-        if (_target != null) _shown = goal;
-        Transform = Hidden.InterpolateWith(_shown.Orthonormalized(), k);
+        if (_target is { } w) _shown = (GetParentNode3D().GlobalTransform.AffineInverse() * w).Orthonormalized();
+        Transform = Hidden.InterpolateWith(_shown, k);
     }
 }

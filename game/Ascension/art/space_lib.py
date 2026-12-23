@@ -63,13 +63,23 @@ def fbm(x, y, z, octaves, s, gain=0.5):
 
 
 @njit(fastmath=True)
+def fbr(x, y, z, octaves, s, gain=0.5):
+    """fbm with every octave turned a different way, so no grid can ever show. For patterns that are not stretched."""
+    a = 1.0; t = 0.0; n = 0.0
+    for o in range(octaves):
+        t += a * gn(x, y, z, s + o * 17); n += a * a; a *= gain
+        x, y, z = 2.03 * (0.80 * y + 0.60 * z) + 11.3, 2.03 * (-0.80 * x + 0.36 * y - 0.48 * z) - 7.1, 2.03 * (-0.60 * x - 0.48 * y + 0.64 * z) + 3.7
+    return t / math.sqrt(n)
+
+
+@njit(fastmath=True)
 def ridged(x, y, z, octaves, s, gain=0.5):
     """Sharp crests, 0 to about 1."""
     a = 1.0; t = 0.0; n = 0.0; w = 1.0
     for o in range(octaves):
         r = 1.0 - abs(gn(x, y, z, s + o * 23)); r *= r
         t += a * r * w; n += a; w = min(1.0, max(0.0, r * 1.6)); a *= gain
-        x = x * 2.07 + 5.2; y = y * 2.07 + 1.3; z = z * 2.07 - 8.9
+        x, y, z = 2.07 * (0.80 * y + 0.60 * z) + 5.2, 2.07 * (-0.80 * x + 0.36 * y - 0.48 * z) + 1.3, 2.07 * (-0.60 * x - 0.48 * y + 0.64 * z) - 8.9
     return t / n
 
 
@@ -166,6 +176,24 @@ def trace(W, H, V, steps, dt):
                 n = 1.0 / math.sqrt(px * px + py * py + pz * pz)
                 px *= n; py *= n; pz *= n
             P[y, x, 0] = px; P[y, x, 1] = py; P[y, x, 2] = pz
+    return P
+
+
+@njit(parallel=True, fastmath=True, cache=True)
+def traces(W, H, V, dt, marks):
+    """The same walk upwind, noting the place at several ages. Big weather lives long and is drawn out;
+    small puffs are young and keep their shape. Give each size of noise the place that fits its age."""
+    P = np.empty((len(marks), H, W, 3), F)
+    for y in prange(H):
+        for x in range(W):
+            px, py, pz = point(x, y, W, H); m = 0
+            for i in range(marks[-1]):
+                vx, vy, vz = _samp(V, px, py, pz)
+                px -= dt * vx; py -= dt * vy; pz -= dt * vz
+                n = 1.0 / math.sqrt(px * px + py * py + pz * pz)
+                px *= n; py *= n; pz *= n
+                if i + 1 == marks[m]:
+                    P[m, y, x, 0] = px; P[m, y, x, 1] = py; P[m, y, x, 2] = pz; m += 1
     return P
 
 

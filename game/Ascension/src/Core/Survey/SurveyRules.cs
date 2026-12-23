@@ -32,8 +32,8 @@ public sealed record Verdict(bool Ok, Nature Was, Place Where, string Text, Life
 /// <summary>
 /// The survey beyond Gate 4, as pure rules: scans, landings, reports, events, the lab, the fleet's
 /// errands, fuel and the closing gate. Everything random is seeded, so the same orders give the same survey.
-/// Notes raised: scan, arrived, landed, call, event, hurt, lost, lifted, home, wilt, early, late, recall,
-/// fuel, fuelturn, fleetcall, fleethome, craft, sealed, done.
+/// Notes raised: scan, arrived, launch, landed, call, event, result, hurt, lost, lifted, stay, home, wilt, early, late,
+/// recall, fuel, fuelno, fuelturn, fleetcall, fleethome, craft, sealed, done.
 /// </summary>
 public sealed partial class SurveyRules
 {
@@ -44,6 +44,10 @@ public sealed partial class SurveyRules
     /// <summary>Notes waiting for the screen. The director empties this.</summary>
     public Queue<Note> Notes { get; } = new();
     double _now;
+    /// <summary>The pass that finished most recently.</summary>
+    public Scan LastScan { get; private set; }
+    /// <summary>The day the rules have been brought up to.</summary>
+    public double Today => _now;
 
     public SurveyRules(GameState g, SurveyData data) { _g = g; Data = data; if (g.Survey == null || g.Survey.Worlds.Count == 0) Begin(); _now = g.Clock.Days; }
 
@@ -189,7 +193,7 @@ public sealed partial class SurveyRules
         {
             _g.Stores.Fuel -= fuel; S.FuelRefused = false; FuelCheck(); return Act.Yes;
         }
-        if (!S.FuelRefused) { S.FuelRefused = true; Tell("fuel", "That would leave too little to go home."); return new Act(false, "Too little left to go home. Ask again and the fleet turns back.", true); }
+        if (!S.FuelRefused) { S.FuelRefused = true; Tell("fuelno", "That would leave too little to go home."); return new Act(false, "Too little left to go home. Ask again and the fleet turns back.", true); }
         S.FuelRefused = false; Tell("fuelturn", "The fleet is turning for home while it still can."); Leave(); return Act.No("The fleet is going home.");
     }
     void FuelCheck()
@@ -240,7 +244,7 @@ public sealed partial class SurveyRules
             if (s.Clear.Contains(Scan.Night) && s.Clear.Contains(Scan.Atmosphere) && s.Clear.Contains(Scan.Heat)) s.TruthKnown = true;
         }
         S.Knowledge += again ? 1 : 2.5; S.Scanning = null;
-        Tell("scan", blurred == 0 ? "clear" : clear == 0 ? "blurred" : "mixed");
+        LastScan = scan; Tell("scan", blurred == 0 ? "clear" : clear == 0 ? "blurred" : "mixed");
     }
 
     public PassageDef? Passage(int from, int to) => Data.Passages.FirstOrDefault(p => (p.A == from && p.B == to) || (p.A == to && p.B == from));

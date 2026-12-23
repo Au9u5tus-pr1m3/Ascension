@@ -20,8 +20,8 @@ uniform float clear = 0.0;
 uniform sampler2D tex_masks : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_scratch_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_pattern_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-instance uniform float heat : hint_range(0.0, 4.0) = 0.0;
-instance uniform float frost : hint_range(0.0, 1.0) = 0.0;
+instance uniform float heat : hint_range(0.0, 4.0), instance_index(0) = 0.0;
+instance uniform float frost : hint_range(0.0, 1.0), instance_index(1) = 0.0;
 varying vec3 lp;
 varying vec3 ln;
 

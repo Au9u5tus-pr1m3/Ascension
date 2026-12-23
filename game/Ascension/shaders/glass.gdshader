@@ -1,11 +1,11 @@
 shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_disabled, specular_schlick_ggx, shadows_disabled;
+render_mode blend_mix, depth_draw_never, cull_disabled, specular_disabled, shadows_disabled;
 uniform vec3 tint : source_color = vec3(0.8, 0.9, 0.94);
 uniform float rough = 0.05;
 uniform float haze = 0.03;
 uniform sampler2D tex_masks : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
-instance uniform float clear_patch : hint_range(0.0, 1.0) = 0.0;
+instance uniform float clear_patch : hint_range(0.0, 1.0), instance_index(4) = 0.0;
 varying vec3 lp;
 varying vec3 ln;
 void vertex() { lp = VERTEX; ln = NORMAL; }

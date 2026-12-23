@@ -1,0 +1,184 @@
+[
+ {
+  "id": "jb_switch_call",
+  "who": "ATLAS",
+  "text": "I've some power going spare, and nowhere I've decided to put it. The switchgear's on the spine, past the gyroscope. I'd value an opinion.",
+  "note": "brisk",
+  "gap": 0.3
+ },
+ {
+  "id": "jb_switch_how",
+  "who": "ATLAS",
+  "text": "Three buses. Open the isolator, throw the breaker you want, close it up again. In that order, please. I'm attached to all of it.",
+  "note": "dry",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_switch_engines",
+  "who": "ATLAS",
+  "text": "Engines it is. We'll arrive with more in the tank.",
+  "note": "approving",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_switch_sensors",
+  "who": "ATLAS",
+  "text": "Sensors, then. I'll see further, and I'll see it sooner.",
+  "note": "approving",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_switch_lab",
+  "who": "ATLAS",
+  "text": "The lab. Good. The samples will thank you, or they would if they could.",
+  "note": "approving",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_switch_arc",
+  "who": "ATLAS",
+  "text": "That's an arc. That's what the order was for. No harm done, only some of my dignity.",
+  "note": "startled, dry",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_gyro_call",
+  "who": "ATLAS",
+  "text": "There's a wobble in the gyroscope. You won't feel it, but my eyes will, and I'd like steady eyes when we arrive.",
+  "note": "brisk",
+  "gap": 0.3
+ },
+ {
+  "id": "jb_gyro_how",
+  "who": "ATLAS",
+  "text": "Three rings, three weights. Turn each one until the shaking stops. You'll feel it when it's right.",
+  "note": "teaching",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_gyro_good",
+  "who": "ATLAS",
+  "text": "Listen to that. Nothing. That's how it ought to sound.",
+  "note": "delighted",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_gyro_fair",
+  "who": "ATLAS",
+  "text": "Better. Not perfect, but I've worked with worse.",
+  "note": "fair",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_fibre_call",
+  "who": "ATLAS",
+  "text": "One of the strands in the fibre arch has gone dark. I can think round it. I'd rather not have to.",
+  "note": "dry",
+  "gap": 0.3
+ },
+ {
+  "id": "jb_fibre_how",
+  "who": "ATLAS",
+  "text": "Send a light down each bundle and watch where it stops. That's the break. Then bring the two ends together and hold them.",
+  "note": "teaching",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_fibre_good",
+  "who": "ATLAS",
+  "text": "Oh, that's better. It was like having a word on the tip of my tongue. If I had one.",
+  "note": "relieved",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_fibre_fair",
+  "who": "ATLAS",
+  "text": "It's carrying. A little faint, like a voice through a wall, but it's carrying.",
+  "note": "fair",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_hangar_call",
+  "who": "ATLAS",
+  "text": "The landing craft want fitting out. What they carry decides what they come back with, and whether. Have a look at them for me.",
+  "note": "serious under it",
+  "gap": 0.3
+ },
+ {
+  "id": "jb_hangar_how",
+  "who": "ATLAS",
+  "text": "Four craft, and only so many hands to fit them. Armour comes back. Samplers find more. Long-stay kit waits out bad weather. You can't have all of it.",
+  "note": "explaining",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_hangar_good",
+  "who": "ATLAS",
+  "text": "Good choices. Or they're choices, at least, which is half of it.",
+  "note": "dry",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_air_call",
+  "who": "ATLAS",
+  "text": "Something very small has just gone through the outer skin. Nothing near you. I've a crawler ready at the airlock, but it goes better with a steady hand behind it.",
+  "note": "calm, quick",
+  "gap": 0.3
+ },
+ {
+  "id": "jb_air_how",
+  "who": "ATLAS",
+  "text": "You have its legs. Get it across the plates to the hole, then hold the torch on the edge and work round. Mind the seams.",
+  "note": "brisk",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_air_good",
+  "who": "ATLAS",
+  "text": "Sealed. It went through like a needle, and you've closed it like one.",
+  "note": "pleased",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_air_fair",
+  "who": "ATLAS",
+  "text": "It'll hold. I shouldn't lean on it.",
+  "note": "fair",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_heat_call",
+  "who": "ATLAS",
+  "text": "We'll be braking before long, and braking runs hot. The heat exchange wants its valves set first, or we burn fuel only to keep cool.",
+  "note": "brisk",
+  "gap": 0.3
+ },
+ {
+  "id": "jb_heat_how",
+  "who": "ATLAS",
+  "text": "Keep all four loops out of the red while I warm them up. Open one and you starve its neighbour, so go gently.",
+  "note": "teaching",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_heat_good",
+  "who": "ATLAS",
+  "text": "That's drawing beautifully. Cool pipes, happy ship.",
+  "note": "pleased",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_heat_fair",
+  "who": "ATLAS",
+  "text": "Warm in places, but it'll do.",
+  "note": "fair",
+  "gap": 0.2
+ },
+ {
+  "id": "jb_later",
+  "who": "ATLAS",
+  "text": "It'll keep. For a while.",
+  "note": "light",
+  "gap": 0.2
+ }
+]

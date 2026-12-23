@@ -12,7 +12,7 @@ def _series(n, r, f0, parts, slow=(.03, .16), pair=.12, ch=2):
             if bend: ph = ph + TAU * np.cumsum(f * (2 ** (bend * wander(n, .035, .12, r) / 1200) - 1)) / SR
             v = a * w * np.sin(ph); y += pan(v, s * r.uniform(.2, .75) * min(1., f / 260))
     return y
-@cue("gate_far", "gate", -38, 2, True, note="Barely there: a low fifth that beats once every six seconds, and a thread of air.")
+@cue("gate_far", "gate", -35, 2, True, note="Barely there: a low fifth that beats once every six seconds, and a thread of air.")
 def gate_far(c):
     r = rng(c["name"]); n = loopn(29.8); t = tt(n); y = np.zeros((2, n))
     for f, a in ((36.7, 1.), (55., .9), (110., .30), (146.8, .22), (220., .12), (330.3, .05)):

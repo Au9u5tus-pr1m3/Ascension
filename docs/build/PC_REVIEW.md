@@ -1,17 +1,20 @@
-# Reviewing on Praj's graphics card
+# Reviewing on Praj's PC (version 3, 03:35: your own project folder, and the lock only for the seconds the game runs)
 
-An RTX 4060 Laptop renders a review in seconds at 1920x1080 with everything switched on. Use it instead of `shot.sh` whenever you can. One person at a time: take the lock first, give it back straight after. A full round takes about 30 seconds.
+Praj's PC has a fast Linux shell (4 cores, .NET, Godot) that compiles the C# and imports models, and an RTX 4060 that renders 1920x1080 in seconds. **You now have your own runnable copy, `project_NAME`**, so preparing, compiling and importing need no lock. Only the graphics card is shared. NAME is your prefix: `spine`, `sb` (starboard), `port`, `ext` (exterior, hand, crawlers), `space`, `survey`, `pro` (prologue), `snd`, `lead`.
 
-1. **Take the lock** (Bash): `until mkdir /tmp/pc.lock 2>/dev/null; do [ $(( $(date +%s) - $(stat -c %Y /tmp/pc.lock 2>/dev/null || date +%s) )) -gt 240 ] && rmdir /tmp/pc.lock; sleep 3; done`
-2. **Import and pack** (Bash): `source /home/claude/tools/env.sh; timeout 200 $GODOT --headless --path $GAME --import 2>&1 | grep -iE '^(error|warn)' | head; python3 /home/claude/tools/sync.py` prints zip names such as `s0012.zip`. If you changed C#, run `/home/claude/tools/build.sh` before packing.
-3. **Send** with `mcp__remote-devices__device_commit_files`: each `/mnt/user-data/outputs/sync/s0012.zip` to `D:\Claude\Games\Ascension\Claude Build\sync\s0012.zip`.
-4. **Unpack and aim** with `mcp__remote-devices__device_bash`:
-   `cd "$HOME/mnt/Ascension/Claude Build"; python3 apply.py s0012.zip; printf 'switchgear 0,1.62,1,-4,180,0,64 sw_enter\nswitchgear 0,1.62,6,-6,250,0,60 sw_board\n' > project/views.txt; echo "--gpu --window 1920x1080 --scene scenes/view_module.tscn --views res://views.txt" > project/autotest.txt; : > project/captures/views.log`
-   A line is: module, then x,y,z,pitch,yaw,roll,fov, then a picture name. Yaw 180 looks to the stern (+Z), 0 to the bow, 90 to port (-X), -90 or 270 to starboard (+X). Start your picture names with your own prefix.
-   For any other scene: `echo "--gpu --window 1920x1080 --scene scenes/test_space.tscn --space gate --v 0.5 --shot res://captures/gate.jpg --shot-time 2" > project/autotest.txt` and wait for `captures/gate.log`. Add `--count 6 --every 0.5` for a series.
-5. **Run** `mcp__remote-devices__godot__run_project` with `D:\Claude\Games\Ascension\Claude Build\project`.
-6. **Wait** with device_bash: `cd "$HOME/mnt/Ascension/Claude Build/project"; for i in $(seq 1 50); do [ -s captures/views.log ] && break; sleep 1.5; done; cat captures/views.log | cut -c1-120`. No log after a minute means the scene crashed: read `mcp__remote-devices__godot__get_debug_output`, then `mcp__remote-devices__godot__stop_project`.
-7. **Fetch** with `mcp__remote-devices__device_stage_files` (`...\project\captures\sw_enter.jpg`), then `python3 /home/claude/tools/sheet.py /home/claude/review/sw.jpg 2 960 sw_enter sw_board` and look at the sheet with the Read tool.
-8. **Give the lock back** (Bash): `rmdir /tmp/pc.lock`. Do this even if something failed.
+1. **Pack** (Bash): `python3 /home/claude/tools/pack.py` packs every changed source file (yours and everyone else's) and prints zip names such as `p0084.zip`. "nothing to send" is fine: go to step 3. **Always send every zip it prints**, or others miss those files.
+2. **Send** with `mcp__remote-devices__device_commit_files`: each `/mnt/user-data/outputs/sync/p0084.zip` to `D:\Claude\Games\Ascension\Claude Build\sync\p0084.zip`.
+3. **Compile, import, aim** with `mcp__remote-devices__device_bash` (timeout_ms 180000). No lock needed; it queues by itself:
+   `cd "$HOME/mnt/Ascension/Claude Build"; python3 up2.py NAME; printf 'switchgear 0,1.62,1,-4,180,0,64 sw_enter\nswitchgear 0,1.62,6,-6,250,0,60 sw_board\n' > project_NAME/views.txt; echo "--gpu --window 1920x1080 --scene scenes/view_module.tscn --views res://views.txt" > project_NAME/autotest.txt; : > project_NAME/captures/views.log`
+   `up2.py` applies every new zip in order, compiles (errors are printed; if they are in someone else's file, wait a minute and run it again with `--build`), imports what is new, and fills your folder.
+   A view line is: module, then x,y,z,pitch,yaw,roll,fov, then a picture name. Yaw 180 looks to the stern (+Z), 0 to the bow, 90 to port (-X), -90 or 270 to starboard (+X). Add `--space 1` to the options to see space outside.
+   For any other scene: `echo "--gpu --window 1920x1080 --scene scenes/test_space.tscn --space gate --v 0.5 --shot res://captures/gate.jpg --shot-time 2" > project_NAME/autotest.txt` and wait for `captures/gate.log`. Add `--count 6 --every 0.5` for a series.
+4. **Take the graphics lock** (Bash): `until mkdir /tmp/pc.lock 2>/dev/null; do [ $(( $(date +%s) - $(stat -c %Y /tmp/pc.lock 2>/dev/null || date +%s) )) -gt 100 ] && rmdir /tmp/pc.lock; sleep 1; done`
+5. **Run** `mcp__remote-devices__godot__run_project` with `D:\Claude\Games\Ascension\Claude Build\project_NAME`.
+6. **Wait** with device_bash: `cd "$HOME/mnt/Ascension/Claude Build/project_NAME"; for i in $(seq 1 60); do [ -s captures/views.log ] && break; sleep 1; done; cat captures/views.log | cut -c1-120`. No log after a minute means the scene crashed: read `mcp__remote-devices__godot__get_debug_output`, then `mcp__remote-devices__godot__stop_project`.
+7. **Give the lock back at once** (Bash): `rmdir /tmp/pc.lock`. Only then fetch and look. Never think or edit while you hold it.
+8. **Fetch** with `mcp__remote-devices__device_stage_files` (`...\project_NAME\captures\sw_enter.jpg`), then `python3 /home/claude/tools/sheet.py --from NAME /home/claude/review/sw.jpg 2 960 sw_enter sw_board` and look at the sheet with the Read tool.
 
-Touch nothing else on the PC. Never delete anything there.
+**Class names are shared by the whole game.** Give yours a prefix, and check `grep -rn "class YourName" src` before you add one: one clash stops everybody's code from compiling. Save C# files only when they are complete.
+
+The PC shell can also run heavy work of yours (Python, numpy via pip, C with gcc): each call is at most 180 seconds, nothing keeps running between calls, work in `~/w/<NAME>`. Touch nothing else on the PC. Never delete anything there.

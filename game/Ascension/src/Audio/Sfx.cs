@@ -108,7 +108,7 @@ public partial class Sfx : Node
         (_musicA, _musicB) = (_musicB, _musicA);
         var t = CreateTween().SetParallel();
         t.TweenProperty(_musicB, "volume_db", -60f, seconds).SetEase(Tween.EaseType.In);
-        var old = _musicB; t.Chain().TweenCallback(Callable.From(old.Stop));
+        var old = _musicB; t.Chain().TweenCallback(Callable.From(() => { if (_musicA != old) old.Stop(); }));
         if (cue == "" || Find(cue) is not { } s) return;
         if (loop) SetLoop(s);
         _musicA.Stream = s; _musicA.VolumeDb = -40; _musicA.Play();

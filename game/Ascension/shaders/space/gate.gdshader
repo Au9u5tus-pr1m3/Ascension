@@ -19,7 +19,7 @@ vec3 side(Ray k, bool far) {
 void fragment() {
 	vec3 rd = normalize(look); float px = pixel_angle(PROJECTION_MATRIX, VIEWPORT_SIZE, rd, INV_VIEW_MATRIX);
 	Bent b = bend(rd, px);
-	vec3 col = side(b.ray, b.inside != homeward) * b.dim * (b.inside ? in_gain : out_gain) * hush;
-	col += rim_light(rd, px, b) + throat_light(b, px);
+	vec3 col = side(b.ray, b.inside != homeward); float up = throat_gain(b); if (up > 1.0) col *= 1.0 + (up - 1.0) * exp(-lum(col) * 2.5);
+	col = col * b.dim * (b.inside ? in_gain : out_gain) * hush + rim_light(rd, px, b);
 	ALBEDO = min(col * exposure, vec3(120.0));
 }

@@ -2,7 +2,7 @@
 The structure's low modes lean towards D and A, so the ship and its music share one ground note."""
 from audio_lib import *
 
-DARK = [(30, -4), (45, -1), (75, 0), (130, -3), (260, -8), (550, -14), (1200, -21), (2500, -30), (5000, -41), (10000, -52), (17000, -64)]
+DARK = [(30, -5), (45, -2), (75, 0), (130, -1), (260, -5), (550, -11), (1200, -19), (2500, -30), (5000, -41), (10000, -52), (17000, -64)]
 def _hull(r, lo=1., t=1.):
     f = np.array([24.6, 31.2, 36.7, 43.9, 55, 61.8, 73.4, 84.1, 97, 110, 127, 146.8, 171, 196, 220, 262, 311, 367, 440]) * lo; f = f * (1 + .006 * r.standard_normal(len(f)))
     a = np.array([.5, .6, 1, .55, .95, .4, .8, .35, .4, .62, .3, .42, .2, .22, .3, .16, .12, .12, .1]); return f, t * 9 * (36 / f) ** .45, a
@@ -35,7 +35,7 @@ def bed_spine(c):
     y = drone(n, _hull(r), r, 2, ((20, 0), (400, -6))) * (1 + .22 * wander(n, .04, .25, r, 2))
     y += .42 * _air(n, r, [(20, -30), (60, -8), (160, 0), (420, -5), (1000, -13), (3000, -26), (9000, -44)], .28)
     y += .33 * unit(cnoise(n, [(20, -20), (36, 0), (90, -3), (200, -14), (360, -11), (700, -24), (4000, -60)], r, 2) * (.12 + b))
-    y += .15 * _far(n, r, 60, 480, 2300) + .10 * _far(n, r, 5, 140, 700, "vast", .25) + .13 * _calls(n, r, 4)
+    y += .23 * _far(n, r, 60, 480, 2300) + .15 * _far(n, r, 5, 140, 700, "vast", .25) + .22 * _calls(n, r, 4)
     for f0, g in ((220, .06), (330, .034), (440, .026)):      # the air itself nearly on a note
         y += g * np.stack([drone(n, (f0 * q * np.array([.991, 1., 1.008]), .8, np.ones(3)), r) for q in (.998, 1.003)]) * (.25 + .75 * np.clip(wander(n, .04, .16, r) + .2, 0, 1))
     return tone(y, DARK, .55, circ=True)
@@ -47,7 +47,7 @@ def bed_flank(c):
     y += .6 * _air(n, r, [(20, -30), (90, -8), (220, 0), (480, -2), (900, -9), (2500, -19), (7000, -34), (15000, -50)], .35)
     for f0, w in ((392, .10), (587, .055)):     # ducts that nearly sing
         y += w * np.stack([drone(n, (f0 * q * np.array([.988, 1.0, 1.011]), .5, np.ones(3)), r) for q in (1, 1.004)]) * (.35 + .65 * np.clip(wander(n, .05, .22, r), 0, 1))
-    y += .045 * _far(n, r, 9, 900, 4200, "tube", .06) + .07 * _far(n, r, 3, 120, 520, "vast", .3) + .09 * _calls(n, r, 3, (110, 240))
+    y += .075 * _far(n, r, 9, 900, 4200, "tube", .06) + .11 * _far(n, r, 3, 120, 520, "vast", .3) + .15 * _calls(n, r, 3, (110, 240))
     return tone(y, [(30, -7), (50, -3), (90, -1), (180, -1), (420, -6), (900, -13), (2000, -22), (5000, -34), (10000, -45), (17000, -58)], .7, circ=True)
 
 @cue("bed_core", "bed", -25, 2, True, note="The crossings over the deep machinery. Something the size of a building turns below the grate.")
@@ -58,10 +58,10 @@ def bed_core(c):
     turn = unit(cnoise(n, [(60, -30), (180, -4), (330, 0), (700, -8), (1800, -22), (6000, -50)], r) * np.roll(b, ns(.35)) ** 2); y += .22 * unit(cconv(turn, space("vast", 2)))
     y += .26 * unit(cconv(harm(n, 49, [-4, 0, -9, -12, -15, -18, -24], r, .3) * (.5 + .5 * b2), space("deep", 2)))
     h = conv(pulse(.006), bank(*join(shell(2.6, .02, r, 5, 900, (3, .008)), plate(3, 2, .03, r, 900, (4, .01))), 2.)); hits = train(n, (np.arange(12) + r.uniform(-.03, .03, 12)) / 12 * n / SR + .9, r.uniform(.3, 1, 12), True)
-    y += .17 * unit(cconv(cconv(hits, h), space("vast", 2))) + .09 * _far(n, r, 40, 300, 1800, "deep") + .15 * _calls(n, r, 5, (48, 110))
-    return tone(y, [(28, -3), (42, 0), (75, 0), (130, -3), (260, -7), (550, -12), (1200, -19), (2500, -28), (5000, -39), (10000, -51), (17000, -64)], .65, circ=True)
+    y += .17 * unit(cconv(cconv(hits, h), space("vast", 2))) + .13 * _far(n, r, 40, 300, 1800, "deep") + .22 * _calls(n, r, 5, (48, 110))
+    return tone(y, [(28, -3), (42, 0), (75, 0), (130, -1), (260, -5), (550, -10), (1200, -17), (2500, -27), (5000, -39), (10000, -51), (17000, -64)], .65, circ=True)
 
-@cue("bed_bridge", "bed", -39, 2, True, note="Almost silence: still air, and glass that is touched by nothing and still sings a little.")
+@cue("bed_bridge", "bed", -35, 2, True, note="Almost silence: still air, and glass that is touched by nothing and still sings a little.")
 def bed_bridge(c):
     r = rng(c["name"]); n = loopn(29.8)
     y = .8 * _air(n, r, [(20, -14), (45, -4), (120, 0), (300, -4), (800, -10), (2500, -18), (6000, -27), (12000, -38), (18000, -55)], .22)
@@ -70,14 +70,14 @@ def bed_bridge(c):
         pair = np.stack([drone(n, (f0 * np.array([1, 1.0011 + .0006 * k]) * (1 + .0007 * r.standard_normal()), 5., np.array([1, .8])), r) for k in range(2)]); y += g * pair * (.15 + .85 * np.clip(wander(n, .04, .14, r) + .25, 0, 1.2)) 
     return y
 
-@cue("bed_cabin", "bed", -43, 2, True, note="Hush. The door shuts and the ship falls away; what is left comes through the floor.")
+@cue("bed_cabin", "bed", -39, 2, True, note="Hush. The door shuts and the ship falls away; what is left comes through the floor.")
 def bed_cabin(c):
     r = rng(c["name"]); n = loopn(29.8)
     y = drone(n, (np.array([36.7, 48.6, 55, 73.4, 91, 110, 146.8]), np.array([8, 6, 7, 5, 3, 4, 3.]), np.array([.8, .4, 1, .8, .25, .4, .16])), r, 2, together=.75) * (1 + .15 * wander(n, .05, .2, r))
     y += .3 * _air(n, r, [(20, -30), (70, -6), (160, 0), (320, -5), (700, -14), (2000, -26), (6000, -36), (14000, -46)], .16)
     return y
 
-@cue("bed_grove_empty", "bed", -32, 2, True, note="A hollow thirty metres wide with nothing alive in it. Air, distance, a drip.")
+@cue("bed_grove_empty", "bed", -31, 2, True, note="A hollow thirty metres wide with nothing alive in it. Air, distance, a drip.")
 def bed_grove_empty(c):
     r = rng(c["name"]); n = loopn(29.8); w = _breaths(n, r, 3, .5)
     y = .7 * drone(n, _hull(r, .92, .8), r, 2, ((20, 0), (300, -10)))

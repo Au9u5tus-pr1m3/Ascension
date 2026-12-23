@@ -22,12 +22,12 @@ TAU = 2 * np.pi
 
 # ------------------------------------------------------------------ registry
 CUES = {}
-def cue(name, role, lufs, ch=1, loop=False, db=0, note="", peak=-1.5, win=.1, q=.55, takes=1):
+def cue(name, role, lufs, ch=1, loop=False, db=0, note="", peak=-1.5, win=.1, q=.55, takes=1, more=0):
     """Register a cue. lufs is the target: whole-file loudness for loops and music, loudest `win` seconds for one-shots."""
     def deco(fn):
-        for i in range(1, takes + 1):
-            key = name if takes == 1 else f"{name}_{i}"
-            CUES[key] = dict(fn=fn, name=key, base=name, take=i, takes=takes, role=role, lufs=lufs, ch=ch, loop=loop,
+        for i in range(1, takes + more + 1):      # `more` adds name_2, name_3 beside the plain file; the game picks among them
+            key = name if takes == 1 and i == 1 else f"{name}_{i}"
+            CUES[key] = dict(fn=fn, name=key, base=name, take=i, takes=takes + more, role=role, lufs=lufs, ch=ch, loop=loop,
                              db=db, note=note, peak=peak, win=win, q=q)
         return fn
     return deco
@@ -352,12 +352,15 @@ def limit(x, ceil=-1.5, circ=False, look=.004):
     if m.max() <= c: return x
     k = ns(look) | 1; g = np.minimum(1, c / np.maximum(maximum_filter1d(m, 2 * k + 1, mode="wrap" if circ else "nearest"), 1e-9))
     w = np.hanning(2 * k + 3)[1:-1]; w /= w.sum(); g = np.convolve(np.pad(g, k, mode="wrap" if circ else "edge"), w, "valid"); return x * g
+def centre_bass(x, fc=95., circ=False):
+    """Below fc both speakers push together; width lives above it."""
+    m, d = (x[0] + x[1]) / 2, (x[0] - x[1]) / 2; d = cbut(d, "hp", fc, 2) if circ else sg.sosfiltfilt(sg.butter(1, fc, "hp", fs=SR, output="sos"), d); return np.stack([m + d, m - d])
 def master(x, c):
     """Level, headroom, clean edges. Returns the finished signal."""
     circ = c["loop"]; x = np.asarray(x, float)
     if c.get("raw"): return limit(x, c["peak"])      # already levelled against another file it has to join
     if c["ch"] == 1 and x.ndim == 2: x = x.mean(0)
-    if c["ch"] == 2: x = stereo(x)
+    if c["ch"] == 2: x = centre_bass(stereo(x), circ=circ)
     if circ:
         x = eq(x, [(6, -60), (14, -18), (21, -2), (28, 0), (20000, 0), (23000, -20)], True); x = x - x.mean(-1, keepdims=True)
     else:
@@ -365,7 +368,7 @@ def master(x, c):
         a = ns(.0006); x[..., :a] *= np.linspace(0, 1, a)
         e = np.max(np.abs(np.atleast_2d(x)), 0); e = maximum_filter1d(e, ns(.02)); live = np.nonzero(e > e.max() * dbg(-66))[0]
         if c["role"] != "music" and len(live) and not c.get("exact"): x = x[..., :min(x.shape[-1], live[-1] + ns(.03))]
-        f = min(ns(.03 if x.shape[-1] < ns(1) else .12), x.shape[-1] // 4)
+        L = x.shape[-1] / SR; f = min(ns(.03 if L < 1 else .12 if L < 3 else min(1.4, .2 * L)), x.shape[-1] // 4)      # long rooms are let go of slowly
         if not c.get("exact"): x[..., -f:] *= np.cos(np.linspace(0, np.pi / 2, f)) ** 2
     for _ in range(3):
         now = loud(x, None if circ or c["role"] == "music" else c["win"], circ); x = x * dbg(c["lufs"] - now); x = limit(x, c["peak"], circ)

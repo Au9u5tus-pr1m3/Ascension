@@ -8,7 +8,7 @@ def _at(n, r, k, jit=.4): return (np.arange(k) + r.uniform(-jit, jit, k)) / k * 
 def _put(n, times, amps, h): return cconv(train(n, times, amps, True), h)
 def _box(r, lo, hi, k, t60, dur=.3, tilt=.5): f = np.exp(r.uniform(np.log(lo), np.log(hi), k)); return bank(f, t60 * r.uniform(.5, 1.6, k) * (lo / f) ** .3, r.standard_normal(k) * (lo / f) ** tilt, dur)
 
-@cue("hum_archive", "machine", -28, 1, True, note="Mind archive: thousands of tiny reads, in runs, like a library being thumbed at speed.")
+@cue("hum_archive", "machine", -27, 1, True, note="Mind archive: thousands of tiny reads, in runs, like a library being thumbed at speed.")
 def hum_archive(c):
     r = rng(c["name"]); n = loopn(24); y = np.zeros(n); busy = .45 + .55 * wander(n, .08, .5, r)
     kinds = [(700, 1900, .02, (.012, .05), 26, .9), (1100, 3000, .012, (.006, .02), 40, .8), (1600, 4200, .008, (.004, .011), 60, .5), (420, 1200, .035, (.05, .16), 7, .8), (2200, 5200, .006, (.008, .03), 22, .32), (900, 2400, .016, (.018, .035), 18, .7)]
@@ -20,7 +20,7 @@ def hum_archive(c):
     y += .17 * _fan(n, r, 147, [(30, -18), (70, -6), (150, 0), (400, -5), (900, -14), (3000, -32), (9000, -52)])
     y = inroomc(y, "tube", -13, 1); return tone(y, [(40, -14), (80, -6), (150, -2), (350, -3), (900, -3), (1800, -5), (3200, -10), (6000, -20), (12000, -36)], .6, circ=True)
 
-@cue("hum_fibre", "machine", -31, 1, True, note="Fibre arch: light moving in glass. A warm core and a high, uneven shimmer.")
+@cue("hum_fibre", "machine", -29, 1, True, note="Fibre arch: light moving in glass. A warm core and a high, uneven shimmer.")
 def hum_fibre(c):
     r = rng(c["name"]); n = loopn(24); f = 293.7 * np.array([2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 18]); f = np.concatenate([f * (1 + .003 * r.standard_normal(12)) for _ in range(4)])
     glass = bank(f, r.uniform(.3, 1.5, 48), r.standard_normal(48) * (700 / f) ** .9, 1.8); ph = dust(n, 46, r, True, 1.); flow = .35 + .65 * np.clip(.5 + .7 * wander(n, .08, .5, r), 0, 1)
@@ -38,7 +38,7 @@ def hum_gyro(c):
         rub = cnoise(n, [(300, -30), (700, 0), (1300, -4), (2600, -14), (7000, -40)], r) * np.clip(np.sin(ph + 1.1), 0, 1) ** 6; y += g * .055 * unit(rub)
         k2 = turns; h = conv(pulse(.007), bank(*join(shell(2.2 - .5 * k, .05, r, 1.5, 1100, (5, .012))), .9)); y += g * .11 * unit(_put(n, (np.arange(k2) + .25 + r.uniform(-.004, .004, k2)) / k2 * n / SR, r.uniform(.6, 1, k2), h))
     y += .55 * unit(harm(n, 36.7, [0, -2, -8, -8, -15, -16, -22, -24], r, .3, .001)) + .10 * unit(harm(n, 293, [0, -9, -20], r, .5, .0015, (.1, .9)))
-    y = weight(y, 90, 2, .3, True); return tone(inroomc(y, "deep", -5, 1), [(30, -4), (50, 0), (90, 0), (180, -3), (400, -8), (900, -14), (2000, -22), (5000, -36), (12000, -54)], .55, circ=True)
+    y = weight(y, 90, 2, .3, True); return tone(inroomc(y, "deep", -5, 1), [(30, -4), (50, 0), (90, 0), (180, -2), (400, -6), (900, -12), (2000, -21), (5000, -36), (12000, -54)], .55, circ=True)
 
 @cue("hum_switchgear", "machine", -26, 1, True, note="Switchgear: transformers on the 50 Hz family, lamination buzz, a relay thinking about it.")
 def hum_switchgear(c):
@@ -67,8 +67,8 @@ def hum_reactor(c):
     y += .9 * unit(tvf(cnoise(n, [(20, -8), (40, 0), (110, -3), (300, -9), (900, -20), (4000, -46)], r), lambda q, f: lowp(f, 70 * 2 ** (1.9 * np.interp(q, t, b)), 15) * (.2 + np.interp(q, t, b)), circ=True))
     th = np.stack([drone(n, (f0 * np.array([.993, 1, 1.006]), 1.1, np.ones(3)), r) for f0 in (220, 293.7, 440, 660)]); y += .15 * unit((th * np.array([1, .7, .45, .2])[:, None]).sum(0) * b2 ** 2)
     ph = TAU * float(snap(55, n)) * t + .3 * wander(n, .1, 1, r); y += .3 * unit((np.sin(ph) + .6 * np.sin(2 * ph + 1) + .35 * np.sin(3 * ph) + .2 * np.sin(4 * ph + 2) + .12 * np.sin(6 * ph)) * (.25 + b))
-    y += .05 * unit(cnoise(n, [(300, -26), (900, -4), (1700, 0), (3200, -10), (9000, -36)], r) * b2 ** 3); y = weight(sat(y, .7), 85, 2.4, .5, True)
-    return tone(inroomc(y, "deep", -5, 1), [(28, -4), (40, 0), (65, 0), (110, -2), (220, -6), (450, -11), (1000, -19), (2200, -29), (5000, -42), (12000, -60)], .45, circ=True)
+    y += .05 * unit(cnoise(n, [(300, -26), (900, -4), (1700, 0), (3200, -10), (9000, -36)], r) * b2 ** 3); y = weight(sat(y, .7), 85, 2.8, .8, True)
+    return tone(inroomc(y, "deep", -5, 1), [(28, -4), (40, 0), (65, 0), (110, -1), (220, -4), (450, -8), (1000, -17), (2200, -29), (5000, -42), (12000, -60)], .45, circ=True)
 
 @cue("hum_heat", "machine", -27, 1, True, note="Heat exchange: heavy fluid pushed through old pipes; knocks, gurgles, a hiss at a joint.")
 def hum_heat(c):
@@ -80,7 +80,7 @@ def hum_heat(c):
     y += .045 * unit(cnoise(n, [(900, -30), (2400, -4), (4200, 0), (7000, -5), (14000, -24)], r) * (.5 + .5 * np.clip(wander(n, .1, .6, r) + .3, 0, 1)))
     return tone(inroomc(y, "tube", -11, 1), [(35, -9), (60, -3), (110, 0), (240, -1), (500, -5), (1000, -10), (2000, -16), (4000, -23), (8000, -33), (15000, -46)], .5, circ=True)
 
-@cue("hum_tanks", "machine", -30, 1, True, note="Fuel tanks: hollow giants cooling. Ticks, a long creak, something shifting inside.")
+@cue("hum_tanks", "machine", -28, 1, True, note="Fuel tanks: hollow giants cooling. Ticks, a long creak, something shifting inside.")
 def hum_tanks(c):
     r = rng(c["name"]); n = loopn(28); tank = shell(4.2, .03, r, 9, 1500, (2.2, .009)); h = bank(*tank, 3.); y = np.zeros(n); t = tt(n)
     y += .75 * drone(n, (np.array([43, 58, 71, 87, 118, 163]), 2.6, np.array([.7, 1, .5, .4, .3, .15])), r) * (1 + .2 * wander(n, .05, .3, r))
@@ -119,7 +119,7 @@ def hum_fab(c):
     for i in range(5): y += .055 * unit(_put(n, i * L / 5 + 1 + np.arange(9) * .083 + r.normal(0, .002, 9), r.uniform(.5, 1, 9), tick))
     return tone(inroomc(y, "deep", -12, 1), [(35, -9), (60, -2), (110, 0), (240, -2), (500, -5), (1000, -9), (2000, -14), (4000, -21), (8000, -32), (15000, -46)], .5, circ=True)
 
-@cue("hum_crawler_bay", "machine", -29, 1, True, note="Crawler bay: docks charging, small feet settling, a joint flexing in its sleep.")
+@cue("hum_crawler_bay", "machine", -27, 1, True, note="Crawler bay: docks charging, small feet settling, a joint flexing in its sleep.")
 def hum_crawler_bay(c):
     r = rng(c["name"]); n = loopn(24); L = n / SR; y = .12 * unit(harm(n, 100, [-4, -3, -7, -9, -14, -16, -22], r, .3)) + .07 * unit(harm(n, 146.8, [0, -8, -16], r, .5, .001)) + .13 * _fan(n, r, 163, [(40, -10), (90, 0), (250, -5), (800, -15), (3000, -36)])
     foot = [conv(contact(r, .0009, .0003, .002, 5, .3), bank(*join(beam(r.uniform(900, 1700), r, 6, .05), plate(.35, .3, .006, r, 5000, (40, .02))), .25)) for _ in range(4)]
@@ -133,7 +133,7 @@ def hum_crawler_bay(c):
     for a in (3.7, 11.9, 12.4, 19.2): addc(y, h / np.abs(h).max(), a, r.uniform(1., 1.8))
     return tone(inroomc(y, "tube", -13, 1), [(40, -9), (70, -3), (110, 0), (220, -2), (480, -6), (1000, -9), (2000, -13), (4000, -20), (8000, -31), (15000, -45)], .5, circ=True)
 
-@cue("hum_vault", "machine", -28, 1, True, note="Seed vault: a compressor holding back the warmth, cold air falling, frost.")
+@cue("hum_vault", "machine", -27, 1, True, note="Seed vault: a compressor holding back the warmth, cold air falling, frost.")
 def hum_vault(c):
     r = rng(c["name"]); n = loopn(20); t = tt(n); f0 = float(snap(24.5, n)); ph = TAU * f0 * t + .35 * wander(n, .1, 2, r); y = .7 * unit(harm(n, 24.5, [-9, -1, -5, 0, -7, -5, -10, -8, -14, -13, -18, -17, -22, -24], r, .35, .0012, (.1, 1.4)))
     k = int(round(n / SR * f0)); at = np.arange(k) / f0 + r.normal(0, .0009, k); knock = conv(pulse(.0018), bank(*join(shell(.34, .012, r, .6, 2600, (26, .014)), beam(188, r, 6, .06)), .3)); y += .32 * unit(_put(n, at, 1 + .3 * r.standard_normal(k), knock))
@@ -142,7 +142,7 @@ def hum_vault(c):
     ice = conv(pulse(.0002), _box(r, 2300, 6800, 14, .03, .15)); y += .03 * unit(cconv(swarm(n, r, 22, 3, (.01, .15), 1., .4), ice)); y += .3 * unit(harm(n, 98, [0, -7, -12, -20], r, .2))
     return tone(inroomc(y, "tube", -11, 1), [(35, -12), (50, -5), (98, 0), (200, -3), (420, -6), (900, -9), (1800, -13), (3500, -18), (7000, -27), (14000, -40)], .5, circ=True)
 
-@cue("hum_hangar", "machine", -30, 1, True, note="Hangar: a very large cold room. Far fans, a hook turning on its cable.")
+@cue("hum_hangar", "machine", -28, 1, True, note="Hangar: a very large cold room. Far fans, a hook turning on its cable.")
 def hum_hangar(c):
     r = rng(c["name"]); n = loopn(28); L = n / SR; dry = np.zeros(n); y = .8 * unit(cnoise(n, [(22, -8), (45, 0), (110, -1), (260, -7), (700, -15), (2000, -27), (6000, -46)], r) * (1 + .2 * wander(n, .05, .4, r))) + .4 * drone(n, (np.array([33, 49, 55, 82, 110]), 4., np.array([.6, 1, .8, .5, .3])), r)
     hk = bank(*join(beam(310, r, 8, .5), beam(535, r, 6, .35)), 1.2)
@@ -154,7 +154,7 @@ def hum_hangar(c):
     y += .62 * unit(cconv(dry, space("hall", 1)) + .5 * dry); y = inroomc(y, "hall", -7, 1)
     return tone(y, [(30, -5), (50, 0), (100, 0), (220, -4), (480, -9), (1000, -13), (2000, -19), (4000, -28), (8000, -41), (15000, -56)], .45, circ=True)
 
-@cue("hum_lab", "machine", -32, 1, True, note="Lab windows: clean air, a slow pump, glassware ringing just under hearing.")
+@cue("hum_lab", "machine", -30, 1, True, note="Lab windows: clean air, a slow pump, glassware ringing just under hearing.")
 def hum_lab(c):
     r = rng(c["name"]); n = loopn(20); L = n / SR; y = .45 * _fan(n, r, 233, [(50, -14), (120, -3), (300, 0), (700, -5), (1600, -11), (4000, -20), (10000, -36)], .1) + .4 * unit(harm(n, 100, [0, -6, -14, -18, -24], r, .2))
     k = 25; at = np.arange(k) * L / k; pm = conv(pulse(.012), bank([118, 176, 260, 420], [.07, .06, .04, .03], [1, .7, .4, .2], .2)); y += .30 * unit(_put(n, at + r.normal(0, .003, k), r.uniform(.8, 1, k), pm)); sip = cnoise(n, [(300, -20), (800, 0), (1700, -4), (4000, -20)], r) * np.convolve(np.maximum(0, np.sin(TAU * k / L * tt(n) - 1.2)) ** 3, [1.]); y += .07 * unit(sip)
@@ -162,7 +162,7 @@ def hum_lab(c):
     rel = conv(pulse(.0007), _box(r, 900, 3400, 10, .02, .1)); y += .05 * unit(_put(n, np.array([3.1, 3.13, 9.4, 13.9, 13.93, 17.2]), np.array([1, .5, .8, 1, .4, .6]), rel))
     return tone(inroomc(y, "lab", -10, 1), [(45, -14), (90, -4), (160, 0), (350, -2), (800, -6), (1600, -10), (3200, -16), (6500, -25), (13000, -38)], .5, circ=True)
 
-@cue("hum_lamp", "machine", -40, 1, True, note="A floor lamp: warm filament and an old ballast, heard only beside it.")
+@cue("hum_lamp", "machine", -27, 1, True, note="A floor lamp: warm filament and an old ballast, heard only beside it.")
 def hum_lamp(c):
     r = rng(c["name"]); n = loopn(12); y = unit(harm(n, 100, [-6, 0, -3, -2, -6, -5, -9, -11, -12, -16, -18, -22, -24, -27, -30, -34], r, .3, .0003, (.1, 2)))
     am = np.abs(np.sin(TAU * float(snap(50, n)) * tt(n))) ** 7; y += .16 * unit(cnoise(n, [(700, -14), (1500, 0), (2600, -4), (5000, -16), (12000, -38)], r) * am * (.6 + .4 * wander(n, .3, 5, r))) + .2 * unit(cnoise(n, [(80, -10), (200, 0), (700, -12), (3000, -34)], r))

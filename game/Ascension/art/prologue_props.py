@@ -30,7 +30,7 @@ def tea():
     import itertools
     def sm(p): q = curve([(a, b, 0) for a, b in p], .0022); return [(max(a, 0), b) for a, b, _ in q]
     out = sm(o); inn = sm([(.0296, .0985), (.0256, .087), (.0224, .075), (.0224, .067), (.0256, .057), (.0291, .045), (.0289, .037), (.0248, .025), (.0192, .0145), (.010, .0115), (.0, .0112)]); m.add(lathe(out + [(.0308, .0992), (.0302, .0996), (.0296, .0992)] + inn, 72, cap=False), 'teaglass')
-    liq = [p for p in reversed(inn) if p[1] < .0785]; liq = [(max(a - .0003, 0), b) for a, b in liq]; m.add(lathe(liq + [(liq[-1][0] * .9, liq[-1][1] - .0006), (0, liq[-1][1] - .0008)], 72, cap=False), 'tealiquid', 'liquid')
+    liq = [p for p in reversed(inn) if p[1] < .0785]; liq = [(max(a - .0003, 0), b) for a, b in liq]; m.add(lathe(liq + [(liq[-1][0] * .97, liq[-1][1] + .0002), (liq[-1][0] * .5, liq[-1][1]), (0, liq[-1][1])], 72, cap=False), 'tealiquid', 'liquid')
     m.add(lathe(sm([(0, -.004), (.026, -.0045), (.030, -.006), (.034, -.003), (.052, .003), (.064, .010), (.0655, .0112), (.064, .0116), (.052, .0055), (.036, .000), (.030, -.001), (0, -.001)]), 72, cap=False), 'porcelain')
     m.add(tube([(.045, .008, .02), (.02, .0135, .038), (-.03, .017, .052), (-.062, .0225, .060)], [.0016] * 40 if False else .0017, 8, .006), 'silver'); m.add(ellip([.013, .0028, .0088]).at(.052, .0075, .016, r=(0, 35, 0)), 'silver')
     t = 'table'; m.add(lathe([(0, -.012), (.33, -.012), (.345, -.016), (.352, -.024), (.348, -.034), (.335, -.040), (0, -.040)], 72, wear=[0, 0, .5, 1, .6, 0, 0], cap=False), 'wood', t); m.add(cyl(.032, .56, 20).at(0, -.60, 0), 'wood', t)
@@ -195,9 +195,10 @@ def monolith():
     for i, x in enumerate([-42, -33, -24, -15, -6.2, 6.2, 15, 24, 33, 42]): slab(x - .75, x + .75, 5.4, -4.8, 33.5, 9)
     slab(-L / 2 - 2, L / 2 + 2, -3.2, -2.4, 7, 14); m.obj['main'][-1] = (P(m.obj['main'][-1][0].v + [0, 30.5, 0], m.obj['main'][-1][0].f, m.obj['main'][-1][0].w), 'concrete', 1.0, .3)
     for i in range(9):
-        x = -37.5 + i * 9 + (0 if i < 4 else 0)
+        x = -37.5 + i * 9
         if abs(x) < 4: continue
-        for y in (9, 15.5, 22): m.add(box(5.2, .75, 1.2, .06).at(x, y, -y * .2167 + .05), 'slit')
+        for k in range(3):
+            q = x - 1.9 + k * 1.9; h = (15, 19, 12)[(i + k) % 3]; y = 5 + h / 2 + (i * 7 + k * 5) % 4; m.add(box(.95, h + .9, .8, .08).at(q, y, -y * .2167 - .22, r=(-12.23, 0, 0)), 'concrete'); m.add(box(.34, h, .5, .03).at(q, y, -y * .2167 + .02, r=(-12.23, 0, 0)), 'slit')
     for s in (-1, 1): m.add(box(.55, 11.6, 3.4, .06).at(s * 3.0, 5.8, -.2), 'concrete')
     m.add(box(6.6, .7, 3.8, .08).at(0, 11.5, -.3), 'concrete'); m.add(glassp(5.4, 11.2).at(0, 5.6, -2.6), 'doorlight', 'door'); [m.add(box(15 - i * 1.0, .16, 7 - i * 1.1, .03).at(0, .08 + i * .16, 2.6 - i * .3), 'concrete') for i in range(3)]
     m.save()
@@ -408,7 +409,7 @@ def patient():
             h = np.interp(z, prof[:, 2], prof[:, 1]) + .05 if abs(x) < .33 else .30 - .5 * (abs(x) - .33); hit = bv.ray_cast(Ve((x, 2.2, z)), Ve((0, -1, 0))); H[j, i] = max(h, (hit[0].y + .012) if hit[0] else -9)
     base = H.copy()
     for _ in range(70): B2 = (np.roll(H, 1, 0) + np.roll(H, -1, 0) + np.roll(H, 1, 1) + np.roll(H, -1, 1)) / 4; B2[0], B2[-1], B2[:, 0], B2[:, -1] = H[1], H[-2], H[:, 1], H[:, -2]; H = np.maximum(base, B2 - .0022)
-    zz, xx = np.meshgrid(zs, xs, indexing='ij'); H += .010 * (1 - 2 * np.abs(fbm(xx * 7 + 9, zz * 3 + 9, 4, 77) - .5)) + .006 * fbm(xx * 22, zz * 9, 3, 78); edge = np.clip((np.abs(xx) - .36) / .16, 0, 1); H -= .16 * edge ** 1.5 * (1 + .5 * np.sin(zz * 21)); v = np.stack([xx * (1 - .10 * edge), H, zz], -1).reshape(-1, 3); m.add(P(v, [(j * nx + i, (j + 1) * nx + i, (j + 1) * nx + i + 1, j * nx + i + 1) for j in range(nz - 1) for i in range(nx - 1)], None, np.stack([xx + .5, zz], -1).reshape(-1, 2)), 'sheet', 'sheet'); m.save()
+    zz, xx = np.meshgrid(zs, xs, indexing='ij'); H += .010 * (1 - 2 * np.abs(fbm(xx * 7 + 9, zz * 3 + 9, 4, 77) - .5)) + .006 * fbm(xx * 22, zz * 9, 3, 78); edge = np.clip((np.abs(xx) - .36) / .16, 0, 1); H -= .20 * edge ** 1.3 * (1 + .22 * fbm(zz * 2.2 + 5, xx * 0 + 3, 3, 79)); v = np.stack([xx * (1 - .16 * edge) + .010 * np.sin(zz * 13 + 1.5 * np.sin(zz * 5)) * edge, H, zz], -1).reshape(-1, 3); m.add(P(v, [(j * nx + i, (j + 1) * nx + i, (j + 1) * nx + i + 1, j * nx + i + 1) for j in range(nz - 1) for i in range(nx - 1)], None, np.stack([xx + .5, zz], -1).reshape(-1, 2)), 'sheet', 'sheet'); m.save()
 for n, fn in MODELS.items():
     if not ONLY or n in ONLY:
         try: fn()

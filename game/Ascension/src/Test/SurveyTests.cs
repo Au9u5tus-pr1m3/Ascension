@@ -214,7 +214,7 @@ public static class SurveyTests
         Check("every survey ends", all.All(x => x.Rules.S.Finished), $"{all.Count} played");
         Check("idle players are brought home safely", idle.All(x => x.Result.Recalled && x.Result.Life.Count == 0 && x.Result.CraftLost == 0));
         Check("SUR-33 the fleet is never stranded", all.All(x => x.Stranded == 0), $"lowest fuel {all.Min(x => x.State.Stores.Fuel):0.0}, needed {Stores.ReturnFuel}");
-        Check("SUR-33 the warning comes first", all.Where(x => x.Notes.Contains("fuelturn")).All(x => x.Notes.Contains("fuel")), $"{all.Count(x => x.Notes.Contains("fuelturn"))} forced returns");
+        Check("SUR-33 the warning comes first", all.Where(x => x.Notes.Contains("fuelturn")).All(x => x.Notes.Contains("fuelno")), $"{all.Count(x => x.Notes.Contains("fuelturn"))} forced returns");
         var losses = all.SelectMany(x => x.Rules.S.Losses).ToList(); var blind = losses.Where(l => !(l.WasShown || l.Skipped != null) || l.RiskHi <= 0).ToList();
         Check("SUR-40 every loss can be traced", blind.Count == 0, $"{losses.Count} losses, {losses.Count(l => l.WasShown)} named beforehand, {losses.Count(l => l.Skipped != null)} from a layer not known, {blind.Count} from nowhere");
         var cl = careful.Select(x => x.Result.CraftLost).OrderBy(x => x).ToList();

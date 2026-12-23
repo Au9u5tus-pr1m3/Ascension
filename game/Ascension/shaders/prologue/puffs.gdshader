@@ -12,7 +12,7 @@ void vertex() {
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(p + (right_w * v.x + up_w * v.y) * s, 1.0)).xyz;
 }
 void fragment() {
-	vec2 u = UV * 2.0 - 1.0; float r = length(u); vec2 w = (texture(noise, UV * 0.55 + sd * 3.7 + life * 0.05).rg - 0.5); float n = texture(noise, UV * 0.62 + sd * 7.1 + w * 0.22 - vec2(0.0, clock * 0.01)).b * 0.65 + texture(noise, UV * 1.5 + sd * 2.3 + w * 0.3).b * 0.35;
+	vec2 u = UV * 2.0 - 1.0; float r = length(u); vec2 w = (texture(noise, UV * 0.55 + sd * 3.7 + life * 0.05).rg - 0.5); vec4 n4 = texture(noise, UV * 0.80 + sd * 7.1 + w * 0.26 - vec2(0.0, clock * 0.01)); float n = n4.b * 0.72 + n4.a * 0.28;
 	float d = clamp((1.0 - r * r) * 1.25 - (1.0 - n) * (0.75 + 0.5 * life), 0.0, 1.0); d = smoothstep(0.0, 0.65, d); float a = d * opacity * smoothstep(0.0, 0.07, life) * pow(1.0 - life, 0.8);
 	vec3 nn = normalize(vec3(vec2(u.x, -u.y) + w * 1.5, sqrt(max(0.05, 1.0 - r * r)))); float c = cos(turn), sn = sin(turn); vec2 nr = mat2(vec2(c, sn), vec2(-sn, c)) * nn.xy; vec3 nw = right_w * nr.x + up_w * nr.y + INV_VIEW_MATRIX[2].xyz * nn.z; float l = clamp(dot(nw, normalize(light_dir)) * 0.5 + 0.5, 0.0, 1.0); l = l * l * (0.55 + 0.75 * n);
 	vec3 col = mix(dark, lit, l) + under * exp(-life / under_reach) * (0.3 + 0.7 * clamp(-nw.y * 0.5 + 0.5, 0.0, 1.0)); a *= soften(SCREEN_UV, VERTEX.z, soft, INV_PROJECTION_MATRIX);

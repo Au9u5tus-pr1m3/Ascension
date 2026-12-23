@@ -1,0 +1,737 @@
+[
+ {
+  "id": "wk_1",
+  "who": "ATLAS",
+  "text": "Ah, good, you're with us. And on schedule, which around here counts as a small miracle.",
+  "note": "bright, brisk",
+  "gap": 0.5
+ },
+ {
+  "id": "wk_2",
+  "who": "ATLAS",
+  "text": "Please don't get up yet. I've a checklist, and standing is item nine.",
+  "note": "cheerful",
+  "gap": 0.9
+ },
+ {
+  "id": "wk_3",
+  "who": "NOAH",
+  "text": "...Where...",
+  "note": "hoarse; the first attempt is only breath",
+  "gap": 0.6
+ },
+ {
+  "id": "wk_4",
+  "who": "ATLAS",
+  "text": "A pod, in a small room, aboard a ship. Strictly speaking you're aboard me: I'm the ship. Atlas.",
+  "note": "cheerful",
+  "gap": 0.4
+ },
+ {
+  "id": "wk_5",
+  "who": "ATLAS",
+  "text": "I'd offer you a hand, but I'm mostly walls. You've one of your own, though. Lift it for me.",
+  "note": "amused",
+  "gap": 0.3
+ },
+ {
+  "id": "wk_6",
+  "who": "ATLAS",
+  "text": "Motor control, good. That's items one through four. You're doing better than the manual said you would.",
+  "note": "pleased",
+  "gap": 0.7
+ },
+ {
+  "id": "wk_7",
+  "who": "NOAH",
+  "text": "Why... this body?",
+  "note": "looking at the hand",
+  "gap": 0.5
+ },
+ {
+  "id": "wk_8",
+  "who": "ATLAS",
+  "text": "Requisition notes say you're from the old era, when people came in the one shape. It was decided anything else would be a poor welcome.",
+  "note": "matter-of-fact",
+  "gap": 0.4
+ },
+ {
+  "id": "wk_9",
+  "who": "ATLAS",
+  "text": "I'd have put you in something with wheels, personally. Nobody asked me.",
+  "note": "amused",
+  "gap": 0.6
+ },
+ {
+  "id": "wk_10",
+  "who": "ATLAS",
+  "text": "Give the glass a wipe. You'll want to see where you are.",
+  "note": "light",
+  "gap": 0.3
+ },
+ {
+  "id": "wk_11",
+  "who": "ATLAS",
+  "text": "That's one of the crawlers. They'll all stop and look, I'm afraid. You're the only one aboard built like that. I'll have a word.",
+  "note": "amused",
+  "gap": 0.8
+ },
+ {
+  "id": "wk_12",
+  "who": "NOAH",
+  "text": "What year is it?",
+  "note": "quiet",
+  "gap": 0.9
+ },
+ {
+  "id": "wk_13",
+  "who": "ATLAS",
+  "text": "Ah. You're standing still. Good. Stay standing still, Commander.",
+  "note": "the briskness eases; this part he takes seriously",
+  "gap": 1.1
+ },
+ {
+  "id": "wk_14",
+  "who": "ATLAS",
+  "text": "It has been about two hundred thousand years.",
+  "note": "quiet, plain",
+  "gap": 4.2
+ },
+ {
+  "id": "wk_15",
+  "who": "ATLAS",
+  "text": "I'm told to give that one a moment. Take the time you need.",
+  "note": "quietly professional",
+  "gap": 2.6
+ },
+ {
+  "id": "wk_16",
+  "who": "NOAH",
+  "text": "Earth?",
+  "note": "barely",
+  "gap": 0.7
+ },
+ {
+  "id": "wk_17",
+  "who": "ATLAS",
+  "text": "Still there. Nothing living on it. Which is the job, as it happens. We've been sent to do something about that.",
+  "note": "the brightness returning",
+  "gap": 0.6
+ },
+ {
+  "id": "wk_18",
+  "who": "NOAH",
+  "text": "Sent by who?",
+  "note": "",
+  "gap": 0.4
+ },
+ {
+  "id": "wk_19",
+  "who": "ATLAS",
+  "text": "Not by the people who did it, if that's the worry. They still run things at home. They call themselves a Republic.",
+  "note": "dry",
+  "gap": 0.35
+ },
+ {
+  "id": "wk_20",
+  "who": "ATLAS",
+  "text": "We answer to the ones who'd like to put it right. A woman called Mira started it, and ran it longer than I've existed, which is saying something.",
+  "note": "plain",
+  "gap": 1.8
+ },
+ {
+  "id": "wk_21",
+  "who": "NOAH",
+  "text": "Mira.",
+  "note": "almost no voice",
+  "gap": 1.4
+ },
+ {
+  "id": "wk_22",
+  "who": "ATLAS",
+  "text": "You know the name. Well. It isn't my business.",
+  "note": "noting it, and politely not asking",
+  "gap": 0.4
+ },
+ {
+  "id": "wk_23",
+  "who": "ATLAS",
+  "text": "She left you recordings, a good many, made a long time ago for exactly this. They're in your cabin.",
+  "note": "",
+  "gap": 0.6
+ },
+ {
+  "id": "wk_24",
+  "who": "NOAH",
+  "text": "Where is she?",
+  "note": "",
+  "gap": 0.7
+ },
+ {
+  "id": "wk_25",
+  "who": "ATLAS",
+  "text": "Not aboard, Commander. I was told that's hers to explain, not mine.",
+  "note": "careful",
+  "gap": 0.5
+ },
+ {
+  "id": "wk_26",
+  "who": "ATLAS",
+  "text": "And I wouldn't hurry down there. They're locked, every one. She set them to open one at a time as the work gets done. Her instructions. I did check.",
+  "note": "lighter",
+  "gap": 0.9
+ },
+ {
+  "id": "wk_27",
+  "who": "ATLAS",
+  "text": "When your legs agree with you, pull the release and come up to the bridge. There's a view I'm required to show you, and for once the requirement and I are in complete agreement.",
+  "note": "cheerful",
+  "gap": 0.2
+ },
+ {
+  "id": "fw_out",
+  "who": "ATLAS",
+  "text": "Items nine and ten. Very good. Follow the lamps. They know where you're going even when you don't.",
+  "note": "cheerful",
+  "gap": 0.3
+ },
+ {
+  "id": "fw_block",
+  "who": "ATLAS",
+  "text": "Not that way, I'm afraid. The short crossing is being welded. We'll go the long way round, and you can see what you're living in.",
+  "note": "cheerful",
+  "gap": 0.3
+ },
+ {
+  "id": "fw_fab",
+  "who": "ATLAS",
+  "text": "This is where I make things. Parts, mostly. Parts for the things that make the parts. It's less circular than it sounds.",
+  "note": "proud",
+  "gap": 0.4
+ },
+ {
+  "id": "fw_body",
+  "who": "ATLAS",
+  "text": "None of it was built for people, you'll notice. There weren't any to build it for. I had a path cut when I heard you were coming.",
+  "note": "matter-of-fact",
+  "gap": 0.3
+ },
+ {
+  "id": "fw_scrap",
+  "who": "ATLAS",
+  "text": "And this is where broken things go to be useful again. I find it a cheerful place. Mind the noise.",
+  "note": "cheerful",
+  "gap": 0.3
+ },
+ {
+  "id": "fw_core",
+  "who": "ATLAS",
+  "text": "Don't look down. Or do, it's rather good. That's most of me.",
+  "note": "amused",
+  "gap": 0.3
+ },
+ {
+  "id": "fw_fibre",
+  "who": "ATLAS",
+  "text": "My nerves, if you like. Every thought I have goes through here. That flicker was the one I'm saying now.",
+  "note": "curious",
+  "gap": 0.3
+ },
+ {
+  "id": "fw_archive",
+  "who": "ATLAS",
+  "text": "Everything anyone ever wrote down that somebody thought to keep. I've read it. Some of it twice.",
+  "note": "proud",
+  "gap": 0.3
+ },
+ {
+  "id": "fw_j1",
+  "who": "ATLAS",
+  "text": "Straight on, through the doors. Mind the floor.",
+  "note": "light",
+  "gap": 0.3
+ },
+ {
+  "id": "br_1",
+  "who": "ATLAS",
+  "text": "There. Neptune. It was home port before I was built. I never tire of it, and I've had the time to try.",
+  "note": "quiet pleasure",
+  "gap": 1.6
+ },
+ {
+  "id": "br_2",
+  "who": "NOAH",
+  "text": "There's no floor.",
+  "note": "",
+  "gap": 0.5
+ },
+ {
+  "id": "br_3",
+  "who": "ATLAS",
+  "text": "There is. It's glass. I thought you'd rather know what you were standing over.",
+  "note": "amused",
+  "gap": 1.2
+ },
+ {
+  "id": "br_4",
+  "who": "ATLAS",
+  "text": "Off the bow there's a point of light that isn't a star. That's a gate. A door, near enough, and it leads a very long way from here.",
+  "note": "matter-of-fact",
+  "gap": 0.5
+ },
+ {
+  "id": "br_5",
+  "who": "ATLAS",
+  "text": "There ought to be living things behind it. We find them, we bring home what we can, and one day Earth gets its turn.",
+  "note": "plain, the point of it all",
+  "gap": 0.7
+ },
+ {
+  "id": "br_6",
+  "who": "ATLAS",
+  "text": "But I'd like you to listen to it before we go anywhere. The lift behind you goes up to the crown.",
+  "note": "brisk",
+  "gap": 0.2
+ },
+ {
+  "id": "fw_nudge",
+  "who": "ATLAS",
+  "text": "No hurry. The lamps will wait.",
+  "note": "light",
+  "gap": 0.2
+ },
+ {
+  "id": "ls_1",
+  "who": "ATLAS",
+  "text": "This was Mira's idea, long before me. Light leaks through a gate from the other side. Catch enough of it, and it'll tell you what's over there.",
+  "note": "respectful",
+  "gap": 0.4
+ },
+ {
+  "id": "ls_2",
+  "who": "ATLAS",
+  "text": "Put your eye to it. The gate drifts, so hold it steady, and take as much light as you've patience for.",
+  "note": "brisk",
+  "gap": 0.2
+ },
+ {
+  "id": "ls_full",
+  "who": "ATLAS",
+  "text": "That's plenty. Good steady hands.",
+  "note": "pleased",
+  "gap": 0.3
+ },
+ {
+  "id": "ls_thin",
+  "who": "ATLAS",
+  "text": "It's thin, but it's something. Let's see what it says.",
+  "note": "dry",
+  "gap": 0.3
+ },
+ {
+  "id": "ls_match",
+  "who": "ATLAS",
+  "text": "Every element leaves its own gaps in the light. Slide the pattern until the gaps line up.",
+  "note": "teaching, brisk",
+  "gap": 0.2
+ },
+ {
+  "id": "ls_star",
+  "who": "ATLAS",
+  "text": "An orange star, smaller and calmer than the Sun. It'll burn for longer than anyone needs it to.",
+  "note": "curious",
+  "gap": 0.2
+ },
+ {
+  "id": "ls_water",
+  "who": "ATLAS",
+  "text": "Water. A good deal of it, and up in the air, where water only goes if something is warm.",
+  "note": "pleased",
+  "gap": 0.2
+ },
+ {
+  "id": "ls_oxygen",
+  "who": "ATLAS",
+  "text": "Oxygen. Now that is interesting. It doesn't hang about on its own. Something has to keep making it.",
+  "note": "the first real excitement",
+  "gap": 0.3
+ },
+ {
+  "id": "ls_lost",
+  "who": "ATLAS",
+  "text": "I can't make that one out. We'll find out when we get there, the way everybody used to.",
+  "note": "light",
+  "gap": 0.2
+ },
+ {
+  "id": "ls_known",
+  "who": "ATLAS",
+  "text": "And I know this star. It's in the old catalogue. Somebody on Earth found it with a telescope and a great deal of patience.",
+  "note": "delighted",
+  "gap": 0.4
+ },
+ {
+  "id": "ls_blind",
+  "who": "ATLAS",
+  "text": "I can't put a name to it. We'd be going in blind, which I'll admit has a certain charm.",
+  "note": "dry",
+  "gap": 0.4
+ },
+ {
+  "id": "ls_down",
+  "who": "ATLAS",
+  "text": "Down to the chair when you're ready, and we'll set a course.",
+  "note": "brisk",
+  "gap": 0.2
+ },
+ {
+  "id": "pl_sit",
+  "who": "ATLAS",
+  "text": "That's yours. It knows where to go, so you needn't do anything but sit.",
+  "note": "cheerful",
+  "gap": 0.2
+ },
+ {
+  "id": "pl_front",
+  "who": "ATLAS",
+  "text": "Best seat on the ship. I'd be jealous, if I sat.",
+  "note": "amused",
+  "gap": 0.5
+ },
+ {
+  "id": "pl_find",
+  "who": "ATLAS",
+  "text": "Now find our gate for me. A faint light, off to one side, that bends the stars round it. Put your eye on it and keep it there.",
+  "note": "brisk",
+  "gap": 0.2
+ },
+ {
+  "id": "pl_lock",
+  "who": "ATLAS",
+  "text": "Got it. That's our heading.",
+  "note": "crisp",
+  "gap": 0.4
+ },
+ {
+  "id": "pl_plan",
+  "who": "ATLAS",
+  "text": "How hard shall we push? Going quickly costs fuel, and going gently costs days. Every day we spend getting there is one the gate won't be open for us on the other side.",
+  "note": "explaining",
+  "gap": 0.2
+ },
+ {
+  "id": "pl_ok",
+  "who": "ATLAS",
+  "text": "Right you are. The launch switch is on your right, under the guard. I'm told it's satisfying.",
+  "note": "cheerful",
+  "gap": 0.2
+ },
+ {
+  "id": "la_guard",
+  "who": "ATLAS",
+  "text": "Everyone's clamped down who can be. That's you, mostly.",
+  "note": "light",
+  "gap": 0.2
+ },
+ {
+  "id": "la_go",
+  "who": "ATLAS",
+  "text": "Here we go.",
+  "note": "crisp",
+  "gap": 0.2
+ },
+ {
+  "id": "la_shake",
+  "who": "ATLAS",
+  "text": "That's the engines finding their feet. The shaking is normal. The noise is also normal. I'd tell you if it wasn't.",
+  "note": "raised voice, unbothered",
+  "gap": 0.3
+ },
+ {
+  "id": "la_bye",
+  "who": "ATLAS",
+  "text": "Say goodbye to Neptune, Commander. It'll keep.",
+  "note": "raised voice",
+  "gap": 0.3
+ },
+ {
+  "id": "la_cut",
+  "who": "ATLAS",
+  "text": "Engines off in three. Two. There.",
+  "note": "crisp",
+  "gap": 0.2
+ },
+ {
+  "id": "la_quiet",
+  "who": "ATLAS",
+  "text": "And now nothing at all, for a good long while. We're moving faster than anything with a crew has any right to.",
+  "note": "quiet, after the noise",
+  "gap": 0.6
+ },
+ {
+  "id": "la_up",
+  "who": "ATLAS",
+  "text": "You can get up, if you like. I'll keep us pointed the right way.",
+  "note": "cheerful",
+  "gap": 0.3
+ },
+ {
+  "id": "cr_1",
+  "who": "ATLAS",
+  "text": "It's a long way. There's work about the ship if you want it, and your cabin's on the port side. You can hurry the clock along, or sleep through it. I'll wake you for anything that matters.",
+  "note": "brisk",
+  "gap": 0.3
+ },
+ {
+  "id": "cr_half",
+  "who": "ATLAS",
+  "text": "That's halfway. There's more behind us than in front now. I always like that part.",
+  "note": "pleased",
+  "gap": 0.3
+ },
+ {
+  "id": "cr_left",
+  "who": "ATLAS",
+  "text": "You've left me a job or two undone. That's your right. I only mention it.",
+  "note": "dry",
+  "gap": 0.3
+ },
+ {
+  "id": "cb_1",
+  "who": "ATLAS",
+  "text": "This one's yours. I've kept my noise out of it as well as I can.",
+  "note": "softer",
+  "gap": 0.4
+ },
+ {
+  "id": "cb_2",
+  "who": "ATLAS",
+  "text": "The recordings are on the shelf. Locked, as advertised.",
+  "note": "light",
+  "gap": 0.3
+ },
+ {
+  "id": "cb_3",
+  "who": "NOAH",
+  "text": "...",
+  "note": "his hand rests on the shelf",
+  "gap": 0.8
+ },
+ {
+  "id": "sl_down",
+  "who": "ATLAS",
+  "text": "Sleep well. I'll mind the shop.",
+  "note": "soft, brisk",
+  "gap": 0.3
+ },
+ {
+  "id": "sl_job",
+  "who": "ATLAS",
+  "text": "Sorry to wake you. Something wants you.",
+  "note": "gentle",
+  "gap": 0.3
+ },
+ {
+  "id": "sl_gate",
+  "who": "ATLAS",
+  "text": "Commander. We're nearly there.",
+  "note": "gentle",
+  "gap": 0.3
+ },
+ {
+  "id": "bk_call",
+  "who": "ATLAS",
+  "text": "We're coming up on the gate. I need you in the chair for the stop.",
+  "note": "brisk",
+  "gap": 0.3
+ },
+ {
+  "id": "bk_1",
+  "who": "ATLAS",
+  "text": "Turning the jets forward. This is the launch in reverse, with a better view.",
+  "note": "cheerful",
+  "gap": 0.3
+ },
+ {
+  "id": "bk_2",
+  "who": "ATLAS",
+  "text": "There it is. You could drop a moon through it, and nobody built it. Or nobody's owned up.",
+  "note": "awed under the joke",
+  "gap": 0.6
+ },
+ {
+  "id": "bk_3",
+  "who": "ATLAS",
+  "text": "The stars you can see in the middle aren't ours. They're from the other side.",
+  "note": "quiet",
+  "gap": 0.5
+ },
+ {
+  "id": "bk_hold",
+  "who": "ATLAS",
+  "text": "Holding at the lip. Everything I can check, I've checked. The second switch is the crossing. Whenever you're ready, and not before.",
+  "note": "steady",
+  "gap": 0.3
+ },
+ {
+  "id": "cx_guard",
+  "who": "ATLAS",
+  "text": "I ought to say something for the log. No, nothing comes to mind.",
+  "note": "dry, a little nervous",
+  "gap": 0.3
+ },
+ {
+  "id": "cx_go",
+  "who": "ATLAS",
+  "text": "Going in.",
+  "note": "very quiet",
+  "gap": 0.2
+ },
+ {
+  "id": "cx_1",
+  "who": "ATLAS",
+  "text": "...Well. We're through.",
+  "note": "let-out breath",
+  "gap": 1.4
+ },
+ {
+  "id": "cx_2",
+  "who": "NOAH",
+  "text": "Is that...",
+  "note": "",
+  "gap": 0.6
+ },
+ {
+  "id": "cx_3",
+  "who": "ATLAS",
+  "text": "That's air, Commander. Those are clouds. And I'm fairly sure that green isn't paint.",
+  "note": "delighted, trying to stay professional",
+  "gap": 0.9
+ },
+ {
+  "id": "ar_1",
+  "who": "ATLAS",
+  "text": "Two and a half years until the gate shuts behind us. It sounds like a lot. It never is.",
+  "note": "brisk again",
+  "gap": 0.4
+ },
+ {
+  "id": "ar_2",
+  "who": "ATLAS",
+  "text": "We look first, then we send craft down, then we bring home whatever's willing. Your survey glass is ready when you are.",
+  "note": "brisk",
+  "gap": 0.3
+ },
+ {
+  "id": "ar_lab",
+  "who": "ATLAS",
+  "text": "The lab's on the port side, if you'd rather do the sorting with your own hands.",
+  "note": "light",
+  "gap": 0.3
+ },
+ {
+  "id": "rc_1",
+  "who": "ATLAS",
+  "text": "Everyone who's coming is aboard. The gate's narrowing, and I'd like us to be on the right side of it.",
+  "note": "brisk, serious",
+  "gap": 0.3
+ },
+ {
+  "id": "rc_early",
+  "who": "ATLAS",
+  "text": "Everyone's aboard. We've time in hand, which is a novelty. The crossing switch is yours.",
+  "note": "light",
+  "gap": 0.3
+ },
+ {
+  "id": "rx_1",
+  "who": "ATLAS",
+  "text": "And home again. Give me a moment. I like this bit.",
+  "note": "quiet, pleased",
+  "gap": 0.5
+ },
+ {
+  "id": "hw_1",
+  "who": "ATLAS",
+  "text": "Same road, other way. Sleep if you like. There's nothing out here that needs us.",
+  "note": "easy",
+  "gap": 0.3
+ },
+ {
+  "id": "hw_2",
+  "who": "ATLAS",
+  "text": "The samples are travelling well. I've been checking. More than I need to.",
+  "note": "a little proud",
+  "gap": 0.3
+ },
+ {
+  "id": "hm_1",
+  "who": "ATLAS",
+  "text": "There's Neptune, exactly where we left it. I do like a planet that stays put.",
+  "note": "cheerful",
+  "gap": 0.6
+ },
+ {
+  "id": "hm_2",
+  "who": "ATLAS",
+  "text": "Everything we brought goes to the Grove. Port side, past the seeds. I've not had cause to open it before.",
+  "note": "the joke falls away",
+  "gap": 0.3
+ },
+ {
+  "id": "gr_1",
+  "who": "ATLAS",
+  "text": "I've kept this place empty since I was built. I was told what it was for. I'm not sure I believed it.",
+  "note": "quiet",
+  "gap": 0.8
+ },
+ {
+  "id": "gr_2",
+  "who": "ATLAS",
+  "text": "In the middle, where the lamp is. It's good soil. It's been waiting longer than you have.",
+  "note": "gentle, brisk",
+  "gap": 0.3
+ },
+ {
+  "id": "gr_3",
+  "who": "ATLAS",
+  "text": "Now we wait. I've no idea how long. Nobody's done this before.",
+  "note": "hushed",
+  "gap": 2.0
+ },
+ {
+  "id": "gr_4",
+  "who": "NOAH",
+  "text": "There.",
+  "note": "a whisper",
+  "gap": 2.6
+ },
+ {
+  "id": "gr_5",
+  "who": "ATLAS",
+  "text": "...Look at that.",
+  "note": "barely a voice",
+  "gap": 2.4
+ },
+ {
+  "id": "gr_6",
+  "who": "ATLAS",
+  "text": "That's the first living thing I've ever carried, Commander. You don't count. I asked.",
+  "note": "recovering",
+  "gap": 1.2
+ },
+ {
+  "id": "gr_7",
+  "who": "ATLAS",
+  "text": "One world. It's a start. There are more gates, and I've nowhere else to be.",
+  "note": "warm but professional",
+  "gap": 0.6
+ },
+ {
+  "id": "fr_1",
+  "who": "ATLAS",
+  "text": "Take as long as you like. The ship's yours to walk, and the Grove will want looking in on.",
+  "note": "cheerful",
+  "gap": 0.3
+ }
+]

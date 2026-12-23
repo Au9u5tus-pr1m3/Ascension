@@ -23,6 +23,20 @@ public sealed partial class SurveyRules
         return s.Nature == Nature.Danger && s.Tell == test ? Reading.Wrong : Reading.Alive;
     }
 
+    /// <summary>
+    /// If everything seen so far looked well, the chance that this one is dangerous all the same, and why (UI-12).
+    /// Worked out from what is known of the place it came from and the tests that were not run.
+    /// </summary>
+    public (double risk, string why) StillHidden(SampleState s)
+    {
+        var form = Data.Forms[s.Form]; var site = Site(s.Site); double danger = 0.2, good = 0.4;
+        if (site is { TruthKnown: true }) { var mix = Data.Truths[site.Truth].Mix; good = mix[0]; danger = mix[2]; }
+        if (HasDark && s.Done.Contains(LabTest.Dark)) return (0, "watched in the dark");
+        double hidden = 0, sum = 0, top = 0; string why = "";
+        foreach (var (t, w) in form.Tells) { sum += w; if (s.Done.Contains(t)) continue; hidden += w; if (w > top) { top = w; why = t switch { LabTest.Warm => "never warmed", LabTest.Light => "never lit", LabTest.Press => "never pressed", _ => "" }; } }
+        double d = danger * hidden / Math.Max(0.01, sum); return (d / Math.Max(0.01, d + good), d < 0.001 ? "every test was run" : why);
+    }
+
     /// <summary>Run a test. One more than it can stand kills it.</summary>
     public Act Test(int sampleId, LabTest test, out Reading reading)
     {

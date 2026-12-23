@@ -46,31 +46,45 @@ struct Ray {        // one screen pixel looking out
 	float px;       // the same with no lens in the way
 };
 
-// One look-up per layer: a grid on the six faces of a cube, one star at most in a cell, kept clear of the cell edge.
+uniform float star_smear = 1.0;       // how far bent light may draw a star out
+
+// A grid on the six faces of a cube, with at most one point in each cell, kept clear of the edge. Returns the point.
+bool sky_cell(vec3 d, float n, int seed, float density, out vec3 s, out vec3 r, out vec3 r2) {
+	vec3 a = abs(d); int face; vec2 uv; s = d;
+	if (a.x >= a.y && a.x >= a.z) { face = d.x > 0.0 ? 0 : 1; uv = d.yz / a.x; }
+	else if (a.y >= a.z) { face = d.y > 0.0 ? 2 : 3; uv = d.xz / a.y; }
+	else { face = d.z > 0.0 ? 4 : 5; uv = d.xy / a.z; }
+	ivec3 c = ivec3(ivec2(floor((atan(uv) * (2.0 / PI_) + 0.5) * n)), face * 977 + seed);
+	r = rnd3(c); r2 = rnd3(c + ivec3(0, 0, 311));
+	if (r2.x > density) return false;
+	r2.x /= density;
+	vec2 t = tan(((vec2(c.xy) + 0.20 + 0.60 * r.xy) / n * 2.0 - 1.0) * (PI_ * 0.25));
+	s = normalize(face < 2 ? vec3(face == 0 ? 1.0 : -1.0, t) : (face < 4 ? vec3(t.x, face == 2 ? 1.0 : -1.0, t.y) : vec3(t, face == 4 ? 1.0 : -1.0)));
+	return true;
+}
+// One point of light on the screen: a fixed small dot, drawn out and brightened where the lens stretches the sky.
+float dot_of_light(Ray k, vec3 s, float w, float smear) {
+	vec3 e = s - k.d; float vr = w + sq(smear * star_smear / k.ar), vt = w + sq(smear * star_smear / k.at);
+	return exp(-0.5 * (sq(dot(e, k.er) / k.ar) / vr + sq(dot(e, k.et) / k.at) / vt)) * clamp(sq(k.px) / (k.ar * k.at), 0.30, 9.0) * w / sqrt(vr * vt);
+}
+
 vec3 star_layer(Ray k, float n, int seed, float density, float flux, float cap, float smear) {
-	float cell = 1.5707963 / n;
-	float fade = 1.0 - smoothstep(0.10, 0.26, max(k.ar, k.at) / cell);
+	float fade = 1.0 - smoothstep(0.10, 0.26, max(k.ar, k.at) * n / 1.5707963);
 	if (fade <= 0.0) return vec3(0.0);
-	vec3 a = abs(k.d); int face; vec2 uv;
-	if (a.x >= a.y && a.x >= a.z) { face = k.d.x > 0.0 ? 0 : 1; uv = k.d.yz / a.x; }
-	else if (a.y >= a.z) { face = k.d.y > 0.0 ? 2 : 3; uv = k.d.xz / a.y; }
-	else { face = k.d.z > 0.0 ? 4 : 5; uv = k.d.xy / a.z; }
-	vec2 g = (atan(uv) * (2.0 / PI_) + 0.5) * n;
-	ivec3 c = ivec3(ivec2(floor(g)), face * 977 + seed);
-	vec3 r = rnd3(c);
-	vec3 r2 = rnd3(c + ivec3(0, 0, 311));
-	if (r2.x > density) return vec3(0.0);
-	vec2 t = tan(((vec2(c.xy) + 0.22 + 0.56 * r.xy) / n * 2.0 - 1.0) * (PI_ * 0.25));
-	vec3 s = face < 2 ? vec3(face == 0 ? 1.0 : -1.0, t) : (face < 4 ? vec3(t.x, face == 2 ? 1.0 : -1.0, t.y) : vec3(t, face == 4 ? 1.0 : -1.0));
-	vec3 e = normalize(s) - k.d;
-	float f = flux * min(cap, pow(r.z + 0.0004, -0.72));                      // many faint, few bright
-	float w = 0.42 + 0.12 * min(f, 4.0);
-	float vr = w + sq(smear / k.ar), vt = w + sq(smear / k.at);
-	float g1 = exp(-0.5 * (sq(dot(e, k.er) / k.ar) / vr + sq(dot(e, k.et) / k.at) / vt));
-	float mag = clamp(sq(k.px) / (k.ar * k.at), 0.30, 9.0);                     // a lens makes a star brighter as it stretches it
-	f *= mag * w / sqrt(vr * vt);
-	vec3 col = mix(vec3(1.0), heat_colour(mix(3200.0, 12500.0, pow(r2.y, 1.5))), 0.85);
-	return col * (f * g1 * fade);
+	vec3 s, r, r2; if (!sky_cell(k.d, n, seed, density, s, r, r2)) return vec3(0.0);
+	float f = min(cap, flux * pow(r.z + 0.0004, -0.92));                      // many faint, few bright
+	vec3 col = mix(vec3(1.0), heat_colour(mix(3100.0, 13000.0, pow(r2.y, 1.4))), 0.90);
+	return col * (f * dot_of_light(k, s, 0.27 + 0.10 * min(f, 3.0), smear) * fade);
+}
+
+// Grains of ice: like stars, but each one tumbles and flashes.
+vec3 glitter(Ray k, float n, int seed, float density, float flux) {
+	float fade = 1.0 - smoothstep(0.12, 0.30, k.ar * n / 1.5707963);
+	if (fade <= 0.0 || density <= 0.004) return vec3(0.0);
+	vec3 s, r, r2; if (!sky_cell(k.d, n, seed, min(density, 1.0), s, r, r2)) return vec3(0.0);
+	float flash = pow(0.5 + 0.5 * sin(clock * (0.25 + 1.6 * r2.z) + r2.y * 44.0), 9.0);
+	float f = min(16.0, flux * pow(r.z + 0.002, -0.85) * (0.22 + 3.2 * flash));
+	return mix(vec3(0.80, 0.90, 1.0), vec3(1.0, 0.72, 0.42), smoothstep(0.35, 0.95, r2.x)) * f * dot_of_light(k, s, 0.30 + 0.12 * min(f, 3.0), 0.0001) * fade;
 }
 
 // ------------------------------------------------------------------ air

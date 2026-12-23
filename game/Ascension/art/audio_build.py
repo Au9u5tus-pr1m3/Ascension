@@ -2,7 +2,10 @@
 Builds every sound in the game.
   python art/audio_build.py                 all cues, then data/cues.md
   python art/audio_build.py step_ hum_arch  only cues whose names start so
+  python art/audio_build.py mus_cruise=     exactly that cue
+  python art/audio_build.py 0/4 step_ ui_   a quarter of the work, to share it between processes
   python art/audio_build.py --doc           only rewrite data/cues.md from the finished files
+engine_loop and brake_loop are made before the cues that must join them.
 """
 import sys, time, os
 from audio_lib import *
@@ -18,7 +21,7 @@ if __name__ == "__main__":
     if a[:1] != ["--doc"]:
         part = None
         if a and "/" in a[0]: i, k = map(int, a.pop(0).split("/")); part = (i, k)
-        todo = [c for n, c in CUES.items() if not a or any(n.startswith(p) for p in a)]
+        todo = [c for n, c in CUES.items() if not a or any(n == p[:-1] if p.endswith("=") else n.startswith(p) for p in a)]
         if part: todo = todo[part[0]::part[1]]
         t0 = time.time()
         for c in todo:

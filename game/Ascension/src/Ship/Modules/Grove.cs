@@ -1,0 +1,241 @@
+using Ascension.Core.Survey;
+using Godot;
+
+namespace Ascension;
+
+/// <summary>
+/// The Grove. Empty until the fleet comes home: ribs, black soil, and the light of a tree out of the archive.
+/// Then Grow(kind, amount) puts one real living thing after another into the vessel by the overlook, and the hollow answers:
+/// the lens comes down, three small suns open, water runs, the cold tree steadies.
+/// Kinds: 0 fronds, 1 moss, 2 swimmers, 3 seed spirals, 4 vine, 5 crystal bloom.
+/// </summary>
+[Module("grove")]
+public partial class Grove : ArkModule
+{
+    public const int Kinds = 6;
+    public static readonly string[] KindNames = { "fronds", "moss", "swimmers", "spirals", "vine", "bloom" };
+    /// <summary>Which of the six grows from a living thing of this form.</summary>
+    public static int KindOf(Form f) => f switch { Form.Frond => 0, Form.Film or Form.Spore => 1, Form.Swimmer => 2, Form.Seed or Form.Shell => 3, Form.Thread => 4, _ => 5 };
+
+    /// <summary>Let one kind grow to an amount from 0 to 1. It takes its own time unless atOnce is set. Remembered in the save.</summary>
+    public void Grow(int kind, float amount, bool atOnce = false)
+    {
+        if (kind < 0 || kind >= Kinds) return; _want[kind] = Mathf.Clamp(amount, 0, 1); if (atOnce) _now[kind] = _want[kind];
+        if (!Shot.I.Active) { Game.I.S.Flags.RemoveWhere(x => x.StartsWith($"grove:{kind}:")); if (amount > 0) Game.I.S.Flags.Add($"grove:{kind}:{Mathf.RoundToInt(_want[kind] * 100)}"); }
+    }
+    /// <summary>How far one kind has grown, 0 to 1.</summary>
+    public float Grown(int kind) => _now[kind];
+    /// <summary>Plant everything a survey brought home. Stronger pieces grow further.</summary>
+    public void Plant(IEnumerable<LifePiece> pieces) { foreach (var g in pieces.GroupBy(p => KindOf(p.Form))) Grow(g.Key, Mathf.Clamp(0.55f + 0.45f * (float)g.Max(p => p.Vigour) + 0.08f * (g.Count() - 1), 0, 1)); }
+    /// <summary>0 before the first living thing, 1 when the light has changed for good.</summary>
+    public float Alive { get; private set; }
+    /// <summary>Seconds a kind takes to grow from nothing to full.</summary>
+    public float GrowSeconds { get; set; } = 26;
+    /// <summary>Bring the lens down early or keep it up, for a story beat. Null follows the life.</summary>
+    public float? LensDown { get; set; }
+    /// <summary>Hold the inner doors shut for a story beat.</summary>
+    public bool Locked { get; set; }
+    /// <summary>Raised once, the first time the hollow opens in front of Noah.</summary>
+    public event Action? Opened;
+    /// <summary>Return true to take over when Noah steps up to the rail. Otherwise he leans in and looks.</summary>
+    public static Func<bool>? OnUse;
+
+    readonly float[] _want = new float[Kinds], _now = new float[Kinds]; float _t, _lens = 0; ShaderMaterial? _lines, _points, _soil; GroveLife? _life;
+    readonly Node3D?[,] _leaf = new Node3D?[2, 2]; readonly Vector3[,] _leaf0 = new Vector3[2, 2]; readonly float[] _door = new float[2]; readonly Vector3[] _doorAt = new Vector3[2]; readonly bool[] _doorWant = new bool[2]; Node3D? _hollow; readonly List<Node3D> _inner = new();
+    readonly Node3D?[] _boom = new Node3D?[3]; Node3D? _drop, _tilt; Vector3 _drop0; Basis _tilt0; readonly List<(SpotLight3D L, float E)> _suns = new(); readonly List<(OmniLight3D L, float E)> _cold = new(); OmniLight3D? _warm, _glow; Vector3 _lifeAt; readonly List<GpuParticles3D> _wet = new(); QuietLook _look = null!; ReflectionProbe? _probe; float _probed; bool _first; readonly List<(SpotLight3D L, float E)> _feet = new(); AudioStreamPlayer3D? _water;
+
+    protected override void Built()
+    {
+        PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; var masks = PortSide.Tex("tex_masks"); _lifeAt = Mark("life")?.At.Origin ?? new Vector3(-4.12f, 0.97f, 14.2f); _hollow = Part("hollow");
+        // the tree of light
+        var at = Mark("tree")?.At.Origin ?? new Vector3(-9.2f, -5.9f, 14.2f); var tree = new ArchiveTree(95); _lines = PortSide.Shade("grove_archive"); _points = PortSide.Shade("grove_points");
+        if (_lines != null && _points != null) { _inner.Add(Show(tree.Lines, _lines, at, 1)); _inner.Add(Show(tree.Points, _points, at, 1)); _lines.SetShaderParameter("life_at", GlobalTransform * _lifeAt); }
+        Cold(at + new Vector3(0, 8.0f, 0), 2.3f, 21, true); Cold(at + new Vector3(0.4f, 3.2f, 0), 0.9f, 10, false); Cold(at + new Vector3(2.6f, 7.2f, 0.4f), 0.55f, 8, false);
+        // cold air lies in the bottom of the hollow
+        AddFog(new Vector3(-5, -7.0f, 14.2f), new Vector3(31, 4.2f, 23), 0.16f, new Color(0.55f, 0.80f, 0.72f)); _mist = AddFog(_lifeAt + new Vector3(0, 0.25f, 0), new Vector3(4.2f, 2.2f, 4.2f), 0f, new Color(0.95f, 0.92f, 0.80f), RenderingServer.FogVolumeShape.Ellipsoid);
+        // moving parts
+        for (int i = 0; i < 2; i++) { _doorAt[i] = Mark($"door_{i + 1}")?.At.Origin ?? new Vector3(0, 0, i == 0 ? 3.28f : 25.12f); for (int s = 0; s < 2; s++) { _leaf[i, s] = Part($"mv_leaf_{i + 1}{"ab"[s]}"); if (_leaf[i, s] is { } n) _leaf0[i, s] = n.Position; } }
+        for (int i = 0; i < 3; i++) _boom[i] = Part($"mv_boom_{i + 1}"); _drop = Part("mv_lens"); if (_drop != null) _drop0 = _drop.Position; _tilt = Part("mv_lens_tilt"); if (_tilt != null) _tilt0 = _tilt.Basis;
+        foreach (var n in new[] { "mv_boom_1", "mv_boom_2", "mv_boom_3", "mv_lens", "mv_lens_tilt", "lens_glass", "mv_sun_1", "mv_sun_2", "mv_sun_3" }) if (Part(n) is GeometryInstance3D g) g.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+        if (Part("lens_glass") is GeometryInstance3D lg && PortSide.Shade("grove_lens") is { } lm) lg.MaterialOverride = lm;
+        _soil = PortSide.Shade("grove_soil"); if (_soil != null && Model != null) PortSide.Reskin(Model, n => n == "soil.life" ? _soil : null);
+        for (int i = 1; i <= 3; i++) if (Mark($"sun_{i}") is { } m) { var l = new SpotLight3D { Name = $"sun_light_{i}", Transform = m.At, LightColor = new Color("#fff1d6"), LightEnergy = 0, SpotRange = 2.6f, SpotAngle = 34, SpotAngleAttenuation = 0.7f, ShadowEnabled = true, LightSize = 0.05f, ShadowBias = 0.012f, ShadowNormalBias = 0.35f, LightVolumetricFogEnergy = 2.2f, Visible = false }; AddChild(l); _suns.Add((l, new[] { 3.4f, 2.5f, 2.9f }[i - 1])); }
+        _warm = new OmniLight3D { Position = _lifeAt + new Vector3(0, 0.55f, 0), LightColor = new Color("#d9f0a0"), OmniRange = 5.5f, OmniAttenuation = 1.5f, LightEnergy = 0, LightSpecular = 0.5f, Visible = false }; AddChild(_warm);
+        foreach (var c in GetChildren()) { if (c is SpotLight3D s && s.Name.ToString().StartsWith("spot_rib_")) _feet.Add((s, s.LightEnergy)); if (c is ReflectionProbe p) _probe = p; }
+        PortSide.Level(Part("glow_sun_far"), 0); for (int i = 1; i <= 3; i++) PortSide.Level(Part($"glow_sun_{i}"), 0.02f); PortSide.Level(Part("glow_drop"), 0.5f); PortSide.Level(Part("glow_feet"), 0.55f);
+        _life = new GroveLife(this, _lifeAt, Mark("life")?.F("radius", 0.78f) ?? 0.78f); AddChild(_life); _inner.Add(_life);
+        for (int i = 0; i < 3; i++) if (_boom[i] is { } b) foreach (var m in Markers.Values.Where(x => x.Name.StartsWith($"drip_{i + 1}_")).Where((_, k) => k % 2 == 0)) _wet.Add(Drips(b, m.At.Origin - b.Position, 5, 1.1f));
+        _look = new QuietLook(); AddChild(_look); AddUse("grove", "Look closer", () => { if (OnUse?.Invoke() == true) return; _look.Open(At("view_grove"), 50, 1.4f); });
+        // what grew here before
+        foreach (var f in Game.I.S.Flags.Where(x => x.StartsWith("grove:")).ToArray()) { var p = f.Split(':'); if (p.Length == 3 && int.TryParse(p[1], out int k) && int.TryParse(p[2], out int a) && k < Kinds) _want[k] = _now[k] = a / 100f; }
+        if (Shot.I.Arg("grow") is { Length: > 0 } q) foreach (var part in q.Split(',')) { var kv = part.Split('='); if (kv[0] == "all") for (int k = 0; k < Kinds; k++) Grow(k, kv.Length > 1 ? (float)Shot.F(kv[1]) : 1, true); else Grow(int.Parse(kv[0]), kv.Length > 1 ? (float)Shot.F(kv[1]) : 1, true); }
+        if (_now.Max() > 0) { Alive = _lens = 1; } _first = !Game.I.S.Flags.Contains("grove_seen");
+    }
+    FogVolume? _mist;
+
+    static MeshInstance3D Make(Mesh mesh, Material m) => new() { Mesh = mesh, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled, ExtraCullMargin = 1 };
+    MeshInstance3D Show(Mesh mesh, Material m, Vector3 at, float s) { var i = Make(mesh, m); i.Position = at; i.Scale = Vector3.One * s; AddChild(i); return i; }
+    void Cold(Vector3 at, float e, float range, bool shadow) { var l = new OmniLight3D { Position = at, LightColor = new Color(0.36f, 1f, 0.72f), LightEnergy = e, OmniRange = range, OmniAttenuation = 1.15f, ShadowEnabled = shadow, LightSize = 0.6f, ShadowBias = 0.06f, ShadowNormalBias = 1.4f, LightSpecular = 0.7f, LightVolumetricFogEnergy = shadow ? 0.9f : 0.3f }; AddChild(l); _cold.Add((l, e)); }
+    FogVolume AddFog(Vector3 at, Vector3 size, float density, Color c, RenderingServer.FogVolumeShape shape = RenderingServer.FogVolumeShape.Box) { var f = new FogVolume { Position = at, Size = size, Shape = shape, Material = new FogMaterial { Density = density, Albedo = c, EdgeFade = 0.6f, HeightFalloff = shape == RenderingServer.FogVolumeShape.Box ? 0.35f : 0f } }; AddChild(f); _inner.Add(f); return f; }
+
+    static SphereMesh? _bead; static ShaderMaterial? _water2;
+    /// <summary>Slow drops from one nozzle.</summary>
+    static GpuParticles3D Drips(Node3D parent, Vector3 at, int count, float life, float size = 0.006f)
+    {
+        _water2 ??= PortSide.Shade("grove_drop"); _bead ??= new SphereMesh { Radius = 1, Height = 2.6f, RadialSegments = 8, Rings = 5 };
+        var g = new GpuParticles3D { Amount = count, Lifetime = life, Explosiveness = 0, Randomness = 1, Position = at, DrawPass1 = _bead, LocalCoords = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Emitting = false, VisibilityAabb = new Aabb(new Vector3(-0.4f, -5, -0.4f), new Vector3(0.8f, 5.4f, 0.8f)), ProcessMaterial = new ParticleProcessMaterial { Direction = Vector3.Down, InitialVelocityMin = 0.05f, InitialVelocityMax = 0.1f, Spread = 2, Gravity = new Vector3(0, -6.5f, 0), ScaleMin = size * 0.6f, ScaleMax = size * 1.3f } };
+        if (_water2 != null) g.MaterialOverride = _water2; parent.AddChild(g); return g;
+    }
+
+    public override void SetNear(bool near, bool visible) { base.SetNear(near, visible); foreach (var (l, _) in _cold) l.Visible = near; if (_warm != null) _warm.Visible = near && Alive > 0.01f; }
+
+    public override void _Process(double delta)
+    {
+        float d = (float)delta; _t += d; var eye = PortSide.Eye(this) ?? new Vector3(0, 1.6f, 14); Doors(eye, d);
+        // life grows like life: quickly at first, then taking its time
+        for (int k = 0; k < Kinds; k++) if (_now[k] != _want[k]) _now[k] = Mathf.MoveToward(_now[k], _want[k], d / GrowSeconds * (_want[k] < _now[k] ? 2 : 1.6f - _now[k]));
+        float most = _now.Max(), any = _want.Max() > 0 ? 1 : 0; Alive = Mathf.MoveToward(Alive, any, d / 9f); float a = PortSide.Ease(Alive); _life?.Step(_now, eye, a, d);
+        // the hollow answers
+        _lens = Mathf.MoveToward(_lens, LensDown ?? (most > 0.12f ? 1 : 0), d / 5.5f); float k0 = PortSide.Ease(_lens); if (_drop != null) _drop.Position = _drop0 + new Vector3(0, 1.38f * (1 - k0) + 0.004f * Mathf.Sin(_t * 0.7f), 0);
+        if (_tilt != null) _tilt.Basis = new Basis(Vector3.Back, Mathf.DegToRad(Mathf.Lerp(62, -7 + 1.2f * Mathf.Sin(_t * 0.43f), k0))) * new Basis(Vector3.Up, 0.015f * Mathf.Sin(_t * 0.31f)) * _tilt0;
+        for (int i = 0; i < _suns.Count; i++) { float s = PortSide.Ease(Mathf.Clamp(Alive * 1.8f - i * 0.4f, 0, 1)); var (l, e) = _suns[i]; l.LightEnergy = e * s; l.Visible = Near && s > 0.003f; PortSide.Level(Part($"glow_sun_{i + 1}"), 0.02f + 1.05f * s); }
+        if (_warm != null) { _warm.LightEnergy = 0.55f * a * (0.4f + 0.6f * most) * (1 + 0.06f * Mathf.Sin(_t * 0.9f)); _warm.Visible = Near && _warm.LightEnergy > 0.002f; } PortSide.Level(Part("glow_sun_far"), 0.10f * a);
+        if (_mist?.Material is FogMaterial fm) fm.Density = 0.34f * a; _soil?.SetShaderParameter("wet", a);
+        float flick = 0.90f + 0.10f * Mathf.Sin(_t * 1.9f) - ((Mathf.Sin(_t * 5.3f) + Mathf.Sin(_t * 8.7f) + Mathf.Sin(_t * 13.1f)) > 2.35f ? 0.35f * (1 - a) : 0); foreach (var (l, e) in _cold) l.LightEnergy = e * flick * Mathf.Lerp(1f, 0.72f, a);
+        _lines?.SetShaderParameter("calm", 0.75f * a); _lines?.SetShaderParameter("life", a); _points?.SetShaderParameter("calm", 0.75f * a); foreach (var (l, e) in _feet) l.LightEnergy = e * Mathf.Lerp(1f, 1.25f, a);
+        for (int i = 0; i < 3; i++) if (_boom[i] is { } b) b.Rotation = new Vector3(0, Mathf.DegToRad(new[] { 15f, 26f, 15f }[i]) * Mathf.Sin(_t * new[] { 0.050f, 0.037f, 0.044f }[i] + i * 2.1f), 0);
+        foreach (var w in _wet) { bool on = a > 0.4f; if (w.Emitting != on) w.Emitting = on; }
+        if (a > 0.3f && _water == null && IsInsideTree()) { var n = new Node3D { Position = _lifeAt - new Vector3(0, 0.2f, 0) }; AddChild(n); _water = Sfx.I.Loop("water_1", n, -8, 9); }
+        // the mirror of the room is taken again once the light has changed
+        if (_probe != null && Mathf.Abs(Alive - _probed) > 0.32f && (Alive is >= 1 or <= 0)) { _probed = Alive; _probe.UpdateMode = ReflectionProbe.UpdateModeEnum.Always; GetTree().CreateTimer(0.4).Timeout += () => { if (IsInstanceValid(_probe)) _probe.UpdateMode = ReflectionProbe.UpdateModeEnum.Once; }; }
+    }
+
+    void Doors(Vector3 eye, float d)
+    {
+        bool inside = eye.Z > _doorAt[0].Z + 0.3f && eye.Z < _doorAt[1].Z - 0.3f;
+        for (int i = 0; i < 2; i++)
+        {
+            float dz = Mathf.Abs(eye.Z - _doorAt[i].Z); bool want = !Locked && Mathf.Abs(eye.X) < 3 && Mathf.Abs(eye.Y) < 3 && dz < (_doorWant[i] ? 3.4f : i == 0 && _first ? 1.9f : 2.5f);
+            if (want != _doorWant[i])
+            {
+                _doorWant[i] = want; if (IsVisibleInTree() && _leaf[i, 0] is { } n) { if (want && _first) { Sfx.I.At("grove_open", n, -2, 1, 30); } else Sfx.I.At(want ? "door_open" : "door_close", n, -8, 0.8f, 12); }
+                if (want && _first) { _slow = true; _first = false; Game.I.S.Flags.Add("grove_seen"); Opened?.Invoke(); }
+            }
+            _door[i] = Mathf.MoveToward(_door[i], _doorWant[i] ? 1 : 0, d / (_doorWant[i] ? (_slow ? 4.4f : 1.5f) : 2.2f)); if (_door[i] >= 1) _slow = false; float k = PortSide.Ease(_door[i]); k = Mathf.Lerp(k, k * k, 0.4f);
+            for (int s = 0; s < 2; s++) if (_leaf[i, s] is { } n) n.Position = _leaf0[i, s] + new Vector3((s == 0 ? -1 : 1) * 0.90f * k, 0, 0);
+        }
+        bool show = inside || _door[0] > 0.001f || _door[1] > 0.001f; if (_hollow != null && _hollow.Visible != show) { _hollow.Visible = show; foreach (var n in _inner) n.Visible = show; foreach (var b in _boom) if (b != null) b.Visible = show; if (_drop != null) _drop.Visible = show; }
+    }
+    bool _slow;
+}
+
+/// <summary>
+/// An old Earth tree rebuilt from the archive. A crown is grown towards scattered points, then every twig sends one strand of light
+/// all the way down to the root, so the trunk is a bundle of everything above it. Some strands were lost on the way.
+/// </summary>
+sealed class ArchiveTree
+{
+    public ArrayMesh Lines { get; } = new(); public ArrayMesh Points { get; } = new();
+    readonly List<Vector3> _p = new(); readonly List<int> _up = new(); readonly List<List<int>> _kid = new(); readonly Core.Rng _r;
+    readonly List<Vector3> _v = new(), _n = new(); readonly List<Vector2> _uv = new(); readonly List<Color> _c = new(); readonly List<int> _i = new();
+    float U(float a, float b) => (float)_r.Range(a, b);
+    Vector3 Ball() { while (true) { var v = new Vector3(U(-1, 1), U(-1, 1), U(-1, 1)); if (v.LengthSquared() <= 1) return v; } }
+    int Add(Vector3 p, int up) { _p.Add(p); _up.Add(up); _kid.Add(new()); if (up >= 0) _kid[up].Add(_p.Count - 1); return _p.Count - 1; }
+
+    public ArchiveTree(ulong seed) { _r = new Core.Rng(seed); Grow(); Weave(); }
+
+    void Grow()
+    {
+        const float Step = 0.30f; int at = Add(Vector3.Zero, -1); var dir = Vector3.Up; var p = Vector3.Zero;
+        for (int i = 0; i < 12; i++) { dir = (dir + new Vector3(Mathf.Sin(i * 0.7f) * 0.10f + 0.03f, 0, Mathf.Cos(i * 0.9f) * 0.08f)).Normalized(); p += dir * Step; at = Add(p, at); }
+        // five boughs begin low, the way an oak's do
+        var starts = new List<int> { at }; for (int b = 0; b < 6; b++) { float az = b * 2.399f + 0.4f; int from = 8 + b % 5; var q = _p[from]; var d = new Vector3(Mathf.Cos(az), 0.42f + 0.06f * b, Mathf.Sin(az)).Normalized(); int n = from; for (int i = 0; i < 5; i++) { d = (d + new Vector3(0, 0.05f, 0) + Ball() * 0.12f).Normalized(); q += d * Step; n = Add(q, n); } starts.Add(n); }
+        var goal = new List<Vector3>();
+        while (goal.Count < 1750)
+        {
+            var b = Ball(); var g = new Vector3(b.X * 6.1f, 8.0f + b.Y * 5.3f, b.Z * 6.4f); float r = new Vector2(g.X, g.Z).Length(); if (g.Y < 3.0f + r * 0.16f) continue; if (g.Y > 13.6f) continue;
+            // a great piece of the crown is missing, and the edge of the loss is ragged
+            var m = new Vector3(-3.4f, 10.6f, 3.6f); if ((g - m).Length() < 2.7f + U(-0.7f, 0.5f)) continue; if (b.Length() < 0.42f && _r.Chance(0.6)) continue; goal.Add(g);
+        }
+        int[] near = new int[goal.Count]; float[] dist = new float[goal.Count]; bool[] dead = new bool[goal.Count]; for (int a = 0; a < goal.Count; a++) { dist[a] = 1e9f; for (int n = 0; n < _p.Count; n++) { float q = goal[a].DistanceSquaredTo(_p[n]); if (q < dist[a]) { dist[a] = q; near[a] = n; } } }
+        for (int it = 0; it < 90 && _p.Count < 5200; it++)
+        {
+            var pull = new Dictionary<int, Vector3>(); for (int a = 0; a < goal.Count; a++) if (!dead[a] && dist[a] < 3.4f * 3.4f) { var v = (goal[a] - _p[near[a]]).Normalized(); pull[near[a]] = pull.TryGetValue(near[a], out var s) ? s + v : v; }
+            if (pull.Count == 0) break; int first = _p.Count;
+            foreach (var (n, v) in pull) { if (_kid[n].Count > 3) continue; var back = _up[n] >= 0 ? (_p[n] - _p[_up[n]]).Normalized() : Vector3.Up; var nd = (v.Normalized() + back * 0.55f + Ball() * 0.22f + new Vector3(0, 0.05f, 0)).Normalized(); var q = _p[n] + nd * Step; bool dup = false; foreach (int k in _kid[n]) if (_p[k].DistanceSquaredTo(q) < 0.02f) dup = true; if (!dup) Add(q, n); }
+            if (_p.Count == first) break;
+            for (int a = 0; a < goal.Count; a++) { if (dead[a]) continue; for (int n = first; n < _p.Count; n++) { float q = goal[a].DistanceSquaredTo(_p[n]); if (q < dist[a]) { dist[a] = q; near[a] = n; } } if (dist[a] < 0.52f * 0.52f) dead[a] = true; }
+        }
+        // ease the kinks out of it
+        for (int s = 0; s < 3; s++) for (int n = 1; n < _p.Count; n++) if (_kid[n].Count > 0) { var k = _p[_kid[n].OrderByDescending(x => _kid[x].Count).First()]; _p[n] = _p[n] * 0.5f + (_p[_up[n]] + k) * 0.25f; }
+    }
+
+    void Weave()
+    {
+        int N = _p.Count; var tips = new List<int>(); for (int n = 0; n < N; n++) if (_kid[n].Count == 0) tips.Add(n); var count = new int[N]; for (int n = N - 1; n >= 0; n--) { if (_kid[n].Count == 0) count[n] = 1; if (_up[n] >= 0) count[_up[n]] += count[n]; }
+        // frames carried from the root outwards without twisting
+        var T = new Vector3[N]; var A = new Vector3[N]; T[0] = Vector3.Up; A[0] = Vector3.Right; for (int n = 1; n < N; n++) { T[n] = (_p[n] - _p[_up[n]]).Normalized(); var a = A[_up[n]]; A[n] = (a - T[n] * a.Dot(T[n])).Normalized(); }
+        float R(int c) => 0.0150f * Mathf.Pow(c, 0.53f); var pos = new Dictionary<int, Vector2>[N];
+        for (int n = N - 1; n >= 0; n--)
+        {
+            var d = new Dictionary<int, Vector2>(); if (_kid[n].Count == 0) d[n] = Vector2.Zero; float Rn = R(count[n]); var B = T[n].Cross(A[n]);
+            foreach (int k in _kid[n]) { var e = new Vector2(T[k].Dot(A[n]), T[k].Dot(B)); float rk = R(count[k]); var o = _kid[n].Count > 1 && e.Length() > 1e-4f ? e.Normalized() * Mathf.Max(0, Rn - rk) * Mathf.Min(1, e.Length() * 2.2f) : Vector2.Zero; foreach (var (tip, q) in pos[k]) d[tip] = o + q; pos[k] = null!; }
+            float far = 1e-5f; foreach (var q in d.Values) far = Mathf.Max(far, q.Length()); if (_kid[n].Count > 1 || n == 0) foreach (int tip in d.Keys.ToArray()) d[tip] = d[tip] * (Rn / far); pos[n] = d; foreach (var (tip, q) in d) Off(tip, n, q);
+        }
+        int S = 0;
+        foreach (int tip in tips)
+        {
+            var nodes = new List<int>(); for (int n = tip; n >= 0; n = _up[n]) nodes.Add(n); nodes.Reverse(); float id = U(0.02f, 0.98f); var pts = new List<Vector3>(); var wt = new List<float>();
+            // roots: the bundle opens and runs out along the floor in seven toes
+            var o0 = _off[(tip, 0)]; float az = Mathf.Atan2(o0.Y, o0.X), toe = Mathf.Round(az / (Mathf.Tau / 7)) * Mathf.Tau / 7 + 0.3f; az = Mathf.LerpAngle(az, toe, 0.72f) + U(-0.10f, 0.10f); float run = U(1.1f, 2.35f), Rb = R(count[0]);
+            for (int i = 9; i >= 1; i--) { float t = i / 9f; float rad = Rb + (run - Rb) * Mathf.Pow(t, 1.6f); float w = az + Mathf.Sin(t * 5 + id * 9) * 0.10f * t; pts.Add(new Vector3(Mathf.Cos(w) * rad, 0.62f * Mathf.Pow(1 - t, 2.2f) - 0.55f * 0 + 0.02f + U(0, 0.02f), Mathf.Sin(w) * rad)); wt.Add(1 - t * 0.6f); }
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                int n = nodes[i]; var q = _off[(tip, n)]; float Rn = R(count[n]); float r = q.Length() / Mathf.Max(Rn, 1e-5f); if (count[n] > 5) q = q.Normalized() * Rn * Mathf.Pow(r, 0.30f); var B = T[n].Cross(A[n]); float flare = i < 5 ? 1 + 0.55f * Mathf.Pow(1 - i / 5f, 2) : 1; pts.Add(_p[n] + new Vector3(0, i < 3 ? 0.62f * (1 - i / 3f) * 0 : 0, 0) + (A[n] * q.X + B * q.Y) * flare); wt.Add(1f / Mathf.Pow(count[n], 0.30f));
+            }
+            for (int s = 0; s < 2; s++) for (int i = 1; i < pts.Count - 1; i++) pts[i] = pts[i] * 0.5f + (pts[i - 1] + pts[i + 1]) * 0.25f;
+            // how much of this strand was saved
+            float lost = _r.Chance(0.42) ? U(0.05f, 0.62f) : -1; float holeAt = _r.Chance(0.35) ? U(0.2f, 0.9f) : 9, holeLen = U(0.03f, 0.10f); int M = pts.Count;
+            Strand(pts, i => { float t = i / (float)(M - 1); float w = wt[i] * 1.25f; if (t < lost) w *= Mathf.Max(0.0f, 1 - (lost - t) * 9); if (Mathf.Abs(t - holeAt) < holeLen) w = 0; return w; }, i => 0.55f + 0.75f * Mathf.Pow(count[nodes[Mathf.Clamp(i - 9, 0, nodes.Count - 1)]], 0.10f), id, 0); S++;
+        }
+        // leaves: a few remembered well enough to draw, thousands more only as points
+        var pv = new List<Vector3>(); var pu = new List<Vector2>(); var pu2 = new List<Vector2>(); var pc = new List<Color>(); var pi = new List<int>();
+        void Dot(Vector3 p, float h, float w) { int b = pv.Count; var c = new Color(U(0, 1), w, U(0, 1), 1); foreach (var (x, y) in new[] { (-1f, -1f), (1f, -1f), (1f, 1f), (-1f, 1f) }) { pv.Add(p); pu.Add(new Vector2(x, y)); pu2.Add(new Vector2(h, 0)); pc.Add(c); } pi.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 }); }
+        foreach (int tip in tips)
+        {
+            var o = _p[tip]; int k = _r.Int(9, 17); for (int i = 0; i < k; i++) Dot(o + Ball() * 0.42f + new Vector3(0, -0.05f, 0), U(0.85f, 1f), U(0.35f, 1.1f));
+            int prev = _up[tip]; for (int i = 0; i < 4 && prev > 0; i++, prev = _up[prev]) if (_r.Chance(0.7)) Dot(_p[prev] + Ball() * 0.3f, 0.85f, U(0.2f, 0.8f));
+            int leaves = _r.Chance(0.75) ? _r.Int(1, 4) : 0; for (int i = 0; i < leaves; i++) Leaf(o + Ball() * 0.26f, U(0.075f, 0.15f), U(0, 1), 0.5f, U(0.35f, 0.85f));
+        }
+        for (int i = 0; i < 700; i++) { var b = Ball(); Dot(new Vector3(-3.2f, 10.2f, 3.4f) + b * 2.9f, 1, U(0.08f, 0.4f)); }       // the missing piece: a scatter of points where it used to be
+        for (int i = 0; i < 190; i++) { var o = _p[tips[_r.Int(0, tips.Count)]]; Leaf(o, U(0.07f, 0.12f), U(0, 1), 1f, U(0.7f, 1.1f)); }
+        Fill(Lines, _v, _n, _uv, null, _c, _i); Fill(Points, pv, null, pu, pu2, pc, pi);
+        GD.Print($"[grove] tree: {N} joints, {S} strands, {_i.Count / 3 + pi.Count / 3} triangles");
+    }
+    readonly Dictionary<(int, int), Vector2> _off = new(); void Off(int tip, int n, Vector2 q) => _off[(tip, n)] = q;
+
+    void Strand(List<Vector3> p, Func<int, float> weight, Func<int, float> thick, float id, float kind)
+    {
+        int b = _v.Count; for (int i = 0; i < p.Count; i++) { var t = (p[Math.Min(i + 1, p.Count - 1)] - p[Math.Max(i - 1, 0)]).Normalized(); var c = new Color(id, Mathf.Clamp(weight(i), 0, 1), Mathf.Clamp(thick(i) * 0.6f, 0, 1), kind); foreach (int s in new[] { -1, 1 }) { _v.Add(p[i]); _n.Add(t); _uv.Add(new Vector2(s, i / (float)(p.Count - 1))); _c.Add(c); } if (i > 0) { int k = b + i * 2; _i.AddRange(new[] { k - 2, k - 1, k + 1, k - 2, k + 1, k }); } }
+    }
+    void Leaf(Vector3 at, float len, float id, float kind, float w)
+    {
+        var y = (Ball() + new Vector3(0, -0.5f, 0)).Normalized(); var x = y.Cross(Ball().Normalized()).Normalized(); var o = new List<Vector3>(); var up = x.Cross(y);
+        foreach (int s in new[] { 1, -1 }) for (int i = 0; i <= 6; i++) { float t = s > 0 ? i / 6f : 1 - i / 6f; float half = Mathf.Sin(Mathf.Pow(t, 0.8f) * Mathf.Pi) * 0.30f * (1 + 0.22f * Mathf.Sin(t * 22)); o.Add(at + y * len * t + x * len * half * s + up * len * 0.12f * Mathf.Sin(t * Mathf.Pi)); }
+        Strand(o, _ => w, _ => 0.55f, id, kind); Strand(new List<Vector3> { at - y * len * 0.35f, at, at + y * len * 0.5f + up * len * 0.12f, at + y * len }, _ => w * 0.8f, _ => 0.5f, id, kind);
+    }
+    static void Fill(ArrayMesh m, List<Vector3> v, List<Vector3>? n, List<Vector2> uv, List<Vector2>? uv2, List<Color> c, List<int> i)
+    {
+        var a = new Godot.Collections.Array(); a.Resize((int)Mesh.ArrayType.Max); a[(int)Mesh.ArrayType.Vertex] = v.ToArray(); if (n != null) a[(int)Mesh.ArrayType.Normal] = n.ToArray(); a[(int)Mesh.ArrayType.TexUV] = uv.ToArray(); if (uv2 != null) a[(int)Mesh.ArrayType.TexUV2] = uv2.ToArray(); a[(int)Mesh.ArrayType.Color] = c.ToArray(); a[(int)Mesh.ArrayType.Index] = i.ToArray(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a);
+    }
+}
+
+/// <summary>Everything alive in the vessel by the overlook.</summary>
+public partial class GroveLife : Node3D
+{
+    readonly Grove _g; readonly Vector3 _at; readonly float _r;
+    public GroveLife(Grove g, Vector3 at, float radius) { _g = g; _at = at; _r = radius; Name = "life"; Position = at; }
+    public GroveLife() { _g = null!; }
+    /// <summary>Called every frame with how far each kind has grown.</summary>
+    public void Step(float[] now, Vector3 eye, float alive, float d) { }
+}

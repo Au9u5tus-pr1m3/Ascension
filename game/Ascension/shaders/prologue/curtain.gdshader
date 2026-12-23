@@ -3,6 +3,7 @@ render_mode cull_disabled, diffuse_burley, specular_disabled;
 // Sheer cloth: hangs in folds, moves in the draught, lets most of the light through.
 uniform float clock = 0.0; uniform float folds = 9.0; uniform float depth = 0.055; uniform float wind = 0.5; uniform float seed = 0.0; uniform float cover = 0.72;
 uniform vec3 tint : source_color = vec3(0.86, 0.78, 0.66); uniform vec3 through : source_color = vec3(1.0, 0.78, 0.52);
+uniform float glow = 0.0; uniform float glow_low = 0.55;
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 varying vec2 q; varying float fold;
 vec3 hang(vec2 u) {
@@ -21,4 +22,5 @@ void fragment() {
 	float a = clamp(cover * (0.72 + 0.25 * weave) + side * 0.55, 0.0, 1.0); float n = fract(52.9829189 * fract(dot(FRAGCOORD.xy + fract(clock * 24.0) * 5.588238 * 17.0, vec2(0.06711056, 0.00583715))));
 	if (a < n) discard;
 	ALBEDO = tint * (0.8 + 0.2 * weave); ROUGHNESS = 0.95; BACKLIGHT = through * (1.0 - 0.45 * side);
+	EMISSION = through * glow * (1.0 - 0.72 * side) * (0.50 + 0.65 * weave) * mix(1.0, glow_low, smoothstep(0.25, 1.0, q.y)) * (0.72 + 0.5 * texture(noise, q * vec2(0.8, 0.35) + clock * 0.006).r);
 }

@@ -31,6 +31,8 @@ public sealed class Vantage
     /// <summary>Turns the system's frame into the ship's.</summary>
     public Basis Turn;
     public float StarSize;
+    /// <summary>Colour of the star's light as the eye settles to it here.</summary>
+    public Vector3 Tint = new(1f, 0.78f, 0.57f);
     /// <summary>Spin about the star's direction: decides where everything else in the system appears.</summary>
     public float Around;
 }
@@ -51,29 +53,45 @@ public static class SpaceMap
 
     // ------------------------------------------------ home
     public static readonly Vector3 GateAxis = Vector3.Forward;
-    public static readonly Vector3 SunAtNeptune = Dir(-36, 21);
+    /// <summary>Where the gate's point of light stands in parking orbit: port of the bow, in the black between the rings and the planet.</summary>
+    public static readonly Vector3 GateInOrbit = Dir(-31, 4);
+    static readonly Quaternion TurnOut = new Quaternion(Vector3.Forward, Mathf.DegToRad(-13)) * new Quaternion(GateInOrbit, Vector3.Forward), TurnHome = new Quaternion(Vector3.Up, Mathf.DegToRad(149)) * new Quaternion(GateInOrbit, Dir(-31, 0));
+
+    /// <summary>The ship comes about as it leaves, and the whole sky wheels with it until the gate stands dead ahead. Coming home it swings round into orbit at the end.</summary>
+    public static Basis HomeSky(float depart, bool homeward)
+    {
+        float t = Mathf.Clamp(homeward ? depart / 0.45f : depart, 0, 1); return new Basis(Quaternion.Identity.Slerp((homeward ? TurnHome : TurnOut).Normalized(), t * t * (3 - 2 * t)));
+    }
+    /// <summary>The Sun falls behind as the ship passes it on the way out. On the way home it waits ahead.</summary>
+    public static Vector3 SunDir(float depart, bool homeward) => homeward ? Path(depart, Dir(-36, 21), Dir(-24, 18), Dir(-8, 12), Dir(4, 7), Dir(9, 5)) : Path(depart, Dir(-36, 21), Dir(-54, 26), Dir(-80, 29), Dir(-108, 27), Dir(-130, 22));
     /// <summary>Neptune's own frame to the ship's, in parking orbit. The rings lie round its equator, so this also places the glittering band.</summary>
     public static Basis NeptuneTurn { get; private set; } = Basis.Identity;
     public static Basis HomeGalaxy { get; private set; } = Basis.Identity;
     public static Basis FarGalaxy { get; private set; } = Basis.Identity;
 
     // ------------------------------------------------ beyond the gate
-    public static readonly Vector3 StarLight = new(1f, 0.76f, 0.54f);
     public static readonly Vector3[] Tints = { new(0.20f, 0.30f, 0.33f), new(0.74f, 0.80f, 0.84f), new(0.30f, 0.17f, 0.09f), new(0.60f, 0.48f, 0.34f) };
     public static readonly Color[] Shine = { new(0.30f, 0.42f, 0.42f), new(0.62f, 0.64f, 0.66f), new(0.34f, 0.12f, 0.03f), new(0.55f, 0.42f, 0.28f) };
     public static Vector3 GiantPole { get; private set; } = Vector3.Up;
     public static readonly Vantage[] Vantages =
     {
         // the living world: half the glass, sun from port, night coming round to starboard
-        new() { ToWorld = Dir(8, -24), ToStar = Dir(-96, 26), Dist = 1.46f, Pole = Dir(-20, 62), FacingLon = -14, Light = 7.0f, Around = 40 },
+        new() { ToWorld = Dir(8, -24), ToStar = Dir(-96, 26), Dist = 1.46f, Pole = new(0.689f, 0.685f, 0.239f), FacingLon = -20, Light = 7.0f, Around = 40 },
         // the ice moon: low sun ahead to port, ridges in long shadow, the ocean world above the ice
-        new() { ToWorld = Dir(12, -39), ToStar = Dir(-74, 14), Dist = 1.30f, Pole = Dir(30, 40), FacingLon = 0, Light = 5.2f, Around = 200 },
+        new() { ToWorld = Dir(12, -39), ToStar = Dir(-74, 14), Dist = 1.30f, Pole = Dir(30, 40), FacingLon = 0, Light = 5.2f, Around = 200, Tint = new(1f, 0.90f, 0.80f) },
         // the ember world: mostly night, a thin day along one edge
-        new() { ToWorld = Dir(-6, -22), ToStar = Dir(80, 12), Dist = 1.50f, Pole = Dir(20, 60), FacingLon = 24, Light = 6.0f, Around = 120 },
+        new() { ToWorld = Dir(-6, -22), ToStar = Dir(66, 10), Dist = 1.50f, Pole = Dir(20, 60), FacingLon = 24, Light = 6.0f, Around = 120 },
         // the giant: whole, with its rings across the glass
-        new() { ToWorld = Dir(13, -5), ToStar = Dir(-82, 24), Dist = 3.05f, Pole = Dir(-24, 66), FacingLon = -40, Light = 5.6f, Around = 300 },
+        new() { ToWorld = Dir(11, 3), ToStar = Dir(-78, 22), Dist = 2.95f, Pole = RingPole(Dir(11, 3), 8.5f, -13f), FacingLon = -40, Light = 5.6f, Around = 300 },
     };
-    public const double MoonOrbitKm = 128_000;
+    /// <summary>A pole that leaves the ship a few degrees above the ring plane, with the rings leaning over by the given roll.</summary>
+    static Vector3 RingPole(Vector3 toWorld, float above, float roll)
+    {
+        var up = (Vector3.Up - toWorld * toWorld.Y).Normalized().Rotated(toWorld, Mathf.DegToRad(roll)); float a = Mathf.DegToRad(above); return up * Mathf.Cos(a) - toWorld * Mathf.Sin(a);
+    }
+    public const double MoonOrbitKm = 128_000, GateRadiusKm = 500;
+    /// <summary>The far mouth of the gate, close astern of the ship when it arrives at the living world.</summary>
+    public static Km GateFar { get; private set; }
     static readonly double[] OrbitDeg = { 20, 20, 74, 236 };
     static readonly Km[] _pos = new Km[4]; static readonly Km[] _moon = new Km[4]; static readonly Basis[] _base = new Basis[4];
     /// <summary>Geysers on the ice moon: direction in its own frame, and height in radii.</summary>
@@ -92,14 +110,19 @@ public static class SpaceMap
         pole = pole.Normalized(); var z = (facing - pole * facing.Dot(pole)).Normalized(); return new Basis(pole.Cross(z), pole, z) * new Basis(Vector3.Up, -Mathf.DegToRad(lon));
     }
 
+    /// <summary>The turn that carries the far star from the middle of the ring to its place at arrival.</summary>
+    public static Quaternion GateSwing => new Quaternion(Dir(6.5f, 3.5f), Vantages[0].ToStar).Normalized();
+
     static bool _built;
     public static void Build()
     {
         if (_built) return; _built = true;
-        // Neptune: seen from 38 degrees off its equator, with the rings rising ahead to port
-        var up = -Dir(44, -47); var ahead = Dir(-30, 2); ahead = (ahead - up * ahead.Dot(up)).Normalized(); float lat = Mathf.DegToRad(-38);
+        // Neptune: seen from 50 degrees off its equator, with the rings rising ahead to port
+        var up = -Dir(46, -50); var ahead = Dir(-52, 8); ahead = (ahead - up * ahead.Dot(up)).Normalized(); float lat = Mathf.DegToRad(-50);
         var pole = up * Mathf.Sin(-lat) - ahead * Mathf.Cos(lat); NeptuneTurn = Globe(pole, up, 18);
-        HomeGalaxy = Galaxy(Dir(-20, 40), Dir(40, 30)); FarGalaxy = Galaxy(Dir(-62, 28), Dir(20, 6));
+        // the galaxy crosses behind the gate, in a dark rift between two bright star clouds (longitude 88)
+        var along = new Vector3(Mathf.Cos(0.66f), Mathf.Sin(0.66f), 0); float l88 = Mathf.DegToRad(88);
+        HomeGalaxy = Galaxy(along.Cross(Vector3.Forward), Vector3.Forward * Mathf.Cos(l88) + along * Mathf.Sin(l88)) * HomeSky(1, false);
 
         for (int i = 0; i < 4; i++)
         {
@@ -111,9 +134,11 @@ public static class SpaceMap
             var side = s.Cross(Vector3.Up).Normalized().Rotated(s, Mathf.DegToRad(v.Around)); var p = s * Mathf.Cos(g) + side * Mathf.Sin(g);
             v.Turn = (FromTwo(v.ToStar, v.ToWorld) * FromTwo(s, p).Transposed()).Orthonormalized();
         }
+        // the far galaxy is hung so that, seen through the gate, its bright heart lies across the ring
+        FarGalaxy = Galaxy(Dir(-58, 40), Dir(-13, -11)) * new Basis(GateSwing.Inverse()) * Vantages[0].Turn;
         // the moon stands where it looks best from each place; days pass between visits
         var living = Vantages[0]; var ship = _pos[0] - Km.Of(living.Turn.Transposed() * living.ToWorld) * (living.Dist * living.RadiusKm); var toMoon = Km.Of(living.Turn.Transposed() * Dir(-23, 18));
-        _moon[0] = ship + toMoon * (MoonOrbitKm * 0.96); _moon[1] = _pos[0] - Km.Of(Vantages[1].Turn.Transposed() * Dir(-15, 14)) * MoonOrbitKm; _moon[2] = _moon[3] = _moon[0];
+        GateFar = ship + Km.Of(living.Turn.Transposed() * Dir(172, 7)) * 9100; _moon[0] = ship + toMoon * (MoonOrbitKm * 0.96); _moon[1] = _pos[0] - Km.Of(Vantages[1].Turn.Transposed() * Dir(-15, 14)) * MoonOrbitKm; _moon[2] = _moon[3] = _moon[0];
         _pos[1] = _moon[1];
         for (int i = 0; i < 4; i++) _base[i] = Globe(Vantages[i].Pole, -Vantages[i].ToWorld, Vantages[i].FacingLon);
         GiantPole = Vantages[3].Turn.Transposed() * Vantages[3].Pole.Normalized();

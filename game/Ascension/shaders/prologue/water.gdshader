@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
 uniform sampler2D noise : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float clock = 0.0; uniform vec3 deep : source_color = vec3(0.020, 0.026, 0.026); uniform vec3 shallow : source_color = vec3(0.10, 0.085, 0.06); uniform vec3 foam_c : source_color = vec3(0.52, 0.47, 0.40); uniform float amp = 0.5; uniform float len = 11.0; uniform float foam = 0.5; uniform vec2 dirw = vec2(0.35, 1.0); uniform vec3 spill = vec3(0.0, 0.0, -999.0); uniform float spill_r = 7.0; uniform float oil = 0.0; uniform float rough = 0.10; uniform float chop = 1.0;
+uniform vec3 s_low : source_color = vec3(0.6, 0.35, 0.2); uniform vec3 s_mid : source_color = vec3(0.34, 0.22, 0.18); uniform vec3 s_top : source_color = vec3(0.11, 0.095, 0.105); uniform vec3 s_sun : source_color = vec3(1.0, 0.52, 0.26); uniform vec3 s_dir = vec3(0.4, 0.09, -1.0); uniform float s_energy = 0.6;
+vec3 heaven(vec3 d) { float h = max(d.y, 0.0); vec3 c = mix(s_low, s_mid, smoothstep(0.0, 0.22, h)); c = mix(c, s_top, smoothstep(0.08, 0.85, h)); float a = max(dot(d, normalize(s_dir)), 0.0); return (c + s_sun * (0.5 * pow(a, 6.0) + 2.0 * pow(a, 90.0) + 16.0 * pow(a, 900.0))) * s_energy; }
 varying vec3 wp; varying float crest;
 vec3 wave(vec2 p, vec2 d, float L, float A, float t, inout vec3 tx, inout vec3 tz) { d = normalize(d); float k = TAU / L, w = sqrt(9.8 * k); float ph = k * dot(d, p) - w * t; float Q = 0.75 / (k * A * 5.0 + 0.0001); Q = min(Q, 1.0 / (k * A * 5.0 + 0.001)); float s = sin(ph), c = cos(ph); float wa = k * A; tx += vec3(-Q * d.x * d.x * wa * s, d.x * wa * c, -Q * d.x * d.y * wa * s); tz += vec3(-Q * d.x * d.y * wa * s, d.y * wa * c, -Q * d.y * d.y * wa * s); return vec3(Q * A * d.x * c, A * s, Q * A * d.y * c); }
 void vertex() {
@@ -13,4 +15,5 @@ void fragment() {
 	float sd = distance(p, spill.xz), sp = exp(-sd * sd / (spill_r * spill_r)); float f = smoothstep(0.62 - 0.30 * foam, 1.0, crest * 0.42 + 0.30 + a.r * 0.45) * smoothstep(0.30, 0.75, b.g * 0.7 + c.g * 0.45) * foam; f = max(f, sp * smoothstep(0.25, 0.8, c.b * 0.6 + b.g * 0.55 + sp * 0.35)); f = clamp(f, 0.0, 1.0);
 	vec3 col = mix(deep, shallow, clamp(0.25 + 0.5 * crest * 0.5 + sp * 0.8, 0.0, 1.0)); float slick = oil * smoothstep(0.35, 0.65, a.r + 0.3 * b.r - 0.15); col = mix(col, vec3(0.004, 0.0035, 0.003), slick); vec3 nl = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); nl = normalize(nl + vec3(g.x, 0.0, g.y) * (1.0 - 0.75 * slick));
 	NORMAL = normalize((VIEW_MATRIX * vec4(nl, 0.0)).xyz); ALBEDO = mix(col, foam_c * (0.7 + 0.4 * c.a), f); ROUGHNESS = mix(rough + 0.10 * b.b, 0.85, f); SPECULAR = 0.55; METALLIC = 0.0; BACKLIGHT = shallow * 0.4;
+	vec3 vw = normalize(CAMERA_POSITION_WORLD - wp); vec3 rf = reflect(-vw, nl); rf.y = abs(rf.y); float fr = 0.03 + 0.97 * pow(1.0 - clamp(dot(vw, nl), 0.0, 1.0), 5.0); EMISSION = heaven(normalize(rf)) * fr * (1.0 - 0.85 * f) * 0.9;
 }

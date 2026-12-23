@@ -1,12 +1,12 @@
 """Doors, hatches, the pod, the chair, the lift and the sled."""
 from audio_mech import *
 
-@cue("door_open", "door", -20, win=.4, note="Cabin and lab doors: magnetic latch lets go, a breath of pressure, a heavy panel runs aside.")
+@cue("door_open", "door", -20, win=.4, more=2, note="Cabin and lab doors: magnetic latch lets go, a breath of pressure, a heavy panel runs aside.")
 def door_open(c):
     r = rng(c["name"]); y = seq(2.1, (.005, .8, clunk(r, 2.2, .0007, .004, .12)), (.045, .4, clunk(r, .8, .0005, .002, .08, low=.2)), (.06, .34, gas(r, .75, .55, 2100, 1.6, whoomp=.5, sweep=-.8)),
         (.16, .8, rail(r, 1.15, [(0, 0), (.3, 1.7), (.8, 1.6), (1.13, .1), (1.15, 0)], .55, 66)), (.16, .20, whine(r, 1.15, [(0, 2), (.28, 44), (.85, 40), (1.15, 4)], band=(220, 2600))), (1.27, .85, clunk(r, 4, .0014, .009, .2, low=1.)), (1.33, .25, clunk(r, 1.2, .0009, .003, .1, low=.2)))
     return finish(y, "tube", -11)
-@cue("door_close", "door", -19.5, win=.4, note="The same panel coming home and sealing.")
+@cue("door_close", "door", -19.5, win=.4, more=2, note="The same panel coming home and sealing.")
 def door_close(c):
     r = rng(c["name"]); y = seq(2.0, (.005, .4, clunk(r, 1.2, .0007, .003, .1, low=.3)), (.04, .75, rail(r, 1.0, [(0, 0), (.22, 1.5), (.75, 1.9), (.99, 1.2), (1., 0)], .55, 66)), (.04, .18, whine(r, 1.0, [(0, 2), (.25, 40), (.85, 46), (1., 6)], band=(220, 2600))),
         (1.03, 1.1, clunk(r, 5.5, .0012, .010, .22, low=1.2)), (1.075, .45, clunk(r, 1.6, .0006, .003, .1, low=.3)), (1.13, .18, gas(r, .4, .28, 1700, 1.5)), (1.21, .4, clunk(r, 2., .0007, .003, .12, low=.4)))
@@ -41,7 +41,7 @@ def pod_open(c):
     n = len(dry); m = ramp(n, (0, 0), (.25, .05), (1.6, 1), (4, 1)); inside = inroom(lp(dry, 1500, 1) * (1 - m), "pod", -2); outside = inroom(dry * (.25 + .75 * m), "tube", -9); L = max(len(inside), len(outside)); y = np.zeros(L); y[:len(inside)] += inside; y[:len(outside)] += outside
     return tone(weight(top(y), 100, 2.2, .3), FULL, .5)
 
-@cue("frost_wipe", "detail", -25, takes=3, win=.2, note="A palm clears frost from glass: crystals breaking, then a dull squeak.")
+@cue("frost_wipe", "detail", -23, takes=3, win=.2, db=-2, note="A palm clears frost from glass: crystals breaking, then a dull squeak.")
 def frost_wipe(c):
     r = rng(c["name"]); d = r.uniform(.75, 1.05); n = ns(d); t = tt(n); v = np.sin(np.pi * np.clip(t / d, 0, 1)) ** .8 * (1 + .35 * wander(n, 2, 8, r)); ice = bank(np.exp(r.uniform(np.log(1500), np.log(7500), 40)), r.uniform(.004, .018, 40), r.standard_normal(40), .05)
     y = .8 * unit(conv(dust(n, 1500 * v ** 2 + 5, r, spread=1.1), conv(pulse(.00018), ice))[:n]); sc = paint(n, lambda q, f: (hump(f, 2300 * (.7 + .5 * np.interp(q, t, v)), 1.1) + .5 * hump(f, 420, 1.)) * np.interp(q, t, v) ** 1.3, r, 1, 512); y += .7 * unit(sc) * (.6 + .4 * np.abs(wander(n, 14, 60, r)))
@@ -49,12 +49,12 @@ def frost_wipe(c):
     sq = creak(r, d * .45, [(0, r.uniform(240, 300)), (d * .2, r.uniform(330, 420)), (d * .45, r.uniform(200, 260))], pane, .0007, .05); add(y, sq * np.sin(np.pi * np.arange(len(sq)) / len(sq)) ** 2, d * r.uniform(.3, .5), 1.1)
     return finish(y, "pod", -9, [(80, -18), (160, -7), (350, -3), (700, 0), (1400, -1), (2600, -3), (4500, -8), (8000, -15), (14000, -28)], .6, w=0)
 
-@cue("chair_sit", "chair", -23.5, win=.3, note="A heavy body lowers itself: frame takes the load, padding breathes out, a buckle.")
+@cue("chair_sit", "chair", -22.5, win=.3, note="A heavy body lowers itself: frame takes the load, padding breathes out, a buckle.")
 def chair_sit(c):
     r = rng(c["name"]); n = ns(.55); pad_ = paint(n, lambda t, f: (np.exp(-((t - .12) / .09) ** 2) + .4 * np.exp(-((t - .33) / .1) ** 2)) * (hump(f, 420, 1.3) + .35 * hump(f, 1700, 1.)), r, 1, 512)
     y = seq(1.7, (.03, 1., boom(r, 58, .22, .6, tau=.02)), (.02, .6, top(pad_)), (.05, .35, creak(r, .5, [(0, 30), (.2, 70), (.5, 26)], join(beam(205, r, 8, .12), plate(.8, .6, .012, r, 3000, (24, .02))), .001)), (.17, .4, clunk(r, 2.6, .0016, .008, .1, low=.6)), (.62, .3, clunk(r, .6, .0005, .002, .06, low=.1)), (.70, .22, clunk(r, .45, .0004, .0015, .05, low=.05)), (.92, .15, clunk(r, 1.2, .001, .004, .1, low=.3)))
     return finish(y, "glass", -15, tail=.8)
-@cue("chair_turn", "chair", -24.5, win=.4, note="The chair rotates on a great bearing.")
+@cue("chair_turn", "chair", -23.5, win=.4, note="The chair rotates on a great bearing.")
 def chair_turn(c):
     r = rng(c["name"]); y = seq(3.1, (0, .5, clunk(r, 2.2, .001, .005, .1, low=.6)), (.08, .8, rail(r, 2.3, [(0, 0), (.6, .7), (1.6, .75), (2.3, 0)], .33, 54, grit=.12)), (.05, .42, whine(r, 2.4, [(0, 1), (.55, 25), (1.6, 27), (2.4, 1)], (1, 7, 17), (.5, 1, .3), (120, 1900), .02)), (2.36, .5, clunk(r, 3.2, .0022, .010, .12, low=.9)))
     return finish(y, "glass", -14, tail=1.)
@@ -67,7 +67,7 @@ def chair_glide(c):
     r = rng(c["name"]); v = [(0, 0), (.25, .15), (1.2, 2.), (2.7, 2.1), (3.75, .25), (4., 0)]
     y = seq(4.05, (0, 1., rail(r, 4., v, .75, 46, grit=.22)), (0, .30, whine(r, 4., [(0, 1), (1.2, 33), (2.7, 35), (3.8, 5), (4., 1)], (1, 6, 19), (.6, 1, .25), (90, 1700), .018)), (0, .4, conv(cnoise(ns(3.9), [(20, -6), (40, 0), (90, -4), (300, -24)], r), pulse(.004)) * swell(ns(3.9) + ns(.004) - 1, 0, 1.2, 2.7, 3.9) * .35))
     return finish(y, "glass", -13, w=.4, tail=1.)
-@cue("chair_arms", "chair", -25, win=.3, note="Controls swing in from both sides and settle.")
+@cue("chair_arms", "chair", -23.5, win=.3, note="Controls swing in from both sides and settle.")
 def chair_arms(c):
     r = rng(c["name"]); p = []
     for t0, s in ((0, 1.), (.17, 1.12)): p += [(t0, .5, whine(r, 1.25, [(0, 2), (.3, 38 * s), (.85, 36 * s), (1.25, 3)], (1, 9, 22), band=(230, 3000), rough=.02)), (t0, .22, rail(r, 1.25, [(0, 0), (.4, 1), (1.25, 0)], 9, 120, grit=.3)), (t0 + 1.27, .75, clunk(r, 1.5 / s, .0008, .003, .1, low=.4)), (t0 + 1.36, .28, clunk(r, .5, .0004, .0015, .05, low=.05))]

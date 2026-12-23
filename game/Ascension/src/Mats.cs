@@ -53,8 +53,15 @@ public static class Mats
     static Material Build(string name)
     {
         if (name.StartsWith("glow_")) return Glow(name);
+        if (name.StartsWith("scr_"))
+        {
+            var sc = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ship/screen.gdshader") };
+            sc.SetShaderParameter("kind", name switch { "scr_radar" => 0, "scr_bars" => 1, "scr_wave" => 2, "scr_orbit" => 3, _ => 4 });
+            return sc;
+        }
         switch (name)
         {
+            case "glass_floor": return Glass(new Color(0.72f, 0.82f, 0.88f), 0.04f, 0.10f);
             case "glass": return Glass(new Color(0.80f, 0.90f, 0.94f), 0.05f, 0.03f);
             case "glass_warm": return Glass(new Color(1f, 0.88f, 0.70f), 0.10f, 0.05f);
             case "glass_frost": return Glass(new Color(0.86f, 0.92f, 0.95f), 0.32f, 0.55f);

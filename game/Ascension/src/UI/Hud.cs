@@ -14,7 +14,7 @@ public partial class Hud : CanvasLayer
 
     Control _root = null!;
     ColorRect _fade = null!, _barTop = null!, _barBottom = null!;
-    Label _dot = null!, _promptKey = null!, _promptText = null!, _objective = null!, _objectiveSub = null!, _speaker = null!, _caption = null!, _toast = null!, _clock = null!, _clockSub = null!;
+    Label _dot = null!, _promptKey = null!, _promptText = null!, _objective = null!, _objectiveSub = null!, _speaker = null!, _caption = null!, _toast = null!, _clock = null!, _clockSub = null!, _hint = null!;
     HBoxContainer _prompt = null!;
     VBoxContainer _objBox = null!, _clockBox = null!;
     float _bars, _barsTo, _toastTime;
@@ -36,7 +36,7 @@ public partial class Hud : CanvasLayer
         _dot = Text("·", Sans, 30, Pale with { A = 0.55f }); Place(_dot, 0.5f, 0.5f, -10, -24, 20, 40, HorizontalAlignment.Center);
 
         _prompt = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore }; _prompt.AddThemeConstantOverride("separation", 10); _root.AddChild(_prompt);
-        _prompt.SetAnchorsPreset(Control.LayoutPreset.Center); _prompt.Position = new Vector2(28, 26);
+        _prompt.AnchorLeft = _prompt.AnchorRight = _prompt.AnchorTop = _prompt.AnchorBottom = 0.5f; _prompt.OffsetLeft = 30; _prompt.OffsetTop = 24; _prompt.OffsetRight = 630; _prompt.OffsetBottom = 56;
         _promptKey = Text("E", SansBold, 20, new Color("#1a120a"), _prompt);
         var key = new StyleBoxFlat { BgColor = Amber, ContentMarginLeft = 9, ContentMarginRight = 9, ContentMarginTop = 1, ContentMarginBottom = 2 }; key.SetCornerRadiusAll(4);
         _promptKey.AddThemeStyleboxOverride("normal", key);
@@ -46,7 +46,7 @@ public partial class Hud : CanvasLayer
         _objective = Text("", SansBold, 24, Pale, _objBox); _objectiveSub = Text("", Sans, 18, Dim, _objBox); _objBox.Modulate = Colors.Transparent;
 
         _clockBox = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore }; _root.AddChild(_clockBox);
-        _clockBox.SetAnchorsPreset(Control.LayoutPreset.TopRight); _clockBox.GrowHorizontal = Control.GrowDirection.Begin; _clockBox.Position = new Vector2(-56, 48);
+        _clockBox.AnchorLeft = _clockBox.AnchorRight = 1; _clockBox.OffsetLeft = -656; _clockBox.OffsetRight = -56; _clockBox.OffsetTop = 46; _clockBox.OffsetBottom = 200;
         _clock = Text("", Mono, 18, Pale, _clockBox); _clockSub = Text("", Mono, 15, Dim, _clockBox);
         _clock.HorizontalAlignment = _clockSub.HorizontalAlignment = HorizontalAlignment.Right;
 
@@ -54,6 +54,8 @@ public partial class Hud : CanvasLayer
         _caption = Text("", Sans, 27, new Color("#f2ece2")); Place(_caption, 0.5f, 1f, -560, -150, 1120, 100, HorizontalAlignment.Center);
         _caption.AutowrapMode = TextServer.AutowrapMode.WordSmart; _caption.VerticalAlignment = VerticalAlignment.Top;
         _toast = Text("", Sans, 20, Amber); Place(_toast, 0.5f, 0f, -400, 96, 800, 30, HorizontalAlignment.Center);
+
+        _hint = Text("", Sans, 16, Dim); Place(_hint, 1f, 1f, -760, -58, 704, 24, HorizontalAlignment.Right);
 
         _fade = Rect(Colors.Black); _fade.SetAnchorsPreset(Control.LayoutPreset.FullRect); _fade.Modulate = Colors.Transparent;
     }
@@ -96,6 +98,9 @@ public partial class Hud : CanvasLayer
 
     public void Toast(string text, float seconds = 3.5f) { _toast.Text = text; _toastTime = seconds; }
 
+    /// <summary>Small reminder of what the keys do here, bottom right.</summary>
+    public void Hint(string text) { if (_hint.Text != text) _hint.Text = text; }
+
     public void ClockText(string main, string sub) { _clock.Text = main; _clockSub.Text = sub; }
 
     /// <summary>Film bars for cinematics: 0 none, 1 wide-screen.</summary>
@@ -118,7 +123,7 @@ public partial class Hud : CanvasLayer
         _barTop.Position = Vector2.Zero; _barTop.Size = new Vector2(size.X, h);
         _barBottom.Position = new Vector2(0, size.Y - h); _barBottom.Size = new Vector2(size.X, h);
         _toastTime -= d; _toast.Modulate = new Color(1, 1, 1, Mathf.Clamp(_toastTime, 0, 1));
-        _dot.Visible = ShowDot && !Clean; _objBox.Visible = !Clean; _clockBox.Visible = ShowClock && !Clean;
+        _dot.Visible = ShowDot && !Clean; _objBox.Visible = !Clean; _clockBox.Visible = ShowClock && !Clean; _hint.Visible = !Clean;
         if (Clean) _prompt.Visible = false;
     }
 }

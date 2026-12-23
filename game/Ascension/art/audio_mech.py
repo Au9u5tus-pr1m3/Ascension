@@ -1,6 +1,9 @@
 """Mechanisms the hand-made cues are assembled from: parts meeting, gas leaving, wheels on rails, motors under load."""
 from audio_lib import *
 
+def _ends(y, a=.0015, b=.006):
+    """No sound starts or stops between two samples."""
+    i, j = ns(a), ns(b); y[:i] *= np.linspace(0, 1, i); y[-j:] *= np.linspace(1, 0, j) ** 1.5; return y
 def boom(r, f=62, t60=.35, dur=1.1, sag=.25, tau=.009):
     """Mass arriving in a structure."""
     n = ns(dur); t = tt(n); y = np.zeros(n)
@@ -19,13 +22,13 @@ def gas(r, dur, t60, fc=2600, wide=1.5, body=(), whoomp=0., on=.004, rough=.35, 
     n = ns(dur); y = paint(n, lambda t, f: 10 ** (-3 * t / t60) * hump(f, fc * 2 ** (sweep * np.minimum(t / dur, 1)), wide, 2) + .25 * 10 ** (-3 * t / (t60 * .6)) * hump(f, fc * .22, 1.2), r, 1, 512)
     y = unit(y) * (1 + rough * wander(n, 12, 70, r)) * np.clip(tt(n) / on, 0, 1)
     for f, q in body: y += .5 * unit(conv(y, bank([f], [q], [1], q))[:n])
-    y = top(y)
+    y = _ends(top(y))
     if whoomp: add(y, boom(r, 70, .2, .5), 0, whoomp)
     return y
 def whine(r, dur, pts, teeth=(1, 9, 23), amps=(.3, 1, .35), band=(180, 4200), rough=.025, t60=.03, k=24):
     """Geared motor heard through its casing. pts: (seconds, rev/s)."""
     n = ns(dur); b = bank(np.sort(np.exp(r.uniform(np.log(band[0]), np.log(band[1]), k))), r.uniform(.5, 1.6, k) * t60, r.standard_normal(k), t60 * 2)
-    s = ramp(n, *pts); y = motor(n, s, r, teeth, amps, rough, 4, b); return top(bp(y, band[0] * .8, band[1])) * np.clip(s / (s.max() * .35), 0, 1) ** .7
+    s = ramp(n, *pts); y = motor(n, s, r, teeth, amps, rough, 4, b); return _ends(top(bp(y, band[0] * .8, band[1])) * np.clip(s / (s.max() * .35), 0, 1) ** .7, .004, .012)
 def rail(r, dur, pts, joint=.9, lo=70, body=None, grit=.3):
     """Something heavy on rollers. pts: (seconds, m/s). Rumble, roller beat and joints all follow speed."""
     n = ns(dur); v = ramp(n, *pts); x = np.cumsum(v) / SR; t = tt(n); vm = v.max() + 1e-9

@@ -45,10 +45,42 @@
   "extraNerveAt": 0.35
  },
  "scans": {
-  "Atmosphere": { "days": 17, "fuel": 1.6, "name": "Air", "layer": "atmosphere", "never": "air never scanned", "blur": "something in the air", "gives": "storms, poison, dust, signs of life" },
-  "Heat": { "days": 17, "fuel": 1.6, "name": "Heat", "layer": "heat", "never": "heat never scanned", "blur": "something in the heat", "gives": "vents, quakes, cold, how much is there" },
-  "Radio": { "days": 20, "fuel": 1.9, "name": "Radio", "layer": "radio", "never": "no radio pass", "blur": "something in the echo", "gives": "tides, thin ice, how deep it lies" },
-  "Night": { "days": 14, "fuel": 1.3, "name": "Night side", "layer": "night", "never": "night side unseen", "blur": "something in the dark", "gives": "large animals, what kind of life" }
+  "Atmosphere": {
+   "days": 17,
+   "fuel": 1.6,
+   "name": "Air",
+   "layer": "atmosphere",
+   "never": "air never scanned",
+   "blur": "something in the air",
+   "gives": "storms, poison, dust, signs of life"
+  },
+  "Heat": {
+   "days": 17,
+   "fuel": 1.6,
+   "name": "Heat",
+   "layer": "heat",
+   "never": "heat never scanned",
+   "blur": "something in the heat",
+   "gives": "vents, quakes, cold, how much is there"
+  },
+  "Radio": {
+   "days": 20,
+   "fuel": 1.9,
+   "name": "Radio",
+   "layer": "radio",
+   "never": "no radio pass",
+   "blur": "something in the echo",
+   "gives": "tides, thin ice, how deep it lies"
+  },
+  "Night": {
+   "days": 14,
+   "fuel": 1.3,
+   "name": "Night side",
+   "layer": "night",
+   "never": "night side unseen",
+   "blur": "something in the dark",
+   "gives": "large animals, what kind of life"
+  }
  },
  "passages": [
   { "a": 0, "b": 1, "days": 9, "fuel": 1.8 },
@@ -549,282 +581,79 @@
   }
  },
  "faces": [
-  [ -1.1, -14 ],
-  [ -9.3, 0 ],
-  [ -5.3, 24 ],
+  [ 24.0, -20.0 ],
+  [ -9.3, 0.0 ],
+  [ -5.3, 24.0 ],
   [ -14.1, -40 ]
  ],
  "spots": [
   [
-   {
-    "lat": 7.5,
-    "lon": -21,
-    "grounds": [ "tidal_flat", "reed_marsh" ]
-   },
-   {
-    "lat": 2.5,
-    "lon": -33,
-    "grounds": [ "reed_marsh" ]
-   },
-   {
-    "lat": -11.5,
-    "lon": -36,
-    "grounds": [ "high_moor" ]
-   },
-   {
-    "lat": -18.6,
-    "lon": -10.8,
-    "grounds": [ "river_mouth" ]
-   },
-   {
-    "lat": 12.5,
-    "lon": -13.5,
-    "grounds": [ "tidal_flat", "black_coast" ]
-   },
-   {
-    "lat": 18.3,
-    "lon": -28.4,
-    "grounds": [ "reef_shelf" ]
-   },
-   {
-    "lat": 6.5,
-    "lon": 8.5,
-    "grounds": [ "reef_shelf", "tidal_flat" ]
-   },
-   {
-    "lat": 6.5,
-    "lon": -5.5,
-    "grounds": [ "warm_shallows" ]
-   },
-   {
-    "lat": -8.5,
-    "lon": -3.5,
-    "grounds": [ "black_coast", "sea_cave" ]
-   },
-   {
-    "lat": 15.5,
-    "lon": 7.5,
-    "grounds": [ "drifting_mat" ]
-   },
-   {
-    "lat": -5.5,
-    "lon": 13.5,
-    "grounds": [ "drifting_mat" ]
-   },
-   {
-    "lat": 25,
-    "lon": -15,
-    "grounds": [ "high_moor" ]
-   },
-   {
-    "lat": 19.8,
-    "lon": -3.2,
-    "grounds": [ "sea_cave", "black_coast" ]
-   },
-   {
-    "lat": -22.6,
-    "lon": -17,
-    "grounds": [ "black_coast", "sea_cave" ]
-   },
-   {
-    "lat": -27.5,
-    "lon": -26,
-    "grounds": [ "drifting_mat" ]
-   },
-   {
-    "lat": -17.6,
-    "lon": 8,
-    "grounds": [ "sea_cave", "tidal_flat" ]
-   },
-   {
-    "lat": -7,
-    "lon": -15.5,
-    "grounds": [ "reed_marsh" ]
-   },
-   {
-    "lat": 10,
-    "lon": -41,
-    "grounds": [ "river_mouth" ]
-   },
-   {
-    "lat": -28.5,
-    "lon": 4,
-    "grounds": [ "warm_shallows" ]
-   },
-   {
-    "lat": 9.5,
-    "lon": -28.5,
-    "grounds": [ "warm_shallows" ]
-   }
+   { "lat": 9.0, "lon": -47.5, "grounds": [ "warm_shallows" ] },
+   { "lat": 6.0, "lon": -29.0, "grounds": [ "reed_marsh" ] },
+   { "lat": -8.5, "lon": -30.5, "grounds": [ "high_moor" ] },
+   { "lat": 27.5, "lon": -32.0, "grounds": [ "drifting_mat" ] },
+   { "lat": 35.5, "lon": 8.5, "grounds": [ "sea_cave" ] },
+   { "lat": 23.5, "lon": -8.0, "grounds": [ "black_coast" ] },
+   { "lat": 38.0, "lon": -28.0, "grounds": [ "reef_shelf" ] },
+   { "lat": 3.0, "lon": -15.0, "grounds": [ "tidal_flat" ] },
+   { "lat": 20.0, "lon": -23.0, "grounds": [ "warm_shallows" ] },
+   { "lat": 1.5, "lon": -22.5, "grounds": [ "reed_marsh" ] },
+   { "lat": -7.5, "lon": -39.5, "grounds": [ "high_moor" ] },
+   { "lat": 32.5, "lon": -42.0, "grounds": [ "drifting_mat" ] },
+   { "lat": 36.5, "lon": -5.5, "grounds": [ "sea_cave" ] },
+   { "lat": 28.5, "lon": 12.5, "grounds": [ "black_coast" ] },
+   { "lat": 51.5, "lon": -10.5, "grounds": [ "reef_shelf" ] },
+   { "lat": 3.5, "lon": -42.5, "grounds": [ "tidal_flat" ] },
+   { "lat": 13.0, "lon": -20.5, "grounds": [ "warm_shallows" ] },
+   { "lat": 12.5, "lon": -33.0, "grounds": [ "reed_marsh" ] },
+   { "lat": -11.5, "lon": -23.0, "grounds": [ "high_moor" ] },
+   { "lat": 24.5, "lon": -53.0, "grounds": [ "drifting_mat" ] },
+   { "lat": 17.5, "lon": -41.0, "grounds": [ "sea_cave" ] },
+   { "lat": 20.0, "lon": 2.0, "grounds": [ "black_coast" ] },
+   { "lat": 46.5, "lon": -31.5, "grounds": [ "reef_shelf" ] },
+   { "lat": 14.5, "lon": -4.0, "grounds": [ "tidal_flat" ] }
   ],
   [
-   {
-    "lat": 9,
-    "lon": -11,
-    "grounds": [ "broken_ice" ]
-   },
-   {
-    "lat": -19.5,
-    "lon": -5,
-    "grounds": [ "broken_ice", "brine_pool" ]
-   },
-   {
-    "lat": 5,
-    "lon": 26,
-    "grounds": [ "broken_ice" ]
-   },
-   {
-    "lat": -13.5,
-    "lon": -17,
-    "grounds": [ "pressure_ridge" ]
-   },
-   {
-    "lat": -37,
-    "lon": 4,
-    "grounds": [ "pressure_ridge" ]
-   },
-   {
-    "lat": -9,
-    "lon": 23,
-    "grounds": [ "pressure_ridge" ]
-   },
-   {
-    "lat": 2,
-    "lon": -19,
-    "grounds": [ "blue_crevasse" ]
-   },
-   {
-    "lat": -4.5,
-    "lon": 12.5,
-    "grounds": [ "blue_crevasse" ]
-   },
-   {
-    "lat": 14.5,
-    "lon": 13,
-    "grounds": [ "blue_crevasse" ]
-   },
-   {
-    "lat": -2.5,
-    "lon": -5,
-    "grounds": [ "brine_pool" ]
-   },
-   {
-    "lat": -29,
-    "lon": -13,
-    "grounds": [ "brine_pool" ]
-   },
-   {
-    "lat": -25,
-    "lon": 16,
-    "grounds": [ "brine_pool" ]
-   },
-   {
-    "lat": 18.5,
-    "lon": 21.5,
-    "grounds": [ "plume_field" ]
-   },
-   {
-    "lat": 23.5,
-    "lon": 6,
-    "grounds": [ "plume_field" ]
-   },
-   {
-    "lat": 23,
-    "lon": -10,
-    "grounds": [ "polar_shadow" ]
-   },
-   {
-    "lat": -39,
-    "lon": -12,
-    "grounds": [ "polar_shadow" ]
-   },
-   {
-    "lat": -10.5,
-    "lon": -32,
-    "grounds": [ "blue_crevasse", "pressure_ridge" ]
-   }
+   { "lat": 24.0, "lon": 18.0, "grounds": [ "polar_shadow" ] },
+   { "lat": -14.5, "lon": 20.0, "grounds": [ "broken_ice" ] },
+   { "lat": 14.5, "lon": -4.0, "grounds": [ "pressure_ridge" ] },
+   { "lat": 13.5, "lon": 29.0, "grounds": [ "plume_field" ] },
+   { "lat": -14.0, "lon": -0.5, "grounds": [ "brine_pool" ] },
+   { "lat": 2.5, "lon": -17.0, "grounds": [ "blue_crevasse" ] },
+   { "lat": -36.0, "lon": -28.5, "grounds": [ "polar_shadow" ] },
+   { "lat": 6.5, "lon": 14.5, "grounds": [ "broken_ice" ] },
+   { "lat": -5.0, "lon": -8.0, "grounds": [ "pressure_ridge" ] },
+   { "lat": 15.0, "lon": 20.0, "grounds": [ "plume_field" ] },
+   { "lat": -18.0, "lon": -15.0, "grounds": [ "brine_pool" ] },
+   { "lat": -11.5, "lon": 35.0, "grounds": [ "blue_crevasse" ] },
+   { "lat": 19.5, "lon": 8.5, "grounds": [ "polar_shadow" ] },
+   { "lat": -27.5, "lon": -29.0, "grounds": [ "broken_ice" ] },
+   { "lat": -6.0, "lon": -26.0, "grounds": [ "pressure_ridge" ] },
+   { "lat": 0.5, "lon": 24.0, "grounds": [ "brine_pool" ] },
+   { "lat": -4.0, "lon": 34.0, "grounds": [ "blue_crevasse" ] }
   ],
   [
-   {
-    "lat": -12,
-    "lon": 4,
-    "grounds": [ "acid_shore" ]
-   },
-   {
-    "lat": -23,
-    "lon": 30,
-    "grounds": [ "acid_shore", "salt_pan" ]
-   },
-   {
-    "lat": 13,
-    "lon": 4,
-    "grounds": [ "ash_plain" ]
-   },
-   {
-    "lat": -8,
-    "lon": 14,
-    "grounds": [ "ash_plain", "salt_pan" ]
-   },
-   {
-    "lat": 22,
-    "lon": 18,
-    "grounds": [ "ash_plain", "glass_desert" ]
-   },
-   {
-    "lat": -14.5,
-    "lon": 22,
-    "grounds": [ "lava_tube" ]
-   },
-   {
-    "lat": -28,
-    "lon": 22,
-    "grounds": [ "lava_tube" ]
-   },
-   {
-    "lat": -20,
-    "lon": 8,
-    "grounds": [ "vent_field" ]
-   },
-   {
-    "lat": -6.5,
-    "lon": 26.5,
-    "grounds": [ "vent_field" ]
-   },
-   {
-    "lat": 11,
-    "lon": 35,
-    "grounds": [ "glass_desert" ]
-   },
-   {
-    "lat": 0,
-    "lon": 38,
-    "grounds": [ "glass_desert" ]
-   },
-   {
-    "lat": 5,
-    "lon": 20,
-    "grounds": [ "twilight_ridge" ]
-   },
-   {
-    "lat": -17,
-    "lon": 34,
-    "grounds": [ "twilight_ridge", "salt_pan" ]
-   },
-   {
-    "lat": 18,
-    "lon": 46,
-    "grounds": [ "salt_pan" ]
-   },
-   {
-    "lat": -9,
-    "lon": 50,
-    "grounds": [ "salt_pan", "glass_desert" ]
-   },
-   {
-    "lat": 1,
-    "lon": 5,
-    "grounds": [ "lava_tube", "twilight_ridge" ]
-   }
+   { "lat": -13.5, "lon": 2.5, "grounds": [ "ash_plain" ] },
+   { "lat": -8.0, "lon": 35.5, "grounds": [ "lava_tube" ] },
+   { "lat": -11.5, "lon": 42.5, "grounds": [ "twilight_ridge" ] },
+   { "lat": -21.0, "lon": 14.5, "grounds": [ "salt_pan" ] },
+   { "lat": -30.0, "lon": -3.0, "grounds": [ "acid_shore" ] },
+   { "lat": 15.0, "lon": 35.0, "grounds": [ "vent_field" ] },
+   { "lat": 13.0, "lon": -2.0, "grounds": [ "glass_desert" ] },
+   { "lat": -4.0, "lon": -5.0, "grounds": [ "ash_plain" ] },
+   { "lat": -21.5, "lon": 4.5, "grounds": [ "lava_tube" ] },
+   { "lat": -2.0, "lon": 39.5, "grounds": [ "twilight_ridge" ] },
+   { "lat": -10.0, "lon": -13.5, "grounds": [ "salt_pan" ] },
+   { "lat": -18.5, "lon": 32.5, "grounds": [ "acid_shore" ] },
+   { "lat": -6.5, "lon": 60.5, "grounds": [ "vent_field" ] },
+   { "lat": -8.5, "lon": 21.0, "grounds": [ "glass_desert" ] },
+   { "lat": 4.5, "lon": 31.0, "grounds": [ "ash_plain" ] },
+   { "lat": 4.0, "lon": -8.0, "grounds": [ "lava_tube" ] },
+   { "lat": -18.0, "lon": 48.0, "grounds": [ "twilight_ridge" ] },
+   { "lat": 16.5, "lon": 46.0, "grounds": [ "salt_pan" ] },
+   { "lat": -21.5, "lon": 23.0, "grounds": [ "acid_shore" ] },
+   { "lat": 7.0, "lon": 22.0, "grounds": [ "vent_field" ] },
+   { "lat": -13.0, "lon": 27.5, "grounds": [ "glass_desert" ] }
   ],
   []
  ]

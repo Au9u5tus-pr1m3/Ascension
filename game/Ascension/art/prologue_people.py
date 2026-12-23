@@ -76,47 +76,55 @@ def folds(amp):
     def d(p): return amp * (1.0 * (1 - 2 * np.abs(noise3(p, np.array([9, 5, 9.]), 31))) - .5 + .8 * noise3(p, np.array([14, 26, 14.]), 41) + .35 * noise3(p, np.array([40, 60, 40.]), 51))
     return d
 
-def cloth(b, torso, arm, leg, skirt=0, skirt_y=0, flare=0, cuff=0.012, puff=0, sleeve=1):
+def cloth(b, torso, arm, leg, skirt=0, skirt_y=0, flare=0, cuff=0.012, puff=0, sleeve=1, drape=1.0):
     """Inflated tights, plus a closed skirt for coats and dresses."""
     v, f, w = b.piece('helper-tights'); v2, f2, n = fill(v, f); w2 = near(v, w, v2, 1) if len(v2) != len(v) else w
     A = sum(w2[:, BI[x + s]] for x in ('arm', 'fore', 'hand') for s in ('_L', '_R')); L = sum(w2[:, BI[x + s]] for x in ('thigh', 'shin', 'foot', 'toe') for s in ('_L', '_R')); T = np.clip(1 - A - L, 0, 1); y = v2[:, 1] / b.h
     t = T * torso + A * arm + L * (leg + cuff * np.clip((.26 - y) / .2, 0, 1))
     if puff: t += (T + A) * puff * (0.5 + 0.5 * np.sin(np.where(A > .5, np.abs(v2[:, 0]) * 62 + v2[:, 1] * 30, v2[:, 1] * 78)))
-    o = [(v2 + n * t[:, None], f2, w2, np.where(L > .5, .25, 0.0))]
+    P1 = v2 + n * t[:, None]; e = np.array([(q[i], q[(i + 1) % len(q)]) for q in f2 if len(q) < 9 for i in range(len(q))]); e = np.vstack([e, e[:, ::-1]]); cnt = np.maximum(np.bincount(e[:, 0], minlength=len(v2)), 1)[:, None]; tm = np.maximum(t * .45, .006)
+    k = (drape * np.clip(T + L * .75 + A * .45, 0, 1))[:, None]; n0 = n
+    for _ in range(34 if drape else 0):
+        a = np.zeros_like(P1); np.add.at(a, e[:, 0], P1[e[:, 1]]); P1 = P1 * (1 - k * .8) + a / cnt * k * .8; d = ((P1 - v2) * n0).sum(1); P1 += n0 * np.maximum(tm - d, 0)[:, None]
+    o = [(P1, f2, w2, np.where(L > .5, .25, 0.0))]
     if skirt:
         keep = np.ones(len(V0), bool); keep[:] = b.V[:, 1] > skirt_y * b.h; v, f, w = b.piece('helper-skirt', keep); c = v[:, [0, 2]].mean(0); d = v[:, [0, 2]] - c; k = np.clip((b.h * .6 - v[:, 1]) / (b.h * .5), 0, 1)
         v[:, [0, 2]] = c + d * (1 + flare * k)[:, None] + norm(d) * (skirt + .018 * k * np.sin(np.arctan2(d[:, 1], d[:, 0]) * 9 + 1.3))[:, None]; v2, f2, n = fill(v, f); w2 = near(v, w, v2, 1) if len(v2) != len(v) else w
         o.append((v2, f2, w2, np.zeros(len(v2))))
     return o
-def head_piece(b, hands=True, sub=0, blur=0):
+def head_piece(b, hands=True, sub=0, blur=0, soft=0):
     H = W[:, BI['head']] + W[:, BI['neck']]; N = W[:, BI['hand_L']] + W[:, BI['hand_R']]; o = []
-    v, f, w = b.piece('body', H > .35); v, f, n = fill(v, f, sub); o.append((v, f, None, np.full(len(v), .5)))
+    v, f, w = b.piece('body', H > .35); v, f, n = fill(v, f, sub)
+    if blur:
+        d = (v - b.hc) / b.hr; m = np.linalg.norm(d, axis=1, keepdims=True); fr = np.clip((d[:, 2:3] / np.maximum(m, .01) - .1) / .4, 0, 1) * np.clip((d[:, 1:2] + 1.05) / .25, 0, 1); v = v + ((b.hc + d / np.maximum(m, .01) * b.hr * np.array([.97, 1, 1.07])) - v) * fr * blur
+    if soft:   # keep the profile, lose the eyes and mouth
+        e = np.array([(q[i], q[(i + 1) % len(q)]) for q in f for i in range(len(q))]); e = np.vstack([e, e[:, ::-1]]); cnt = np.maximum(np.bincount(e[:, 0], minlength=len(v)), 1)[:, None]; d = (v - b.hc) / b.hr; k = (np.clip((d[:, 2] - .25) / .35, 0, 1) * np.clip((d[:, 1] + .95) / .3, 0, 1) * np.clip((.75 - d[:, 1]) / .3, 0, 1) * (1 - .55 * np.exp(-(d[:, 0] / .16) ** 2)))[:, None]
+        for _ in range(soft): a = np.zeros_like(v); np.add.at(a, e[:, 0], v[e[:, 1]]); v = v * (1 - k) + a / cnt * k
+    o.append((v, f, None, np.full(len(v), .5)))
     for s in ('L', 'R'):
         if hands: v, f, w = b.piece('body', W[:, BI['hand_' + s]] > .3); v, f, n = fill(v, f); o.append((v, f, None, np.full(len(v), .5)))
     return [(a, q, near(b.V[BODY], W[BODY], a, 2), p) for a, q, _, p in o]
 BODY = np.array(sorted({i for f in G['body'] for i in f}))
 
-def strands(b, style, count, seed=1, width=.0011):
+def strands(b, style, count, seed=1, width=.00058):
     """Hair as fine ribbons, so the outline breaks up against the light."""
-    r = np.random.default_rng(seed); c, R = b.hc, b.hr; vs, fs, uv = [], [], []; n = 0; S = 9
-    while n < count:
-        d = norm(r.normal(size=3)); hair = d[1] > (.42 if d[2] > .35 else -.15 - .35 * max(0, -d[2]))
-        if d[2] <= .35 and d[2] > .1: hair = d[1] > .05
-        if not hair: continue
-        p = c + d * R * 1.0; pts = [p]; k = r.random()
+    r = np.random.default_rng(seed); c, R = b.hc + [0, .004, -.004], b.hr; S = 11; T = np.linspace(0, 1, S + 1); vs, fs, uv = [], [], []
+    for n in range(count):
+        k = r.random()
         if style == 'bob':
-            part = np.sign(p[0] + .02) or 1; v = norm(d * .8 + np.array([part * .5, .35, -.1]) + r.normal(size=3) * .13); L = .30 + .06 * r.random(); end = c[1] - R[1] * (.92 + .22 * r.random()); step = L / S
-            for i in range(S):
-                v = norm(v + np.array([part * -.02, -.52, .05]) + r.normal(size=3) * .07); q = pts[-1] + v * step; e = (q - c) / (R * np.array([1.16, 1.12, 1.16])); m = np.linalg.norm(e * [1, .75 if e[1] < 0 else 1, 1])
-                if m < 1: q = c + (q - c) / max(m, .3)
-                if q[2] > c[2] + R[2] * .55 and q[1] < c[1] + R[1] * .3: q[0] += part * .012
-                if q[1] < end: q[1] = end + (q[1] - end) * .15; q += r.normal(size=3) * .004
-                pts.append(q)
+            # from a side parting down over the skull, then straight down to the jaw, tucked in at the tips
+            ph = r.uniform(-np.pi, np.pi); fr = max(0, 1 - abs(ph) / 1.15); side = 1 if ph > -.25 else -1; th0 = r.uniform(.05, .75) * (1 if fr == 0 else .8); lay = 1.045 + .075 * k; end = r.normal(0, .010)
+            phi = ph + side * fr * (1.25 - abs(ph) * .8) * np.clip(T * 1.5, 0, 1) ** 1.2; low = c[1] - R[1] * (.86 + .10 * max(0, -np.cos(ph))) + end; th = th0 + (np.pi / 2 - th0) * np.clip(T / .5, 0, 1); rr = np.sin(th) * lay; y = np.where(T < .5, c[1] + np.cos(th) * R[1] * lay, c[1] + (low - c[1]) * (T - .5) / .5); tuck = 1 - .13 * np.clip((T - .72) / .28, 0, 1) ** 2 + .05 * np.sin(np.clip((T - .45) / .4, 0, 1) * np.pi)
+            wob = .0035 * np.sin(T * r.uniform(3, 8) + r.uniform(0, 6)) * T; pts = np.stack([c[0] + np.sin(phi) * R[0] * rr * tuck * 1.05 + wob, y, c[2] + np.cos(phi) * R[2] * rr * tuck + wob * .7], 1)
+            if r.random() < .03: pts += (r.normal(0, 1, 3) * .016)[None] * T[:, None] ** 2
         else:
-            v = norm(d * 1.0 + np.array([.25, .5, .28]) + r.normal(size=3) * .42); L = (.034 + .045 * max(0, d[1]) + .02 * max(0, d[2])) * (.6 + .8 * k); step = L / S; bend = r.normal(size=3) * .16
-            for i in range(S): v = norm(v + bend + np.array([0, -.10, .02])); pts.append(pts[-1] + v * step)
-        pts = np.array(pts); t = norm(np.gradient(pts, axis=0)); side = norm(np.cross(t, r.normal(size=3))); wd = width * (1 - .85 * np.linspace(0, 1, S + 1) ** 2) * (.7 + .9 * k)
-        o = len(vs) * 2 * (S + 1); vs.append(np.stack([pts - side * wd[:, None], pts + side * wd[:, None]], 1).reshape(-1, 3)); uv.append(np.stack([np.tile([0, 1], S + 1), np.repeat(np.linspace(0, 1, S + 1), 2)], 1)); fs += [(o + 2 * i, o + 2 * i + 1, o + 2 * i + 3, o + 2 * i + 2) for i in range(S)]; n += 1
+            while True:
+                d = norm(r.normal(size=3))
+                if d[1] > (.52 if d[2] > .45 else .12 if d[2] > .05 else -.42): break
+            sweep = norm(np.array([.55, .12, .45 if d[2] > 0 else -.15]) - d * .55 * d[1]); L = (.020 + .030 * max(0, d[1]) + .014 * max(0, d[2])) * (.65 + .7 * k); v = norm(d * .75 + sweep * .75 + r.normal(size=3) * .20); bend = r.normal(size=3) * .05 + sweep * .10 - np.array([0, .05, 0]); pts = [c + d * R * .985]
+            for i in range(S): v = norm(v + bend); q = pts[-1] + v * L / S; e = np.linalg.norm((q - c) / R); q = c + (q - c) * max(1, 1.0 / max(e, .2)); pts.append(q)
+            pts = np.array(pts)
+        t = norm(np.gradient(pts, axis=0)); sd = norm(np.cross(t, r.normal(size=3))); wd = width * (1 - .85 * T ** 2) * (.7 + .9 * r.random()); o = n * 2 * (S + 1); vs.append(np.stack([pts - sd * wd[:, None], pts + sd * wd[:, None]], 1).reshape(-1, 3)); uv.append(np.stack([np.tile([0, 1], S + 1), np.repeat(T, 2)], 1)); fs += [(o + 2 * i, o + 2 * i + 1, o + 2 * i + 3, o + 2 * i + 2) for i in range(S)]
     return np.vstack(vs), fs, np.vstack(uv)
 
 def emit(name, b, meshes):
@@ -154,12 +162,17 @@ def hood(b, up=True):
         v = v.copy(); fr = np.clip((d[:, 2] - .55) / .3, 0, 1); v[:, 2] -= fr * .085; v[:, 1] += np.where(d[:, 1] < -.3, -.03, 0) + .012 * np.clip(d[:, 1], 0, 1); v[:, 2] -= .02 * np.clip(-d[:, 2], 0, 1); return v
     v, f = egg(b.hc + [0, .0, .008], b.hr + [.030, .032, .034], 30, sh); r = [(v, f, one(len(v), 'head'), np.zeros(len(v)))]
     v, f = egg((b.hc + b.J[BI['neck']]) / 2 + [0, -.055, -.012], np.array([.095, .10, .095]), 20); r.append((v, f, one(len(v), 'neck'), np.zeros(len(v)))); return r
-def cap(b, r=.012, back=0, low=.25, part=.75):
+def cap(b, r=.012, back=0, low=.25, part=.75, rough=0.0):
     def sh(d, v): v = v.copy(); fr = np.clip((d[:, 2] - .3) / .3, 0, 1); v[:, 1] = np.where((v[:, 1] < low * b.hr[1]) & (fr > 0), v[:, 1] * (1 - fr) + low * b.hr[1] * fr, v[:, 1]); v[:, 1] -= back * np.clip(-d[:, 1], 0, 1); return v
-    v, f = egg(b.hc + [0, .006, -.008], b.hr + r, 26, sh); return (v, f, one(len(v), 'head'), np.full(len(v), part))
+    v, f = egg(b.hc + [0, .006, -.008], b.hr + r, 34, sh); v = v + norm(v - b.hc) * (rough * noise3(v, np.array([34, 30, 34.]), 61))[:, None]; return (v, f, one(len(v), 'head'), np.full(len(v), part))
+def bobcap(b):
+    def sh(d, v): v = v.copy(); fr = np.clip((d[:, 2] - .30) / .25, 0, 1) * (d[:, 1] < .62); v[:, 1] = np.where(fr > 0, np.maximum(v[:, 1], .60 * b.hr[1] * fr + v[:, 1] * (1 - fr)), v[:, 1]); v[:, 2] -= fr * .012; k = np.clip(-d[:, 1], 0, 1); v[:, [0, 2]] *= (1 + .22 * k * (1 - k))[:, None]; return v
+    v, f = egg(b.hc + [0, .004, -.006], b.hr * [1.03, 1.02, 1.03], 34, sh); return (v, f, one(len(v), 'head'), np.full(len(v), .75))
 def longhair(b, L=.18):
     def sh(d, v): v = v.copy(); fr = np.clip((d[:, 2] - .25) / .3, 0, 1); v[:, 1] = np.where((v[:, 1] < .3 * b.hr[1]) & (fr > 0), v[:, 1] * (1 - fr) + .3 * b.hr[1] * fr, v[:, 1]); k = np.clip(-d[:, 1], 0, 1) * (1 - fr); v[:, 1] -= L * k; v[:, 0] *= 1 + .12 * k; return v
     v, f = egg(b.hc + [0, .004, -.012], b.hr + .02, 30, sh); w = one(len(v), 'head'); k = np.clip((b.hc[1] - .10 - v[:, 1]) / .12, 0, 1); w *= (1 - .6 * k)[:, None]; w[:, BI['chest']] += .6 * k; return (v, f, w, np.full(len(v), .75))
+def collar(b, r=.074, h=.050, th=.014, tilt=-.004):
+    n = b.J[BI['neck']] + [0, .012, .004]; q = lathe([(r - th * .4, 0), (r + th, 0), (r + th * 1.1, h * .5), (r + th * .7, h), (r - th * .1, h), (r - th * .5, h * .5), (r - th * .4, 0)], 26, cap=False); v = q.v.copy(); v[:, 1] += v[:, 2] * -.14; v = v * [1, 1, 1.08] + n + [0, 0, tilt]; w = one(len(v), 'neck') * .5; w[:, BI['chest']] = .5; return (v, q.f, w, np.zeros(len(v)))
 def boots(b): return [(p[0], p[1], p[2], np.full(len(p[0]), .9)) for p in [(lambda v, f, w: (lambda q: (q[0] + q[2] * .012, q[1], near(b.V[BODY], W[BODY], q[0], 2)))(fill(v, f)))(*b.piece('body', W[:, BI['foot_' + s]] + W[:, BI['toe_' + s]] > .4)) for s in 'LR']]
 def pad(c, r, bone, part=1.0, n=16): v, f = egg(np.asarray(c), np.asarray(r), n); return (v, f, one(len(v), bone), np.full(len(v), part))
 
@@ -167,26 +180,27 @@ man, woman = Body('male', 1.04, .25), Body('female', 1.0)
 print('heights', man.h, woman.h, 'skirt y', V0[[i for f in G['helper-skirt'] for i in f], 1].min(), V0[[i for f in G['helper-skirt'] for i in f], 1].max(), 'hc', man.hc, man.hr)
 want = lambda n: not ONLY or n in ONLY
 if want('noah'):
-    b = man; c = build(b, cloth(b, .020, .016, .015, cuff=.014) + boots(b) + [(lambda e: (e[0], e[1], one(len(e[0]), 'neck'), np.zeros(len(e[0]))))(egg(b.J[BI['neck']] + [0, .035, .006], np.array([.073, .035, .078]), 24))], .008, 34000, 2, folds(.0065))
-    h = join(head_piece(b, True, 1)); hc = cap(b, .006, 0, .38); v, f, uv = strands(b, 'short', 5200); emit('noah', b, [('cloth', *c, None), ('skin', *h, None), ('hair', *hc, None), ('hair', v, f, one(len(v), 'head'), np.full(len(v), .75), uv)])
+    b = man; c = build(b, cloth(b, .024, .018, .018, skirt=.012, skirt_y=.455, flare=.02, cuff=.016) + boots(b) + [(lambda e: (e[0], e[1], one(len(e[0]), 'neck'), np.zeros(len(e[0]))))(egg(b.J[BI['neck']] + [0, .035, .006], np.array([.073, .035, .078]), 24))], .008, 34000, 2, folds(.0065))
+    h = join(head_piece(b, True, 1, 0, 40)); hc = cap(b, .005, 0, .52); v, f, uv = strands(b, 'short', 11000); emit('noah', b, [('cloth', *c, None), ('skin', *h, None), ('hair', *hc, None), ('hair', v, f, one(len(v), 'head'), np.full(len(v), .75), uv)])
 if want('mira'):
-    b = woman; c = build(b, cloth(b, .022, .024, .012, skirt=.012, skirt_y=.27, flare=.18), .008, 34000, 2, folds(.007))
-    h = join(head_piece(b, True, 1)); hc = cap(b, .010, .015, .40); v, f, uv = strands(b, 'bob', 6500); emit('mira', b, [('cloth', *c, None), ('skin', *h, None), ('hair', *hc, None), ('hair', v, f, one(len(v), 'head'), np.full(len(v), .75), uv)])
+    b = woman; c = build(b, cloth(b, .026, .030, .008, skirt=.014, skirt_y=.25, flare=.14, cuff=0) + boots(b), .008, 34000, 2, folds(.007))
+    h = join(head_piece(b, True, 1, 0, 40)); hc = bobcap(b); v, f, uv = strands(b, 'bob', 12000); emit('mira', b, [('cloth', *c, None), ('skin', *h, None), ('hair', *hc, None), ('hair', v, f, one(len(v), 'head'), np.full(len(v), .75), uv)])
 if want('mira_white'):
-    b = woman; sp = [pad(b.J[BI['arm_' + s]] + [0, .022, 0], [.062, .032, .06], 'clav_' + s, 0) for s in 'LR']
-    c = build(b, cloth(b, .018, .015, .020, skirt=.020, skirt_y=.455, flare=.06, cuff=.02) + sp + boots(b), .008, 30000, 3, folds(.004)); h = join(head_piece(b, True, 1)); hc = cap(b, .010, .015, .40); v, f, uv = strands(b, 'bob', 5200)
+    b = woman; sp = [pad(b.J[BI['arm_' + s]] + [0, .018, 0], [.060, .030, .058], 'clav_' + s, 0) for s in 'LR'] + [collar(b, .070, .040, .012)]
+    c = build(b, cloth(b, .022, .017, .022, skirt=.022, skirt_y=.445, flare=.08, cuff=.022) + sp + boots(b), .008, 30000, 3, folds(.004)); h = join(head_piece(b, True, 1, .97, 60)); hc = bobcap(b); v, f, uv = strands(b, 'bob', 5000, 1, .0008)
     emit('mira_white', b, [('cloth', *c, None), ('skin', *h, None), ('hair', *hc, None), ('hair', v, f, one(len(v), 'head'), np.full(len(v), .75), uv)])
 CV, CT = .0125, 3400
 def crowd(name, b, ps, tris=CT, vox=CV, d=.006): emit(name, b, [('body', *build(b, ps, vox, tris, 2, folds(d)), None)]) if want(name) else None
 b = man; crowd('p_hood', b, cloth(b, .034, .027, .024) + head_piece(b)[1:] + hood(b) + boots(b))
-b = Body('male', 1.0); crowd('p_coat', b, cloth(b, .030, .025, .018, skirt=.03, skirt_y=.29, flare=.16) + head_piece(b) + [cap(b, .012)] + boots(b))
-b = woman; crowd('p_fem', b, cloth(b, .028, .022, .014, skirt=.02, skirt_y=.42, flare=.1) + head_piece(b) + [longhair(b)] + boots(b))
-b = Body('male', .97, .1); crowd('p_puff', b, cloth(b, .055, .042, .022, puff=.012) + head_piece(b) + [cap(b, .018, .01, .2, 0.0)] + boots(b) + [pad(b.J[BI['neck']] + [0, .02, -.02], [.12, .05, .11], 'chest', 0, 20)])
+b = Body('male', 1.0); crowd('p_coat', b, cloth(b, .030, .025, .018, skirt=.03, skirt_y=.29, flare=.16) + head_piece(b, True, 0, .93) + [cap(b, .013, 0, .42, .75, .010), collar(b, .080, .060, .018)] + boots(b))
+b = woman; crowd('p_fem', b, cloth(b, .028, .022, .014, skirt=.02, skirt_y=.42, flare=.1) + head_piece(b, True, 0, .93) + [longhair(b)] + boots(b))
+b = Body('male', .97, .1); crowd('p_puff', b, cloth(b, .055, .042, .022, puff=.012) + head_piece(b, True, 0, .93) + [cap(b, .018, .01, .2, 0.0)] + boots(b) + [pad(b.J[BI['neck']] + [0, .02, -.02], [.12, .05, .11], 'chest', 0, 20)])
 b = Body('male', 1.07, .6)
 arm = [pad(b.J[BI['arm_' + s]] + [(.03 if s == 'L' else -.03), .03, 0], [.085, .055, .085], 'clav_' + s) for s in 'LR'] + [pad(b.J[BI['shin_' + s]] + [0, -.02, .055], [.065, .10, .045], 'shin_' + s) for s in 'LR'] + [pad(b.J[BI['fore_' + s]] + [0, 0, -.02], [.055, .055, .055], 'fore_' + s) for s in 'LR']
 def helm(b):
     def sh(d, v): v = v.copy(); v[:, 1] += np.where(d[:, 1] < -.45, .035, 0); v[:, 2] -= .02 * np.clip(-d[:, 1], 0, 1) * np.clip(d[:, 2], 0, 1); return v
     v, f = egg(b.hc + [0, .012, -.004], b.hr + [.045, .035, .045], 30, sh); r = [(v, f, one(len(v), 'head'), np.full(len(v), 1.0))]
-    v, f = egg(b.hc + [0, -.03, .035], b.hr + [.034, -.01, .035], 26); r.append((v, f, one(len(v), 'head'), np.full(len(v), .6))); v, f = egg((b.hc + b.J[BI['neck']]) / 2 + [0, -.05, -.02], np.array([.09, .10, .09]), 18); r.append((v, f, one(len(v), 'neck'), np.zeros(len(v)))); return r
-vest = [pad(b.J[BI['chest']] + [0, .10, .01], [.185, .25, .155], 'chest', 1.0, 26)]
+    v, f = egg(b.hc + [0, -.03, .035], b.hr + [.034, -.01, .035], 26); r.append((v, f, one(len(v), 'head'), np.full(len(v), .6))); v, f = egg((b.hc + b.J[BI['neck']]) / 2 + [0, -.05, -.02], np.array([.09, .10, .09]), 18); r.append((v, f, one(len(v), 'neck'), np.zeros(len(v))))
+    q = tube([b.hc + [0, np.sin(a) * (b.hr[1] + .045), np.cos(a) * (b.hr[2] + .050)] for a in np.linspace(.35, 2.6, 12)], .014, 8, 1, False); r.append((q.v, q.f, one(len(q.v), 'head'), np.full(len(q.v), 1.0))); q = tube([b.hc + [np.sin(a) * (b.hr[0] + .052), -.075 - .02 * abs(np.cos(a)), np.cos(a) * (b.hr[2] + .052)] for a in np.linspace(.9, TAU - .9, 14)], .020, 8, 1, False); r.append((q.v, q.f, one(len(q.v), 'head'), np.full(len(q.v), .9))); q = tube([b.hc + [np.sin(a) * (b.hr[0] + .050), .030 + .01 * np.cos(a), np.cos(a) * (b.hr[2] + .058)] for a in np.linspace(-1.35, 1.35, 12)], .009, 8, 1, False); r.append((q.v, q.f, one(len(q.v), 'head'), np.full(len(q.v), 1.0))); return r
+vest = [(p[0], p[1], p[2], np.full(len(p[0]), 1.0)) for p in cloth(b, .058, .004, .004)[:1]] + [collar(b, .090, .055, .024)] + [pad(b.J[BI['spine']] + [x, -.10, z], [.05, .055, .035], 'hips', .9) for x, z in ((.17, .05), (-.17, .05), (.12, -.13), (-.12, -.13), (.19, -.04))] + [pad(b.J[BI['shin_' + s]] + [0, -.22, .045], [.055, .17, .035], 'shin_' + s) for s in 'LR'] + [pad(b.J[BI['thigh_' + s]] + [.05 if s == 'L' else -.05, -.20, .03], [.06, .13, .075], 'thigh_' + s, .25) for s in 'LR']
 crowd('p_riot', b, cloth(b, .036, .030, .030) + head_piece(b)[1:] + helm(b) + arm + vest + boots(b), 5200, .0115, .003)

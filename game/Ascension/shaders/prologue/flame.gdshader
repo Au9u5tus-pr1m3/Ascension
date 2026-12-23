@@ -10,7 +10,7 @@ void vertex() {
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(p + r * VERTEX.x * s + vec3(0.0, 1.0, 0.0) * VERTEX.y * s * 1.7, 1.0)).xyz;
 }
 void fragment() {
-	vec2 u = UV * 2.0 - 1.0; vec2 w = texture(noise, UV * vec2(0.5, 0.35) + vec2(sd * 5.0, clock * 0.55 + sd)).rg - 0.5; float n = texture(noise, UV * vec2(0.7, 0.4) + w * 0.18 + vec2(sd * 3.0, clock * 0.8)).b; float sh = 1.0 - length(vec2(u.x * (1.15 + 0.6 * (1.0 - UV.y)), u.y * 0.95) + w * 0.65); float d = smoothstep(0.0, 0.55, sh * 1.4 - (1.0 - n) * 0.85);
+	vec2 u = UV * 2.0 - 1.0; vec2 w = texture(noise, UV * vec2(0.5, 0.35) + vec2(sd * 5.0, clock * 0.55 + sd)).rg - 0.5; float n = texture(noise, UV * vec2(0.7, 0.4) + w * 0.18 + vec2(sd * 3.0, clock * 0.8)).b; float sh = 1.0 - length(vec2(u.x * (1.15 + 0.6 * (1.0 - UV.y)), u.y * 0.95) + w * 0.65); float d = smoothstep(0.0, 0.62, sh * 1.35 - (1.0 - n) * 1.25);
 	float heat = clamp(d * (1.15 - life * 0.9), 0.0, 1.0); vec3 c = mix(vec3(0.75, 0.07, 0.01), vec3(1.0, 0.38, 0.05), smoothstep(0.05, 0.45, heat)); c = mix(c, vec3(1.0, 0.80, 0.42), smoothstep(0.45, 1.0, heat));
 	ALBEDO = c * energy * heat * heat; ALPHA = clamp(heat * smoothstep(1.0, 0.75, life) * soften(SCREEN_UV, VERTEX.z, 0.4, INV_PROJECTION_MATRIX), 0.0, 1.0);
 }

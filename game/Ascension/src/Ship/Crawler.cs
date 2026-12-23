@@ -1,0 +1,358 @@
+using Godot;
+
+namespace Ascension;
+
+/// <summary>A line laid over the surfaces of the ship: places, which way is up at each, and how far along.</summary>
+public sealed class Track
+{
+    readonly List<Vector3> _p = new(), _n = new(); readonly List<float> _s = new(), _l = new(), _r = new();
+    public float Length => _s.Count > 0 ? _s[^1] : 0;
+    public int Count => _p.Count;
+    public Vector3 End => _p.Count > 0 ? _p[^1] : Vector3.Zero;
+    public Vector3 EndNormal => _n.Count > 0 ? _n[^1] : Vector3.Up;
+
+    /// <summary>left and right are how much higher the surface is to each side, 0.3 m out.</summary>
+    public void Add(Vector3 p, Vector3 n, float left = 0, float right = 0)
+    {
+        if (_p.Count > 0)
+        {
+            var d = p.DistanceTo(_p[^1]);
+            if (d < 0.004f) { if (_n[^1].Dot(n) > 0.99f) return; d = 0.004f; }
+            _s.Add(_s[^1] + d);
+        }
+        else _s.Add(0);
+        _p.Add(p); _n.Add(n.Normalized()); _l.Add(left); _r.Add(right);
+    }
+    /// <summary>Walk on to a place that may be on another surface: goes by the corner where the two meet.</summary>
+    public void To(Vector3 b, Vector3 nb)
+    {
+        if (_p.Count == 0) { Add(b, nb); return; }
+        var a = _p[^1]; var na = _n[^1]; nb = nb.Normalized();
+        if (na.Dot(nb) < 0.94f && na.Dot(nb) > -0.9f)
+        {
+            var ab = b - a; var d = ab - na * ab.Dot(na); float dn = d.Dot(nb);
+            if (Mathf.Abs(dn) > 1e-4f) { float k = ab.Dot(nb) / dn; if (k is > 0.02f and < 1.6f) { var c = a + d * k; Add(c, na); Add(c, nb); } }
+        }
+        Add(b, nb);
+    }
+    int Seg(float s) { int i = _s.BinarySearch(s); if (i < 0) i = ~i - 1; return Mathf.Clamp(i, 0, Math.Max(0, _s.Count - 2)); }
+    public void Raw(float s, out Vector3 p, out Vector3 n, out Vector3 dir)
+    {
+        if (_p.Count == 1) { p = _p[0]; n = _n[0]; dir = Vector3.Forward; return; }
+        int i = Seg(s); float t = (s - _s[i]) / Mathf.Max(1e-5f, _s[i + 1] - _s[i]);
+        dir = (_p[i + 1] - _p[i]).Normalized(); p = _p[i] + (_p[i + 1] - _p[i]) * t; n = _n[i].Lerp(_n[i + 1], Mathf.Clamp(t, 0, 1)); n = n.LengthSquared() > 1e-6f ? n.Normalized() : _n[i];
+    }
+    /// <summary>Height of the surface beside the line, x metres to starboard of the walker.</summary>
+    public float Lift(float s, float x) { if (_p.Count < 2) return 0; int i = Seg(s); float t = Mathf.Clamp((s - _s[i]) / Mathf.Max(1e-5f, _s[i + 1] - _s[i]), 0, 1); var a = x < 0 ? _l : _r; return Mathf.Lerp(a[i], a[i + 1], t) * Mathf.Clamp(Mathf.Abs(x) / 0.3f, 0, 1.2f); }
+    static readonly (float D, float W)[] Taps = { (-1f, 1f), (-0.5f, 2f), (0f, 3f), (0.5f, 2f), (1f, 1f) };
+    /// <summary>The line with its corners rounded, for the body.</summary>
+    public void Smooth(float s, float r, out Vector3 p, out Vector3 n, out Vector3 dir)
+    {
+        p = Vector3.Zero; n = Vector3.Zero; dir = Vector3.Zero;
+        foreach (var (d, w) in Taps) { Raw(Mathf.Clamp(s + d * r, 0, Length), out var a, out var b, out var c); p += a * w; n += b * w; dir += c * w; }
+        p /= 9f; n = n.LengthSquared() > 1e-5f ? n.Normalized() : Vector3.Up;
+    }
+}
+
+/// <summary>
+/// A six-legged service robot. Its feet stay planted while its body moves; three step while three hold.
+/// Works on floors, walls and ceilings: +Y is away from whatever it stands on, -Z is forward.
+/// CrawlerLife gives it jobs; on its own it stands, looks about and shifts its weight.
+/// </summary>
+public partial class Crawler : Node3D
+{
+    // leg lengths in metres, from art/prop_crawler.py
+    const float Coxa = 0.058f, Femur = 0.172f, Tibia = 0.226f, Ride = 0.205f, Arm1 = 0.130f, Arm2 = 0.112f;
+    public enum Mode { Stand, Walk, Weld, Drill, Inspect, Sleep }
+
+    public Mode Now { get; private set; } = Mode.Stand;
+    /// <summary>Walking pace in metres a second.</summary>
+    public float Pace = 0.34f;
+    /// <summary>0 full motion, 1 every third frame, 2 only the journey is kept.</summary>
+    public int Detail;
+    /// <summary>Leg spread: 1 open, 0.7 for narrow places.</summary>
+    public float Stance = 0.86f;
+    /// <summary>Where Noah's eyes are, or null when he is not about.</summary>
+    public Vector3? Watch;
+    /// <summary>A sideways step to let someone past, in world space.</summary>
+    public Vector3 Aside;
+    public bool Arrived => _track == null;
+    public float Left => _track == null ? 0 : _track.Length - _s;
+    public float Speed => _v;
+    public bool Hold;
+    /// <summary>Let it run by itself, without a CrawlerLife.</summary>
+    public bool Auto = true;
+    /// <summary>Welding, drilling and scanning effects, shared by all.</summary>
+    public WeldFx? Fx;
+
+    sealed class Leg
+    {
+        public Node3D A = null!, B = null!, C = null!; public Vector3 Hip, Home; public Basis Turn; public Vector3 At, Norm = Vector3.Up, From; public float T = 1, Time = 0.2f, Lift = 0.04f; public bool Up; public int Set;
+    }
+    readonly Leg[] _legs = new Leg[6]; Node3D? _body, _eye, _t1, _t2; MeshInstance3D? _glowEye; Vector3 _tool; Transform3D _t2Home;
+    Track? _track; float _s, _v, _clock, _bob, _bobV, _crouch; Vector3 _fwd = Vector3.Forward, _up = Vector3.Up, _at, _off, _lean, _leanV, _sway, _tilt; Quaternion _tiltQ = Quaternion.Identity;
+    float _eyeYaw, _eyePitch, _wantYaw, _wantPitch, _nextLook, _nextTwitch = 3, _blink, _nextBlink = 2, _level = 1, _job, _jobTime, _nextChirp, _lastStep; int _lastSet = 1; bool _placed, _dead; Vector3 _work, _workN, _along; Vector3? _reach; float _reachT; int _skip; float _owed, _lift1; int _tapLeg = -1; float _tapT;
+    readonly RandomNumberGenerator _r = new();
+
+    public override void _Ready()
+    {
+        PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _r.Randomize(); _clock = _r.RandfRange(0, 60); _nextChirp = _r.RandfRange(3, 14);
+        const string path = "res://assets/models/props/crawler.glb";
+        if (!ResourceLoader.Exists(path) || GD.Load<PackedScene>(path) is not { } scene) { GD.Print("[crawler] no model yet"); _dead = true; return; }
+        var m = scene.Instantiate<Node3D>(); AddChild(m); FineMats.Dress(m, 1.8f, 0.45f, 0.86f);
+        _body = m.FindChild("mv_body", true, false) as Node3D; _eye = m.FindChild("mv_eye", true, false) as Node3D; _t1 = m.FindChild("mv_tool_1", true, false) as Node3D; _t2 = m.FindChild("mv_tool_2", true, false) as Node3D; _glowEye = m.FindChild("glow_eye", true, false) as MeshInstance3D;
+        if (_body == null) { _dead = true; return; }
+        if (_t1 != null) _tool = _t1.Position; if (_t2 != null) _t2Home = _t2.Transform;
+        for (int i = 0; i < 6; i++)
+        {
+            var l = new Leg { A = (Node3D)m.FindChild($"mv_leg{i + 1}_a", true, false), B = (Node3D)m.FindChild($"mv_leg{i + 1}_b", true, false), C = (Node3D)m.FindChild($"mv_leg{i + 1}_c", true, false), Set = i % 2 == 0 ? 0 : 1 };
+            l.Hip = l.A.Position; l.Turn = l.A.Basis; var dir = l.Turn * Vector3.Forward; l.Home = new Vector3(l.Hip.X, 0, l.Hip.Z) + dir * (Coxa + 0.195f); _legs[i] = l;
+        }
+        if (!_placed) Place(GlobalPosition, GlobalBasis.Y.Normalized(), -GlobalBasis.Z.Normalized());
+    }
+
+    /// <summary>Put the robot somewhere, feet down.</summary>
+    public void Place(Vector3 at, Vector3 up, Vector3 forward)
+    {
+        _placed = true; _at = at; _up = up.Normalized(); _fwd = Flat(forward, _up); _track = null; _v = 0; _off = Vector3.Zero; if (_dead || _legs[0] == null) return;
+        Root(); foreach (var l in _legs) { l.At = Goal(l, 0, out l.Norm); l.Up = false; l.T = 1; } Solve();
+    }
+    /// <summary>Set the feet down where the robot is now, after a time out of sight.</summary>
+    public void Settle() { if (_dead || _legs[0] == null) return; Root(); foreach (var l in _legs) { l.At = Goal(l, 0, out l.Norm); l.Up = false; l.T = 1; } Solve(); }
+    static Vector3 Flat(Vector3 f, Vector3 up) { f -= up * f.Dot(up); if (f.LengthSquared() < 1e-5f) { f = Mathf.Abs(up.Y) < 0.9f ? Vector3.Up : Vector3.Forward; f -= up * f.Dot(up); } return f.Normalized(); }
+
+    // ------------------------------------------------ orders
+    public Vector3 Spot => _at; public Vector3 Upward => _up; public Vector3 Facing => _fwd;
+    public void Walk(Track t) { if (t.Count < 2 || t.Length < 0.02f) { _track = null; return; } _track = t; _s = 0; Now = Mode.Walk; _reach = null; Fx?.Stop(this); }
+    public void Stand() { Fx?.Stop(this); Now = Mode.Stand; _reach = null; }
+    /// <summary>Lower the body, fold the legs in and dim the eyes.</summary>
+    public void Sleep() { Fx?.Stop(this); Now = Mode.Sleep; _reach = null; }
+    /// <summary>Work on a point on the surface: weld a seam, drill, or sweep a scan over it.</summary>
+    public void Work(Mode how, Vector3 at, Vector3 normal, Vector3 along, float seconds)
+    {
+        Now = how; _work = at; _workN = normal.Normalized(); _along = Flat(along, _workN); _job = 0; _jobTime = seconds; _track = null;
+        if (Detail < 2) Fx?.Start(this, how, at, _workN, _along, seconds);
+    }
+    public bool Working => Now is Mode.Weld or Mode.Drill or Mode.Inspect;
+    public void Chirp(float db = -8) { if (Detail < 1 && _body != null && Sfx.I != null) Sfx.I.At("crawl_chirp", _body, db, _r.RandfRange(0.9f, 1.15f), 9f); _blink = 0.09f; }
+
+    // ------------------------------------------------ every frame
+    public override void _Process(double delta) { if (Auto) Tick((float)delta); }
+
+    public void Tick(float dt)
+    {
+        if (_dead || !_placed) return;
+        dt = Mathf.Min(dt, 0.1f);
+        if (Detail >= 2) { Travel(dt); if (Working) { _job += dt; if (_job >= _jobTime) Stand(); } return; }
+        if (Detail == 1) { _owed += dt; if (++_skip % 3 != 0) return; dt = _owed; _owed = 0; }
+        _clock += dt; Travel(dt); Root(); Step(dt); Body(dt); Eyes(dt); Jobs(dt); Solve();
+    }
+
+    /// <summary>Move along the track: ease off for corners and the end, turn towards the way ahead.</summary>
+    void Travel(float dt)
+    {
+        float want = 0; var up = _up; var fwd = _fwd;
+        if (_track != null)
+        {
+            _track.Smooth(_s, 0.16f, out var p, out var n, out var d); up = n; if (d.LengthSquared() > 1e-5f) fwd = Flat(d, n);
+            float face = Mathf.Clamp((_fwd.Dot(fwd) - 0.35f) / 0.55f, 0, 1), left = _track.Length - _s; want = Hold ? 0 : Mathf.Min(Pace * face, Mathf.Sqrt(2 * 0.55f * Mathf.Max(left, 0)) + 0.01f);
+            _v = Mathf.MoveToward(_v, want, dt * (want > _v ? 0.55f : 1.1f)); _s += _v * dt; _track.Smooth(_s, 0.16f, out p, out n, out d); _at = p; up = n;
+            if (left < 0.012f) { _at = _track.End; up = _track.EndNormal; _track = null; if (Now == Mode.Walk) Now = Mode.Stand; }
+        }
+        else _v = Mathf.MoveToward(_v, 0, dt * 1.2f);
+        _up = _up.Slerp(up, 1 - Mathf.Exp(-dt * 14)).Normalized();
+        var f0 = Flat(_fwd, _up); fwd = Flat(fwd, _up); float a = f0.SignedAngleTo(fwd, _up), most = dt * 1.9f; _fwd = Mathf.Abs(a) > 1e-4f ? f0.Rotated(_up, Mathf.Clamp(a * (1 - Mathf.Exp(-dt * 6)), -most, most)) : f0; _fwd = Flat(_fwd, _up);
+        _off = _off.MoveToward(Aside - _up * Aside.Dot(_up), dt * 0.42f);
+    }
+
+    void Root() => GlobalTransform = new Transform3D(new Basis(_fwd.Cross(_up).Normalized(), _up, -_fwd), _at + _off);
+
+    /// <summary>Where a foot wants to be, a little ahead of now.</summary>
+    Vector3 Goal(Leg l, float ahead, out Vector3 n)
+    {
+        float k = Now == Mode.Sleep ? 0.66f : Stance; var h = new Vector3(l.Home.X * k, 0, l.Home.Z * Mathf.Lerp(1f, k, 0.4f)); var right = _fwd.Cross(_up); var at = _at + _off + right * h.X + _fwd * (-h.Z + ahead); n = _up;
+        if (_track == null) return at;
+        float s = _s - h.Z + ahead; _track.Raw(s, out var p, out var m, out var d); n = m;
+        if (m.Dot(_up) < 0.985f) { var side = d.Cross(m).Normalized(); at = p + side * h.X + _off + m * _track.Lift(s, h.X); }
+        else at -= m * ((at - p - _off).Dot(m) - _track.Lift(s, h.X));
+        return at;
+    }
+
+    void Step(float dt)
+    {
+        float q = Mathf.Clamp(_v / 0.5f, 0, 1), time = Mathf.Lerp(0.30f, 0.17f, q), reach = Mathf.Lerp(0.030f, 0.075f, q); int busy = 0; bool landed = false; float e0 = 0, e1 = 0;
+        foreach (var l in _legs)
+        {
+            if (l.Up)
+            {
+                l.T += dt / l.Time; float t = Mathf.Min(l.T, 1), k = t * t * (3 - 2 * t); var to = Goal(l, _v * (l.Time * (1 - t) + time * 0.95f), out var n);
+                l.At = l.From.Lerp(to, k) + _up.Lerp(n, k).Normalized() * (l.Lift * Mathf.Sin(Mathf.Pi * Mathf.Pow(t, 0.85f))); l.Norm = n;
+                if (l.T >= 1) { l.At = to; l.Up = false; landed = true; } else busy |= 1 << l.Set;
+            }
+        }
+        foreach (var l in _legs) { if (l.Up || _tapLeg >= 0 && _legs[_tapLeg] == l) continue; float e = l.At.DistanceTo(Goal(l, 0, out _)); if (l.Set == 0) e0 = Mathf.Max(e0, e); else e1 = Mathf.Max(e1, e); }
+        if (landed) { _bobV -= 0.05f + 0.05f * q; if (_clock - _lastStep > 0.07f && Detail == 0) { _lastStep = _clock; if (Watch is { } w && Sfx.I != null && w.DistanceSquaredTo(_at) < 49 && _body != null) Sfx.I.At("crawl_step", _body, -13, _r.RandfRange(0.92f, 1.1f), 7f); } }
+        if (busy != 0) return;
+        int set = e0 > e1 + 0.004f ? 0 : e1 > e0 + 0.004f ? 1 : 1 - _lastSet; float worst = Mathf.Max(e0, e1); bool walking = _v > 0.03f || _off.DistanceTo(Aside) > 0.02f;
+        if (walking && worst > reach * 0.6f) set = 1 - _lastSet;
+        if (worst < (walking ? reach : 0.022f)) return;
+        _lastSet = set; foreach (var l in _legs) if (l.Set == set) { l.From = l.At; l.T = 0; l.Time = time * _r.RandfRange(0.94f, 1.06f); l.Lift = Mathf.Lerp(0.030f, 0.046f, q) + (_track != null && l.Norm.Dot(_up) < 0.98f ? 0.05f : 0); l.Up = true; }
+    }
+
+    /// <summary>The body rides on the feet: sways to the three that hold, tips with the ground and with changes of pace.</summary>
+    void Body(float dt)
+    {
+        Vector3 mid = Vector3.Zero, home = Vector3.Zero; float front = 0, back = 0, port = 0, star = 0; int down = 0; var inv = GlobalTransform.AffineInverse();
+        foreach (var l in _legs)
+        {
+            var p = inv * l.At; if (l.Home.Z < -0.05f) front += p.Y; else if (l.Home.Z > 0.05f) back += p.Y; if (l.Home.X < 0) port += p.Y; else star += p.Y;
+            if (!l.Up) { mid += p; home += new Vector3(l.Home.X * Stance, 0, l.Home.Z); down++; }
+        }
+        if (down > 0) { mid /= down; home /= down; }
+        var sway = down is > 0 and < 6 ? new Vector3(home.X * 0.16f, 0, 0) + (mid - home) * 0.25f : (mid - home) * 0.3f; sway.Y = 0; sway = sway.LimitLength(0.03f);
+        float low = Now switch { Mode.Sleep => -0.105f, Mode.Weld => -0.030f, Mode.Drill => -0.045f, Mode.Inspect => -0.012f, _ => 0 }; if (Watch is { } w && w.DistanceTo(_at) < 1.7f && _track == null && Now == Mode.Stand) low -= 0.035f;
+        _crouch = Mathf.Lerp(_crouch, low, 1 - Mathf.Exp(-dt * 3.2f)); float y = (front + back + port + star) / 12f;
+        float breathe = Mathf.Sin(_clock * 1.1f) * 0.0022f, work = Working ? Mathf.Sin(_clock * 5.3f) * 0.0014f : 0;
+        _bobV += (-_bob * 210f - _bobV * 17f) * dt; _bob += _bobV * dt;
+        _sway = _sway.Lerp(sway, 1 - Mathf.Exp(-dt * 9));
+        var lean = new Vector3(Mathf.Atan2((front - back) / 2f, 0.47f) * 0.8f - _lean.X, 0, Mathf.Atan2((star - port) / 3f, 0.6f) * 0.7f);
+        float gaze = Now == Mode.Stand && Watch is { } wn && wn.DistanceTo(_at) < 3.2f ? 0.16f : Now == Mode.Weld ? -0.07f : 0; lean.X += gaze + (_v > 0.02f ? -0.03f * _v / 0.4f : 0);
+        _tilt = _tilt.Lerp(lean, 1 - Mathf.Exp(-dt * 6)); var b = Basis.FromEuler(new Vector3(_tilt.X + Mathf.Sin(_clock * 0.9f) * 0.006f, Mathf.Sin(_clock * 0.53f) * 0.012f * (_v < 0.02f ? 1 : 0), _tilt.Z + _sway.X * 1.1f));
+        _body!.Transform = new Transform3D(b, new Vector3(_sway.X, Ride + _crouch + y + _bob + breathe + work, _sway.Z));
+    }
+
+    void Eyes(float dt)
+    {
+        _nextLook -= dt; _nextBlink -= dt; _blink -= dt; if (_nextBlink < 0) { _blink = 0.08f; _nextBlink = _r.RandfRange(1.5f, 7f); }
+        Vector3? look = Working ? (_reach ?? _work) : Watch is { } w && w.DistanceTo(_at) < 3.4f && Now != Mode.Sleep ? w : null;
+        if (look is { } p && _body != null) { var q = _body.GlobalTransform.AffineInverse() * p - _eye!.Position; _wantYaw = Mathf.Atan2(-q.X, -q.Z); _wantPitch = Mathf.Atan2(q.Y, new Vector2(q.X, q.Z).Length()); if (Mathf.Abs(_wantYaw) > 1.9f) _wantYaw = 0; }
+        else if (_nextLook < 0) { _nextLook = _r.RandfRange(0.5f, 2.6f); bool ahead = _v > 0.05f; _wantYaw = _r.RandfRange(-1, 1) * (ahead ? 0.30f : 0.75f); _wantPitch = _r.RandfRange(-0.35f, ahead ? 0.05f : 0.35f); if (Now == Mode.Sleep) { _wantYaw = 0; _wantPitch = -0.45f; } }
+        float k = 1 - Mathf.Exp(-dt * 16); _eyeYaw = Mathf.Lerp(_eyeYaw, Mathf.Clamp(_wantYaw, -0.8f, 0.8f), k); _eyePitch = Mathf.Lerp(_eyePitch, Mathf.Clamp(_wantPitch, -0.6f, 0.55f), k);
+        if (_eye != null) _eye.Basis = Basis.FromEuler(new Vector3(_eyePitch, _eyeYaw, 0));
+        float lv = Now == Mode.Sleep ? 0.10f + 0.05f * Mathf.Sin(_clock * 0.8f) : _blink > 0 ? 0.02f : 0.9f; if (Mathf.Abs(lv - _level) > 0.02f) { _level = Mathf.Lerp(_level, lv, _blink > 0 ? 1 : 1 - Mathf.Exp(-dt * 8)); _glowEye?.SetInstanceShaderParameter("level", _level); }
+        _nextChirp -= dt; if (_nextChirp < 0) { _nextChirp = _r.RandfRange(9, 34); if (Now != Mode.Sleep && Watch is { } c && c.DistanceTo(_at) < 7) Chirp(-14); }
+    }
+
+    void Jobs(float dt)
+    {
+        if (Working)
+        {
+            _job += dt; float t = Mathf.Clamp(_job / _jobTime, 0, 1), run = Mathf.Clamp((t - 0.10f) / 0.80f, 0, 1);
+            switch (Now)
+            {
+                case Mode.Weld: _reach = _work + _along * (run - 0.5f) * 0.11f + _workN * (0.010f + 0.004f * Mathf.Sin(_clock * 21)) + _workN.Cross(_along) * 0.004f * Mathf.Sin(_clock * 13); break;
+                case Mode.Drill: _reach = _work + _workN * Mathf.Lerp(0.03f, 0.004f, Mathf.Clamp(run * 3, 0, 1)) + new Vector3(_r.Randf() - 0.5f, _r.Randf() - 0.5f, _r.Randf() - 0.5f) * 0.0016f; break;
+                default: _reach = _work + _workN * 0.05f + _along * 0.10f * Mathf.Sin(_job * 0.9f); break;
+            }
+            Fx?.Run(this, run, _t2 != null ? _t2.GlobalTransform * new Vector3(0, 0, -Arm2) : _work, t);
+            if (_job >= _jobTime) { Stand(); if (_r.Randf() < 0.5f) Chirp(-12); }
+        }
+        // small habits while it waits
+        _nextTwitch -= dt;
+        if (_nextTwitch < 0 && _track == null && Now == Mode.Stand && _tapLeg < 0) { _nextTwitch = _r.RandfRange(2.5f, 9f); _tapLeg = _r.Randf() < 0.5f ? 0 : 3; _tapT = 0; _legs[_tapLeg].From = _legs[_tapLeg].At; if (Detail == 0 && Watch is { } w && w.DistanceTo(_at) < 6 && _body != null) Sfx.I?.At("crawl_servo", _body, -16, _r.RandfRange(0.9f, 1.15f), 7f); }
+        if (_tapLeg >= 0)
+        {
+            var l = _legs[_tapLeg]; _tapT += dt; var g = Goal(l, 0, out var n); float t = _tapT / 0.9f, u = Mathf.Sin(Mathf.Clamp(t, 0, 1) * Mathf.Pi), tap = Mathf.Abs(Mathf.Sin(t * Mathf.Pi * 3)) * 0.018f;
+            if (t >= 1 || _track != null || l.Up) { if (!l.Up) { l.At = g; } _tapLeg = -1; } else l.At = l.From.Lerp(g, Mathf.Clamp(t * 1.2f, 0, 1)) + n * (u * 0.03f + tap) + _fwd * u * 0.02f;
+        }
+    }
+
+    // ------------------------------------------------ legs and arm
+    static float Bend(float a, float b, float c) => Mathf.Acos(Mathf.Clamp((a * a + b * b - c * c) / (2 * a * b), -1, 1));
+
+    void Solve()
+    {
+        if (_body == null) return;
+        var g = GlobalTransform * _body.Transform; var inv = g.AffineInverse();
+        foreach (var l in _legs)
+        {
+            var q = l.Turn.Transposed() * (inv * l.At - l.Hip); float yaw = Mathf.Clamp(Mathf.Atan2(-q.X, -q.Z), -1.05f, 1.05f), r = Mathf.Max(0.03f, new Vector2(q.X, q.Z).Length() - Coxa), y = q.Y, d = Mathf.Clamp(Mathf.Sqrt(r * r + y * y), Tibia - Femur + 0.012f, Femur + Tibia - 0.004f);
+            float a = Mathf.Atan2(y, r) + Bend(Femur, d, Tibia), c = -(Mathf.Pi - Bend(Femur, Tibia, d));
+            l.A.Transform = new Transform3D(l.Turn * new Basis(Vector3.Up, yaw), l.Hip); l.B.Transform = new Transform3D(new Basis(Vector3.Right, a), new Vector3(0, 0, -Coxa)); l.C.Transform = new Transform3D(new Basis(Vector3.Right, c), new Vector3(0, 0, -Femur));
+        }
+        if (_t1 == null || _t2 == null) return;
+        _reachT = Mathf.MoveToward(_reachT, _reach == null ? 0 : 1, 0.045f); float k = _reachT * _reachT * (3 - 2 * _reachT), y0 = 0, p0 = -0.35f, e0 = 2.10f;
+        if (_reach is { } at) { var q = inv * at - _tool; float r = new Vector2(q.X, q.Z).Length(), d = Mathf.Clamp(Mathf.Sqrt(r * r + q.Y * q.Y), 0.05f, Arm1 + Arm2 - 0.003f); y0 = Mathf.Clamp(Mathf.Atan2(-q.X, -q.Z), -1.3f, 1.3f); p0 = Mathf.Atan2(q.Y, r) + Bend(Arm1, d, Arm2); e0 = -(Mathf.Pi - Bend(Arm1, Arm2, d)); _last = (y0, p0, e0); }
+        var o = _last; _t1.Transform = new Transform3D(new Basis(Vector3.Up, o.Item1 * k) * new Basis(Vector3.Right, Mathf.Lerp(-0.35f, o.Item2, k)), _tool); _t2.Transform = new Transform3D(new Basis(Vector3.Right, Mathf.Lerp(2.10f, o.Item3, k)), _t2Home.Origin);
+    }
+    (float, float, float) _last = (0, -0.35f, 2.1f);
+}
+
+/// <summary>Arcs, sparks, seams and scan lines for the crawlers. A few of each are made once and lent out.</summary>
+public partial class WeldFx : Node3D
+{
+    sealed class Kit
+    {
+        public Crawler? By; public Crawler.Mode How; public OmniLight3D Light = null!; public MeshInstance3D Arc = null!, Scan = null!; public GpuParticles3D Sparks = null!; public ShaderMaterial ArcMat = null!, ScanMat = null!; public AudioStreamPlayer3D? Sound; public Seam? Seam; public float Flick;
+    }
+    sealed class Seam { public MeshInstance3D Quad = null!; public ShaderMaterial Mat = null!; public float Age; public bool Hot; }
+    readonly List<Kit> _kits = new(); readonly List<Seam> _seams = new(); readonly Random _r = new();
+    /// <summary>How many robots can work with light and sparks at once.</summary>
+    public int Most = 5;
+    float _t; Shader? _seamShader;
+
+    public override void _Ready() { PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; for (int i = 0; i < Most; i++) _kits.Add(Make()); }
+
+    Kit Make()
+    {
+        var k = new Kit { ArcMat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ship/weld_arc.gdshader") }, ScanMat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ship/weld_scan.gdshader") } };
+        k.Light = new OmniLight3D { LightColor = new Color("#a9ccff"), OmniRange = 4.2f, OmniAttenuation = 1.15f, LightEnergy = 0, LightSize = 0.01f, ShadowEnabled = true, ShadowBias = 0.02f, ShadowNormalBias = 0.6f, LightVolumetricFogEnergy = 1.6f, Visible = false }; AddChild(k.Light);
+        k.Arc = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One * 0.62f }, MaterialOverride = k.ArcMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false }; AddChild(k.Arc);
+        k.Scan = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(0.34f, 0.44f) }, MaterialOverride = k.ScanMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false }; AddChild(k.Scan);
+        var pm = new ParticleProcessMaterial { Direction = Vector3.Up, Spread = 58, InitialVelocityMin = 0.7f, InitialVelocityMax = 3.4f, Gravity = new Vector3(0, -9.0f, 0), DampingMin = 0.2f, DampingMax = 1.2f, ScaleMin = 0.5f, ScaleMax = 1.5f, LifetimeRandomness = 0.6f, ParticleFlagAlignY = true };
+        k.Sparks = new GpuParticles3D { Amount = 64, Lifetime = 0.75, Emitting = false, ProcessMaterial = pm, DrawPass1 = new QuadMesh { Size = new Vector2(0.0042f, 0.075f), Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ship/weld_spark.gdshader") } }, VisibilityAabb = new Aabb(new Vector3(-2.5f, -3, -2.5f), new Vector3(5, 5, 5)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, TransformAlign = GpuParticles3D.TransformAlignEnum.YToVelocity }; AddChild(k.Sparks);
+        return k;
+    }
+
+    static Basis Face(Vector3 n, Vector3 x) { x = (x - n * x.Dot(n)).Normalized(); return new Basis(x, n.Cross(x), n); }
+
+    public void Start(Crawler c, Crawler.Mode how, Vector3 at, Vector3 n, Vector3 along, float seconds)
+    {
+        Stop(c); var k = _kits.FirstOrDefault(x => x.By == null); if (k == null) return; k.By = c; k.How = how; k.Light.GlobalPosition = at + n * 0.05f;
+        if (how == Crawler.Mode.Weld)
+        {
+            _seamShader ??= GD.Load<Shader>("res://shaders/ship/weld_seam.gdshader"); var m = new ShaderMaterial { Shader = _seamShader }; m.SetShaderParameter("seed", (float)_r.NextDouble() * 10); m.SetShaderParameter("head", 0f);
+            var mesh = new QuadMesh { Size = new Vector2(0.12f, 0.030f) }; var q = new MeshInstance3D { Mesh = mesh, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }; AddChild(q); q.GlobalTransform = new Transform3D(Face(n, along), at + n * 0.004f); k.Seam = new Seam { Quad = q, Mat = m, Hot = true }; _seams.Add(k.Seam);
+            while (_seams.Count > 14) { _seams[0].Quad.QueueFree(); _seams.RemoveAt(0); }
+        }
+        if (how == Crawler.Mode.Inspect) { k.Scan.GlobalTransform = new Transform3D(Face(n, along), at + n * 0.012f); k.Scan.Visible = true; }
+    }
+
+    /// <summary>Called by the robot each frame while it works. run is 0 to 1 while the tool is on.</summary>
+    public void Run(Crawler c, float run, Vector3 tip, float t)
+    {
+        var k = _kits.FirstOrDefault(x => x.By == c); if (k == null) return; bool on = run is > 0 and < 1;
+        if (k.How == Crawler.Mode.Weld)
+        {
+            // short circuits: the arc stutters, catches, dips
+            float n = (float)_r.NextDouble(); k.Flick = n < 0.10f ? 0.08f : Mathf.Lerp(k.Flick, 0.65f + n * 0.7f, 0.6f); float p = on ? k.Flick : 0;
+            if (on && !k.Arc.Visible) { Sfx.I?.At("weld_start", k.Light, -6, 1, 13); k.Sound = Sfx.I?.Loop("weld_loop", k.Light, -8, 13); }
+            if (!on && k.Arc.Visible) { k.Sound?.QueueFree(); k.Sound = null; Sfx.I?.At("weld_stop", k.Light, -8, 1, 12); }
+            k.Light.Visible = k.Arc.Visible = on; k.Light.LightEnergy = 0.95f * p; k.Light.GlobalPosition = k.Light.GlobalPosition.Lerp(tip + c.Upward * 0.05f, 0.5f); k.Arc.GlobalPosition = tip; k.ArcMat.SetShaderParameter("power", p); k.ArcMat.SetShaderParameter("seed", (float)_r.NextDouble() * 6.28f);
+            k.Sparks.GlobalTransform = new Transform3D(new Basis(new Quaternion(Vector3.Up, c.Upward.Dot(Vector3.Up) < -0.99f ? Vector3.Right : c.Upward)), tip); k.Sparks.Emitting = on; k.Seam?.Mat.SetShaderParameter("head", run);
+        }
+        else if (k.How == Crawler.Mode.Drill)
+        {
+            if (on && k.Sound == null) { k.Sound = Sfx.I?.At("drill", k.Light, -8, (float)(0.95 + _r.NextDouble() * 0.1), 11); if (k.Sound != null) k.Sound.Finished += () => k.Sound = null; k.Light.GlobalPosition = tip; }
+            k.Sparks.GlobalPosition = tip; k.Sparks.Emitting = on && _r.NextDouble() < 0.7;
+        }
+        else { k.Scan.Visible = true; k.ScanMat.SetShaderParameter("at", 0.5f + 0.46f * Mathf.Sin(_t * 1.5f)); k.ScanMat.SetShaderParameter("power", Mathf.Clamp(Mathf.Min(t, 1 - t) * 12, 0, 1)); }
+    }
+
+    public void Stop(Crawler c)
+    {
+        var k = _kits.FirstOrDefault(x => x.By == c); if (k == null) return;
+        if (k.Arc.Visible) Sfx.I?.At("weld_stop", k.Light, -8, 1, 12);
+        if (k.Sound != null && IsInstanceValid(k.Sound)) k.Sound.QueueFree(); k.Sound = null; k.Light.Visible = k.Arc.Visible = k.Scan.Visible = false; k.Sparks.Emitting = false; if (k.Seam != null) k.Seam.Hot = false; k.Seam = null; k.By = null;
+    }
+
+    public override void _Process(double delta)
+    {
+        float d = (float)delta; _t += d;
+        for (int i = _seams.Count - 1; i >= 0; i--)
+        {
+            var s = _seams[i]; if (s.Hot) continue; s.Age += d; if (s.Age < 12) s.Mat.SetShaderParameter("cool", s.Age);
+            if (s.Age > 70) { s.Mat.SetShaderParameter("fade", Mathf.Clamp(1 - (s.Age - 70) / 6, 0, 1)); if (s.Age > 76) { s.Quad.QueueFree(); _seams.RemoveAt(i); } }
+        }
+    }
+}
