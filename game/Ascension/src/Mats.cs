@@ -56,7 +56,7 @@ public static class Mats
         if (name.StartsWith("glow_")) return Glow(name);
         if (name.StartsWith("scr_"))
         {
-            var sc = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ship/screen.gdshader") };
+            var sc = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/screen.gdshader") };
             sc.SetShaderParameter("kind", name switch { "scr_radar" => 0, "scr_bars" => 1, "scr_wave" => 2, "scr_orbit" => 3, "scr_dial" => 5, "scr_key" => 6, "scr_level" => 7, _ => 4 });
             return sc;
         }
@@ -73,7 +73,7 @@ public static class Mats
             case "screen": return new StandardMaterial3D { AlbedoColor = new Color(0.012f, 0.010f, 0.008f), Metallic = 0f, Roughness = 0.12f };
         }
         if (!Table.TryGetValue(name, out var t)) { GD.PushWarning($"No material '{name}', using graphite"); t = Table["graphite"]; }
-        _metal ??= GD.Load<Shader>("res://shaders/metal.gdshader");
+        _metal ??= Keep.Load<Shader>("res://shaders/metal.gdshader");
         var s = new ShaderMaterial { Shader = _metal };
         s.SetShaderParameter("base", new Color(t.Base));
         s.SetShaderParameter("metal", t.Metal); s.SetShaderParameter("rough", t.Rough);
@@ -90,12 +90,12 @@ public static class Mats
     }
 
     /// <summary>A surface with a shader of its own in shaders/ship.</summary>
-    static ShaderMaterial Named(string file) { var s = new ShaderMaterial { Shader = GD.Load<Shader>($"res://shaders/ship/{file}.gdshader") }; Tex(s, "tex_masks", "tex_masks"); return s; }
+    static ShaderMaterial Named(string file) { var s = new ShaderMaterial { Shader = Keep.Load<Shader>($"res://shaders/ship/{file}.gdshader") }; Tex(s, "tex_masks", "tex_masks"); return s; }
 
     static void Tex(ShaderMaterial s, string slot, string file)
     {
         var p = $"res://assets/textures/{file}.png";
-        if (ResourceLoader.Exists(p)) s.SetShaderParameter(slot, GD.Load<Texture2D>(p));
+        if (ResourceLoader.Exists(p)) s.SetShaderParameter(slot, Keep.Load<Texture2D>(p));
     }
 
     static Material Glow(string name)
@@ -111,16 +111,16 @@ public static class Mats
             "glow_life" => (new Color(0.55f, 0.95f, 0.22f), 2.6f),
             _ => (new Color(1f, 0.7f, 0.4f), 3f),
         };
-        var s = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/glow.gdshader") };
+        var s = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/glow.gdshader") };
         s.SetShaderParameter("tint", c); s.SetShaderParameter("energy", e);
         return s;
     }
 
     static Material Glass(Color tint, float rough, float haze, float shine = 1f)
     {
-        var s = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/glass.gdshader") };
+        var s = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/glass.gdshader") };
         s.SetShaderParameter("tint", tint); s.SetShaderParameter("rough", rough); s.SetShaderParameter("haze", haze); s.SetShaderParameter("shine", shine);
-        if (ResourceLoader.Exists("res://assets/textures/tex_masks.png")) s.SetShaderParameter("tex_masks", GD.Load<Texture2D>("res://assets/textures/tex_masks.png"));
+        if (ResourceLoader.Exists("res://assets/textures/tex_masks.png")) s.SetShaderParameter("tex_masks", Keep.Load<Texture2D>("res://assets/textures/tex_masks.png"));
         return s;
     }
 

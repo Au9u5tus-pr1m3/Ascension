@@ -24,7 +24,7 @@ public partial class SpaceCraft : Node3D
 
     public void Fly(float lat, float lon, bool down, float seconds)
     {
-        _spark ??= GD.Load<Shader>("res://shaders/space/spark.gdshader"); _trail ??= GD.Load<Shader>("res://shaders/space/trail.gdshader");
+        _spark ??= Keep.Load<Shader>("res://shaders/space/spark.gdshader"); _trail ??= Keep.Load<Shader>("res://shaders/space/trail.gdshader");
         var f = new Flight { Lat = lat, Lon = lon, Down = down, Time = Mathf.Max(1.5f, seconds), Body = new Node3D() };
         f.Spark = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One }, MaterialOverride = new ShaderMaterial { Shader = _spark, RenderPriority = -40 }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(-Vector3.One * 9000, Vector3.One * 18000) };
         f.Ribbon = new ArrayMesh(); f.Trail = new MeshInstance3D { Mesh = f.Ribbon, MaterialOverride = new ShaderMaterial { Shader = _trail, RenderPriority = -50 }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, TopLevel = true, CustomAabb = new Aabb(-Vector3.One * 200000, Vector3.One * 400000) };

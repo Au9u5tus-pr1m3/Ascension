@@ -47,11 +47,11 @@ static class PortSide
     public static Vector3? Eye(Node3D n) => n.IsInsideTree() && n.GetViewport()?.GetCamera3D() is { } c ? n.GlobalTransform.AffineInverse() * c.GlobalPosition : null;
     /// <summary>Is Noah's body in this module's space, inside a box?</summary>
     public static bool Inside(Node3D n, Vector3 lo, Vector3 hi) => Eye(n) is { } p && p.X > lo.X && p.X < hi.X && p.Y > lo.Y && p.Y < hi.Y && p.Z > lo.Z && p.Z < hi.Z;
-    public static Texture2D? Tex(string f) { var p = $"res://assets/textures/{f}.png"; return ResourceLoader.Exists(p) ? GD.Load<Texture2D>(p) : null; }
+    public static Texture2D? Tex(string f) { var p = $"res://assets/textures/{f}.png"; return ResourceLoader.Exists(p) ? Keep.Load<Texture2D>(p) : null; }
     public static ShaderMaterial? Shade(string file, params (string, Variant)[] set)
     {
         var p = $"res://shaders/ship/{file}.gdshader"; if (!ResourceLoader.Exists(p)) { GD.Print($"[ark] no shader {file}"); return null; }
-        var m = new ShaderMaterial { Shader = GD.Load<Shader>(p) }; foreach (var (k, v) in set) m.SetShaderParameter(k, v);
+        var m = new ShaderMaterial { Shader = Keep.Load<Shader>(p) }; foreach (var (k, v) in set) m.SetShaderParameter(k, v);
         foreach (var (slot, tex) in new[] { ("tex_masks", "tex_masks"), ("tex_cloth_n", "pat_cloth_n"), ("tex_cast_n", "pat_cast_n"), ("tex_scratch_n", "tex_scratch_n") }) if (Tex(tex) is { } t) m.SetShaderParameter(slot, t);
         return m;
     }

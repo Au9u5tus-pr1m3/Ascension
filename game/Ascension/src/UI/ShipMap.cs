@@ -18,9 +18,9 @@ public partial class ShipMap : CanvasLayer
     /// <summary>Ride there: a short dark, the sound of the sled, and he steps off at the stop.</summary>
     public static async void Ride(string place)
     {
-        if (Ark.I is not { } ark || !ark.Places.TryGetValue(place, out var m) || Noah.I is not { } n) return; n.CanMove = n.CanUse = false; Sfx.I.Play("sled_start", -4); await Hud.I.Fade(1, 0.8f); await ark.ToSignal(ark.GetTree().CreateTimer(0.7), SceneTreeTimer.SignalName.Timeout);
+        if (Ark.I is not { } ark || !ark.Places.TryGetValue(place, out var m) || Noah.I is not { } n) return; n.CanMove = n.CanUse = false; Sfx.I.Play("sled_start", -4); var run = Sfx.I.Swell("sled_loop", -6, 1.1f); await Hud.I.Fade(1, 0.8f); await ark.ToSignal(ark.GetTree().CreateTimer(0.7), SceneTreeTimer.SignalName.Timeout);
         var slot = Ark.Map.First(s => s.Key == place); var b = new Basis(Vector3.Up, Mathf.DegToRad(slot.Yaw)); var (at, yaw) = place switch { "glass_bridge" => (slot.At + new Vector3(0.9f, 0.02f, -1.5f), 0f), "grove" => (slot.At + new Vector3(0, 0.02f, 1.0f), 180f), "cabin" => (slot.At + new Vector3(-0.3f, 0.02f, 7f), 90f), "crown" => (new Vector3(0.35f, 0.02f, -5f), 0f), "waking_pod" => (new Vector3(26, 0.02f, 0.4f), 0f), _ => (slot.At + b * new Vector3(0, 0.02f, slot.Id == "node" ? 0 : 0.7f), slot.Yaw + 180f) };
-        n.Place(at, yaw); Sfx.I.Play("sled_stop", -4); await ark.ToSignal(ark.GetTree().CreateTimer(0.8), SceneTreeTimer.SignalName.Timeout); n.CanMove = n.CanUse = true; await Hud.I.Fade(0, 0.9f);
+        n.Place(at, yaw); Sfx.I.Fade(run, 0.6f); Sfx.I.Play("sled_stop", -4); await ark.ToSignal(ark.GetTree().CreateTimer(0.8), SceneTreeTimer.SignalName.Timeout); n.CanMove = n.CanUse = true; await Hud.I.Fade(0, 0.9f);
     }
 }
 

@@ -142,7 +142,7 @@ internal sealed class ProFolk
     public readonly ArrayMesh Mesh = new(); public readonly Vector3[] J = new Vector3[ProPeople.N]; public ImageTexture? Bones; readonly string _name;
     public ProFolk(string name)
     {
-        _name = name; var ps = GD.Load<PackedScene>($"res://assets/models/prologue/{name}.glb"); if (ps == null) { GD.PushWarning($"[prologue] missing person {name}"); return; }
+        _name = name; var ps = Keep.Load<PackedScene>($"res://assets/models/prologue/{name}.glb"); if (ps == null) { GD.PushWarning($"[prologue] missing person {name}"); return; }
         var root = ps.Instantiate(); var sk = root.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().First(); for (int i = 0; i < ProPeople.N; i++) J[i] = sk.GetBoneGlobalRest(sk.FindBone(ProPeople.Names[i])).Origin;
         foreach (var mi in root.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
         {
@@ -180,7 +180,7 @@ internal sealed partial class ProLead : Node3D
     public ProLead(string name, Color cloth, Color legs, Color through)
     {
         Body = PKit.Shade("figure", ("cloth", cloth), ("legs", legs)); Hair = PKit.Shade("hair", ("through", through));
-        var ps = GD.Load<PackedScene>($"res://assets/models/prologue/{name}.glb"); if (ps == null) return; var root = ps.Instantiate<Node3D>(); AddChild(root); _sk = root.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().First();
+        var ps = Keep.Load<PackedScene>($"res://assets/models/prologue/{name}.glb"); if (ps == null) return; var root = ps.Instantiate<Node3D>(); AddChild(root); _sk = root.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().First();
         for (int i = 0; i < ProPeople.N; i++) { _b[i] = _sk.FindBone(ProPeople.Names[i]); var r = _sk.GetBoneGlobalRest(_b[i]); _j[i] = r.Origin; _g[i] = r.Basis; }
         foreach (var mi in root.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()) { mi.MaterialOverride = mi.Name.ToString().StartsWith("hair") && mi.Name != "hair" ? Hair : Body; mi.ExtraCullMargin = 1; }
     }

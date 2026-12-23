@@ -141,7 +141,7 @@ public sealed partial class ListenSheet : Control
     public ListenSheet() { } public ListenSheet(ListenStation s) => _s = s;
     public override void _Ready()
     {
-        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; _mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ui/spectrum.gdshader") };
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; _mat = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ui/spectrum.gdshader") };
         AddChild(new ListenDark(this) { ShowBehindParent = true, MouseFilter = MouseFilterEnum.Ignore }); _band = new ColorRect { Material = _mat, MouseFilter = MouseFilterEnum.Ignore, ShowBehindParent = true }; AddChild(_band);
     }
     Rect2 Band() { float w = Size.X * 0.66f, h = Size.Y * 0.13f; return new Rect2((Size.X - w) / 2, Size.Y * 0.525f, w, h); }

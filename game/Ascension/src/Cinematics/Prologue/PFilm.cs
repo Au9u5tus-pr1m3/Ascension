@@ -38,10 +38,10 @@ internal sealed partial class ProFilm : CanvasLayer
         Eye = new Camera3D { KeepAspect = Camera3D.KeepAspectEnum.Width, Attributes = _lens, Current = true, PhysicsInterpolationMode = Node.PhysicsInterpolationModeEnum.Off }; Stage.AddChild(Eye);
         _titleVp = new SubViewport { TransparentBg = true, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always, GuiDisableInput = true }; AddChild(_titleVp); Titles = new ProTitleCard(); _titleVp.AddChild(Titles);
         _accum = new SubViewport { Disable3D = true, UseHdr2D = true, RenderTargetClearMode = SubViewport.ClearMode.Never, RenderTargetUpdateMode = SubViewport.UpdateMode.Always, GuiDisableInput = true }; AddChild(_accum);
-        _mixMat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/prologue/accum.gdshader") }; _mix = new ColorRect { Material = _mixMat }; _accum.AddChild(_mix);
+        _mixMat = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/prologue/accum.gdshader") }; _mix = new ColorRect { Material = _mixMat }; _accum.AddChild(_mix);
         _halo = new SubViewport { Disable3D = true, UseHdr2D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always, GuiDisableInput = true }; AddChild(_halo);
-        _haloMat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/prologue/halo.gdshader") }; _haloRect = new ColorRect { Material = _haloMat }; _halo.AddChild(_haloRect);
-        _grade = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/prologue/grade.gdshader") }; _screen = new ColorRect { Material = _grade, MouseFilter = Control.MouseFilterEnum.Ignore }; AddChild(_screen);
+        _haloMat = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/prologue/halo.gdshader") }; _haloRect = new ColorRect { Material = _haloMat }; _halo.AddChild(_haloRect);
+        _grade = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/prologue/grade.gdshader") }; _screen = new ColorRect { Material = _grade, MouseFilter = Control.MouseFilterEnum.Ignore }; AddChild(_screen);
         Fit(true); _mixMat.SetShaderParameter("pic", Stage.GetTexture()); _haloMat.SetShaderParameter("pic", _accum.GetTexture()); _grade.SetShaderParameter("pic", _accum.GetTexture()); _grade.SetShaderParameter("halo", _halo.GetTexture()); _grade.SetShaderParameter("titles", _titleVp.GetTexture());
         _lens.DofBlurFarEnabled = _lens.DofBlurNearEnabled = true; _lens.DofBlurFarTransition = _lens.DofBlurNearTransition = -1;
     }

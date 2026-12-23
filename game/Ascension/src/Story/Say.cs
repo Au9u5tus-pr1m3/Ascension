@@ -84,7 +84,7 @@ public partial class Say : Node
             var (l, done) = item; Game.I.S.Heard.Add(l.Id);
             double seconds = 1.1 + l.Text.Length * 0.052;
             foreach (var ext in new[] { ".ogg", ".mp3", ".wav" })
-                if (ResourceLoader.Exists($"res://assets/voice/{l.Id}{ext}") && GD.Load<AudioStream>($"res://assets/voice/{l.Id}{ext}") is { } a) { _voice.Stream = a; _voice.Play(); seconds = a.GetLength() + 0.15; break; }
+                if (ResourceLoader.Exists($"res://assets/voice/{l.Id}{ext}") && Keep.Load<AudioStream>($"res://assets/voice/{l.Id}{ext}") is { } a) { _voice.Stream = a; _voice.Play(); seconds = a.GetLength() + 0.15; break; }
             Hud.I.Caption(l.Who, l.Text);
             await ToSignal(GetTree().CreateTimer(seconds / Haste, true, false, true), SceneTreeTimer.SignalName.Timeout);
             if (epoch != _epoch) { done.TrySetResult(); return; }

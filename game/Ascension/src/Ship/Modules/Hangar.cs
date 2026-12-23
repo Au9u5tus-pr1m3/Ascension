@@ -83,7 +83,7 @@ public partial class Hangar : ArkModule
 
     void LoadCraft()
     {
-        const string path = "res://assets/models/props/descender.glb"; if (!ResourceLoader.Exists(path) || GD.Load<PackedScene>(path) is not { } scene) { GD.Print("[hangar] no craft model yet"); return; }
+        const string path = "res://assets/models/props/descender.glb"; if (!ResourceLoader.Exists(path) || Keep.Load<PackedScene>(path) is not { } scene) { GD.Print("[hangar] no craft model yet"); return; }
         for (int i = 0; i < 4; i++)
         {
             if (Mark($"craft_{i + 1}") is not { } m) continue; var c = _c[i]; var n = Make(scene, false); var parent = c.Sled ?? this; parent.AddChild(n); n.GlobalTransform = GlobalTransform * m.At * Transform3D.Identity.Scaled(Vector3.One * CraftScale); c.Craft = n;

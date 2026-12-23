@@ -57,7 +57,7 @@ static class SpineGlow
     /// <summary>The sealed relays wake and doze one by one, each at its own pace.</summary>
     public static void Relays(ArkModule m)
     {
-        if (m.Part("glow_relays") is not MeshInstance3D r || GD.Load<Shader>("res://shaders/ship/fibre.gdshader") is not { } sh) return;
+        if (m.Part("glow_relays") is not MeshInstance3D r || Keep.Load<Shader>("res://shaders/ship/fibre.gdshader") is not { } sh) return;
         if (_relay == null) { _relay = new ShaderMaterial { Shader = sh }; _relay.SetShaderParameter("mode", 1); _relay.SetShaderParameter("wave", 0f); _relay.SetShaderParameter("tint", new Color(1f, 0.50f, 0.13f)); _relay.SetShaderParameter("energy", 2.4f); }
         for (int i = 0; i < r.Mesh.GetSurfaceCount(); i++) r.SetSurfaceOverrideMaterial(i, _relay);
     }

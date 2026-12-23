@@ -102,7 +102,7 @@ public partial class Crawler : Node3D
     {
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _r.Randomize(); _clock = _r.RandfRange(0, 60); _nextChirp = _r.RandfRange(3, 14);
         const string path = "res://assets/models/props/crawler.glb";
-        if (!ResourceLoader.Exists(path) || GD.Load<PackedScene>(path) is not { } scene) { GD.Print("[crawler] no model yet"); _dead = true; return; }
+        if (!ResourceLoader.Exists(path) || Keep.Load<PackedScene>(path) is not { } scene) { GD.Print("[crawler] no model yet"); _dead = true; return; }
         var m = scene.Instantiate<Node3D>(); AddChild(m); FineMats.Dress(m, 1.8f, 0.45f, 0.70f); FineMats.Dust(1.8f, 0.45f, 0.70f, 0.22f); FineMats.Nicks(1.8f, 0.45f, 0.70f, 0.05f);
         _body = m.FindChild("mv_body", true, false) as Node3D; _eye = m.FindChild("mv_eye", true, false) as Node3D; _t1 = m.FindChild("mv_tool_1", true, false) as Node3D; _t2 = m.FindChild("mv_tool_2", true, false) as Node3D; _glowEye = m.FindChild("glow_eye", true, false) as MeshInstance3D;
         if (_body == null) { _dead = true; return; }
@@ -308,12 +308,12 @@ public partial class WeldFx : Node3D
 
     Kit Make()
     {
-        var k = new Kit { ArcMat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ship/weld_arc.gdshader") }, ScanMat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ship/weld_scan.gdshader") } };
+        var k = new Kit { ArcMat = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/weld_arc.gdshader") }, ScanMat = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/weld_scan.gdshader") } };
         k.Light = new OmniLight3D { LightColor = new Color("#a9ccff"), OmniRange = 4.2f, OmniAttenuation = 1.15f, LightEnergy = 0, LightSize = 0.01f, ShadowEnabled = true, ShadowBias = 0.02f, ShadowNormalBias = 0.6f, LightVolumetricFogEnergy = 1.6f, Visible = false }; AddChild(k.Light);
         k.Arc = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One * 0.62f }, MaterialOverride = k.ArcMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false }; AddChild(k.Arc);
         k.Scan = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(0.34f, 0.44f) }, MaterialOverride = k.ScanMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false }; AddChild(k.Scan);
         var pm = new ParticleProcessMaterial { Direction = Vector3.Up, Spread = 58, InitialVelocityMin = 0.7f, InitialVelocityMax = 3.4f, Gravity = new Vector3(0, -9.0f, 0), DampingMin = 0.2f, DampingMax = 1.2f, ScaleMin = 0.5f, ScaleMax = 1.5f, LifetimeRandomness = 0.6f, ParticleFlagAlignY = true };
-        k.Sparks = new GpuParticles3D { Amount = 64, Lifetime = 0.75, Emitting = false, ProcessMaterial = pm, DrawPass1 = new QuadMesh { Size = new Vector2(0.0042f, 0.075f), Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ship/weld_spark.gdshader") } }, VisibilityAabb = new Aabb(new Vector3(-2.5f, -3, -2.5f), new Vector3(5, 5, 5)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, TransformAlign = GpuParticles3D.TransformAlignEnum.YToVelocity }; AddChild(k.Sparks);
+        k.Sparks = new GpuParticles3D { Amount = 64, Lifetime = 0.75, Emitting = false, ProcessMaterial = pm, DrawPass1 = new QuadMesh { Size = new Vector2(0.0042f, 0.075f), Material = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/weld_spark.gdshader") } }, VisibilityAabb = new Aabb(new Vector3(-2.5f, -3, -2.5f), new Vector3(5, 5, 5)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, TransformAlign = GpuParticles3D.TransformAlignEnum.YToVelocity }; AddChild(k.Sparks);
         return k;
     }
 
@@ -324,7 +324,7 @@ public partial class WeldFx : Node3D
         Stop(c); var k = _kits.FirstOrDefault(x => x.By == null); if (k == null) return; k.By = c; k.How = how; k.Light.GlobalPosition = at + n * 0.05f;
         if (how == Crawler.Mode.Weld)
         {
-            _seamShader ??= GD.Load<Shader>("res://shaders/ship/weld_seam.gdshader"); var m = new ShaderMaterial { Shader = _seamShader }; m.SetShaderParameter("seed", (float)_r.NextDouble() * 10); m.SetShaderParameter("head", 0f);
+            _seamShader ??= Keep.Load<Shader>("res://shaders/ship/weld_seam.gdshader"); var m = new ShaderMaterial { Shader = _seamShader }; m.SetShaderParameter("seed", (float)_r.NextDouble() * 10); m.SetShaderParameter("head", 0f);
             var mesh = new QuadMesh { Size = new Vector2(0.12f, 0.030f) }; var q = new MeshInstance3D { Mesh = mesh, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }; AddChild(q); q.GlobalTransform = new Transform3D(Face(n, along), at + n * 0.004f); k.Seam = new Seam { Quad = q, Mat = m, Hot = true }; _seams.Add(k.Seam);
             while (_seams.Count > 14) { _seams[0].Quad.QueueFree(); _seams.RemoveAt(0); }
         }

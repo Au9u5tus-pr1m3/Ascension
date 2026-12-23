@@ -40,7 +40,7 @@ public partial class Approach : ArkModule
         if (Mathf.Abs(_at - want) > 0.01f) { Sfx.I.At("lift_start", _pad ?? this); await Slide(_at, want, 1.4f, false); Sfx.I.At("lift_stop", _pad ?? this); }
         var c = GlobalTransform * (_pad0 with { Y = up ? 0 : Rise }); var from = n.GlobalPosition; float yaw0 = n.Look.X;
         float t = 0; while (t < 1) { t = Mathf.Min(1, t + await Tick() / 0.95f); float k = t * t * (3 - 2 * t); n.GlobalPosition = new Vector3(Mathf.Lerp(from.X, c.X, k), c.Y, Mathf.Lerp(from.Z, c.Z, k)); }
-        Sfx.I.At("lift_start", n); await Slide(want, 1 - want, 5.2f, true); Sfx.I.At("lift_stop", n);
+        Sfx.I.At("lift_start", n); var hum = Sfx.I.Swell("lift_loop", -2); await Slide(want, 1 - want, 5.2f, true); Sfx.I.Fade(hum, 0.35f); Sfx.I.At("lift_stop", n);
         var off = up ? Crown.I?.At("use_lift").Origin ?? c + new Vector3(0.95f, 0, 0) : GlobalTransform * new Vector3(-0.35f, 0, 3.0f); from = n.GlobalPosition; off.Y = from.Y;
         t = 0; while (t < 1) { t = Mathf.Min(1, t + await Tick() / 0.9f); float k = t * t * (3 - 2 * t); n.GlobalPosition = from.Lerp(off, k); }
         n.CanMove = true; n.CanUse = true; _busy = false;

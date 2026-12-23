@@ -35,5 +35,16 @@ public partial class Flight : Node
         if (SpaceView.I is { } v) { v.Thrust = _th; v.Brake = _br; }
         Jolt = Mathf.MoveToward(Jolt, 0, d * 0.012f); if (Noah.I != null) Noah.I.Tremor = _th * _th * 0.0052f + _br * 0.0034f + Jolt;
         if (GlassBridge.I?.Helm is { } h) h.Lever = Mathf.Max(_th, 0);
+        Hull(d);
+    }
+
+    // the hull finds its size: a tick of metal somewhere near, now and then, and one long groan when the engines first lean on it
+    Node3D? _spot; float _tick = 24, _groan; bool _leaning; readonly RandomNumberGenerator _r = new();
+    void Hull(float d)
+    {
+        if (Noah.I is not { } n || Outside.I is { On: true }) return; float load = Mathf.Max(_th, _br); _groan = Mathf.Max(0, _groan - d);
+        if (load > 0.45f && !_leaning) { _leaning = true; if (_groan <= 0) { _groan = 40; Sfx.I.Play("hull_groan", -7, _r.RandfRange(0.94f, 1.04f), "Ship"); } } else if (load < 0.15f) _leaning = false;
+        _tick -= d * (1 + 5 * load); if (_tick > 0) return; _tick = _r.RandfRange(18, 60); if (_spot == null) { _spot = new Node3D(); AddChild(_spot); }
+        float a = _r.RandfRange(0, Mathf.Tau); _spot.GlobalPosition = n.GlobalPosition + new Vector3(Mathf.Cos(a) * _r.RandfRange(4, 9), _r.RandfRange(-1, 5), Mathf.Sin(a) * _r.RandfRange(4, 9)); Sfx.I.At("hull_tick", _spot, -2, _r.RandfRange(0.9f, 1.08f), 26);
     }
 }

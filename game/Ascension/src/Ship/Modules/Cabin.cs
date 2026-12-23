@@ -41,7 +41,7 @@ public partial class Cabin : ArkModule
         ["wood.rail"] = () => PortSide.Shade("cabin_wood", ("along", new Vector3(0.7f, 0, 0.7f)), ("pith", new Vector3(-5f, 0.4f, 7f)), ("rings", 26f), ("polish", 0.75f), ("early", C("#6e4325")), ("late", C("#371d0f"))),
         ["wood.rx"] = () => Rail(new Vector3(1, 0, 0)), ["wood.ry"] = () => Rail(new Vector3(0, 1, 0)), ["wood.rz"] = () => Rail(new Vector3(0, 0, 1)),
         ["wood.chair"] = () => PortSide.Shade("cabin_wood", ("along", new Vector3(0, 1, 0.12f)), ("pith", new Vector3(-7.02f, 0, 8.50f)), ("rings", 70f), ("polish", 0.7f), ("early", C("#80512c")), ("late", C("#432512")), ("worn", 1f)),
-        ["glow_mira"] = () => { var s = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/glow.gdshader") }; s.SetShaderParameter("tint", new Color(1f, 0.80f, 0.52f)); s.SetShaderParameter("energy", 2.4f); return s; },
+        ["glow_mira"] = () => { var s = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/glow.gdshader") }; s.SetShaderParameter("tint", new Color(1f, 0.80f, 0.52f)); s.SetShaderParameter("energy", 2.4f); return s; },
     };
     static Material? Rail(Vector3 along) => PortSide.Shade("cabin_wood", ("along", along), ("pith", new Vector3(-5.03f, 0.71f, 7.04f)), ("rings", 60f), ("polish", 0.75f), ("early", C("#6e4325")), ("late", C("#3b2011")), ("worn", 0.9f));
     static readonly Dictionary<string, Material?> Made = new();

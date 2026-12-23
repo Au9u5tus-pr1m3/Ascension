@@ -46,7 +46,7 @@ public partial class Sfx : Node
         {
             list = new();
             if (_files.TryGetValue(cue, out var files))
-                foreach (var f in files) if (GD.Load<AudioStream>($"res://assets/audio/{f}") is { } s) list.Add(s);
+                foreach (var f in files) if (Keep.Load<AudioStream>($"res://assets/audio/{f}") is { } s) list.Add(s);
             _cues[cue] = list;
         }
         if (list.Count == 0) { if (_missing.Add(cue)) GD.Print($"[sfx] no sound for '{cue}'"); return null; }
@@ -89,6 +89,10 @@ public partial class Sfx : Node
         var p = new AudioStreamPlayer { Stream = s, VolumeDb = db, Bus = bus }; AddChild(p); p.Play();
         return p;
     }
+
+    /// <summary>A loop that swells up while something moves, everywhere. Hand it to Fade when the thing stops.</summary>
+    public AudioStreamPlayer? Swell(string cue, float db = 0, float seconds = 0.7f, string bus = "Fx") { var p = Bed(cue, -40, bus); if (p != null) CreateTween().TweenProperty(p, "volume_db", db, seconds).SetEase(Tween.EaseType.Out); return p; }
+    public void Fade(AudioStreamPlayer? p, float seconds = 0.5f) { if (p == null || !IsInstanceValid(p)) return; var t = CreateTween(); t.TweenProperty(p, "volume_db", -50f, seconds).SetEase(Tween.EaseType.In); t.TweenCallback(Callable.From(() => { if (IsInstanceValid(p)) p.QueueFree(); })); }
 
     static AudioStreamPlayer3D Make3D(AudioStream s, float db, float pitch, float range) => new()
     { Stream = s, VolumeDb = db, PitchScale = pitch, MaxDistance = range, UnitSize = range * 0.22f, Bus = "Fx", AttenuationFilterCutoffHz = 9000, AttenuationFilterDb = -18 };

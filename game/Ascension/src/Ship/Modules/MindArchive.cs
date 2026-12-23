@@ -24,7 +24,7 @@ public partial class MindArchive : ArkModule
     protected override void Built()
     {
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
-        if (Part("glow_pips") is MeshInstance3D pips && GD.Load<Shader>("res://shaders/ship/fibre.gdshader") is { } sh)
+        if (Part("glow_pips") is MeshInstance3D pips && Keep.Load<Shader>("res://shaders/ship/fibre.gdshader") is { } sh)
         {
             var m = new ShaderMaterial { Shader = sh };
             m.SetShaderParameter("mode", 1); m.SetShaderParameter("tint", new Color(0.25f, 0.95f, 0.62f)); m.SetShaderParameter("energy", 10f);

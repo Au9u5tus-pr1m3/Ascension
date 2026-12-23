@@ -168,7 +168,7 @@ public partial class WakingPod : ArkModule
         if (_glass is not GeometryInstance3D g) return;
         _wiped = new byte[Fine * Fine]; _wipedTex = ImageTexture.CreateFromImage(Image.CreateFromData(Fine, Fine, false, Image.Format.R8, _wiped));
         _ice = new ShaderMaterial { Shader = new Shader { Code = Ice } }; _ice.SetShaderParameter("wiped", _wipedTex); _ice.SetShaderParameter("ferns", Ferns());
-        foreach (var (slot, f) in new[] { ("tex_masks", "tex_masks"), ("tex_n", "tex_scratch_n") }) { var p = $"res://assets/textures/{f}.png"; if (ResourceLoader.Exists(p)) _ice.SetShaderParameter(slot, GD.Load<Texture2D>(p)); }
+        foreach (var (slot, f) in new[] { ("tex_masks", "tex_masks"), ("tex_n", "tex_scratch_n") }) { var p = $"res://assets/textures/{f}.png"; if (ResourceLoader.Exists(p)) _ice.SetShaderParameter(slot, Keep.Load<Texture2D>(p)); }
         g.MaterialOverride = _ice; g.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
     }
     static readonly (float X, float Y, float R, float S)[] Pads = [(-0.046f, 0.066f, 0.0165f, 0.85f), (-0.016f, 0.081f, 0.0175f, 1f), (0.015f, 0.078f, 0.0175f, 0.95f), (0.044f, 0.060f, 0.0155f, 0.8f), (-0.024f, 0.012f, 0.030f, 0.75f), (0.020f, 0.008f, 0.029f, 0.62f), (0.002f, -0.036f, 0.030f, 0.45f), (0.070f, 0.004f, 0.015f, 0.5f)];

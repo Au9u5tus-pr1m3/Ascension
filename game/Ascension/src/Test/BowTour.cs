@@ -9,7 +9,7 @@ namespace Ascension;
 /// </summary>
 public partial class BowTour : Node3D
 {
-    public override void _Ready() { AddChild(GD.Load<PackedScene>("res://scenes/ark.tscn").Instantiate()); _ = Go(); }
+    public override void _Ready() { AddChild(Keep.Load<PackedScene>("res://scenes/ark.tscn").Instantiate()); _ = Go(); }
     async Task Wait(double s) => await ToSignal(GetTree().CreateTimer(s), SceneTreeTimer.SignalName.Timeout);
     async Task Go()
     {

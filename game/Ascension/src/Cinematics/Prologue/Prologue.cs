@@ -21,7 +21,7 @@ public partial class Prologue : Node3D
     {
         ProcessMode = ProcessModeEnum.Always; SkipHold = 0; PausedNow = Waiting = false; Game.I.HoldClock = true; Hud.I.Clean = true; Hud.I.Bars(1); if (!Test) Input.MouseMode = Input.MouseModeEnum.Hidden;
         PKit.Reset(); ProPeople.Reset(); _film = new ProFilm(); AddChild(_film); _shots = ProShotList.Make(_film);
-        _sound = new AudioStreamPlayer { Bus = "Master" }; AddChild(_sound); if (ResourceLoader.Exists("res://assets/audio/prologue/prologue.ogg")) _sound.Stream = GD.Load<AudioStream>("res://assets/audio/prologue/prologue.ogg");
+        _sound = new AudioStreamPlayer { Bus = "Master" }; AddChild(_sound); if (ResourceLoader.Exists("res://assets/audio/prologue/prologue.ogg")) _sound.Stream = Keep.Load<AudioStream>("res://assets/audio/prologue/prologue.ogg");
         try { foreach (var c in JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://assets/audio/prologue/captions.json")).RootElement.EnumerateArray()) _cues.Add((c[0].GetDouble(), c[1].GetDouble(), c[2].GetString() ?? "")); } catch (Exception e) { GD.PushWarning($"[prologue] captions: {e.Message}"); }
         if (Shot.I.Args.TryGetValue("at", out var at)) _t = Shot.F(at);
         if (Shot.I.Args.TryGetValue("sheet", out var sh)) { _sheet = sh.Split(',').Select(Shot.F).ToArray(); _sheetPath = Shot.I.Arg("into", "/tmp/prologue"); _t = _sheet[0]; }

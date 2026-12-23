@@ -20,7 +20,7 @@ public partial class FibreArch : ArkModule
     protected override void Built()
     {
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
-        if (GD.Load<Shader>("res://shaders/ship/fibre.gdshader") is { } sh)
+        if (Keep.Load<Shader>("res://shaders/ship/fibre.gdshader") is { } sh)
         {
             _glass = new ShaderMaterial { Shader = sh }; _near = new ShaderMaterial { Shader = new Shader { Code = sh.Code.Replace("#define SWAY", "#define CLEAR").Replace("shadows_disabled;", "shadows_disabled, depth_prepass_alpha;") } };   // the twelve near ones are clear, and hold still so their shadows can be kept
             _near.SetShaderParameter("radius", 0.0034f); _near.SetShaderParameter("spacing", 1.1f); _near.SetShaderParameter("speed", 0.75f); _near.SetShaderParameter("busy", 0.95f); _near.SetShaderParameter("tail", 5.5f); _near.SetShaderParameter("energy", 4.2f);

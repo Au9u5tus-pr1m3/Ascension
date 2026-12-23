@@ -69,7 +69,7 @@ public partial class TestExterior : Node3D
     async Task Craft()
     {
         _v?.SetMode(SpaceView.Mode.Cruise); await Wait(0.6); if (GetWorld3D().Environment is { } env) env.VolumetricFogEnabled = false; var sun = new DirectionalLight3D { RotationDegrees = new(-38, 40, 0), LightEnergy = 1.4f, ShadowEnabled = true, LightColor = new("#fff0dc") }; AddChild(sun);
-        if (GD.Load<PackedScene>("res://assets/models/props/descender.glb")?.Instantiate() is Node3D d)
+        if (Keep.Load<PackedScene>("res://assets/models/props/descender.glb")?.Instantiate() is Node3D d)
         {
             AddChild(d); Mats.Dress(d); int k = 0; foreach (var fit in new[] { "", "mv_fit_armour", "mv_fit_drill", "mv_fit_tanks" })
             {

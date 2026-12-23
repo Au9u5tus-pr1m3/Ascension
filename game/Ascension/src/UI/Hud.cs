@@ -29,9 +29,9 @@ public partial class Hud : CanvasLayer
     public override void _EnterTree()
     {
         I = this; Layer = 50; ProcessMode = ProcessModeEnum.Always;
-        Sans = GD.Load<Font>("res://assets/fonts/Barlow-Medium.ttf");
-        SansBold = GD.Load<Font>("res://assets/fonts/BarlowSemiCondensed-SemiBold.ttf");
-        Mono = GD.Load<Font>("res://assets/fonts/IBMPlexMono-Medium.ttf");
+        Sans = Keep.Load<Font>("res://assets/fonts/Barlow-Medium.ttf");
+        SansBold = Keep.Load<Font>("res://assets/fonts/BarlowSemiCondensed-SemiBold.ttf");
+        Mono = Keep.Load<Font>("res://assets/fonts/IBMPlexMono-Medium.ttf");
         _root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore }; _root.SetAnchorsPreset(Control.LayoutPreset.FullRect); AddChild(_root);
 
         _barTop = Rect(Colors.Black); _barBottom = Rect(Colors.Black);

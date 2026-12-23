@@ -38,7 +38,7 @@ public static class FineMats
     /// <summary>A material holding every surface in the table. fine gives the detail size for each surface name.</summary>
     public static ShaderMaterial Build(string shader, Func<string, float> size, float bump, float tone, float paintWear)
     {
-        int k = Order.Length; Vector4[] a = new Vector4[k], b = new Vector4[k], c = new Vector4[k], d = new Vector4[k], e = new Vector4[k]; var m = new ShaderMaterial { Shader = GD.Load<Shader>($"res://shaders/ship/{shader}.gdshader") };
+        int k = Order.Length; Vector4[] a = new Vector4[k], b = new Vector4[k], c = new Vector4[k], d = new Vector4[k], e = new Vector4[k]; var m = new ShaderMaterial { Shader = Keep.Load<Shader>($"res://shaders/ship/{shader}.gdshader") };
         for (int i = 0; i < k; i++)
         {
             float fine = size(Order[i]);
@@ -50,7 +50,7 @@ public static class FineMats
             d[i] = new(F("wear_rough", 0.3f), F("scale", 1) * fine, F("bump", 0.6f) * bump, F("vary", 0.1f)); e[i] = new(F("pattern"), F("pattern_scale", 1) * fine, F("pattern_strength") * bump, F("clear"));
         }
         m.SetShaderParameter("m_base", a); m.SetShaderParameter("m_surf", b); m.SetShaderParameter("m_worn", c); m.SetShaderParameter("m_more", d); m.SetShaderParameter("m_pat", e);
-        foreach (var (slot, file) in new[] { ("tex_masks", "tex_masks"), ("tex_scratch_n", "tex_scratch_n"), ("tex_pattern_n", "pat_cast_n") }) { var f = $"res://assets/textures/{file}.png"; if (ResourceLoader.Exists(f)) m.SetShaderParameter(slot, GD.Load<Texture2D>(f)); }
+        foreach (var (slot, file) in new[] { ("tex_masks", "tex_masks"), ("tex_scratch_n", "tex_scratch_n"), ("tex_pattern_n", "pat_cast_n") }) { var f = $"res://assets/textures/{file}.png"; if (ResourceLoader.Exists(f)) m.SetShaderParameter(slot, Keep.Load<Texture2D>(f)); }
         return m;
     }
 }
@@ -104,7 +104,7 @@ public partial class HandRig : Node3D
     public override void _Ready()
     {
         const string path = "res://assets/models/props/hand.glb";
-        if (!ResourceLoader.Exists(path) || GD.Load<PackedScene>(path) is not { } scene) { GD.Print("[hand] no model yet"); return; }
+        if (!ResourceLoader.Exists(path) || Keep.Load<PackedScene>(path) is not { } scene) { GD.Print("[hand] no model yet"); return; }
         var model = scene.Instantiate<Node3D>(); AddChild(model); FineMats.Dress(model, 3.4f, 0.7f, 0.80f); FineMats.Nicks(3.4f, 0.7f, 0.80f, 0.07f); Quiet(model);
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _hand = model.FindChild("mv_hand", true, false) as Node3D; _arm = model.FindChild("mv_arm", true, false) as Node3D;
         for (int f = 0; f < 5; f++) for (int j = 0; j < 3; j++) { var n = model.FindChild($"mv_f{f}_{j + 1}", true, false) as Node3D; _finger[f, j] = n; if (n != null) _home[f, j] = n.Transform.Basis; }

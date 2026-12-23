@@ -58,12 +58,12 @@ public partial class Exterior : Node3D
         _engine = Glow("plume_glow"); _engine.SetShaderParameter("cold", new Color("#2c5fae")); _engine.SetShaderParameter("idle", 0.35f); _engine.SetShaderParameter("peak", 3.0f);
     }
     void Sync() { ShowFor(global::Ascension.Outside.I is { On: true }); Snap(); }
-    static ShaderMaterial Glow(string s) => new() { Shader = GD.Load<Shader>($"res://shaders/ship/{s}.gdshader") };
+    static ShaderMaterial Glow(string s) => new() { Shader = Keep.Load<Shader>($"res://shaders/ship/{s}.gdshader") };
 
     /// <summary>Load one model. Parts the test accepts are drawn again in the mirror for the port side.</summary>
     void Add(string file, List<Node3D> to, Func<string, bool> both)
     {
-        var p = $"res://assets/models/ext/{file}.glb"; if (!ResourceLoader.Exists(p) || GD.Load<PackedScene>(p) is not { } s) { GD.Print($"[exterior] no model yet: {file}"); return; }
+        var p = $"res://assets/models/ext/{file}.glb"; if (!ResourceLoader.Exists(p) || Keep.Load<PackedScene>(p) is not { } s) { GD.Print($"[exterior] no model yet: {file}"); return; }
         var a = s.Instantiate<Node3D>(); AddChild(a); Dress(a); to.Add(a);
         var b = new Node3D { Name = file + "_port", Scale = new Vector3(-1, 1, 1) }; AddChild(b); to.Add(b); int n = 0;
         foreach (var c in a.GetChildren()) if (c is Node3D d && (both(d.Name) || d.Name.ToString().StartsWith("glow_jet"))) { b.AddChild(d.Duplicate()); n++; }
@@ -98,7 +98,7 @@ public partial class Exterior : Node3D
     /// <summary>Another ship of the fleet, dressed and burning gently: harvester, forge, cradle, seedrunner, lantern, warden, or the descender with its gear up. Null when the model is missing. Bow is -Z.</summary>
     public static Node3D? Ship(string id, float burn = 0.35f)
     {
-        var p = $"res://assets/models/ext/{id}.glb"; if (!ResourceLoader.Exists(p) || GD.Load<PackedScene>(p) is not { } s) { GD.Print($"[exterior] no ship called {id}"); return null; }
+        var p = $"res://assets/models/ext/{id}.glb"; if (!ResourceLoader.Exists(p) || Keep.Load<PackedScene>(p) is not { } s) { GD.Print($"[exterior] no ship called {id}"); return null; }
         Lights(); var n = s.Instantiate<Node3D>(); n.Name = id; Dress(n, false);
         foreach (var c in n.GetChildren()) if (c is MeshInstance3D m && c.Name.ToString().StartsWith("glow_engine"))
         {

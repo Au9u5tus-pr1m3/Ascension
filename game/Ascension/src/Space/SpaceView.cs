@@ -93,7 +93,7 @@ public partial class SpaceView : Node3D
     static Texture2D? Tex(string file)
     {
         var p = $"res://assets/textures/space/{file}";
-        if (ResourceLoader.Exists(p)) return GD.Load<Texture2D>(p);
+        if (ResourceLoader.Exists(p)) return Keep.Load<Texture2D>(p);
         GD.PushWarning($"Space picture missing: {file}"); return null;
     }
 
@@ -109,7 +109,7 @@ public partial class SpaceView : Node3D
 
     static ShaderMaterial Make(string name)
     {
-        var m = new ShaderMaterial { Shader = GD.Load<Shader>($"res://shaders/space/{name}.gdshader"), RenderPriority = -100 };
+        var m = new ShaderMaterial { Shader = Keep.Load<Shader>($"res://shaders/space/{name}.gdshader"), RenderPriority = -100 };
         foreach (var n in Needs[name])
         {
             var p = n.Split('='); var t = Tex($"{p[^1]}.{(p[^1] == "rings" ? "png" : "jpg")}");

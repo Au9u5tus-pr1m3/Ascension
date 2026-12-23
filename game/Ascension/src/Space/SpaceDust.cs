@@ -10,7 +10,7 @@ public partial class SpaceDust : Node3D
 
     public override void _Ready()
     {
-        _mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/space/dust.gdshader"), RenderPriority = -60 };
+        _mat = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/space/dust.gdshader"), RenderPriority = -60 };
         var mesh = new QuadMesh { Size = Vector2.One, Material = _mat };
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = mesh, InstanceCount = Count };
         var r = new RandomNumberGenerator { Seed = 4401 };
