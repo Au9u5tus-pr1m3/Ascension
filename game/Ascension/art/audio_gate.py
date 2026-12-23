@@ -10,13 +10,13 @@ def _series(n, r, f0, parts, slow=(.03, .16), pair=.12, ch=2):
         for s in (-1, 1):
             f = float(snap(f0 * k + s * pair * r.uniform(.6, 1.3), n)); ph = TAU * f * t + r.uniform(0, 6) + .5 * wander(n, .1, .8, r)
             if bend: ph = ph + TAU * np.cumsum(f * (2 ** (bend * wander(n, .035, .12, r) / 1200) - 1)) / SR
-            v = a * w * np.sin(ph); y += pan(v, s * r.uniform(.2, .75))
+            v = a * w * np.sin(ph); y += pan(v, s * r.uniform(.2, .75) * min(1., f / 260))
     return y
 @cue("gate_far", "gate", -38, 2, True, note="Barely there: a low fifth that beats once every six seconds, and a thread of air.")
 def gate_far(c):
     r = rng(c["name"]); n = loopn(29.8); t = tt(n); y = np.zeros((2, n))
     for f, a in ((36.7, 1.), (55., .9), (110., .30), (146.8, .22), (220., .12), (330.3, .05)):
-        for s, p in ((-1, -.5), (1, .5)): g = float(snap(f + s * .0838, n)); y += pan(a * np.sin(TAU * g * t + r.uniform(0, 6)) * (1 + .25 * wander(n, .04, .3, r)), p)
+        for s, p in ((-1, -.5), (1, .5)): g = float(snap(f + s * .0838, n)); y += pan(a * np.sin(TAU * g * t + r.uniform(0, 6)) * (1 + .25 * wander(n, .04, .3, r)), p * min(1., f / 260))
     air_ = np.stack([drone(n, (np.array([293.7, 440, 660.6, 880]) * q, 1.4, np.array([1, .8, .4, .2])), r) for q in (1, 1.002)]); y = unit(y) + .16 * air_ * (.4 + .6 * np.clip(wander(n, .04, .2, r) + .3, 0, 1)) + .20 * unit(cnoise(n, [(20, -10), (40, 0), (120, -6), (500, -22), (3000, -48)], r, 2)); return y + .6 * np.stack([cconv(y[i], space("gate", 2)[i]) for i in range(2)])
 @cue("gate_near", "gate", -19, 2, True, note="A ring a thousand kilometres wide. Huge, consonant, and one voice in it keeps leaning off the note.", q=.6)
 def gate_near(c):
@@ -73,7 +73,7 @@ def cross_silence(c):
     r = rng(c["name"]); n = ns(8.); t = tt(n); y = np.zeros((2, n))
     for f, a in ((3135.96, .11), (3140.3, .07), (2093., .05)): y += pan(a * np.sin(TAU * f * t) * np.exp(-t / 1.7) * (1 + .2 * wander(n, .5, 3, r)), r.uniform(-.4, .4))
     for t0 in (1.3, 3.05, 4.9): add(y, stereo(boom(r, 41, .3, .7, .2, .04)), t0, .50); add(y, stereo(boom(r, 37, .24, .6, .2, .04)), t0 + .33, .30)
-    y += .11 * cnoise(n, [(30, -4), (60, 0), (200, -8), (900, -20), (4000, -40)], r, 2) * np.interp(t, [0, 1, 7, 8], [0, 1, 1, .6]); br = paint(n, lambda q, f: (hump(f, 760, .7) + .4 * hump(f, 2100, .6)) * np.exp(-((q - 6.3) / .55) ** 2), r, 2, 1024); return y + .10 * br
+    y += .045 * cnoise(n, [(30, -4), (60, 0), (200, -8), (900, -20), (4000, -40)], r, 2) * np.interp(t, [0, 1, 7, 8], [0, 1, 1, .6]); br = paint(n, lambda q, f: (hump(f, 760, .7) + .4 * hump(f, 2100, .6)) * np.exp(-((q - 6.3) / .55) ** 2), r, 2, 1024); return y + .10 * br
 @cue("cross_arrive", "gate", -14, 2, win=1., note="20 s. Release: another sun. The great chord opens from the ground up and is allowed to fade.", q=.6)
 def cross_arrive(c):
     r = rng(c["name"]); D = Desk(21.); D.put(stereo(boom(r, 31, 2.6, 3.6, .7, .02)), .02, .9, .3); im = paint(ns(3.), lambda q, f: lowp(f, 200 + 7000 * np.exp(-q / .5), 9) * np.exp(-q / .8) * np.clip(q / .03, 0, 1), r, 2, 1024); D.put(im, 0, .16, .8)

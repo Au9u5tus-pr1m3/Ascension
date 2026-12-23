@@ -55,7 +55,7 @@ public partial class Shot : Node
         if (_cam != null && !_cam.Current) _cam.MakeCurrent();
         if (_t < _next) return;
         int count = int.Parse(Arg("count", "1"));
-        Grab(count > 1 ? path.Replace(".png", $"_{_n:00}.png") : path);
+        Grab(count > 1 ? path.Insert(path.LastIndexOf('.'), $"_{_n:00}") : path);
         _n++; _next += F(Arg("every", "1"));
         if (_n >= count) { SaveLog(path); GetTree().Quit(); }
     }

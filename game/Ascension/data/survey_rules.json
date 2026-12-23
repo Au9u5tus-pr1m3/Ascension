@@ -8,7 +8,7 @@
   "climb": 11,
   "awayClimb": 16,
   "hold": 18,
-  "turnaround": 52,
+  "turnaround": 56,
   "answerDays": 46,
   "eventChance": 0.31,
   "warnAt": [ 0.25, 0.05 ],
@@ -22,7 +22,7 @@
   "hurtFactor": 1.6,
   "hurtLoss": 0.5,
   "roundGrowth": 0.16,
-  "findBase": 0.62,
+  "findBase": 0.58,
   "deepWithout": 0.35,
   "slots": 3,
   "wiltWarn": 40,
@@ -194,7 +194,6 @@
    "id": "tidal_flat",
    "name": "Tidal flat",
    "world": 0,
-   "lat": [ -30, 34 ],
    "hazards": { "Tide": 1.0, "Animals": 0.5, "Storm": 0.5, "Toxins": 0.2 },
    "forms": [ "Film", "Shell", "Thread" ]
   },
@@ -202,7 +201,6 @@
    "id": "reef_shelf",
    "name": "Reef shelf",
    "world": 0,
-   "lat": [ -26, 26 ],
    "hazards": { "Tide": 0.7, "Animals": 0.8, "Storm": 0.5 },
    "forms": [ "Shell", "Swimmer", "Lantern" ]
   },
@@ -210,7 +208,6 @@
    "id": "black_coast",
    "name": "Black coast",
    "world": 0,
-   "lat": [ -42, 40 ],
    "hazards": { "Storm": 0.9, "Tide": 0.6, "Quakes": 0.6 },
    "forms": [ "Shell", "Seed", "Spore" ]
   },
@@ -218,7 +215,6 @@
    "id": "reed_marsh",
    "name": "Reed marsh",
    "world": 0,
-   "lat": [ -20, 30 ],
    "hazards": { "Toxins": 0.9, "Animals": 0.7, "Vents": 0.4, "Storm": 0.3 },
    "forms": [ "Frond", "Spore", "Swimmer" ]
   },
@@ -226,7 +222,6 @@
    "id": "river_mouth",
    "name": "River mouth",
    "world": 0,
-   "lat": [ -30, 36 ],
    "hazards": { "Tide": 0.7, "Animals": 0.6, "Toxins": 0.4, "Storm": 0.4 },
    "forms": [ "Seed", "Thread", "Film" ]
   },
@@ -234,7 +229,6 @@
    "id": "warm_shallows",
    "name": "Warm shallows",
    "world": 0,
-   "lat": [ -22, 22 ],
    "hazards": { "Animals": 1.0, "Toxins": 0.4, "Tide": 0.5 },
    "forms": [ "Swimmer", "Lantern", "Film" ]
   },
@@ -242,7 +236,6 @@
    "id": "high_moor",
    "name": "High moor",
    "world": 0,
-   "lat": [ 20, 44 ],
    "hazards": { "Storm": 0.9, "Cold": 0.7, "Dust": 0.3, "Animals": 0.3 },
    "forms": [ "Frond", "Spore", "Seed" ]
   },
@@ -250,7 +243,6 @@
    "id": "drifting_mat",
    "name": "Drifting mat",
    "world": 0,
-   "lat": [ -34, 20 ],
    "hazards": { "Storm": 0.8, "Animals": 0.8, "Toxins": 0.5 },
    "forms": [ "Frond", "Lantern", "Thread" ]
   },
@@ -258,7 +250,6 @@
    "id": "sea_cave",
    "name": "Sea cave",
    "world": 0,
-   "lat": [ -40, 40 ],
    "hazards": { "Tide": 1.0, "Quakes": 0.6, "Animals": 0.5 },
    "forms": [ "Lantern", "Shell", "Film" ]
   },
@@ -266,7 +257,6 @@
    "id": "pressure_ridge",
    "name": "Pressure ridge",
    "world": 1,
-   "lat": [ -36, 36 ],
    "hazards": { "ThinIce": 0.7, "Quakes": 1.0, "Cold": 0.7 },
    "forms": [ "Crystal", "Thread" ]
   },
@@ -274,7 +264,6 @@
    "id": "blue_crevasse",
    "name": "Blue crevasse",
    "world": 1,
-   "lat": [ -40, 40 ],
    "hazards": { "ThinIce": 0.8, "Cold": 0.9, "Quakes": 0.5 },
    "forms": [ "Crystal", "Lantern" ]
   },
@@ -282,7 +271,6 @@
    "id": "brine_pool",
    "name": "Brine pool",
    "world": 1,
-   "lat": [ -24, 24 ],
    "hazards": { "ThinIce": 1.0, "Vents": 0.6, "Toxins": 0.5 },
    "forms": [ "Thread", "Swimmer" ]
   },
@@ -290,7 +278,6 @@
    "id": "plume_field",
    "name": "Plume field",
    "world": 1,
-   "lat": [ -44, -18 ],
    "hazards": { "Vents": 1.0, "Cold": 0.6, "Dust": 0.6, "Quakes": 0.4 },
    "forms": [ "Crystal", "Spore" ]
   },
@@ -298,7 +285,6 @@
    "id": "polar_shadow",
    "name": "Polar shadow",
    "world": 1,
-   "lat": [ 32, 46 ],
    "hazards": { "Cold": 1.0, "ThinIce": 0.5, "Quakes": 0.3 },
    "forms": [ "Crystal", "Lantern" ]
   },
@@ -306,7 +292,6 @@
    "id": "broken_ice",
    "name": "Broken ice",
    "world": 1,
-   "lat": [ -30, 30 ],
    "hazards": { "ThinIce": 0.9, "Quakes": 0.6, "Animals": 0.7 },
    "forms": [ "Thread", "Lantern", "Swimmer" ]
   },
@@ -314,7 +299,6 @@
    "id": "salt_pan",
    "name": "Salt pan",
    "world": 2,
-   "lat": [ -26, 26 ],
    "hazards": { "Dust": 0.9, "Toxins": 0.5, "Storm": 0.5 },
    "forms": [ "Crystal", "Seed", "Spore" ]
   },
@@ -322,7 +306,6 @@
    "id": "ash_plain",
    "name": "Ash plain",
    "world": 2,
-   "lat": [ -38, 38 ],
    "hazards": { "Dust": 1.0, "Quakes": 0.5, "Storm": 0.6 },
    "forms": [ "Seed", "Spore", "Film" ]
   },
@@ -330,7 +313,6 @@
    "id": "lava_tube",
    "name": "Lava tube",
    "world": 2,
-   "lat": [ -30, 30 ],
    "hazards": { "Quakes": 0.9, "Vents": 0.8, "Toxins": 0.5 },
    "forms": [ "Film", "Thread", "Crystal" ]
   },
@@ -338,7 +320,6 @@
    "id": "acid_shore",
    "name": "Acid shore",
    "world": 2,
-   "lat": [ -30, 30 ],
    "hazards": { "Toxins": 1.0, "Vents": 0.5, "Storm": 0.5 },
    "forms": [ "Film", "Shell" ]
   },
@@ -346,7 +327,6 @@
    "id": "twilight_ridge",
    "name": "Twilight ridge",
    "world": 2,
-   "lat": [ -42, 42 ],
    "hazards": { "Storm": 0.8, "Dust": 0.6, "Quakes": 0.6 },
    "forms": [ "Seed", "Film", "Crystal" ]
   },
@@ -354,7 +334,6 @@
    "id": "vent_field",
    "name": "Vent field",
    "world": 2,
-   "lat": [ -24, 24 ],
    "hazards": { "Vents": 1.0, "Toxins": 0.8, "Quakes": 0.5 },
    "forms": [ "Thread", "Film" ]
   },
@@ -362,7 +341,6 @@
    "id": "glass_desert",
    "name": "Glass desert",
    "world": 2,
-   "lat": [ -20, 40 ],
    "hazards": { "Dust": 0.8, "Storm": 0.8, "Quakes": 0.3 },
    "forms": [ "Crystal", "Spore", "Seed" ]
   }
@@ -569,5 +547,285 @@
    "inert": [ "Empty bells, hung in rows, with no light in any of them." ],
    "danger": [ "A light that keeps the same distance, however fast they go." ]
   }
- }
+ },
+ "faces": [
+  [ -1.1, -14 ],
+  [ -9.3, 0 ],
+  [ -5.3, 24 ],
+  [ -14.1, -40 ]
+ ],
+ "spots": [
+  [
+   {
+    "lat": 7.5,
+    "lon": -21,
+    "grounds": [ "tidal_flat", "reed_marsh" ]
+   },
+   {
+    "lat": 2.5,
+    "lon": -33,
+    "grounds": [ "reed_marsh" ]
+   },
+   {
+    "lat": -11.5,
+    "lon": -36,
+    "grounds": [ "high_moor" ]
+   },
+   {
+    "lat": -18.6,
+    "lon": -10.8,
+    "grounds": [ "river_mouth" ]
+   },
+   {
+    "lat": 12.5,
+    "lon": -13.5,
+    "grounds": [ "tidal_flat", "black_coast" ]
+   },
+   {
+    "lat": 18.3,
+    "lon": -28.4,
+    "grounds": [ "reef_shelf" ]
+   },
+   {
+    "lat": 6.5,
+    "lon": 8.5,
+    "grounds": [ "reef_shelf", "tidal_flat" ]
+   },
+   {
+    "lat": 6.5,
+    "lon": -5.5,
+    "grounds": [ "warm_shallows" ]
+   },
+   {
+    "lat": -8.5,
+    "lon": -3.5,
+    "grounds": [ "black_coast", "sea_cave" ]
+   },
+   {
+    "lat": 15.5,
+    "lon": 7.5,
+    "grounds": [ "drifting_mat" ]
+   },
+   {
+    "lat": -5.5,
+    "lon": 13.5,
+    "grounds": [ "drifting_mat" ]
+   },
+   {
+    "lat": 25,
+    "lon": -15,
+    "grounds": [ "high_moor" ]
+   },
+   {
+    "lat": 19.8,
+    "lon": -3.2,
+    "grounds": [ "sea_cave", "black_coast" ]
+   },
+   {
+    "lat": -22.6,
+    "lon": -17,
+    "grounds": [ "black_coast", "sea_cave" ]
+   },
+   {
+    "lat": -27.5,
+    "lon": -26,
+    "grounds": [ "drifting_mat" ]
+   },
+   {
+    "lat": -17.6,
+    "lon": 8,
+    "grounds": [ "sea_cave", "tidal_flat" ]
+   },
+   {
+    "lat": -7,
+    "lon": -15.5,
+    "grounds": [ "reed_marsh" ]
+   },
+   {
+    "lat": 10,
+    "lon": -41,
+    "grounds": [ "river_mouth" ]
+   },
+   {
+    "lat": -28.5,
+    "lon": 4,
+    "grounds": [ "warm_shallows" ]
+   },
+   {
+    "lat": 9.5,
+    "lon": -28.5,
+    "grounds": [ "warm_shallows" ]
+   }
+  ],
+  [
+   {
+    "lat": 9,
+    "lon": -11,
+    "grounds": [ "broken_ice" ]
+   },
+   {
+    "lat": -19.5,
+    "lon": -5,
+    "grounds": [ "broken_ice", "brine_pool" ]
+   },
+   {
+    "lat": 5,
+    "lon": 26,
+    "grounds": [ "broken_ice" ]
+   },
+   {
+    "lat": -13.5,
+    "lon": -17,
+    "grounds": [ "pressure_ridge" ]
+   },
+   {
+    "lat": -37,
+    "lon": 4,
+    "grounds": [ "pressure_ridge" ]
+   },
+   {
+    "lat": -9,
+    "lon": 23,
+    "grounds": [ "pressure_ridge" ]
+   },
+   {
+    "lat": 2,
+    "lon": -19,
+    "grounds": [ "blue_crevasse" ]
+   },
+   {
+    "lat": -4.5,
+    "lon": 12.5,
+    "grounds": [ "blue_crevasse" ]
+   },
+   {
+    "lat": 14.5,
+    "lon": 13,
+    "grounds": [ "blue_crevasse" ]
+   },
+   {
+    "lat": -2.5,
+    "lon": -5,
+    "grounds": [ "brine_pool" ]
+   },
+   {
+    "lat": -29,
+    "lon": -13,
+    "grounds": [ "brine_pool" ]
+   },
+   {
+    "lat": -25,
+    "lon": 16,
+    "grounds": [ "brine_pool" ]
+   },
+   {
+    "lat": 18.5,
+    "lon": 21.5,
+    "grounds": [ "plume_field" ]
+   },
+   {
+    "lat": 23.5,
+    "lon": 6,
+    "grounds": [ "plume_field" ]
+   },
+   {
+    "lat": 23,
+    "lon": -10,
+    "grounds": [ "polar_shadow" ]
+   },
+   {
+    "lat": -39,
+    "lon": -12,
+    "grounds": [ "polar_shadow" ]
+   },
+   {
+    "lat": -10.5,
+    "lon": -32,
+    "grounds": [ "blue_crevasse", "pressure_ridge" ]
+   }
+  ],
+  [
+   {
+    "lat": -12,
+    "lon": 4,
+    "grounds": [ "acid_shore" ]
+   },
+   {
+    "lat": -23,
+    "lon": 30,
+    "grounds": [ "acid_shore", "salt_pan" ]
+   },
+   {
+    "lat": 13,
+    "lon": 4,
+    "grounds": [ "ash_plain" ]
+   },
+   {
+    "lat": -8,
+    "lon": 14,
+    "grounds": [ "ash_plain", "salt_pan" ]
+   },
+   {
+    "lat": 22,
+    "lon": 18,
+    "grounds": [ "ash_plain", "glass_desert" ]
+   },
+   {
+    "lat": -14.5,
+    "lon": 22,
+    "grounds": [ "lava_tube" ]
+   },
+   {
+    "lat": -28,
+    "lon": 22,
+    "grounds": [ "lava_tube" ]
+   },
+   {
+    "lat": -20,
+    "lon": 8,
+    "grounds": [ "vent_field" ]
+   },
+   {
+    "lat": -6.5,
+    "lon": 26.5,
+    "grounds": [ "vent_field" ]
+   },
+   {
+    "lat": 11,
+    "lon": 35,
+    "grounds": [ "glass_desert" ]
+   },
+   {
+    "lat": 0,
+    "lon": 38,
+    "grounds": [ "glass_desert" ]
+   },
+   {
+    "lat": 5,
+    "lon": 20,
+    "grounds": [ "twilight_ridge" ]
+   },
+   {
+    "lat": -17,
+    "lon": 34,
+    "grounds": [ "twilight_ridge", "salt_pan" ]
+   },
+   {
+    "lat": 18,
+    "lon": 46,
+    "grounds": [ "salt_pan" ]
+   },
+   {
+    "lat": -9,
+    "lon": 50,
+    "grounds": [ "salt_pan", "glass_desert" ]
+   },
+   {
+    "lat": 1,
+    "lon": 5,
+    "grounds": [ "lava_tube", "twilight_ridge" ]
+   }
+  ],
+  []
+ ]
 }

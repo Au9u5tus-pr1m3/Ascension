@@ -3,22 +3,23 @@ namespace Ascension.Core.Survey;
 /// <summary>Places the landing sites on a world from its seed: where, on what ground, what lives there and what could go wrong (PLN-08).</summary>
 public static class SiteMaker
 {
-    /// <summary>All sites lie within this many degrees of the world's facing side, so they can be seen from the glass.</summary>
-    public const double Reach = 46;
+    /// <summary>All sites lie within this many degrees of the middle of the facing side, so they can be seen from the glass.</summary>
+    public const double Reach = 36;
+    /// <summary>Degrees between neighbouring sites, so their rings never overlap.</summary>
+    public const double Gap = 9.5;
 
     public static List<SiteState> Make(ulong seed, WorldDef world, SurveyData d, Func<int> id)
     {
         var r = new Rng(Rng.Mix(seed * 31UL ^ world.Seed, "sites")); int n = d.SiteCounts[world.Index];
-        var grounds = d.Terrains.Where(t => t.World == world.Index).ToList(); Shuffle(grounds, r);
-        while (grounds.Count < n) grounds.Add(grounds[r.Int(0, grounds.Count)]);
+        var places = Choose(d.Spots[world.Index], n, r);
         var kinds = d.Kinds.Where(k => k.World == world.Index).ToList(); var used = kinds.ToDictionary(k => k.Id, _ => 0);
         int bare = n >= 5 ? 2 : 1; var sites = new List<SiteState>();
         // The barest ground takes the dead sites last, so the first scans have something to separate.
         var dead = new HashSet<int>(); while (dead.Count < bare) dead.Add(r.Int(0, n));
         for (int i = 0; i < n; i++)
         {
-            var t = grounds[i]; var s = new SiteState { Id = id(), World = world.Index, Terrain = t.Id };
-            Put(s, t, sites, r); bool alive = !dead.Contains(i);
+            var (spot, ground) = places[i]; var t = d.Terrain(ground); bool alive = !dead.Contains(i);
+            var s = new SiteState { Id = id(), World = world.Index, Terrain = t.Id, Lat = Math.Round(spot.Lat + r.Range(-0.6, 0.6), 1), Lon = Math.Round(spot.Lon + r.Range(-0.6, 0.6), 1) };
             var truths = d.Truths.Where(x => x.Value.Alive == alive && (x.Value.Brings == null || world.Index < 2)).ToList();
             s.Truth = Weighted(truths.Select(x => (x.Key, x.Value.Weight)), r); var truth = d.Truths[s.Truth];
             var fits = kinds.Where(k => t.Forms.Contains(k.Form)).ToList(); if (fits.Count == 0) fits = kinds;
@@ -62,15 +63,19 @@ public static class SiteMaker
         foreach (var h in picked) { var hd = d.Hazards[h]; s.Hazards.Add(new HazardState { Kind = h, Strength = r.Range(0.65, 1.35), Period = hd.Period is { } p ? r.Range(p[0], p[1]) : 0, Offset = r.Unit() }); }
     }
 
-    static void Put(SiteState s, TerrainDef t, List<SiteState> others, Rng r)
+    /// <summary>Pick places well apart, with as many kinds of ground as possible.</summary>
+    static List<(SpotDef, string)> Choose(List<SpotDef> all, int n, Rng r)
     {
-        double gap = 22;
-        for (int tries = 0; ; tries++)
-        {
-            s.Lat = Math.Round(r.Range(t.Lat[0], t.Lat[1]), 1); s.Lon = Math.Round(r.Range(-Reach, Reach), 1);
-            if (Apart(s.Lat, s.Lon, 0, 0) <= Reach && others.All(o => Apart(s.Lat, s.Lon, o.Lat, o.Lon) >= gap)) return;
-            if (tries % 60 == 59) gap *= 0.9;
-        }
+        var picked = new List<(SpotDef spot, string ground)>(); var pool = new List<SpotDef>(all); Shuffle(pool, r);
+        for (int pass = 0; pass < 2; pass++)
+            foreach (var p in pool)
+            {
+                if (picked.Count >= n) return picked;
+                if (picked.Any(x => x.spot == p || Apart(x.spot.Lat, x.spot.Lon, p.Lat, p.Lon) < Gap)) continue;
+                var fresh = p.Grounds.Where(g => picked.All(x => x.ground != g)).ToList(); if (fresh.Count == 0 && pass == 0) continue;
+                picked.Add((p, r.Pick(fresh.Count > 0 ? fresh : p.Grounds)));
+            }
+        return picked;
     }
 
     /// <summary>Degrees between two points on a world.</summary>

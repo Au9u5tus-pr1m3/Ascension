@@ -79,7 +79,9 @@ public sealed class HazardDef
     public string Gone { get; set; } = "";
 }
 
-public sealed class TerrainDef { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public int World { get; set; } public double[] Lat { get; set; } = { -30, 30 }; public Dictionary<Hazard, double> Hazards { get; set; } = new(); public List<Form> Forms { get; set; } = new(); }
+public sealed class TerrainDef { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public int World { get; set; } public Dictionary<Hazard, double> Hazards { get; set; } = new(); public List<Form> Forms { get; set; } = new(); }
+/// <summary>A real place on a world's map, and the kinds of ground it could be.</summary>
+public sealed class SpotDef { public double Lat { get; set; } public double Lon { get; set; } public List<string> Grounds { get; set; } = new(); }
 public sealed class KindDef { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public Form Form { get; set; } public int World { get; set; } public string Grows { get; set; } = ""; }
 public sealed class FormDef { public string Name { get; set; } = ""; public int Nerve { get; set; } = 2; public double Wilts { get; set; } public List<LabTest> Opaque { get; set; } = new(); public Dictionary<LabTest, double> Tells { get; set; } = new(); }
 public sealed class TruthDef { public string Name { get; set; } = ""; public double Weight { get; set; } = 1; public bool Alive { get; set; } public int[] Finds { get; set; } = { 4, 5 }; public double[] Mix { get; set; } = { 0.4, 0.4, 0.2 }; public Hazard? Brings { get; set; } public string Sign { get; set; } = ""; public string Learnt { get; set; } = ""; }
@@ -121,6 +123,10 @@ public sealed class SurveyData
     public Dictionary<Hazard, HazardDef> Hazards { get; set; } = new();
     public List<TerrainDef> Terrains { get; set; } = new();
     public int[] SiteCounts { get; set; } = { 7, 5, 6, 0 };
+    /// <summary>Latitude and longitude of the middle of the side that faces the ship, for each world.</summary>
+    public double[][] Faces { get; set; } = Array.Empty<double[]>();
+    /// <summary>Where a craft could land on each world. They match the map the player sees (PLN-05).</summary>
+    public List<List<SpotDef>> Spots { get; set; } = new();
     public List<KindDef> Kinds { get; set; } = new();
     public Dictionary<Form, FormDef> Forms { get; set; } = new();
     public Dictionary<Truth, TruthDef> Truths { get; set; } = new();

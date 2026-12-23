@@ -106,6 +106,7 @@ class Route:
         """Faceted hull frames arching over the path."""
         m, s1, g = s.m, s1 or s.L, s.m.rng
         for q in np.arange(s0, s1, step):
+            if any(k[1] - .2 < q < k[2] + .2 and k[4] > 3 for k in s.keep): continue
             hw = s.w / 2; prof = [(-hw - 1.25, -.1), (-hw - 1.22, 1.5), (-hw - .75, 2.75), (-.55, 3.45), (.55, 3.45), (hw + .75, 2.75), (hw + 1.22, 1.5), (hw + 1.25, -.1)]; R = rotm(0, s.yaw(q), 0); m.add(rail([s.at(q) + R @ [x, y, 0] for x, y in prof], .2, .26, .025, .06, 3), mat); m.add(rail([s.at(q) + R @ [x * .955, y * .97, 0] for x, y in prof], .06, .05, .01, .06, 3), 'steel')
             for (x0, y0), (x1, y1) in zip(prof, prof[1:]): m.bolts([s.at(q) + R @ [(x0 + x1) / 2 * .93, (y0 + y1) / 2 * .96, dz] for dz in (-.07, .07)], R @ [-(x0 + x1) / 2, -(y0 + y1) / 2 + 1.4, 0], .016, .012)
     def overhead(s, s0=0, s1=None, n=6):

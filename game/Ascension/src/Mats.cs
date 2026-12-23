@@ -14,8 +14,8 @@ public static class Mats
     // Pattern: 0 none, 1 brushed lengthways, 2 crumpled foil, 3 wound fibre, 4 ribbed deck, 5 woven cloth, 6 cast metal, 7 copper windings
     static readonly Dictionary<string, M> Table = new()
     {
-        ["pale"] = new("#9d978b", 0.0f, 0.50f, 0.70f, 0.70f, 0.95f, "#5e5a54", 0.9f, 0.38f, 1.0f, 0.6f, 6, 6.0f, 0.05f, 0.16f),
-        ["graphite"] = new("#343335", 0.30f, 0.44f, 0.65f, 0.55f, 1.0f, "#8f887f", 1f, 0.30f, 1.0f, 0.6f, 6, 6.0f, 0.06f, 0.18f),
+        ["pale"] = new("#9d978b", 0.0f, 0.50f, 0.70f, 0.70f, 0.95f, "#5e5a54", 0.9f, 0.38f, 1.0f, 0.6f, 6, 9.0f, 0.045f, 0.16f),
+        ["graphite"] = new("#343335", 0.30f, 0.44f, 0.65f, 0.55f, 1.0f, "#8f887f", 1f, 0.30f, 1.0f, 0.6f, 6, 9.0f, 0.05f, 0.18f),
         ["steel"] = new("#77736e", 1f, 0.33f, 0.8f, 0.45f, 0.7f, "#bdb7ad", 1f, 0.22f, 1.2f, 0.5f, 1, 1.0f, 0.5f),
         ["dark"] = new("#1b1b1c", 0.45f, 0.50f, 0.45f, 0.5f, 0.8f, "#645f58", 1f, 0.36f, 1.1f, 0.6f, 6, 5.0f, 0.08f),
         ["brass"] = new("#86643a", 1f, 0.31f, 0.6f, 0.6f, 0.7f, "#c9a467", 1f, 0.2f, 1.4f, 0.4f, 1, 1.4f, 0.3f),

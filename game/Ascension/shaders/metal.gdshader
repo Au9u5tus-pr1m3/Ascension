@@ -50,7 +50,7 @@ void fragment() {
 		streak = s.a;
 		g += (s.a - 0.5) * pattern_strength * 0.22 * w.zxy;
 	} else if (pattern == 2 || pattern == 3 || pattern == 5 || pattern == 6) {
-		g += tri_n(tex_pattern_n, lp * pattern_scale + off, w) * pattern_strength;
+		g += tri_n(tex_pattern_n, lp * pattern_scale + off, w) * pattern_strength * (pattern == 6 ? 0.6 : 1.0);
 	} else if (pattern == 4) {
 		float s = lp.z * pattern_scale * 6.2831853;
 		float up = smoothstep(0.8, 0.95, n.y);
@@ -65,9 +65,9 @@ void fragment() {
 	}
 
 	float edge = COLOR.g * smoothstep(0.26, 0.56, big.r * 0.55 + fine.r * 0.55);
-	float chip = smoothstep(0.70, 0.75, fine.r * 0.55 + fine.b * 0.28 + big.b * 0.22);
+	float chip = smoothstep(0.71, 0.76, fine.b * 0.72 + big.b * 0.28) * smoothstep(0.35, 0.75, big.r);
 	float sc = smoothstep(0.35, 0.85, fine.g) * scratch;
-	float wr = clamp((edge + chip * 0.45) * wear + sc * 0.42 * max(wear, 0.4), 0.0, 1.0);
+	float wr = clamp((edge + chip * 0.55) * wear + sc * 0.34 * max(wear, 0.4), 0.0, 1.0);
 
 	vec3 col = base * (1.0 + (COLOR.b - 0.5) * 2.0 * vary + (big.r - 0.5) * 0.16 + (fine.r - 0.5) * 0.10);
 	if (pattern == 1 || pattern == 7) col *= 0.82 + 0.36 * streak;
@@ -76,7 +76,7 @@ void fragment() {
 	float m = mix(metal, wear_metal, wr);
 	float r = mix(rough + (big.r - 0.5) * 0.18 + (fine.b - 0.5) * 0.12 + (streak - 0.5) * 0.10, wear_rough, wr);
 
-	float dirt = clamp((1.0 - COLOR.r) * 1.15 + (0.36 - big.r) * 0.30 + (0.4 - fine.r) * 0.12, 0.0, 1.0) * grime * (1.0 - wr * 0.6);
+	float dirt = clamp((1.0 - COLOR.r) * 1.15 + (0.52 - big.r) * 0.26 + (0.45 - fine.r) * 0.10, 0.0, 1.0) * grime * (1.0 - wr * 0.6);
 	col = mix(col, col * vec3(0.30, 0.245, 0.19), dirt);
 	r = mix(r, 0.88, dirt * 0.65);
 	m *= 1.0 - dirt * 0.45;

@@ -1,0 +1,19 @@
+# Building a stop on the ship
+
+**Read first:** `PLAN.md` (all of it), `PC_REVIEW.md`, then `game/Ascension/art/kit.py`, `art/dress.py` and the finished example `art/mod_gyroscope.py`. Its result is `/home/claude/review/g.jpg`: that is the quality to match or beat. The surface table is in `src/Mats.cs`.
+
+**What Praj asked for:** the Ark is a thinking ship that never needed people. A narrow path has been carved through it for one humanoid. Dark, warm low lamps, heavy worn machinery close on both sides, small work bays set into it, windows here and there. "Very good graphics, I don't want boxy shit." The concept picture for each stop is in `/home/claude/ref/<id>.jpg`. Keep its idea, mood, light and materials, and make it a real place you can walk through.
+
+**How**
+- One script per stop: `art/mod_<id>.py`, run with `$BPY art/mod_<id>.py` (a few seconds). It writes `assets/models/ark/<id>.glb` and `.json`.
+- `Route` gives the winding path, floor, kick walls, housings, pipes, frames and lamps. Use `keepout(side, s0, s1, y0, y1)` where your hero machine stands, and build that machine by hand from the kit. **The hero machine is what people will remember**: spend most of your effort there, with real mechanical logic (what turns, what holds it, what feeds it, how it is serviced).
+- The path must start at (0,0) and end at (0,L), straight for the first and last 0.6 m. Keep x within 1.3 m. Clear width 1.45 m, clear height 2.05 m. Nothing pokes into it.
+- Seal the shell: from any point on the path no gap may show open space, except through real windows. Put `dark` or `black` plates behind and above everything (see the end of the example). The neighbours' ends must meet: at z = 0 and z = L stay inside x -5.5..5.5, y -2.5..5.
+- Things that move are parts named `mv_<name>` with the right pivot, parented where they ride on each other. **Every stop needs at least two moving things.**
+- Light: 3 to 5 floor lamps, plus 1 to 3 soft `spot_` lights from a visible fitting that shape the hero machine. Noah carries a soft chest lamp, so near things are readable. Hold contrast: pools of warm light, black gaps, glints.
+- One `probe_` per stop (size about the whole stop). Without it metal looks dead.
+- Markers for behaviour: `use_*`, `view_*`, `hand_*`, `screen_*`, `way_*`, `weld_*`, `perch_*`, `snd_*` (cue names are in PLAN.md's sound brief: hum_archive, hum_fibre, hum_gyro, hum_switchgear, hum_coil, hum_reactor, hum_heat, hum_tanks, hum_shredder, hum_fab, hum_crawler_bay, hum_vault, hum_hangar, hum_lab), `fx_*`. Add at least 6 `way_*` crawler points per stop on floor edges, walls or ceiling, linked with `next`.
+- 200k to 700k triangles. The kit prints the count.
+- New kit pieces you invent go in your own file `art/parts_<you>.py`, not in `kit.py`.
+- **Behaviour class:** `src/Ship/Modules/<Name>.cs`, `[Module("<id>")] public partial class <Name> : ArkModule`, overriding `Built()` and `_Process`. Turn the rings, breathe the pistons, flicker the readers. Cheap maths only. If the stop has a job, leave `public` hooks for it as your brief says.
+- Look at it on the graphics card, compare with the concept picture side by side, and improve it at least three times. Ask: does it read at a glance? Is anything a plain box? Is there detail at three sizes? Do the edges glint? Would you stop walking to look at it?

@@ -180,10 +180,11 @@ public static class SurveyTests
         for (ulong seed = 1; seed <= 400; seed++)
         {
             var g = NewState(seed, 70, 0.4); var r = new SurveyRules(g, data); var rng = new Rng(seed);
+            foreach (var w in r.S.Worlds) { if (w.Sites.Count != data.SiteCounts[w.Index]) badSites++; foreach (var a in w.Sites) foreach (var b in w.Sites) if (a.Id < b.Id && SiteMaker.Apart(a.Lat, a.Lon, b.Lat, b.Lon) < SiteMaker.Gap - 1.8) badSites++; }
             foreach (var w in r.S.Worlds) foreach (var site in w.Sites)
             {
                 if (!sitesSeen.TryGetValue(w.Index, out var set)) sitesSeen[w.Index] = set = new(); set.Add(site.Terrain);
-                if (site.Hazards.Count is < 2 or > 4 || site.Finds.Count < 1 || SiteMaker.Apart(site.Lat, site.Lon, 0, 0) > SiteMaker.Reach + 0.5) badSites++;
+                if (site.Hazards.Count is < 2 or > 4 || site.Finds.Count < 1 || SiteMaker.Apart(site.Lat, site.Lon, data.Faces[w.Index][0], data.Faces[w.Index][1]) > SiteMaker.Reach) badSites++;
                 if (r.LifeSign(site) != null || r.Amount(site) != null || r.DeepCount(site) != null || r.Glow(site) != null) unknownAsNone++;
                 foreach (var fit in fits) for (int round = 0; round < 5; round++) { var o = r.Look(site, fit, 200 + rng.Range(0, 300), round, rng.Chance(0.3)); looks++; if (o.Real < o.Lo - 1e-6 || o.Real > o.Hi + 1e-6) outside++; if (!o.Risks.Any(x => x.Missing != null)) unknownAsNone++; wide += o.Hi - o.Lo; }
             }
@@ -218,7 +219,8 @@ public static class SurveyTests
         Check("SUR-40 every loss can be traced", blind.Count == 0, $"{losses.Count} losses, {losses.Count(l => l.WasShown)} named beforehand, {losses.Count(l => l.Skipped != null)} from a layer not known, {blind.Count} from nowhere");
         var cl = careful.Select(x => x.Result.CraftLost).OrderBy(x => x).ToList();
         Check("SUR-41 careful play loses little", cl.Average() <= 0.8 && cl[(int)(cl.Count * 0.95)] <= 2, $"mean {cl.Average():0.00}, 95 in 100 lose {cl[(int)(cl.Count * 0.95)]} or fewer");
-        Check("carelessness costs more", reckless.Average(x => x.Result.CraftLost) > careful.Average(x => x.Result.CraftLost) * 2 && reckless.Average(x => x.Result.Life.Count) < first.Average(x => x.Result.Life.Count));
+        double PerTen(List<Run> l) => 10.0 * l.Sum(x => x.Result.CraftLost) / Math.Max(1, l.Sum(x => x.Result.Landings));
+        Check("carelessness costs more", PerTen(reckless) > PerTen(careful) * 2 && reckless.Average(x => x.Result.Life.Count) < first.Average(x => x.Result.Life.Count), $"craft lost in ten landings: reckless {PerTen(reckless):0.0}, careful {PerTen(careful):0.0}");
         double fk = first.Average(x => x.Result.Life.Count), ck = careful.Average(x => x.Result.Life.Count), fm = first.Select(x => x.Bot.Real / 60).OrderBy(x => x).ElementAt(first.Count / 2);
         Check("a first-timer brings home three or four kinds", fk is >= 2.8 and <= 4.4, $"mean {fk:0.0}; careful {ck:0.0}");
         Check("it takes 15 to 25 minutes", fm is >= 14 and <= 27, $"middle {fm:0}");

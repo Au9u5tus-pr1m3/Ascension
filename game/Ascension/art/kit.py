@@ -58,7 +58,7 @@ def _from_bm(bm, wear_faces=None):
         for v in f.verts:
             N[v.index] += n * a * a
             if wf: W[v.index] += 1
-    cnt = np.array([len(v.link_faces) for v in bm.verts]); W = np.clip(W / np.maximum(cnt, 1) * 1.35, 0, 1)
+    cnt = np.array([len(v.link_faces) for v in bm.verts]); inner = (W >= cnt - .01) & (cnt > 0); W = np.where(inner, 1.0, 0.0) if inner.any() else np.full(len(V), .0)  # wear lives on the bevel only, never on the flats
     for t in bm.calc_loop_triangles(): T.append([l.vert.index for l in t])
     N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-20; return Piece(V, T, N, W)
 
@@ -107,7 +107,7 @@ def fillet(P, r, n=3, closed=False):
         u, v = u / lu, v / lv; cs = np.clip(u @ v, -1, 1); an = math.acos(cs)
         if r <= 0 or an > math.pi - .02: out.append(p); w.append(0.); continue
         k = min(r / math.tan(an / 2), lu * .48, lv * .48); q0, q1 = p + u * k, p + v * k
-        for t in np.linspace(0, 1, n + 1): out.append((1 - t) ** 2 * q0 + 2 * t * (1 - t) * p + t * t * q1); w.append(1.)
+        for t in np.linspace(0, 1, n + 1): out.append((1 - t) ** 2 * q0 + 2 * t * (1 - t) * p + t * t * q1); w.append(1. if 0 < t < 1 else 0.)
     return np.array(out), np.array(w)
 
 def lathe(prof, seg=32, b=.006, arc=360.0, n=2):
