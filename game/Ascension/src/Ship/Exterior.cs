@@ -131,7 +131,7 @@ public partial class Exterior : Node3D
         var shapes = new[] { Cone(r * 0.80f, r * 0.94f, r * 1.7f, len), Cone(r * 0.50f, r * 0.42f, r * 0.20f, len * 0.62f), Cone(r * 0.9f, r * 1.25f, r * 1.9f, len * 0.7f, 24, 10) };
         p.Mats = ms; p.Cones = shapes.Select((s, i) => { var n = new MeshInstance3D { Mesh = s, MaterialOverride = ms[i], CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = 4 }; root.AddChild(n); return n; }).ToArray(); ms[2].RenderPriority = -1;
         p.FlareMat = Mat("plume_flare"); p.Flare = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One }, MaterialOverride = p.FlareMat, Scale = Vector3.One * r * 7.5f, Position = new Vector3(0, 0, r * 0.9f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = r * 6 }; root.AddChild(p.Flare);
-        if (forward ? Mathf.Abs(at.X) < 20 : true) { p.Light = new OmniLight3D { LightColor = new Color("#7fb4ff"), OmniRange = r * 8, OmniAttenuation = 1.1f, ShadowEnabled = false, LightVolumetricFogEnergy = 0, Position = new Vector3(0, 0, r * 1.6f) }; root.AddChild(p.Light); p.Shine = forward ? 5f : 7f; }
+        if (forward ? Mathf.Abs(at.X) < 20 : true) { p.Light = new OmniLight3D { LightColor = new Color("#7fb4ff"), OmniRange = forward ? 26 : r * 8, OmniAttenuation = 1.1f, ShadowEnabled = false, LightVolumetricFogEnergy = 0, Position = forward ? new Vector3(Mathf.Sign(at.X) * 7, 1, r * 2.2f) : new Vector3(0, 0, r * 1.6f) }; root.AddChild(p.Light); p.Shine = forward ? 6f : 7f; }      // forward: beside the prow, where the plume swells past it, so that from the chair the edge that hides it is a lit hull and not a black line through the fire
         return p;
     }
 

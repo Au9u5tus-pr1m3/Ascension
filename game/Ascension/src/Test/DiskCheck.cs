@@ -19,6 +19,32 @@ public static class DiskCheck
     /// <summary>How much memory the PC has left, and how much this game has asked for.</summary>
     public static string Memory() { try { var m = new Mem { Length = 64 }; GlobalMemoryStatusEx(ref m); const double G = 1073741824.0; using var p = System.Diagnostics.Process.GetCurrentProcess(); return $"memory: {m.Free / G:0.0} of {m.Total / G:0.0} GB free; Windows has promised {(m.CommitTotal - m.CommitFree) / G:0.0} of {m.CommitTotal / G:0.0} GB; this game asked for {p.PrivateMemorySize64 / G:0.0} GB, uses {p.WorkingSet64 / G:0.0} GB"; } catch (Exception e) { return "memory: " + e.Message; } }
 
+    /// <summary>One line with everything that takes memory in this game: what Windows has promised it, what the engine counts, what C# holds, and what lies on the graphics card.</summary>
+    public static string Parts()
+    {
+        try
+        {
+            const double M = 1048576.0; using var p = System.Diagnostics.Process.GetCurrentProcess(); var g = GC.GetGCMemoryInfo(); double Mon(Performance.Monitor m) => Performance.GetMonitor(m) / M; double Vid(RenderingServer.RenderingInfo i) => RenderingServer.GetRenderingInfo(i) / M; var w = new Mem { Length = 64 }; GlobalMemoryStatusEx(ref w);
+            return $"asked {p.PrivateMemorySize64 / M:0}, in use {p.WorkingSet64 / M:0}, address space {p.VirtualMemorySize64 / M / 1024:0} GB; engine {Mon(Performance.Monitor.MemoryStatic):0} (most {Mon(Performance.Monitor.MemoryStaticMax):0}); C# {GC.GetTotalMemory(false) / M:0}, held for C# {g.TotalCommittedBytes / M:0}; card {Vid(RenderingServer.RenderingInfo.VideoMemUsed):0} = pictures {Vid(RenderingServer.RenderingInfo.TextureMemUsed):0} + shapes {Vid(RenderingServer.RenderingInfo.BufferMemUsed):0}; threads {p.Threads.Count}; PC free {w.Free / M:0}, may still promise {w.CommitFree / M:0}";
+        }
+        catch (Exception e) { return e.Message; }
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] struct Region { public nint Base, Owner; public uint OwnerProtect; public ushort Partition; public nint Size; public uint State, Protect, Type; }
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern nint VirtualQuery(nint at, out Region r, nint size);
+    /// <summary>wc: memory the graphics card reads from (Windows calls it write-combined); x: programs written while the game runs; nothing: ordinary memory.</summary>
+    static string Way(uint p) => ((p & 0xff) switch { 0x04 => "", 0x02 => "r", 0x08 => "c", 0x10 or 0x20 or 0x40 or 0x80 => "x", _ => $"p{p & 0xff:x}" }) + ((p & 0x400) != 0 ? "wc" : "") + ((p & 0x200) != 0 ? "nc" : "");
+    /// <summary>Walks the whole address space and says which blocks this game has asked for: how many of which size, and the biggest ones. Looks only at sizes, reads no contents.</summary>
+    public static List<string> Blocks()
+    {
+        var o = new List<string>(); if (!OperatingSystem.IsWindows()) return o; var own = new Dictionary<nint, (long Private, long Mapped, long Image, int Parts, uint Way, long Most)>(); nint at = 0; int size = System.Runtime.InteropServices.Marshal.SizeOf<Region>();
+        while (VirtualQuery(at, out var r, size) != 0) { if (r.State == 0x1000) { own.TryGetValue(r.Owner, out var v); if (r.Type == 0x20000) v.Private += r.Size; else if (r.Type == 0x40000) v.Mapped += r.Size; else v.Image += r.Size; v.Parts++; if (r.Size > v.Most) { v.Most = r.Size; v.Way = r.Protect; } own[r.Owner] = v; } nint next = r.Base + r.Size; if (next <= at) break; at = next; }
+        const double M = 1048576.0; o.Add($"blocks: {own.Count} owners; private {own.Values.Sum(v => v.Private) / M:0} MB, mapped {own.Values.Sum(v => v.Mapped) / M:0} MB, programs {own.Values.Sum(v => v.Image) / M:0} MB");
+        double[] steps = { 0, 0.0625, 0.25, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1e9 }; for (int i = 0; i + 1 < steps.Length; i++) { var g = own.Values.Where(v => v.Private / M > steps[i] && v.Private / M <= steps[i + 1]).ToList(); if (g.Count > 0) o.Add($"blocks:   {steps[i],8:0.###} to {steps[i + 1],-10:0.###} MB: {g.Count,6} of them, {g.Sum(v => v.Private) / M,7:0} MB"); }
+        o.Add("blocks: the biggest: " + string.Join(", ", own.Values.OrderByDescending(v => v.Private).Take(40).Select(v => $"{v.Private / M:0.#}{Way(v.Way)}{(v.Parts > 1 ? $"/{v.Parts}" : "")}"))); o.Add("blocks: same size again and again: " + string.Join(", ", own.Values.Where(v => v.Private > 0.9 * M).GroupBy(v => (S: Math.Round(v.Private / M, 1), W: Way(v.Way))).OrderByDescending(g => g.Key.S * g.Count()).Take(24).Select(g => $"{g.Count()} x {g.Key.S:0.#}{g.Key.W}")));
+        return o;
+    }
+
     static FileInfo[] Files(string root) => new DirectoryInfo(root).GetFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true });
 
     static void List(string root)

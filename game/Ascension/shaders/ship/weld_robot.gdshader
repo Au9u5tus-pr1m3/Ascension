@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_back;
 #include "res://shaders/three.gdshaderinc"
+#include "res://shaders/ship/stacks_haze.gdshaderinc"
 // Many surfaces in one draw call. Same look as metal.gdshader; the surface number sits in vertex alpha.
 // Vertex colour: r = baked shade in corners, g = wear on bevels, b = random per piece, a = surface number / 255.
 uniform vec4 m_base[16];   // colour, metal
@@ -16,8 +17,11 @@ uniform sampler2D tex_pattern_n : hint_normal, filter_linear_mipmap_anisotropic,
 varying vec3 lp;
 varying vec3 ln;
 varying flat int id;
+varying vec3 wp;
+// 1 in the hollows of the Stacks: the same pale light from above and the same haze as everything else there, and a skin gone dark with the years. Without it a pale robot shines out of the dusk.
+instance uniform float hall : hint_range(0.0, 1.0), instance_index(0) = 0.0;
 
-void vertex() { lp = VERTEX; ln = NORMAL; id = clamp(int(COLOR.a * 255.0 + 0.5), 0, 15); }
+void vertex() { lp = VERTEX; ln = NORMAL; id = clamp(int(COLOR.a * 255.0 + 0.5), 0, 15); wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 
 void fragment() {
@@ -49,7 +53,14 @@ void fragment() {
 	col = mix(col, col * vec3(0.30, 0.245, 0.19), dirt);
 	r = mix(r, 0.88, dirt * 0.65); m *= 1.0 - dirt * 0.45;
 	vec3 nl = normalize(n + g);
-	NORMAL = normalize((VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * nl, 0.0)).xyz);
-	ALBEDO = col; METALLIC = clamp(m, 0.0, 1.0); ROUGHNESS = clamp(r, 0.06, 1.0); SPECULAR = 0.5;
+	vec3 nw = normalize(mat3(MODEL_MATRIX) * nl); float keep = 1.0;
+	if (hall > 0.0) {
+		col *= mix(vec3(1.0), vec3(0.50, 0.47, 0.44), hall); float far = distance(wp, CAMERA_POSITION_WORLD);
+		vec3 up = vec3(0.30, 0.43, 0.56) * (0.10 + 0.90 * clamp(0.5 + 0.5 * nw.y, 0.0, 1.0)) * clamp(0.42 + wp.y / 62.0, 0.10, 1.0);
+		vec4 hz = haze_to(wp, CAMERA_POSITION_WORLD); hz.a *= smoothstep(3.0, 13.0, far) * hall; keep = 1.0 - hz.a;
+		EMISSION = col * (1.0 - m * 0.75) * up * 0.8 * COLOR.r * hall * keep + hz.rgb * hz.a;
+	}
+	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
+	ALBEDO = col * keep; METALLIC = clamp(m, 0.0, 1.0); ROUGHNESS = clamp(r, 0.06, 1.0); SPECULAR = 0.5 * keep;
 	AO = mix(1.0, COLOR.r, 0.95); AO_LIGHT_AFFECT = 0.45;
 }

@@ -5,14 +5,21 @@ namespace Ascension;
 /// <summary>A line laid over the surfaces of the ship: places, which way is up at each, and how far along.</summary>
 public sealed class Track
 {
-    readonly List<Vector3> _p = new(), _n = new(); readonly List<float> _s = new(), _l = new(), _r = new();
+    readonly List<Vector3> _p = new(), _n = new(); readonly List<float> _s = new(), _l = new(), _r = new(); readonly List<float[]?> _w = new();
     public float Length => _s.Count > 0 ? _s[^1] : 0;
     public int Count => _p.Count;
+    /// <summary>How far along the line its i-th place is.</summary>
+    public float Where(int i) => _s[i];
+    /// <summary>Its surface was measured to both sides: then the feet stay on it when the walk is over.</summary>
+    public bool Fine => _w.Count > 0 && _w[0] != null;
     public Vector3 End => _p.Count > 0 ? _p[^1] : Vector3.Zero;
     public Vector3 EndNormal => _n.Count > 0 ? _n[^1] : Vector3.Up;
 
     /// <summary>left and right are how much higher the surface is to each side, 0.3 m out.</summary>
-    public void Add(Vector3 p, Vector3 n, float left = 0, float right = 0)
+    public void Add(Vector3 p, Vector3 n, float left = 0, float right = 0) => Add(p, n, left, right, null);
+    /// <summary>across: how high the surface stands over the plane, from 0.36 m to port of the walker to 0.36 m to starboard, every 12 cm (seven of them), where it is too uneven for two numbers.</summary>
+    public void Add(Vector3 p, Vector3 n, float[] across) => Add(p, n, 0, 0, across);
+    void Add(Vector3 p, Vector3 n, float left, float right, float[]? across)
     {
         if (_p.Count > 0)
         {
@@ -21,7 +28,7 @@ public sealed class Track
             _s.Add(_s[^1] + d);
         }
         else _s.Add(0);
-        _p.Add(p); _n.Add(n.Normalized()); _l.Add(left); _r.Add(right);
+        _p.Add(p); _n.Add(n.Normalized()); _l.Add(left); _r.Add(right); _w.Add(across);
     }
     /// <summary>Walk on to a place that may be on another surface: goes by the corner where the two meet.</summary>
     public void To(Vector3 b, Vector3 nb)
@@ -43,7 +50,8 @@ public sealed class Track
         dir = (_p[i + 1] - _p[i]).Normalized(); p = _p[i] + (_p[i + 1] - _p[i]) * t; n = _n[i].Lerp(_n[i + 1], Mathf.Clamp(t, 0, 1)); n = n.LengthSquared() > 1e-6f ? n.Normalized() : _n[i];
     }
     /// <summary>Height of the surface beside the line, x metres to starboard of the walker.</summary>
-    public float Lift(float s, float x) { if (_p.Count < 2) return 0; int i = Seg(s); float t = Mathf.Clamp((s - _s[i]) / Mathf.Max(1e-5f, _s[i + 1] - _s[i]), 0, 1); var a = x < 0 ? _l : _r; return Mathf.Lerp(a[i], a[i + 1], t) * Mathf.Clamp(Mathf.Abs(x) / 0.3f, 0, 1.2f); }
+    public float Lift(float s, float x) { if (_p.Count < 2) return 0; int i = Seg(s); float t = Mathf.Clamp((s - _s[i]) / Mathf.Max(1e-5f, _s[i + 1] - _s[i]), 0, 1); if (_w[i] is { } w0 && _w[i + 1] is { } w1) return Mathf.Lerp(Over(w0, x), Over(w1, x), t); var a = x < 0 ? _l : _r; return Mathf.Lerp(a[i], a[i + 1], t) * Mathf.Clamp(Mathf.Abs(x) / 0.3f, 0, 1.2f); }
+    static float Over(float[] w, float x) { float q = Mathf.Clamp(x / 0.12f + 3, 0, 5.999f); int k = (int)q; return Mathf.Lerp(w[k], w[k + 1], q - k); }
     static readonly (float D, float W)[] Taps = { (-1f, 1f), (-0.5f, 2f), (0f, 3f), (0.5f, 2f), (1f, 1f) };
     /// <summary>The line with its corners rounded, for the body.</summary>
     public void Smooth(float s, float r, out Vector3 p, out Vector3 n, out Vector3 dir)
@@ -82,7 +90,7 @@ public partial class Crawler : Node3D
     /// <summary>Where it stands now, sidestep included.</summary>
     public Vector3 Standing => _at + _off;
     public bool Arrived => _track == null && _way == null;
-    public float Left => _way != null ? _rev ? _q : _way.Length - _q : _track == null ? 0 : _track.Length - _s;
+    public float Left => _way != null ? _rev ? _q : _way.Length - _q : _track == null ? 0 : _end - _s;
     public float Speed => _v;
     public bool Hold;
     /// <summary>Let it run by itself, without a CrawlerLife.</summary>
@@ -99,7 +107,7 @@ public partial class Crawler : Node3D
         public Node3D A = null!, B = null!, C = null!; public Vector3 Hip, Home; public Basis Turn; public Vector3 At, Norm = Vector3.Up, From; public float T = 1, Time = 0.2f, Lift = 0.04f; public bool Up; public int Set;
     }
     readonly Leg[] _legs = new Leg[6]; Node3D? _body, _eye, _t1, _t2; MeshInstance3D? _glowEye; Vector3 _tool; Transform3D _t2Home;
-    Track? _track; float _slide, _s, _v, _clock, _bob, _bobV, _crouch; Vector3 _fwd = Vector3.Forward, _up = Vector3.Up, _at, _off, _lean, _leanV, _sway, _tilt; Quaternion _tiltQ = Quaternion.Identity;
+    Track? _track, _rest; float _restS, _end, _slide, _s, _v, _clock, _bob, _bobV, _crouch; Vector3 _fwd = Vector3.Forward, _up = Vector3.Up, _at, _off, _lean, _leanV, _sway, _tilt; Quaternion _tiltQ = Quaternion.Identity;
     float _eyeYaw, _eyePitch, _wantYaw, _wantPitch, _nextLook, _nextTwitch = 3, _blink, _nextBlink = 2, _level = 1, _job, _jobTime, _nextChirp, _lastStep; int _lastSet = 1; bool _placed, _dead; Vector3 _work, _workN, _along; Vector3? _reach, _turnTo; float _reachT; int _skip; float _owed, _lift1; int _tapLeg = -1; float _tapT;
     readonly RandomNumberGenerator _r = new();
 
@@ -108,7 +116,7 @@ public partial class Crawler : Node3D
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _r.Randomize(); _clock = _r.RandfRange(0, 60); _nextChirp = _r.RandfRange(3, 14);
         const string path = "res://assets/models/props/crawler.glb";
         if (!ResourceLoader.Exists(path) || Keep.Load<PackedScene>(path) is not { } scene) { GD.Print("[crawler] no model yet"); _dead = true; return; }
-        var m = scene.Instantiate<Node3D>(); AddChild(m); FineMats.Dress(m, 1.8f, 0.45f, 0.70f); FineMats.Dust(1.8f, 0.45f, 0.70f, 0.22f); FineMats.Nicks(1.8f, 0.45f, 0.70f, 0.05f); Casters.Swap(m, "props_crawler");
+        var m = scene.Instantiate<Node3D>(); AddChild(m); FineMats.Dress(m, 1.8f, 0.45f, 0.70f); foreach (var n in m.FindChildren("*", "MeshInstance3D", true, false)) if (n is MeshInstance3D g && !g.Name.ToString().StartsWith("glow_")) _skin.Add(g); FineMats.Dust(1.8f, 0.45f, 0.70f, 0.22f); FineMats.Nicks(1.8f, 0.45f, 0.70f, 0.05f); Casters.Swap(m, "props_crawler");
         _body = m.FindChild("mv_body", true, false) as Node3D; _eye = m.FindChild("mv_eye", true, false) as Node3D; _t1 = m.FindChild("mv_tool_1", true, false) as Node3D; _t2 = m.FindChild("mv_tool_2", true, false) as Node3D; _glowEye = m.FindChild("glow_eye", true, false) as MeshInstance3D;
         if (_body == null) { _dead = true; return; }
         if (_t1 != null) _tool = _t1.Position; if (_t2 != null) _t2Home = _t2.Transform;
@@ -120,12 +128,17 @@ public partial class Crawler : Node3D
         if (!_placed) Place(GlobalPosition, GlobalBasis.Y.Normalized(), -GlobalBasis.Z.Normalized());
     }
 
+    readonly List<MeshInstance3D> _skin = new(); bool _hazed;
+    /// <summary>Stand in the haze and the dusk of the Stacks, or in the air of a room.</summary>
+    public void Haze(bool on) { if (_hazed == on) return; _hazed = on; foreach (var m in _skin) m.SetInstanceShaderParameter(Nm.Of("hall"), on ? 1f : 0f); }
     /// <summary>Put the robot somewhere, feet down.</summary>
     public void Place(Vector3 at, Vector3 up, Vector3 forward)
     {
-        _placed = true; _net = false; _way = _then = _lair = null; _stand = null; _at = at; _up = up.Normalized(); _fwd = Flat(forward, _up); _track = null; _v = 0; _off = Vector3.Zero; if (_dead || _legs[0] == null) return;
+        _placed = true; _net = false; _way = _then = _lair = null; _stand = null; _at = at; _up = up.Normalized(); _fwd = Flat(forward, _up); _track = _rest = null; _v = 0; _off = Vector3.Zero; if (_dead || _legs[0] == null) return;
         Root(); foreach (var l in _legs) { l.At = Goal(l, 0, out l.Norm); l.Up = false; l.T = 1; } Solve();
     }
+    /// <summary>Stand on a measured line, this far along it, with every foot on what is really there.</summary>
+    public void StandOn(Track t, float s) { t.Raw(s, out var p, out var n, out var d); Place(p, n, d); _rest = t; _restS = s; Settle(); }
     /// <summary>Set the feet down where the robot is now, after a time out of sight.</summary>
     public void Settle() { if (_dead || _legs[0] == null) return; Root(); foreach (var l in _legs) { l.At = Goal(l, 0, out l.Norm); l.Up = false; l.T = 1; } Solve(); }
     /// <summary>Take the sidestep at once. For a robot nobody has seen yet.</summary>
@@ -136,7 +149,10 @@ public partial class Crawler : Node3D
 
     // ------------------------------------------------ orders
     public Vector3 Spot => _at; public Vector3 Upward => _up; public Vector3 Facing => _fwd;
-    public void Walk(Track t) { if (t.Count < 2 || t.Length < 0.02f) { _track = null; return; } _track = t; _s = 0; Now = Mode.Walk; _reach = null; _turnTo = null; Fx?.Stop(this); }
+    /// <summary>Where its six feet are, and which of them stand (for tests).</summary>
+    public IEnumerable<(Vector3 At, bool Down)> Feet => _legs.Where(l => l != null).Select(l => (l.At, !l.Up));
+    /// <summary>Walk along a line, or only the piece between these two distances along it.</summary>
+    public void Walk(Track t, float from = 0, float to = -1) { if (t.Count < 2 || t.Length < 0.02f) { _track = null; return; } _track = t; _s = from; _end = to < 0 ? t.Length : to; Now = Mode.Walk; _reach = null; _turnTo = null; Fx?.Stop(this); }
     public void Stand() { Fx?.Stop(this); Now = Mode.Stand; _reach = null; }
     /// <summary>Turn on the spot to look this way.</summary>
     public void Face(Vector3 way) => _turnTo = way.LengthSquared() > 1e-6f ? way.Normalized() : null;
@@ -172,9 +188,9 @@ public partial class Crawler : Node3D
         if (_track != null)
         {
             _track.Smooth(_s, 0.16f, out var p, out var n, out var d); up = n; if (d.LengthSquared() > 1e-5f) fwd = Flat(d, n);
-            float face = Mathf.Clamp((_fwd.Dot(fwd) - 0.35f) / 0.55f, 0, 1), left = _track.Length - _s; want = Hold ? 0 : Mathf.Min(Pace * face, Mathf.Sqrt(2 * 0.55f * Mathf.Max(left, 0)) + 0.01f);
+            float face = Mathf.Clamp((_fwd.Dot(fwd) - 0.35f) / 0.55f, 0, 1), left = _end - _s; want = Hold ? 0 : Mathf.Min(Pace * face, Mathf.Sqrt(2 * 0.55f * Mathf.Max(left, 0)) + 0.01f);
             _v = Mathf.MoveToward(_v, want, dt * (want > _v ? 0.55f : 1.1f)); _s += _v * dt; _track.Smooth(_s, 0.16f, out p, out n, out d); _at = p; up = n;
-            if (left < 0.012f) { _at = _track.End; up = _track.EndNormal; _track = null; if (Now == Mode.Walk) Now = Mode.Stand; }
+            if (left < 0.012f) { _track.Raw(_end, out _at, out up, out _); _rest = _track.Fine ? _track : null; _restS = _end; _track = null; if (Now == Mode.Walk) Now = Mode.Stand; }
         }
         else { _v = Mathf.MoveToward(_v, 0, dt * 1.2f); if (_turnTo is { } w) { fwd = Flat(w, _up); if (_fwd.Dot(fwd) > 0.9995f) _turnTo = null; } }
         _up = Lean(_up, up, 1 - Mathf.Exp(-dt * 14));
@@ -188,10 +204,10 @@ public partial class Crawler : Node3D
     Vector3 Goal(Leg l, float ahead, out Vector3 n)
     {
         float k = Now == Mode.Sleep ? 0.66f : Stance; var h = new Vector3(l.Home.X * k, 0, l.Home.Z * Mathf.Lerp(1f, k, 0.4f)); var right = _fwd.Cross(_up); var at = _at + _off + right * h.X + _fwd * (-h.Z + ahead); n = _up;
-        if (_track == null) return at;
-        float s = _s - h.Z + ahead; _track.Raw(s, out var p, out var m, out var d); n = m;
-        if (m.Dot(_up) < 0.985f) { var side = d.Cross(m).Normalized(); at = p + side * h.X + _off + m * _track.Lift(s, h.X); }
-        else at -= m * ((at - p - _off).Dot(m) - _track.Lift(s, h.X));
+        var on = _track ?? _rest; if (on == null) return at;
+        float s = (_track != null ? _s : _restS) - h.Z + ahead; on.Raw(s, out var p, out var m, out var d); n = m; if (_track == null && d.Dot(_fwd) < 0.96f) { n = _up; return at; }      // it has turned on the spot: then the line says nothing
+        if (m.Dot(_up) < 0.985f) { var side = d.Cross(m).Normalized(); at = p + side * h.X + _off + m * on.Lift(s, h.X); }
+        else at -= m * ((at - p - _off).Dot(m) - on.Lift(s, h.X));
         return at;
     }
 
@@ -384,6 +400,8 @@ public partial class WeldFx : Node3D
     readonly List<Kit> _kits = new(); readonly List<Seam> _seams = new(); readonly Random _r = new();
     /// <summary>How many robots can work with light and sparks at once.</summary>
     public int Most = 5;
+    /// <summary>For work outside: no weight that pulls the sparks down, no haze that the light could hang in, and no shadows, which nobody would see from so far.</summary>
+    public bool Vacuum;
     float _t; Shader? _seamShader;
 
     public override void _Ready() { PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; for (int i = 0; i < Most; i++) _kits.Add(Make()); }
@@ -391,10 +409,10 @@ public partial class WeldFx : Node3D
     Kit Make()
     {
         var k = new Kit { ArcMat = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/weld_arc.gdshader") }, ScanMat = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/weld_scan.gdshader") } };
-        k.Light = new OmniLight3D { LightColor = new Color("#a9ccff"), OmniRange = 4.2f, OmniAttenuation = 1.15f, LightEnergy = 0, LightSize = 0.01f, ShadowEnabled = true, ShadowBias = 0.02f, ShadowNormalBias = 0.6f, LightVolumetricFogEnergy = 1.6f, Visible = false }; AddChild(k.Light);
+        k.Light = new OmniLight3D { LightColor = new Color("#a9ccff"), OmniRange = 4.2f, OmniAttenuation = 1.15f, LightEnergy = 0, LightSize = 0.01f, ShadowEnabled = true, ShadowBias = 0.02f, ShadowNormalBias = 0.6f, LightVolumetricFogEnergy = Vacuum ? 0 : 1.6f, Visible = false }; if (Vacuum) { k.Light.ShadowEnabled = false; k.Light.OmniRange = 5.5f; } AddChild(k.Light);
         k.Arc = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One * 0.62f }, MaterialOverride = k.ArcMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false }; AddChild(k.Arc);
         k.Scan = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(0.34f, 0.44f) }, MaterialOverride = k.ScanMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false }; AddChild(k.Scan);
-        var pm = new ParticleProcessMaterial { Direction = Vector3.Up, Spread = 58, InitialVelocityMin = 0.7f, InitialVelocityMax = 3.4f, Gravity = new Vector3(0, -9.0f, 0), DampingMin = 0.2f, DampingMax = 1.2f, ScaleMin = 0.5f, ScaleMax = 1.5f, LifetimeRandomness = 0.6f, ParticleFlagAlignY = true };
+        var pm = new ParticleProcessMaterial { Direction = Vector3.Up, Spread = 58, InitialVelocityMin = 0.7f, InitialVelocityMax = 3.4f, Gravity = Vacuum ? Vector3.Zero : new Vector3(0, -9.0f, 0), DampingMin = 0.2f, DampingMax = 1.2f, ScaleMin = 0.5f, ScaleMax = 1.5f, LifetimeRandomness = 0.6f, ParticleFlagAlignY = true };
         k.Sparks = new GpuParticles3D { Amount = 64, Lifetime = 0.75, Emitting = false, ProcessMaterial = pm, DrawPass1 = new QuadMesh { Size = new Vector2(0.0042f, 0.075f), Material = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/weld_spark.gdshader") } }, VisibilityAabb = new Aabb(new Vector3(-2.5f, -3, -2.5f), new Vector3(5, 5, 5)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, TransformAlign = GpuParticles3D.TransformAlignEnum.YToVelocity }; AddChild(k.Sparks);
         return k;
     }

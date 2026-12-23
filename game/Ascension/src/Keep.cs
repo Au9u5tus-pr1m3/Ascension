@@ -22,7 +22,7 @@ public static class Keep
     }
 
     /// <summary>The film is over: let its files go. Call Sweep after this, before anything else is loaded.</summary>
-    public static void DropFilm() { foreach (var k in _all.Keys.Where(k => k.Contains("/prologue/")).ToList()) _all.Remove(k); _film.Clear(); }
+    public static void DropFilm() { foreach (var k in _all.Keys.Where(k => k.Contains("/prologue/")).ToList()) _all.Remove(k); _film.Clear(); Early.DropFilm(); }
 
     /// <summary>Wait, a few frames at most, until everything the last scene held has been cleaned away.</summary>
     public static async Task Sweep(Node n)

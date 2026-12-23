@@ -17,13 +17,15 @@ public partial class Early : Node
     public const string List = "res://assets/warm.json";
     /// <summary>One surface: a shader's file, or the settings of an ordinary material, and the kinds of mesh it is laid on.</summary>
     sealed record Need(string Group, string Shader, Dictionary<string, JsonElement>? Plain, List<(long Format, int Primitive)> On);
-    readonly List<Need> _todo = new(); Need? _now; readonly List<Material> _kept = new(); readonly BlockingCollection<(Rid Skin, long Format, int Primitive)> _jobs = new(); System.Threading.Thread? _hand; volatile bool _stop; double _next = 1.5, _t; int _done; string _first = "film";
+    readonly List<Need> _todo = new(); Need? _now; static readonly List<Material> _film = new(), _ship = new(); readonly BlockingCollection<(Rid Skin, long Format, int Primitive)> _jobs = new(); System.Threading.Thread? _hand; volatile bool _stop; double _next = 1.5, _t; int _done; string _first = "film"; bool _only;
 
-    /// <summary>Begin with what this part of the game needs ("film" or "ship"), or go over to it. The rest comes after.</summary>
-    public static void First(string group)
+    /// <summary>Begin with what this part of the game needs ("film" or "ship"), or go over to it. The rest comes after, unless it is no longer wanted.</summary>
+    public static void First(string group, bool only = false)
     {
-        if (I != null) { I._first = group; return; } if (Shot.I.Arg("early") == "0" || DisplayServer.GetName() == "headless" || Gfx.ShotMode || _once) return; _once = true; Director.I.AddChild(new Early { Name = "Early", _first = group });
+        if (I != null) { I._first = group; if (only) I._todo.RemoveAll(n => n.Group != group); return; } if (Shot.I.Arg("early") == "0" || DisplayServer.GetName() == "headless" || Gfx.ShotMode || _once) return; _once = true; Director.I.AddChild(new Early { Name = "Early", _first = group, _only = only });
     }
+    /// <summary>The film is over, and what it was made of may go (<see cref="Keep"/>).</summary>
+    public static void DropFilm() => _film.Clear();
     static bool _once;
 
     public override void _EnterTree() => I = this;
@@ -34,7 +36,7 @@ public partial class Early : Node
         using var doc = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(List));
         foreach (var g in doc.RootElement.EnumerateObject()) foreach (var n in g.Value.EnumerateArray())
             _todo.Add(new Need(g.Name, n.GetProperty("shader").GetString()!, n.TryGetProperty("plain", out var p) ? p.EnumerateObject().ToDictionary(x => x.Name, x => x.Value.Clone()) : null, n.GetProperty("on").EnumerateArray().Select(x => (x[0].GetInt64(), x[1].GetInt32())).ToList()));
-        _hand = new System.Threading.Thread(Work) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal, Name = "Early" }; _hand.Start();
+        if (_only) _todo.RemoveAll(n => n.Group != _first); _hand = new System.Threading.Thread(Work) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal, Name = "Early" }; _hand.Start();
     }
 
     public override void _Process(double delta)
@@ -46,7 +48,7 @@ public partial class Early : Node
         if (next.Plain != null) Hand(Plain(next.Plain), next); else if (Godot.FileAccess.FileExists(next.Shader) || ResourceLoader.Exists(next.Shader)) { if (ResourceLoader.LoadThreadedRequest(next.Shader) == Error.Ok) _now = next; }
     }
     int _asked;
-    void Hand(Material m, Need n) { _kept.Add(m); var id = m.GetRid(); foreach (var (f, p) in n.On) { _asked++; _jobs.Add((id, f, p)); } }
+    void Hand(Material m, Need n) { (n.Group == "film" ? _film : _ship).Add(m); var id = m.GetRid(); foreach (var (f, p) in n.On) { _asked++; _jobs.Add((id, f, p)); } }
 
     /// <summary>An ordinary material with the same things switched on. Colours and pictures make no difference to the program.</summary>
     static Material Plain(Dictionary<string, JsonElement> what) { var m = new StandardMaterial3D(); foreach (var (k, v) in what) m.Set(k, v.ValueKind == JsonValueKind.Number ? v.GetInt32() : v.GetBoolean()); return m; }

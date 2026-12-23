@@ -10,6 +10,7 @@ namespace Ascension;
 ///   --perf 3    only the places in --at key:part:yaw,key:part:yaw (part: 0 to 1 along the way, or x/y/z in the ship's space; yaw 0 looks to the bow, 180 to the stern)
 ///   --only a,b  the table for these stops alone        --half 1 | 2   the first or the second half of the ship, so that a run stays short
 ///   --tries a,b these experiments (none for none)      --third 1      with the camera over his shoulder, so that he is in the picture whole
+///   --rest 1    what is hidden in "rest", by the engine's own names
 ///   --who 1     which lamps draw their shadows again, and what makes them
 ///   --ab 1      takes a picture of each place without and with each experiment, the world standing still, and says how far the two are apart
 /// Every experiment is measured between looks at the untouched picture, so that a PC that is busy with something else does not spoil it.
@@ -100,7 +101,7 @@ public partial class PerfTour : Node
         if (RenderingServer.GetRenderingDevice() is not { } rd) return; uint n = (uint)rd.GetCapturedTimestampsCount(); if (n < 24) return; _passes++; ulong t = rd.GetCapturedTimestampGpuTime(0);
         for (uint i = 0; i + 1 < n; i++)
         {
-            var name = rd.GetCapturedTimestampName(i); ulong u = rd.GetCapturedTimestampGpuTime(i + 1); if (name.Length > 0 && name[0] is not ('<' or '>') && !name.StartsWith("vp_")) { var g = Group(name); _pass[g] = _pass.GetValueOrDefault(g) + (u > t ? (u - t) / 1e6 : 0); if (name.StartsWith("Cull ") && (name.Contains("Shadow") || name.Contains("Directional"))) { var k = name.Contains("Spot") ? "spot" : name.Contains("Omni") ? "omni side" : name.Contains("Area") ? "area" : "sun split"; _drawn[k] = _drawn.GetValueOrDefault(k) + 1; } }
+            var name = rd.GetCapturedTimestampName(i); ulong u = rd.GetCapturedTimestampGpuTime(i + 1); if (name.Length > 0 && name[0] is not ('<' or '>') && !name.StartsWith("vp_")) { var g = Group(name); _pass[g] = _pass.GetValueOrDefault(g) + (u > t ? (u - t) / 1e6 : 0); if (g == "rest" && Arg("rest") != "") _pass["(" + name + ")"] = _pass.GetValueOrDefault("(" + name + ")") + (u > t ? (u - t) / 1e6 : 0); if (name.StartsWith("Cull ") && (name.Contains("Shadow") || name.Contains("Directional"))) { var k = name.Contains("Spot") ? "spot" : name.Contains("Omni") ? "omni side" : name.Contains("Area") ? "area" : "sun split"; _drawn[k] = _drawn.GetValueOrDefault(k) + 1; } }
             t = u;
         }
     }

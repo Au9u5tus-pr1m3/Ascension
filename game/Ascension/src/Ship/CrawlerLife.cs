@@ -108,7 +108,7 @@ public partial class CrawlerLife : Node3D
         foreach (var o in ports) { o.For = null; o.Lid.Want = 0; o.Next = Rnd(3, 22); }
         for (int i = 0; i < c.Want; i++)
         {
-            if (Lend() is not { } b) break; var h = new Hand { Body = b, Shy = Rnd(0, 6), Awake = Rnd(20, 90) }; b.Room = c.Key; b.Hurry = 1; b.Duck = b.Hold = false; b.Watch = null;
+            if (Lend() is not { } b) break; var h = new Hand { Body = b, Shy = Rnd(0, 6), Awake = Rnd(20, 90) }; b.Room = c.Key; b.Haze(c.Stop.Id is "stack_walk" or "core_bridge"); b.Hurry = 1; b.Duck = b.Hold = false; b.Watch = null;
             // one of them at home in every other port, so that somebody comes out before long
             if (i < ports.Count && _r.NextDouble() < 0.7) { Tuck(c, h, ports[i]); c.Hands.Add(h); continue; }
             var p = free.FirstOrDefault(q => c.Hands.All(o => Off(o, q.At)) && ToNoah(c.G * q.At) > 1.6f); if (p == null) { _spare.Push(b); continue; } free.Remove(p); var s = p.Heads.Where(x => x != null).OrderBy(_ => _r.Next()).First()!; h.At = s; b.Take(s, c.G); c.Hands.Add(h);

@@ -30,7 +30,7 @@ public partial class Playthrough : Node
             if (Shot.I.Arg("job") is { Length: > 0 } one) { await OneJob(one); goto done; }
             while (true)
             {
-                var s = Game.I.Stage; if (s != _was) { Log($"STAGE {s}{Kept(s)}"); _was = s; } if (_until != "" && s.ToString() == _until) break;
+                var s = Game.I.Stage; if (s != _was) { Log($"STAGE {s}{Kept(s)}"); if (DisplayServer.GetName() != "headless") Log($"video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB; {DiskCheck.Memory()}"); _was = s; } if (_until != "" && s.ToString() == _until) break;
                 switch (s)
                 {
                     case Stage.Prologue: case Stage.Waking: await Wake(); break;

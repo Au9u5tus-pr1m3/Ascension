@@ -19,7 +19,7 @@ public partial class Game : Node
 
     public override void _EnterTree()
     {
-        I = this;
+        I = this; Slim.Run();
         ProcessMode = ProcessModeEnum.Always;
         InputSetup.Install();
         // the garbage collector does its long rounds beside the game, not in the middle of a frame

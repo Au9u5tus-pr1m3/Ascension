@@ -18,6 +18,16 @@
 - **Behaviour class:** `src/Ship/Modules/<Name>.cs`, `[Module("<id>")] public partial class <Name> : ArkModule`, overriding `Built()` and `_Process`. Turn the rings, breathe the pistons, flicker the readers. Cheap maths only. If the stop has a job, leave `public` hooks for it as your brief says.
 - Look at it on the graphics card, compare with the concept picture side by side, and improve it at least three times. Ask: does it read at a glance? Is anything a plain box? Is there detail at three sizes? Do the edges glint? Would you stop walking to look at it?
 
+## After you build a stop or write a shader: what keeps it quick
+- **A light shape for its shadows.** `python3 art/casters.py` (from `game/Ascension`, a second or two each, only what is older than its model) writes `assets/models/casters/`. Lamps draw whatever stands in their light again in every frame somebody moves there; with the light shapes that is a fifth of the triangles. A new model has to be added to `FILES` at the top. If it is forgotten, nothing looks wrong: the game prints a `[casters]` line and draws the shadows from the model itself.
+- **A window.** If daylight can fall in, name the side in `src/Ship/Daylight.cs` (`Panes`, or `Glass` for a room with glass on many sides). A stop with a window that is missing there stays without sunlight.
+- **A shader that lays a picture on a thing from three sides** takes it with `tri()` from `shaders/three.gdshaderinc`, which leaves out the looks that count for nothing.
+- **A new shader or a new kind of model:** `--pipes 1` (works with `headless.py`, half a minute) writes `assets/warm.json` anew, the list of what `src/Early.cs` prepares while the title and the film are on. What is missing there is built when it is first seen, as before.
+- **What does it cost?** `src/Test/PerfTour.cs` (its options stand at the top). `--perf 3 --at STOP:0.5:0 --tries old,-lampsh,-sun` compares inside one run; add `--ab 1` for pictures of each and how far they are apart.
+
+## After you build a stop: finish what ends in the air
+`$BPY art/pipe_ends.py art/mod_X.py` (a few seconds; `--look` only lists). It runs the script of the stop, looks at it from the path as he does, and writes `assets/models/ark/<id>_ends.glb`, which `ArkModule.Ends()` hangs into the stop: every pipe that stops in the air goes on into the nearest wall, cabinets with a bare side get a screwed cover, plain blocks get a face, and slots in a wall where nothing was built are filled. The stop's own model and its crawler ports are not touched. **Run it again after every change to the stop**, or the pieces stand where the pipes used to be. `art/bow_sill.py` does the same for the last frame of the glass bridge.
+
 ## After you build a stop: measure it for the crawlers
 The crawlers walk on ways that are worked out beforehand from the real triangles of each stop, every footfall of them, and the ports they climb out of are real holes in the model. **A stop that is built again has no holes and its old ways no longer fit**, so this has to run once after the last change. Until it has, the game leaves that stop's ports out by itself, and robots there may touch things. It only looks at stops that have changed since it last ran, so it does no harm to run it too often.
 
@@ -34,3 +44,12 @@ What the table says: `places` (where a robot can stand, of how many tried), `rou
 
 **The test** (a script plays, not a person): `src/Test/CrawlDay.cs` lives through hours of ship time without pictures and writes down every robot Noah could see; `art/crawl_day.py` holds every pose against every triangle, against other robots, lids, carriers and Noah.
 `godot --headless --audio-driver Dummy --fixed-fps 15 --path . scenes/test_day.tscn -- --day 3600 --seed 1 --to /tmp/day.bin`, then `python3 art/crawl_day.py /tmp/day.bin --worst 20`. On 23 Dec: 4 frames of 54,878 touched anything (before this: 57,553 of 73,444).
+
+**Outside** two of them work on the skin of the ship: on the prows while he is on the bridge, on the ledge under the lab's windows, on the walls of the well before a viewing room (`src/Ship/CrawlersOut.cs`; silent, sparks fly straight, they hold fast while the engines burn). Their lines come from `python3 art/ext_crawl_out.py` (eight seconds; `--look DIR` draws them): run it again after `ext_ark.py`, `mod_lab_windows.py` or `mod_gallery.py`. Pictures: `--scene scenes/ark.tscn --stage Free --outtour 1`.
+
+## When you give something a sound
+- Once: `Sfx.I.At(cue, node, db, pitch, range)` in the world, `Sfx.I.Play(cue, db)` in his head. A loop that something drives: `Sfx.I.Led(...)` and `Set(level, pitch)` every frame. An opening that goes over into a loop: one file and `Sfx.I.On(cue, from, db, bus)`; two players in a row leave a gap. The air of a place: `Sfx.I.Air(cue)`. A player of your own: `Sfx.I.Endless(cue)`; never set `Loop` on what `Find` gives, that file is shared by everybody.
+- A bus is turned down only by `Mix.Down(bus, why, db)`; 0 lets go. Anything else is overwritten by the settings.
+- Name several takes `cue_1`, `cue_2` and so on: they are never the same twice running. A loop is a minute or longer, has nothing in it that he could wait for, and no steady note: noise that swells between 500 Hz and 3 kHz is wind, whatever it is meant to be.
+- How loud, measured at his ear: a voice about -18 LUFS, engines -21, music -27 to -35, his steps and doors -30 to -33, things in his hands -34 to -40, the air of the ship -36 to -45.
+- Listen by measuring: `python3 art/ears_files.py [names]` goes through the files; `--ears NAME --way P1,cabin_passage,...` drifts through the ship at real speed and `--ears NAME --secs 60` writes down whatever else is going on (`src/Test/EarWalk.cs`); `python3 art/ears_walk.py FOLDER NAME out.jpg` names steps, clicks, holes, whistles and draws it.

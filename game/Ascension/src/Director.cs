@@ -34,6 +34,6 @@ public partial class Director : Node
     public void Light(float seconds = 4) { if (_beat is not { } b) return; _beat = null; Sfx.I.Fade(b, seconds); }
 
     public void StartNew() { Early.First("film"); Game.I.NewGame(); Goto("res://scenes/prologue.tscn", 1.2f, 0f); }
-    public void Continue() { Early.First("ship"); if (Game.I.Load()) Goto(Game.I.Stage == Stage.Prologue ? "res://scenes/prologue.tscn" : "res://scenes/ark.tscn"); else StartNew(); }
-    public void AfterPrologue() { Game.I.SetStage(Stage.Waking); Goto("res://scenes/ark.tscn", 0f, -1f); }
+    public void Continue() { Early.First("ship", true); if (Game.I.Load()) Goto(Game.I.Stage == Stage.Prologue ? "res://scenes/prologue.tscn" : "res://scenes/ark.tscn"); else StartNew(); }
+    public void AfterPrologue() { Early.First("ship", true); Game.I.SetStage(Stage.Waking); Goto("res://scenes/ark.tscn", 0f, -1f); }
 }

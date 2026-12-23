@@ -158,10 +158,14 @@ public partial class Noah : CharacterBody3D
         {
             _aim = best;
             if (best == null) { Hud.I.NoPrompt(); Hand.Rest(); }
-            else { Hud.I.Prompt(Input.GetConnectedJoypads().Count > 0 && _pad ? "A" : "E", best.Label); if (best.Hand is { } h) Hand.Reach(h); }
+            else { Hud.I.Prompt(Input.GetConnectedJoypads().Count > 0 && _pad ? "A" : "E", best.Label); if (best.Hand is { } h && !HandsFull) Hand.Reach(Fingertips(h)); }
         }
         if (_aim != null && Input.IsActionJustPressed(Nm.Of("use"))) { var u = _aim; _aim = null; Hud.I.NoPrompt(); u.Used?.Invoke(); }
     }
+    /// <summary>His right hand carries something, so it does not reach for what he could use.</summary>
+    public bool HandsFull;
+    /// <summary>He reaches out to what he could use, and his fingertips stop at it. The marker lies on the thing; what a hand is told is where its wrist goes, a hand's length back. Told the marker itself, his fingers went through the wall.</summary>
+    static Transform3D Fingertips(Transform3D at) { var b = at.Basis.Orthonormalized(); return new Transform3D(b, at.Origin + b.Z * 0.172f + b.Y * 0.030f); }
     bool _pad;
     public override void _Input(InputEvent e) { if (e is InputEventJoypadButton || e is InputEventJoypadMotion { AxisValue: > 0.4f or < -0.4f }) _pad = true; else if (e is InputEventKey) _pad = false; }
     /// <summary>Use whatever Noah is looking at (scripted playthroughs).</summary>

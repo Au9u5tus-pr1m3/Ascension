@@ -149,7 +149,7 @@ public partial class Sfx : Node
     }
     readonly Dictionary<AudioStream, AudioStream> _round = new();
 
-    /// <summary>Cross-fade the music. An empty name fades to silence. A looping piece rests for a while, then plays another of its takes.</summary>
+    /// <summary>Cross-fade the music. An empty name fades to silence. A looping piece rests for half a minute or more, then plays another of its takes.</summary>
     public void Music(string cue, float seconds = 3f, float db = 0f, bool loop = false)
     {
         if (cue == _music) return;
@@ -166,6 +166,6 @@ public partial class Sfx : Node
         if (!_musicLoop || _music == "") return;
         // a piece is written as a circle; played once it would stop in the middle of its own last chord. So it breathes out
         if (_musicA.Playing) { _musicRest = -1; if (!_breath && _musicA.Stream is { } m && m.GetLength() - _musicA.GetPlaybackPosition() < 9) { _breath = true; _rise?.Kill(); _rise = CreateTween(); _rise.TweenProperty(_musicA, "volume_db", -60f, 8.8).SetEase(Tween.EaseType.In).SetTrans(Tween.TransitionType.Quad); } return; }
-        if (_musicRest < 0) _musicRest = _r.Next(6, 22); _musicRest -= delta; if (_musicRest <= 0) { _musicRest = -1; Start(2f); }
+        if (_musicRest < 0) _musicRest = _music is "mus_recall" or "mus_title" ? _r.Next(2, 8) : _r.Next(35, 100);      // long enough for the ship to be heard, and for the piece to be forgotten _musicRest -= delta; if (_musicRest <= 0) { _musicRest = -1; Start(2f); }
     }
 }
