@@ -53,7 +53,8 @@ public partial class Shot : Node
             _child = OS.CreateProcess(_exe, _exeArgs); GD.Print($"[shot] started {exe} as {_child}"); Args.Clear(); Args["idle"] = "1"; _t0 = Time.GetTicksMsec(); _childDie = F(a.SkipWhile(x => x != "--max").Skip(1).FirstOrDefault() ?? "170") + 30; return;
         }
         if (Args.TryGetValue("parent", out var par)) try { _parent = System.Diagnostics.Process.GetProcessById(int.Parse(par)); } catch { GetTree().Quit(); }
-        if (Args.ContainsKey("play")) Watch(Arg("out") is { Length: > 0 } wo ? wo + "/frozen.log" : ProjectSettings.GlobalizePath("res://captures/frozen.log"));
+        // in a test, beside the pictures; when somebody plays, in the game's own folder, so a freeze leaves a note to go by
+        Watch(Args.ContainsKey("play") ? Arg("out") is { Length: > 0 } wo ? wo + "/frozen.log" : ProjectSettings.GlobalizePath("res://captures/frozen.log") : ProjectSettings.GlobalizePath("user://frozen.log"));
         _dieAt = Args.ContainsKey("gpu") || Args.ContainsKey("play") || Args.ContainsKey("shot") || Args.ContainsKey("views") ? F(Arg("max", "170")) : 0;
         Gfx.ShotMode = (Args.ContainsKey("shot") || Args.ContainsKey("views")) && !Args.ContainsKey("gpu");
         if (Args.TryGetValue("haste", out var h)) Say.Haste = F(h);

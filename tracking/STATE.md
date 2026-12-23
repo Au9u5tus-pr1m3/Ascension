@@ -15,11 +15,14 @@
 
 ## How it has been tested
 Only by scripts, never by a person.
-- The exported game, title to end with the jobs worked by a made-up mouse: passed on the PC at 06:51.
-- Nine full runs without pictures, all clean; every save opens again; 25 new games in a row on the exported build without a fault.
-- 1080p on the RTX 4060 Laptop, High: about 64 to 75 frames a second in the worst places, about 100 on the bridge.
+- The exported game on the PC, title to end, with the whole prologue and every job worked by a made-up mouse that cannot leave the picture: three clean runs since 06:51.
+- 25 new games in a row, and 16 openings of a save from a cold start, without a fault.
+- Started exactly as a player starts it: full screen, 1920x1080, High. 105 frames a second on the title, 62 in the pod.
+- About a dozen full runs without pictures, all clean. Every save opens again. Prologue keys, map, sled to every stop, outside view, pause and settings checked.
+- At 1080p on the RTX 4060 Laptop, High: about 64 to 75 frames a second in the worst places, about 100 on the bridge.
 
 ## Known to be rough or missing
+- **It froze once while starting** (07:25), out of about 70 starts, and could not be made to do it again. Memory was nearly used up at the time. If it happens, the game leaves a note in `frozen.log` in its save folder.
 - **Nobody has heard the sound or felt the controls.** Loudness was measured, not listened to. A controller has never been tried.
 - Crawlers sometimes pass through scenery.
 - The hull and prows have less detail than the inside. The view from the hull crossings is very dark.

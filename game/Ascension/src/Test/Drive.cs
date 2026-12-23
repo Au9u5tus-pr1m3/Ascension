@@ -78,6 +78,17 @@ public partial class FilmKeys : Node
     }
 }
 
+/// <summary>"--plain 1" is the game exactly as a player starts it: his settings, full screen, the screen's own pace. It skips the film, looks round the pod and leaves.</summary>
+public partial class PlainTest : Node
+{
+    void Look(string name) { var v = GetViewport(); Drive.Log($"{name}: window {DisplayServer.WindowGetSize()} {DisplayServer.WindowGetMode()}, screen {DisplayServer.ScreenGetSize()} at {DisplayServer.ScreenGetRefreshRate():0} Hz, vsync {DisplayServer.WindowGetVsyncMode()}, quality {Settings.Quality}, 3D scale {v.Scaling3DScale:0.00} {v.Scaling3DMode}, {Performance.GetMonitor(Performance.Monitor.TimeFps):0} fps, video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB; {DiskCheck.Memory()}"); }
+    public override async void _Ready()
+    {
+        ProcessMode = ProcessModeEnum.Always; await Drive.Wait(this, 7); Look("title"); await Drive.Cap(this, "plain_title"); await Drive.Tap(this, "back"); await Drive.Wait(this, 0.3); await Drive.Tap(this, "use");
+        await Drive.Until(this, () => ArkScene.I != null && Ark.I is { Here: not "" } && !Director.I.Busy, 60, "the ship"); await Drive.Wait(this, 14); Look("pod"); await Drive.Cap(this, "plain_pod"); Drive.Finish(this, "PLAIN DONE");
+    }
+}
+
 /// <summary>"--loop 8" begins a new game again and again, prologue and all, to catch anything that only goes wrong now and then.</summary>
 public partial class LoopTest : Node
 {
