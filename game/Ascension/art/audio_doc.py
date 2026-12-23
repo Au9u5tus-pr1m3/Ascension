@@ -8,6 +8,7 @@ GROUPS = [("Beds", "bed", "Room tone for each part of the ship. `Sfx.I.Bed(cue)`
 def main():
     seen, rows, n, secs = set(), {}, 0, 0.
     for c in CUES.values():
+        if c.get("part"): continue
         p = os.path.join(OUT, c["name"] + ".ogg")
         if not os.path.exists(p): print("missing", c["name"]); continue
         i = sf.info(p); n += 1; secs += i.duration; x = sf.read(p, always_2d=True)[0].T; whole = c["loop"] or c["role"] == "music"; lv = loud(x, None if whole else c["win"], c["loop"])
@@ -18,9 +19,9 @@ def main():
         "- **Loudness** is how loud the file itself is: whole-file LUFS for loops and music, the loudest moment for everything else. Small sounds are stored louder than they should be heard, so nothing sits near the noise floor.",
         "- Numbered takes are picked at random by the plain name: `Sfx.I.Play(\"step_metal\")`.", "- **Loop** means the file has no join and can repeat for ever. Everything else plays once.", "",
         "## Joins that must be timed", "",
-        "- `engine_ignite` is exactly 12.00 s and its last seconds are the end of `engine_loop`. Start `engine_loop` from the beginning at the moment the ignition ends, **on the same bus and level** (`Sfx.I.Play(\"engine_ignite\", 0, 1, \"Ship\")`). The light-up is at 9.52 s.",
-        "- `brake_start` (exactly 3.00 s, fire at 0.62 s) joins `brake_loop` the same way.", "- `engine_cut` (4.6 s) and `brake_end` start at loop level: play them and fade the loop out over 0.15 s.",
-        "- Crossing: `cross_enter` (the point of no return is at 8.70 s), then `cross_inside` (30.00 s, ends at full height with no tail), then `cross_silence` at once, then `cross_arrive` when the new sun is in view. `gate_far` fades up on the approach and hands over to `gate_near`.",
+        "- `engine_burn` opens with the ignition (the light-up is at 9.52 s) and goes round from 12.00 s; `brake_burn` opens with the forward jets (fire at 0.62 s) and goes round from 3.00 s: `Sfx.I.On(cue, from, db, bus)`. `engine_cut` (4.6 s) and `brake_end` start at the burn's level: play them and fade the burn out over 0.15 s.",
+        "- The crossing is one file, `jump_pass`: the lip at 9.00 s, the blow at 11.00 s, then a tunnel built for 16 s that holds for 22. `jump_stop` ends it, `jump_arrive` follows 2 to 3 s later. `gate_far` fades up on the approach and hands over to `gate_near`.",
+        "- Their pieces (`engine_ignite`, `engine_loop`, `jump_rise` and so on) are kept in `art/out/parts` and are not in the game: two players started in a row always leave a gap of a few samples.",
         "- `life_first`: the small voice sings at 1.65 s, the room answers at 3.0 s, the second call is at 5.25 s.", "",
         "## The tune", "", "Four notes, D E A F, then reaching further, D E B-flat A. It is in every piece of underscore in the minor. It turns major (D E A F-sharp) only in `life_first` and `mus_grove`. The ship's own hum leans on D and A, so beds and music agree.", ""]
     for title, role, how in GROUPS:

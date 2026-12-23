@@ -45,7 +45,7 @@ public partial class Prologue : Node3D
         foreach (var s in _shots.Select(s => s.Set).Distinct()) { if (!IsInsideTree() || _done) return; Ensure(s); s.Visible = false; _film.Titles.Tick(0); await Frames(1); Snap(); }
         foreach (var s in _shots) { if (!IsInsideTree() || _done) return; if (_shot >= 0) _shots[_shot].Set.Visible = false; _shot = _shots.IndexOf(s); s.Set.Visible = true; double t = (s.In + s.Out) / 2; Fill(s, t); _f.Fade = 0; _f.Flash = _f.Collapse = _f.Loss = _f.Damage = 0; _film.Titles.Tick(0); _film.Show(_f, t, 0.016, s.Set.Env); await Frames(1); Snap(); }
         _shots[_shot].Set.Visible = false; _shot = -2; await Frames(2); if (!IsInsideTree() || _done) return;
-        _ready = (Time.GetTicksMsec() - t0) / 1000.0; GD.Print($"[prologue] ready in {_ready:0.0}s"); _run = true; Waiting = false; if (Probe || Shot.I.Args.ContainsKey("mute")) AudioServer.SetBusMute(0, true); _sound.Play((float)_t);
+        _ready = (Time.GetTicksMsec() - t0) / 1000.0; GD.Print($"[prologue] ready in {_ready:0.0}s"); _run = true; Waiting = false; Early.First("ship"); if (Probe || Shot.I.Args.ContainsKey("mute")) AudioServer.SetBusMute(0, true); _sound.Play((float)_t);
     }
     async Task Frames(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
     void Ensure(ProFilmSet s) { if (s.Ready_) return; s.Ready_ = true; _film.Stage.AddChild(s); s.Build(); }

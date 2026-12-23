@@ -121,15 +121,11 @@ public partial class Sfx : Node
         return p;
     }
 
-    /// <summary>
-    /// Several sounds one straight after another, joined to the sample, which no timer in the game can do. Each has to be cut for the next (see "Joins" in data/cues.md).
-    /// A cue with a star goes round until the row is faded out.
-    /// </summary>
-    public AudioStreamPlayer? Row(float db, string bus, params string[] cues)
+    /// <summary>A sound that opens once and then goes on until it is faded out: at its end it goes back to this many seconds. Opening and loop lie in one file, so there is no join to hear.</summary>
+    public AudioStreamPlayer? On(string cue, double from, float db, string bus)
     {
-        var l = new List<AudioStream>(); foreach (var c in cues) { bool round = c.EndsWith('*'); if (Find(c.TrimEnd('*')) is not { } s) return null; for (int i = 0; i < (round ? 8 : 1); i++) l.Add(s); }
-        var row = new AudioStreamPlaylist { StreamCount = l.Count, Loop = false, Shuffle = false, FadeTime = 0.001f }; for (int i = 0; i < l.Count; i++) row.SetListStream(i, l[i]);
-        var p = new AudioStreamPlayer { Stream = row, VolumeDb = db, Bus = bus, ProcessMode = Halts(bus) }; AddChild(p); p.Finished += p.QueueFree; p.Play(); Told?.Invoke(string.Join(" + ", cues), db, bus); return p;
+        if (Find(cue) is not { } s) return null; if (s.Duplicate() is AudioStreamOggVorbis o) { o.Loop = true; o.LoopOffset = from; s = o; }
+        var p = new AudioStreamPlayer { Stream = s, VolumeDb = db, Bus = bus, ProcessMode = Halts(bus) }; AddChild(p); p.Play(); Told?.Invoke(cue, db, bus + ", goes on"); return p;
     }
 
     /// <summary>A loop that swells up while something moves, everywhere. Hand it to Fade when the thing stops.</summary>

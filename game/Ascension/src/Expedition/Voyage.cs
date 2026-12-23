@@ -103,8 +103,14 @@ public partial class Expedition
         await Over(48, k => { float s = k * 48; Fly.Brake = Mathf.Clamp((s - 0.5f) / 2.5f, 0, 1) * Mathf.Clamp((46f - s) / 5f, 0.35f, 1); H.Press = -0.055f * Fly.Brake; Space.Approach = Ease(Mathf.Pow(k, 0.86f)); S.Stores.Fuel = Math.Max(Stores.ReturnFuel + 4, fuel0 - burn * k); H.LookAhead(s < 4 || (s > 15 && s < 19) ? 0.25f : 0, 0.02f); if (far != null) far.VolumeDb = Mathf.Lerp(-40, -4, Ease(Mathf.Min(1, k * 1.5f))) - (k > 0.75f ? (k - 0.75f) * 60 : 0); if (near != null) near.VolumeDb = Mathf.Lerp(-50, -3, Ease(Mathf.Clamp((k - 0.6f) / 0.4f, 0, 1))); });
         Fly.StopJets(); H.LookFree(); _ = Settle(1.8f); far?.QueueFree(); _gateHum = near; S.Clock.DaysPerSecond = 0; S.FlightProgress = 1; Space.Approach = 1; Hud.I.Bars(0); await Wait(2.4); Hud.I.Clean = false; H.Strapped = false;
     }
-    AudioStreamPlayer? _gateHum;
-    void Hum(bool on) { if (on && _gateHum == null) _gateHum = Sfx.I.Bed("gate_near", -4); if (!on && _gateHum != null) { var h = _gateHum; _gateHum = null; var t = CreateTween(); t.TweenProperty(h, "volume_db", -60f, 0.6); t.TweenCallback(Callable.From(h.QueueFree)); } }
+    AudioStreamPlayer? _gateHum; Tween? _humming;
+    /// <summary>The gate meets him loud and falls back into the ship while he waits before it.</summary>
+    void Hum(bool on)
+    {
+        _humming?.Kill(); _humming = null; if (on) _gateHum ??= Sfx.I.Bed("gate_near", -20); if (_gateHum is not { } g || !IsInstanceValid(g)) return; _humming = CreateTween();
+        if (on) { _humming.TweenProperty(g, "volume_db", -11f, 14).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Sine); return; }
+        _gateHum = null; _humming.TweenProperty(g, "volume_db", -60f, 0.6); _humming.TweenCallback(Callable.From(g.QueueFree));
+    }
 
     /// <summary>Offer one plain action from the chair, and call him back to it if he wanders off.</summary>
     async Task Offer(string label, string head, string sub)
@@ -128,7 +134,7 @@ public partial class Expedition
     /// <summary>One unbroken shot: up to the lip, the stars let go, the tunnel, and out.</summary>
     async Task Pass(bool home)
     {
-        const float T = SpaceView.CrossSeconds; H.LookAhead(0.6f, 0.0f); Space.Cross = 0; Space.SetMode(SpaceView.Mode.Crossing); var jump = Sfx.I.Row(0, "Ship", "jump_rise", "jump_go", "jump_tunnel"); int step = 0;      // 9 s to the lip, 2 s of stretch, then the tunnel: one row, exact to the sample
+        const float T = SpaceView.CrossSeconds; H.LookAhead(0.6f, 0.0f); Space.Cross = 0; Space.SetMode(SpaceView.Mode.Crossing); var jump = Sfx.I.Play("jump_pass", 0, 1, "Ship"); int step = 0;      // 9 s to the lip, 2 s of stretch, then the tunnel: one file
         await Over(T, k =>
         {
             float s = k * T; Space.Cross = k;

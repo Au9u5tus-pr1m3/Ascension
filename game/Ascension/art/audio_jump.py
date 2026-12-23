@@ -11,6 +11,7 @@ The chords walk D minor, B flat, G minor, A and stop there, unanswered. jump_arr
 from audio_mech import *
 from audio_play import *
 from audio_gate import _shepard, _backwards
+from audio_flight import finished
 
 GROUND = [(24, -8), (34, -1), (52, 0), (90, 0), (170, -2), (340, -4), (680, -7), (1300, -11), (2600, -17), (5000, -26), (10000, -40), (17000, -56)]
 def _cuts(y, a=.004, b=.004):
@@ -27,7 +28,7 @@ def _hull(n, r, load):
     """Great plates leaning on each other; load is a curve 0..1."""
     big = shell(6, .05, r, 14, 1200, (1.6, .010)); f = slips(n, 9 + 34 * load, r, .14) * np.maximum(load - .25, 0) ** 1.4; return unit(conv(conv(f, pulse(.0022)), bank(*big, 1.6))[:n])
 
-@cue("jump_rise", "gate", -14.5, 2, win=.4, note="9.00 s exactly. The gate takes hold: a pull that climbs, a beat that gathers, the hull leaning in. Ends at full height with no tail; start `jump_go` there.", q=.6)
+@cue("jump_rise", "gate", -14.5, 2, win=.4, note="9.00 s exactly. The gate takes hold: a pull that climbs, a beat that gathers, the hull leaning in. Ends at full height with no tail; `jump_go` follows.", q=.6, part=True)
 def jump_rise(c):
     r = rng(c["name"]); D = 9.; n = ns(D); t = tt(n); c["exact"] = True; u = t / D; E = .035 + .965 * u ** 2.3; y = np.zeros((2, n))
     y += .30 * _tones(n, [36.7, 55, 73.4, 110, 146.8, 220, 293.7], [1, .8, .75, .5, .4, .26, .16], r, 2 ** (.95 * u ** 2.1), bright=u ** 1.4) * E
@@ -43,7 +44,7 @@ def jump_rise(c):
     hit = conv(np.concatenate([[1.], np.zeros(ns(.6))]), pulse(.004)); rv = _backwards(np.concatenate([hit, np.zeros(8)]), "gate", ns(3.4)); add(y, rv / np.abs(rv).max() * np.linspace(0, 1, ns(3.4)) ** 1.3, D - 3.4, .34)
     y = weight(sat(y * .85, 1.25), 85, 2.4, .35); return _cuts(tone(y, GROUND, .35), .02, .003)
 
-@cue("jump_go", "gate", -15.5, 2, win=.4, note="2.00 s exactly. The stretch: weight drops out from under it, everything is drawn upward and thin, then 0.10 s of nothing. Start `jump_tunnel` as it ends: the blow is its first sample.", q=.6)
+@cue("jump_go", "gate", -15.5, 2, win=.4, note="2.00 s exactly. The stretch: weight drops out from under it, everything is drawn upward and thin, then 0.10 s of nothing. Then `jump_tunnel`: the blow is its first sample.", q=.6, part=True)
 def jump_go(c):
     r = rng(c["name"]); D = 2.; T1 = 1.90; n = ns(D); t = tt(n); c["exact"] = True; u = np.clip(t / T1, 0, 1); live = (t < T1) * 1.; y = np.zeros((2, n)); bend = 2 ** (.95 + 2.6 * u ** 2.6)
     fade = np.interp(t, [0, .45, 1.1, 1.80, 1.88, 1.90, 2], [1, .70, .62, 1.30, .9, 0, 0])
@@ -65,7 +66,7 @@ def _streaks(n, r, dens, lo=170, hi=900):
         if j > 8: y[0, i:i + j] += (fr * g * np.cos((w + 1) * np.pi / 4))[:j]; y[1, i:i + j] += (fr * g * np.sin((w + 1) * np.pi / 4))[:j]
     return y
 
-@cue("jump_tunnel", "gate", -13.5, 2, win=3., note="22 s, built for 16. Opens with the blow, then a rush with weight that keeps gathering; from 16 s on it holds at full height, so the stop can come when the picture is ready. End it by playing `jump_stop` and fading this out in 0.05 s.", q=.6)
+@cue("jump_tunnel", "gate", -13.5, 2, win=3., note="22 s, built for 16. Opens with the blow, then a rush with weight that keeps gathering; from 16 s on it holds at full height, so the stop can come when the picture is ready. End it by playing `jump_stop` and fading this out in 0.05 s.", q=.6, part=True)
 def jump_tunnel(c):
     r = rng(c["name"]); D = 22.; n = ns(D); t = tt(n); c["exact"] = True; E = np.interp(t, [0, .5, 2.2, 4.5, 8, 12, 15.4, 16.2, 22], [.62, .56, .36, .38, .54, .76, 1.0, 1.05, 1.05]); y = np.zeros((2, n)); wet = np.zeros((2, n)); B = np.zeros((2, n))
     # the blow
@@ -86,6 +87,12 @@ def jump_tunnel(c):
     while a < 21.3: add(y, stereo(boom(r, r.uniform(36, 46), .7, 1.2, .3, .016)), a, r.uniform(.12, .36) * (.5 + .8 * np.interp(a, t, E) ** 2)); a += r.uniform(.45, 2.1) * np.interp(a, [0, 12, 16], [1.3, .9, .6])      # it strikes the hull, never in time
     pn = [bank(*plate(r.uniform(.6, 1.4), r.uniform(.4, .9), .004, r, 2600, (22, .014)), .4) for _ in range(2)]; ex = cnoise(n, [(200, -10), (700, 0), (1800, -9), (5000, -30)], r, 2) * np.maximum(fl - 1.2, 0) ** 1.3; y += .05 * np.stack([unit(conv(ex[i], pn[i])[:n]) for i in range(2)]) * E
     w = np.stack([conv(wet[i], space("gate", 2)[i])[:n] for i in range(2)]); y = y + .55 * wet + .50 * w; y = glue(weight(sat(y * .75, 1.15), 85, 2.4, .35), amt=.08); y = tone(y, GROUND, .45); y = y / rms(y[:, ns(13.):ns(16.)]) * .17 + B * .62; return _cuts(y, .0008, .004)
+
+@cue("jump_pass", "gate", -13.5, 2, win=.4, note="The whole crossing in one file: the pull (to 9.00 s), the stretch (to 11.00 s), the blow and the tunnel, 22 s of it, built for 16. End it by playing `jump_stop` and fading this out in 0.05 s.", q=.6)
+def jump_pass(c):
+    c["raw"] = c["exact"] = True; a, b, d = (finished(k) for k in ("jump_rise", "jump_go", "jump_tunnel")); e, m = ns(.004), ns(.09); k = np.linspace(0, np.pi / 2, m); a = a[:, :-e]; b = np.concatenate([b, np.zeros((2, e))], 1)
+    b[:, :m] = b[:, :m] * np.sin(k) ** 2 + a[:, -m:][:, ::-1] * np.cos(k) ** 2      # the pull lets go within a tenth of a second instead of breaking off: its own end, mirrored
+    return np.concatenate([a, b, d], 1)
 
 @cue("jump_stop", "gate", -12.5, 2, win=.4, note="5 s. A wall: the whole ship stops at once. Dead in a third of a second; after that a thin ring in the ears and three ticks of metal. Leave 2 to 3 s before `jump_arrive`.", q=.6)
 def jump_stop(c):

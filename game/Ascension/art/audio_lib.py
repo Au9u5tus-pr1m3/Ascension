@@ -18,17 +18,18 @@ from scipy.ndimage import maximum_filter1d
 SR = 48000
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, "..", "assets", "audio"))
+PARTS = os.path.join(HERE, "out", "parts")      # pieces that are only ever heard joined to others: they are kept here and never reach the game
 TAU = 2 * np.pi
 
 # ------------------------------------------------------------------ registry
 CUES = {}
-def cue(name, role, lufs, ch=1, loop=False, db=0, note="", peak=-1.5, win=.1, q=.55, takes=1, more=0):
+def cue(name, role, lufs, ch=1, loop=False, db=0, note="", peak=-1.5, win=.1, q=.55, takes=1, more=0, part=False):
     """Register a cue. lufs is the target: whole-file loudness for loops and music, loudest `win` seconds for one-shots."""
     def deco(fn):
         for i in range(1, takes + more + 1):      # `more` adds name_2, name_3 beside the plain file; the game picks among them
             key = name if takes == 1 and i == 1 else f"{name}_{i}"
             CUES[key] = dict(fn=fn, name=key, base=name, take=i, takes=takes + more, role=role, lufs=lufs, ch=ch, loop=loop,
-                             db=db, note=note, peak=peak, win=win, q=q)
+                             db=db, note=note, peak=peak, win=win, q=q, part=part)
         return fn
     return deco
 
@@ -380,7 +381,7 @@ def master(x, c):
     return x
 def write(name, x, q=.55):
     """Ogg Vorbis, written in blocks (one big write can overflow libsndfile's stack)."""
-    os.makedirs(OUT, exist_ok=True); p = os.path.join(OUT, name + ".ogg"); y = np.atleast_2d(x).T.astype(np.float32)
+    d = PARTS if CUES.get(name, {}).get("part") else OUT; os.makedirs(d, exist_ok=True); p = os.path.join(d, name + ".ogg"); y = np.atleast_2d(x).T.astype(np.float32)
     with sf.SoundFile(p, "w", SR, y.shape[1], format="OGG", subtype="VORBIS", compression_level=1 - q) as f:
         for i in range(0, len(y), 16384): f.write(y[i:i + 16384])
     return p

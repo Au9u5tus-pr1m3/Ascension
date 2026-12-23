@@ -32,7 +32,7 @@ public partial class Director : Node
     /// <summary>The first light has come: the beat in the dark goes.</summary>
     public void Light(float seconds = 4) { if (_beat is not { } b) return; _beat = null; Sfx.I.Fade(b, seconds); }
 
-    public void StartNew() { Game.I.NewGame(); Goto("res://scenes/prologue.tscn", 1.2f, 0f); }
-    public void Continue() { if (Game.I.Load()) Goto(Game.I.Stage == Stage.Prologue ? "res://scenes/prologue.tscn" : "res://scenes/ark.tscn"); else StartNew(); }
+    public void StartNew() { Early.First("film"); Game.I.NewGame(); Goto("res://scenes/prologue.tscn", 1.2f, 0f); }
+    public void Continue() { Early.First("ship"); if (Game.I.Load()) Goto(Game.I.Stage == Stage.Prologue ? "res://scenes/prologue.tscn" : "res://scenes/ark.tscn"); else StartNew(); }
     public void AfterPrologue() { Game.I.SetStage(Stage.Waking); Goto("res://scenes/ark.tscn", 0f, -1f); }
 }

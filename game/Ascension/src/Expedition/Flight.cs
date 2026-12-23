@@ -20,9 +20,9 @@ public partial class Flight : Node
     public float Now => _th;
 
     /// <summary>Light the main engines: twelve seconds of build, then the steady roar.</summary>
-    public void Ignite() { Drop(ref _eng); _eng = Sfx.I.Row(0, "Ship", "engine_ignite", "engine_loop*"); }
+    public void Ignite() { Drop(ref _eng); _eng = Sfx.I.On("engine_burn", 12, 0, "Ship"); }
     public void Cut() { Thrust = 0; Sfx.I.Play("engine_cut", 0, 1, "Ship"); Drop(ref _eng); }
-    public void FireJets() { Drop(ref _brk); _brk = Sfx.I.Row(0, "Ship", "brake_start", "brake_loop*"); }
+    public void FireJets() { Drop(ref _brk); _brk = Sfx.I.On("brake_burn", 3, 0, "Ship"); }
     public void StopJets() { Brake = 0; Sfx.I.Play("brake_end", 0, 1, "Ship"); Drop(ref _brk); }
     void Drop(ref AudioStreamPlayer? p) { if (p == null) return; var q = p; p = null; var t = CreateTween(); t.TweenProperty(q, "volume_db", -60f, 0.15); t.TweenCallback(Callable.From(() => { if (IsInstanceValid(q)) q.QueueFree(); })); }
 

@@ -13,7 +13,7 @@ def fbm(p0, octs, seed, gain=0.55):
     for i in range(octs):
         p = p0 * 2 ** i
         if p > N // 2: break
-        a += t * noise(p, seed + i); w += t; t *= gain
+        a += t * noise(p, seed + i, N); w += t; t *= gain
     return a / w
 def norm(a, lo=1, hi=99): x, y = np.percentile(a, [lo, hi]); return np.clip((a - x) / (y - x), 0, 1)
 def blur(a, s): p = int(s * 4) + 1; return cv2.GaussianBlur(np.pad(a, p, 'wrap'), (0, 0), s)[p:-p, p:-p]
@@ -50,8 +50,36 @@ row = np.random.default_rng(7).random(N).astype(np.float32); streak = np.zeros((
 for k, s in enumerate((0.6, 1.6, 5, 14)):
     base = np.random.default_rng(20 + k).random((N, 8)).astype(np.float32); b = cv2.resize(np.pad(base, ((0, 0), (1, 1)), 'wrap'), (N + N // 4, N), interpolation=cv2.INTER_CUBIC)[:, N // 8:N // 8 + N]
     streak += norm(blur(b, s) if s > 1 else b) * (0.5, 0.35, 0.3, 0.3)[k]
-save('tex_masks.png', np.dstack([blot, scr, spk, norm(streak)]))
-save('tex_scratch_n.png', normal(-scr * 1.0 - blur(pits, 0.8) * 1.1 + 0.55 * fbm(24, 5, 33) + 0.35 * fbm(6, 4, 35), 2.2))
+# These two are looked at from an arm's length on every machine of the ship, so they are twice as fine as the rest, and what is cut out of them by a threshold
+# (chips, scratches) has soft slopes three points wide: the edge the threshold finds is then round at any distance, where a disc drawn point by point gave squares.
+def chips(count, seed):
+    """Flakes of paint: no two alike, longer than wide, each a smooth hill with a ragged outline."""
+    r = np.random.default_rng(seed); im = np.zeros((N, N), np.float32)
+    for _ in range(count):
+        x, y = r.uniform(0, N, 2); s = r.choice([1, 1, 1, 2, 2, 3, 5]) * 2.0 * r.uniform(.75, 1.2); v = r.uniform(0.3, 1); k = int(s * 2.2) + 6; q = np.arange(-k, k + 1); i, j = int(x), int(y); X, Y = np.meshgrid(q - (x - i), q - (y - j)); t = r.uniform(0, np.pi); u, w = (X * np.cos(t) + Y * np.sin(t)) / r.uniform(1, 1.7), (Y * np.cos(t) - X * np.sin(t)) * r.uniform(1, 1.25)
+        a = np.arctan2(w, u); R = s * 1.12 * (1 + sum(r.uniform(.3, 1) * e * np.cos(a * h + r.uniform(0, 7)) for h, e in ((2, .20), (3, .18), (5, .09), (8, .05)))); h = np.clip((R - np.hypot(u, w)) / 3.0 + 0.62, 0, 1); h = h * h * (3 - 2 * h) * v; ii, jj = np.ix_((j + q) % N, (i + q) % N); im[ii, jj] = np.maximum(im[ii, jj], h)
+    return im
+def hairs(count, seed, lmin, lmax, wmax=1.6, curve=0.15):
+    """The same scratches as above, drawn four times as fine and let down softly."""
+    r = np.random.default_rng(seed); S = 4; F = 1024 * S; im = np.zeros((F, F), np.uint8)
+    for _ in range(count):
+        L = r.uniform(lmin, lmax) * S; a = r.uniform(0, np.pi); x, y = r.uniform(0, F, 2); c = r.normal(0, curve); pts = []
+        for t in np.linspace(0, 1, 14): pts.append([x, y]); x += np.cos(a) * L / 13; y += np.sin(a) * L / 13; a += c / 13
+        pts = np.array(pts); v = int(255 * r.uniform(0.25, 1.0) ** 1.5); w = 2 if r.random() < 0.85 else int(np.ceil(r.uniform(2, wmax * S)))
+        for ox in (-1, 0, 1):
+            for oy in (-1, 0, 1):
+                q = pts + [ox * F, oy * F]
+                if q[:, 0].max() < 0 or q[:, 1].max() < 0 or q[:, 0].min() > F or q[:, 1].min() > F: continue
+                cv2.polylines(im, [np.round(q * 8).astype(np.int32)], False, v, w, cv2.LINE_AA, 3)
+    return cv2.resize(im, (N, N), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+coarse = scr; N = 2048
+blot = norm(fbm(3, 7, 10) * 0.7 + fbm(9, 5, 40) * 0.5); blot = norm(blot + 0.25 * norm(np.abs(fbm(5, 6, 70) - 0.5)))
+fine = np.clip(hairs(900, 1, 20, 220) + 0.8 * hairs(140, 2, 150, 620, 2.4, 0.3) + 0.6 * hairs(2200, 3, 6, 46), 0, 1); fine = blur(fine, 0.75)
+for _ in range(4): fine = np.clip(fine * (np.percentile(coarse, 98.6) / max(1e-3, np.percentile(fine, 98.6))), 0, 1)       # as many of them stand out as before
+flakes = blur(chips(2600, 5), 0.7); spk = norm(0.55 * norm(fbm(32, 5, 90)) + 0.6 * flakes); row = cv2.resize(np.pad(norm(streak), ((2, 2), (2, 2)), 'wrap'), None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)[4:-4, 4:-4]
+save('tex_masks.png', np.dstack([blot, fine, spk, np.clip(row, 0, 1)]))
+save('tex_scratch_n.png', normal(-fine * 1.0 - flakes * 1.1 + 0.55 * fbm(24, 5, 33) + 0.35 * fbm(6, 4, 35), 4.4))
+N = 1024
 save('pat_cast_n.png', normal(norm(fbm(40, 5, 120, 0.7)) + 0.5 * norm(fbm(12, 4, 140)), 2.6))
 
 # crumpled foil: flat facets meeting at sharp creases

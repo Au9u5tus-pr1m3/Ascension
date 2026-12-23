@@ -9,7 +9,7 @@ BUS = dict(bed=-3, machine=-3, music=-4, ui=-4)
 LOG = []
 def main(out):
     D = 262; n = ns(D); mix = np.zeros((2, n), np.float32)
-    def snd(name): x = sf.read(os.path.join(OUT, name + ".ogg"), always_2d=True)[0].T; return x if x.shape[0] == 2 else np.vstack([x, x]) * .8
+    def snd(name): q = os.path.join(PARTS, name + ".ogg"); x = sf.read(q if os.path.exists(q) else os.path.join(OUT, name + ".ogg"), always_2d=True)[0].T; return x if x.shape[0] == 2 else np.vstack([x, x]) * .8
     def one(t, name, db=None, p=0., say=None, bus=None):
         c = CUES[name]; g = (c["db"] if db is None else db) + (BUS.get(c["role"], 0) if bus is None else bus); a = (p + 1) * np.pi / 4; x = snd(name) * np.array([[np.cos(a)], [np.sin(a)]]) * 1.4142; add(mix, x, t, float(dbg(g)))
         if say: LOG.append((t, say))

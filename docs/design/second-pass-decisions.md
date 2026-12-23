@@ -6,11 +6,13 @@ His words are in `tracking/REVIEW.md`, the build plan in `docs/build/PASS2.md`. 
 - **Mira is not mentioned.** The secret group is Lumen, and only Lumen is spoken of. One sealed Lumen cylinder stands on the shelf in Noah's room. It opens when the work is done.
 - **Noah's face is shown.** He is the man in `concepts/noah/`: pearl skin, silver seams, gold lines at the right temple, amber eyes. He is Lumen's guest and does not know them.
 - **Noah's skin is skin** (Praj, 23 Dec 2026, 19:20, overrides the pearl): it looks like living skin with synthetic elements in it, not porcelain. He is more muscular than in the pictures, with wide lats and a narrow waist. The face stays the face in the pictures.
+- **From the hips to the knees he is synthetic** (Claude's decision, told to Praj with the skin pictures at 20:26; he may change it): matte dark woven fibre with a silver edge, part of him and not clothes, so that living skin never looks undressed. Three skins were shown to him: A pale and cool (in the build until he says otherwise), B warm light tan, C deep bronze brown.
 
 ## Playing
 - **E** starts, sits, stands and leaves everything. **Esc** is the menu and nothing else. The left mouse button works things. **C** looks over his shoulder. **Tab** is the whole ship, **V** the ship from outside.
 - A small map is always in the corner: up is the way he faces, the way to where he is wanted is amber.
 - He is seen when he sits down, stands up, lies down and sleeps.
+- **His hands hold what he works.** The arm comes in from his own side below the picture, never from the edge with a cut end, and the palm lies round the wheel, bar or handle. What a job asks him to work is within reach of a man who stands there; where it is further off he leans in to it, and where it can never be reached (the great gyroscope) no hand is shown.
 
 ## The first flight
 1. Launch: the clamps let go, the side jets swing the ship until the gate stands ahead over the curve of Neptune, the fleet lights its engines and goes, and only then does the Ark push. The ship never moves backwards.

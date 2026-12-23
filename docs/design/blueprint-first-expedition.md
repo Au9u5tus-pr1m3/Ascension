@@ -54,7 +54,7 @@ The real figures stay: 245 AU, 136 days, up to 1% of light speed.
 | Switchgear | Throw the breakers to move power | Engines, sensors or lab get the extra power |
 | Gyroscope | Balance three rings until the wobble stops | Steadier, clearer scans |
 | Fibre arch | Find the dead strand and join it | Samples are read faster |
-| Heat exchange | Route heat away before braking | Less fuel burned |
+| Heat exchange | Five copper loops side by side, five wheels under his own two hands: keep every loop out of the red | Less fuel burned |
 | Hangar | Fit out each landing craft | What teams survive and bring back |
 | Airlock | Guide a crawler outside to patch the hull | A safer crossing |
 

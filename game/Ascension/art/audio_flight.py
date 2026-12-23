@@ -4,7 +4,8 @@ from audio_beds import _calls
 
 def finished(name):
     """The finished loop as the game will hear it, so starts and stops can join it exactly."""
-    p = os.path.join(OUT, name + ".ogg")
+    p = os.path.join(PARTS, name + ".ogg")
+    if not os.path.exists(p): p = os.path.join(OUT, name + ".ogg")
     if not os.path.exists(p): c = CUES[name]; write(name, master(c["fn"](c), c), c["q"])
     return sf.read(p, always_2d=True)[0].T
 HULLF = [(28, -4), (42, -1), (75, 0), (140, -1), (280, -4), (560, -8), (1100, -15), (2200, -23), (4500, -33), (9000, -46), (16000, -60)]
@@ -18,9 +19,9 @@ def _roar(n, r, circ, lows, mids, flutter, rattle, tones):
 def _engine(n, r, circ=True):
     y = _roar(n, r, circ, [(18, -10), (30, -1), (44, 0), (78, -3), (130, -10), (260, -24), (900, -48)], [(60, -14), (110, -2), (190, 0), (380, -4), (800, -11), (1800, -21), (5000, -38)], .42, .30, ((36.7, [-3, 0, -4, -6, -7, -10, -12, -15, -17, -20], .50), (55, [0, -5, -8, -12, -15], .28), (293.7, [0, -8, -15], .035)))
     ck = dust(n, 26, r, circ, 1.); h = conv(pulse(.0016), bank(*plate(3, 2, .02, r, 1800, (9, .012)), .7)); y += .16 * unit((cconv if circ else lambda a, b: conv(a, b)[:n])(ck, h)); return weight(sat(y * .42, 1.3), 80, 2.8, .7, circ)
-@cue("engine_loop", "flight", -18, 2, True, note="Main engines at burn, felt through the hull. The loop engine_ignite ends in.", q=.6)
+@cue("engine_loop", "flight", -18, 2, True, note="Main engines at burn, felt through the hull. The loop engine_ignite ends in.", q=.6, part=True)
 def engine_loop(c): r = rng("engine", 1); n = loopn(76); y = _engine(n, r); return tone(y + dbg(-9) * cconv(y.mean(0), space("deep", 2)), HULLF, .6, circ=True)
-@cue("brake_loop", "flight", -17.5, 2, True, note="Forward jets tearing past the glass. Rougher and brighter than the main engines.", q=.6)
+@cue("brake_loop", "flight", -17.5, 2, True, note="Forward jets tearing past the glass. Rougher and brighter than the main engines.", q=.6, part=True)
 def brake_loop(c):
     r = rng("brake", 1); n = loopn(70); y = _roar(n, r, True, [(20, -10), (34, -2), (52, 0), (90, -2), (160, -8), (320, -22), (900, -46)], [(80, -12), (150, -2), (290, 0), (620, -3), (1300, -8), (2600, -15), (5000, -23), (10000, -36)], .60, .42, ((49, [-4, 0, -5, -5, -8, -10, -14, -17], .30), (196, [0, -6, -12], .05)))
     t = tt(n); jet = cnoise(n, [(200, -14), (520, 0), (1100, -2), (2400, -8), (5200, -17), (12000, -36)], r, 2) * (1 + .7 * wander(n, 7, 31, r, 2)) ** 1.5; y += .40 * unit(jet); y = weight(sat(y * .42, 1.4), 90, 2.6, .45, True); g = bank(*join((np.array([188., 412, 655, 1040, 1490]), .25, np.array([1, .8, .5, .3, .2]))), .6); y += .10 * np.stack([unit(cconv(y[i], g)) for i in range(2)]) * rms(y)
@@ -29,7 +30,7 @@ def brake_loop(c):
 def _into(name, y, secs, a, b):
     """End a start-up inside its loop: the last seconds are the loop's own, so it can simply begin when this ends."""
     L = finished(name); n = y.shape[-1]; m = ns(secs); w = smooth(ramp(m, (0, 0), (a, 0), (b, 1), (secs + 1, 1))); tail = np.take(L, np.arange(-m, 0), axis=1, mode="wrap"); z = y.copy(); z[:, n - m:] = z[:, n - m:] * np.sqrt(1 - w) + tail * np.sqrt(w); return z
-@cue("engine_ignite", "flight", -14, 2, win=.4, note="12.00 s. Pumps, spool, igniters, a held breath, light. Start engine_loop at the moment it ends: the join is sample-exact.", q=.6)
+@cue("engine_ignite", "flight", -14, 2, win=.4, note="12.00 s. Pumps, spool, igniters, a held breath, light. engine_loop follows without a join.", q=.6, part=True)
 def engine_ignite(c):
     r = rng("ignite"); D = 12.; n = ns(D); t = tt(n); c["raw"] = c["exact"] = True; L = finished("engine_loop"); lev = rms(L); y = np.zeros((2, n))
     for t0, s, g, p in ((.02, 5, .9, -.3), (.34, 6.5, 1., .3), (.62, 3, .5, 0)): add(y, pan(inroom(clunk(r, s, .0011, .008, .22, low=1.2), "deep", -8), p), t0, .30 * g)
@@ -51,7 +52,7 @@ def engine_cut(c):
     tk = conv(pulse(.0007), bank(*join(plate(1.8, 1.2, .02, r, 4200, (9, .011)), shell(1.6, .03, r, 3, 2000, (6, .01))), 1.)); tk /= np.abs(tk).max(); at = .8 + np.cumsum(r.exponential(1, 13) * np.linspace(.10, .42, 13))
     for i, a in enumerate(at): add(y, pan(tk * (1 if i % 2 else -1), r.uniform(-.8, .8)), a, .055 * r.uniform(.35, 1) * np.linspace(1, .5, 13)[i])
     add(y, dbg(-6) * conv(y.mean(0) * np.clip((t - .5) / .5, 0, 1), space("vast", 2))[:, :n], 0); y[:, -ns(1.):] *= np.linspace(1, 0, ns(1.)) ** 1.5; return y
-@cue("brake_start", "flight", -15, 2, win=.4, note="3.00 s. Forward valves, a shove against the straps, fire over the glass. Start brake_loop as it ends.", q=.6)
+@cue("brake_start", "flight", -15, 2, win=.4, note="3.00 s. Forward valves, a shove against the straps, fire over the glass. brake_loop follows without a join.", q=.6, part=True)
 def brake_start(c):
     r = rng("brkst"); n = ns(3.); t = tt(n); c["raw"] = c["exact"] = True; lev = rms(finished("brake_loop")); y = np.zeros((2, n))
     for t0, p in ((.02, -.6), (.10, .6), (.21, 0)): add(y, pan(inroom(clunk(r, 4.5, .001, .007, .18, low=1.), "deep", -9), p), t0, .24)
@@ -85,3 +86,10 @@ def launch_clamps(c):
 def rcs_puff(c):
     r = rng(c["name"]); d = r.uniform(.16, .38); y = seq(1.1, (0, .35, clunk(r, 1.6, .0007, .003, .08, .3, low=.4)), (.025, .9, boom(r, r.uniform(52, 66), .22, .7)), (.025, .8, top(paint(ns(d + .35), lambda t, f: (t < d) * np.minimum(t / .008, 1) * (hump(f, 420, 1.5) + .5 * hump(f, 1500, 1.1)) + (t >= d) * np.exp(-(t - d) / .05) * hump(f, 360, 1.3), r, 1, 512))), (.025 + d, .4, clunk(r, 1.3, .0007, .003, .07, .3, low=.5)))
     return tone(inroom(lp(y, 3400, 1), "deep", -9), [(40, -9), (70, 0), (150, 0), (320, -2), (700, -5), (1400, -10), (2800, -17), (5500, -28), (11000, -44)], .5)
+
+# What the game plays: opening and burn in one file, so that there is no join for the engine to make. Flight.cs lets it go round from the end of the opening. (Two players in a row
+# left a hole of a few samples between them, whatever was done: every one of them starts from nothing.)
+@cue("engine_burn", "flight", -14, 2, win=.4, note="Ignition (12.00 s; the light at 9.52 s) and the burn. Goes round from 12.00 s: `Sfx.I.On(\"engine_burn\", 12)`. End it with `engine_cut`.", q=.6)
+def engine_burn(c): c["raw"] = c["exact"] = True; return np.concatenate([finished("engine_ignite"), finished("engine_loop")], 1)
+@cue("brake_burn", "flight", -15, 2, win=.4, note="Forward jets: valves, fire at 0.62 s, and the burn. Goes round from 3.00 s. End it with `brake_end`.", q=.6)
+def brake_burn(c): c["raw"] = c["exact"] = True; return np.concatenate([finished("brake_start"), finished("brake_loop")], 1)

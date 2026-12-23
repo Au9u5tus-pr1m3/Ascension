@@ -214,6 +214,7 @@ def gaps(m):
                 if a - i <= 20: a = i           # the last bit of a place kept free, when nothing came of it; a real opening is left alone
                 if j - 1 - b <= 20: b = j - 1
                 if b - a < 40: out.append((r, side, float(q[a] - .025), float(q[b] + .025), high))
+            elif 7 <= j - i <= 20 and i > 0 and j < len(q): out.append((r, side, float(q[i] - .025), float(q[j - 1] + .025), high))      # a slot between two things that stand in a place kept free
             i = max(j, i + 1)
     return out
 def fill(x, m, hole):

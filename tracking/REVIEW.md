@@ -9,7 +9,7 @@ He played about 47 minutes, from the title to the survey. He did none of the six
 
 | When | His words | What it means | Where it stands |
 |---|---|---|---|
-| 23 Dec, 19:20 | "if you areworking on Noah, can you make him less porcelin, make his skin,skinlike, with synthetic elemenyts, also he needs to be more muscular, should have bigger lats" | Living skin instead of pearl: light goes into it, pores, colour that varies, no china gloss. The synthetic parts stay and stand out (silver seams, gold branches at the temple, amber light behind the jaw, fine panel joints). Much more muscle, wide lats, narrow waist. This overrides "pearl skin" | with `noah`; three skins to choose from |
+| 23 Dec, 19:20 | "if you areworking on Noah, can you make him less porcelin, make his skin,skinlike, with synthetic elemenyts, also he needs to be more muscular, should have bigger lats" | Living skin instead of pearl: light goes into it, pores, colour that varies, no china gloss. The synthetic parts stay and stand out (silver seams, gold branches at the temple, amber light behind the jaw, fine panel joints). Much more muscle, wide lats, narrow waist. This overrides "pearl skin" | Three skins shown to him at 20:26 (`Noah three skins.jpg`): A is built in unless he picks B or C. From the hips to the knees he is dark woven fibre, so he does not look undressed: my addition, he may change it |
 
 ## After the first build
 
