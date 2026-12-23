@@ -44,7 +44,7 @@ Rooms without a station (communal hall, crew quarters, chapel, medical bay and s
 
 ## First person
 - **ARK-50** Inside the Ark the player sees through their own eyes, and can look over Noah's shoulder at any time with one key (C). (Changed by Praj, 23 Dec 2026; it was first person only.)
-- **ARK-51** Noah has a whole body, seen when he looks down, in third person, and from beside when he sits, stands up, lies down and sleeps. He is the man in `../../concepts/noah/`: pearl skin, silver seams, gold lines at the right temple, amber eyes. His face is shown; nobody else's is.
+- **ARK-51** Noah has a whole body, seen when he looks down, in third person, and from beside when he sits, stands up, lies down and sleeps. He is the man in `../../concepts/noah/`, more muscular, with wide lats: skin like living skin with synthetic elements in it (Praj, 23 Dec 2026), silver seams, gold lines at the right temple, amber eyes. His face is shown; nobody else's is.
 - **ARK-52** Movement: walk, look, use. No jumping puzzles, no combat. Lifts carry the player between decks.
 - **ARK-53** A station is opened by looking at its console and pressing Use. It opens the same station screen as every other play mode (UI-01).
 - **ARK-54** **Windows show the real scene.** Through the bridge's glass wall and every other window, the player sees the actual current space view: the planet below, the system's star, the fleet, a gate ahead. Not a painted backdrop.
