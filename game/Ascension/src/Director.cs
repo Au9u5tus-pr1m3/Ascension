@@ -22,7 +22,8 @@ public partial class Director : Node
         while (ResourceLoader.LoadThreadedGetStatus(scene) == ResourceLoader.ThreadLoadStatus.InProgress) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         if (ResourceLoader.LoadThreadedGet(scene) is PackedScene p) { Shot.Doing = "opening " + scene; GetTree().ChangeSceneToPacked(p); } else GD.PushError($"Cannot open {scene}");
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        Busy = false; Shot.Doing = "playing " + scene;
+        // sweep up now, while it is dark, what the building left behind: later the same round stops the picture for a thirtieth of a second, some steps into the game
+        GC.Collect(); Busy = false; Shot.Doing = "playing " + scene;
         if (fadeIn >= 0) _ = Hud.I.Fade(0, fadeIn);
     }
 

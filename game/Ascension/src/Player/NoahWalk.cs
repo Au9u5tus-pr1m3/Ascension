@@ -66,6 +66,12 @@ public partial class NoahBody
         hit = _ray.GetCollisionPoint(); up = _ray.GetCollisionNormal(); return up.Y > 0.5f;
     }
 
+    /// <summary>The man of the recording stood with his feet a wide step apart and turned out. He stands at ease: a hand's width between the heels, the toes only a little outward.</summary>
+    void Closer(ref Vector3 a, ref Quaternion g, ref Vector3 hinge)
+    {
+        float calm = 1 - Mathf.Min(1, _gait * 4); if (calm < 0.01f || !Walks(_stance)) return; var toe = g * Vector3.Up; var turn = new Quaternion(Vector3.Up, -Mathf.Atan2(-toe.X, -toe.Z) * 0.5f * calm);
+        a.X *= 1 - 0.36f * calm; g = (turn * g).Normalized(); hinge = turn * hinge;
+    }
     /// <summary>Set both feet on the ground, let the hips down as far as they must go, and bend the legs to fit.</summary>
     void Feet(NoahRig r, Transform3D fig, float d)
     {

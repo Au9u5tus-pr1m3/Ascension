@@ -22,6 +22,8 @@ public partial class Game : Node
         I = this;
         ProcessMode = ProcessModeEnum.Always;
         InputSetup.Install();
+        // the garbage collector does its long rounds beside the game, not in the middle of a frame
+        System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
     }
 
     public override void _Process(double delta)
