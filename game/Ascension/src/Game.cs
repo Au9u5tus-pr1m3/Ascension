@@ -19,7 +19,7 @@ public partial class Game : Node
 
     public override void _EnterTree()
     {
-        I = this; Slim.Run();
+        I = this; Slim.Run(); Open(true);
         ProcessMode = ProcessModeEnum.Always;
         InputSetup.Install();
         // the garbage collector does its long rounds beside the game, not in the middle of a frame
@@ -58,7 +58,12 @@ public partial class Game : Node
     static Task _writing = Task.CompletedTask; volatile string? _trouble;
     /// <summary>Wait until the last save is on the disk: before one is read, and before the game closes.</summary>
     static void Written() { try { _writing.Wait(4000); } catch { } }
-    public override void _ExitTree() => Written();
+    public override void _ExitTree() { Written(); Open(false); }
+    /// <summary>
+    /// running.txt is there while the game is open. Is it still there at the next start, then the last session was cut off, and the engine may have left half a pipeline cache behind:
+    /// it throws such a file away and builds everything again, a minute without a picture. The start file puts the shipped one back when it finds this (docs/build/play_ascension.bat).
+    /// </summary>
+    static void Open(bool yes) { try { var p = ProjectSettings.GlobalizePath("user://running.txt"); if (yes) File.WriteAllText(p, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}"); else File.Delete(p); } catch { } }
     public void Save()
     {
         string text; try { text = JsonSerializer.Serialize(S, Json); } catch (Exception e) { GD.PushWarning($"Save failed: {e.Message}"); return; }

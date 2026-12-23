@@ -14,7 +14,9 @@ public partial class Say : Node
     readonly Dictionary<string, LineDef> _lines = new();
     readonly Queue<(LineDef line, TaskCompletionSource done, Func<bool>? still)> _queue = new();
     AudioStreamPlayer _voice = null!;
-    bool _busy; int _epoch;
+    bool _busy; int _epoch; TaskCompletionSource? _next; double _since;
+    /// <summary>He is held where he is and can only listen: Space (or Enter) goes on to the next line. Off everywhere else, where that key has work of its own.</summary>
+    public bool MaySkip;
     /// <summary>Speeds captions up in automated playthroughs.</summary>
     public static double Haste { get; set; } = 1.0;
     /// <summary>The same, for everything that already runs on game time: 1 whenever the engine itself has been sped up.</summary>
@@ -98,6 +100,12 @@ public partial class Say : Node
         return null;
     }
 
+    /// <summary>On to the next line. Not in the first third of a second, so that one press is one line.</summary>
+    public void Skip() { if (_since > 0.33) { _voice.Stop(); _next?.TrySetResult(); } }
+    public override void _Process(double delta) => _since += delta;
+    public override void _UnhandledInput(InputEvent e) { if (MaySkip && _busy && !GetTree().Paused && e.IsActionPressed(Nm.Of("confirm"))) { Skip(); GetViewport().SetInputAsHandled(); } }
+    async Task Rest(double seconds) => await ToSignal(GetTree().CreateTimer(seconds / Haste, true, false, true), SceneTreeTimer.SignalName.Timeout);
+
     async Task Run()
     {
         _busy = true; int epoch = _epoch;
@@ -107,10 +115,10 @@ public partial class Say : Node
             double seconds = 1.1 + l.Text.Length * 0.052;
             if (Recording(l.Id) is { } a) { _voice.Stream = a; _voice.Play(); seconds = a.GetLength() + 0.15; if (Shot.I.Arg("play") != "") GD.Print($"[voice] {l.Id}: {a.GetType().Name}, {a.GetLength():0.0}s"); }
             Hud.I.Caption(l.Who, l.Text);
-            await ToSignal(GetTree().CreateTimer(seconds / Haste, true, false, true), SceneTreeTimer.SignalName.Timeout);
+            if (Shot.I.Arg("says") != "") Shot.I.Log($"says {l.Id} in {Ark.I?.Here}, {seconds:0.0} s"); _since = 0; var next = _next = new TaskCompletionSource(); await Task.WhenAny(Rest(seconds), next.Task);
             if (epoch != _epoch) { done.TrySetResult(); return; }
             Hud.I.Caption("", "");
-            await ToSignal(GetTree().CreateTimer(l.Gap / Haste, true, false, true), SceneTreeTimer.SignalName.Timeout);
+            await Rest(next.Task.IsCompleted ? Math.Min(l.Gap, 0.12) : l.Gap);
             done.TrySetResult();
             if (epoch != _epoch) return;
         }

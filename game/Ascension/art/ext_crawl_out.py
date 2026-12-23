@@ -50,7 +50,7 @@ class Map:
         s.ok = np.isfinite(s.h); s.f = np.where(s.ok, s.h, -far); r = int(round(.52 / RES)) | 1; s.rough = maximum_filter(s.f, r) - minimum_filter(s.f, r); s.rough[~s.ok] = 9
     def cell(s, p): return int(np.clip((p[1] - s.V[0]) / RES, 0, s.h.shape[0] - 1)), int(np.clip((p[0] - s.U[0]) / RES, 0, s.h.shape[1] - 1))
     def way(s, *pts):
-        """The smoothest line through these points (u, v), a place every 8 cm: position, normal, and how high the skin really stands over that plane from 0.36 m to port to 0.36 m to starboard, every 12 cm: there go the feet."""
+        """The smoothest line through these points (u, v), a place every 8 cm: position, normal, and how high the skin really stands over that plane from 0.36 m to port to 0.36 m to starboard, every 6 cm: there go the feet."""
         cost = 1 + (s.rough / .07) ** 2; line = []
         for a, b in zip(pts, pts[1:]):
             A, B = s.cell(a), s.cell(b); D = {A: 0.}; prev = {}; heap = [(0., A)]
@@ -72,10 +72,10 @@ class Map:
         tx, ty = np.gradient(x), np.gradient(y); l = np.hypot(tx, ty) + 1e-9; tx, ty = tx / l, ty / l; w = .3 / RES; h = gaussian_filter1d(at(x, y), 5, mode='nearest'); left, right = at(x + ty * -w, y + tx * w), at(x + ty * w, y - tx * w)      # left of the way it goes, seen from the front (u right, v up)
         slope = gaussian_filter1d(np.clip((left - right) / .6, -.6, .6), 8, mode='nearest'); climb = gaussian_filter1d(np.gradient(h) / .04, 6, mode='nearest'); T = tx[:, None] * s.u + ty[:, None] * s.v; Lft = -ty[:, None] * s.u + tx[:, None] * s.v
         n = s.n - climb[:, None] * T - slope[:, None] * Lft; n /= np.linalg.norm(n, axis=1)[:, None]; P = s.o + ((x * RES + s.U[0])[:, None] * s.u + (y * RES + s.V[0])[:, None] * s.v + h[:, None] * s.n)
-        real = maximum_filter(s.f, 3); step = []
+        real = median_filter(s.f, 3); step = []
         for k in range(0, len(P), 2):
             w = np.cross(T[k], n[k]); w /= np.linalg.norm(w); row = []
-            for side in np.arange(-3, 4) * .12: q = P[k] + w * side - s.o; a, b = (q @ s.u - s.U[0]) / RES, (q @ s.v - s.V[0]) / RES; row.append((real[int(np.clip(b, 0, real.shape[0] - 1)), int(np.clip(a, 0, real.shape[1] - 1))] - q @ s.n) / (n[k] @ s.n))
+            for side in np.arange(-6, 7) * .06: q = P[k] + w * side - s.o; a, b = (q @ s.u - s.U[0]) / RES, (q @ s.v - s.V[0]) / RES; row.append((real[int(np.clip(b, 0, real.shape[0] - 1)), int(np.clip(a, 0, real.shape[1] - 1))] - q @ s.n) / (n[k] @ s.n))
             step.append(np.clip(row, -.24, .20))
         step = np.array(step); s.last = (x, y); print(f'   {S[-1]:.1f} m, bumps under it {np.median(s.rough[np.clip(y.astype(int),0,None), np.clip(x.astype(int),0,None)]):.2f} m, worst {s.rough[y.astype(int), x.astype(int)].max():.2f}, height {h.min():.2f} to {h.max():.2f}')
         print(f'   under the feet: nine of ten within {np.percentile(np.abs(step), 90):.2f} m of the plane, most {np.abs(step).max():.2f}'); return np.concatenate([P[::2], n[::2], step], 1)      # every 8 cm is enough

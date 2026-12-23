@@ -72,10 +72,16 @@ public partial class Expedition : Node
     /// <summary>Lines about a place, only while he is in it.</summary>
     void There(string place, params string[] ids) => Say.While(() => Ark.Here == place, ids);
 
+    static readonly Dictionary<string, string[]> Words = new() { ["fabrication"] = ["fw_fab", "fw_body"], ["scrap_recovery"] = ["fw_scrap"], ["core_s2"] = ["fw_core"], ["stacks_s"] = ["fw_stacks", "fw_bench"], ["stacks_p"] = ["fw_stacks", "fw_bench"], ["fibre_arch"] = ["fw_fibre"], ["mind_archive"] = ["fw_archive"] };
+
     void OnEnter(string place)
     {
         if (_onEnter.Remove(place, out var a)) a();
-        if (place == "cabin" && S.Stage > Stage.Waking && First("cabin_seen")) There(place, "cb_1", "cb_2"); if (place.StartsWith("gallery") && First("gallery_seen")) There(place, "gl_1"); if (place.StartsWith("stacks") && S.Stage > Stage.FirstWalk && First("stacks_seen")) There(place, "fw_stacks", "fw_bench");
+        // his own room: what Lumen left him stands on the shelf there, so it is told there, once he knows who they are
+        if (place == "cabin" && S.Stage > Stage.Waking) { if (First("cabin_seen")) { There(place, "cb_1"); if (S.Heard.Contains("wk_25")) There(place, "cb_2"); } if (S.Heard.Contains("wk_20") && !S.Heard.Contains("wk_25")) There(place, "wk_23", "wk_24", "wk_25", "wk_26"); }
+        if (place.StartsWith("gallery") && First("gallery_seen")) There(place, "gl_1"); if (place.StartsWith("stacks")) First("stacks_seen");
+        // what Atlas says about a place he says on the first walk, or, if he was in the middle of something then, the next time it is quiet there
+        if (S.Stage >= Stage.FirstWalk && Words.TryGetValue(place, out var about) && (S.Stage == Stage.FirstWalk || !Say.Busy) && about.Where(x => !S.Heard.Contains(x)).ToArray() is { Length: > 0 } fresh) There(place, fresh);
         N.FloorKind = place switch { "glass_bridge" => "glass", "core_p2" or "core_s2" or "stacks_p" or "stacks_s" => "grate", "cabin" => "soft", "grove" => "soft", _ => "metal" };
     }
 
@@ -110,22 +116,27 @@ public partial class Expedition : Node
         pod.Frost = 1; pod.RoomLight = 0; w.Begin(); Director.I.Light(5); Sfx.I.Music("mus_waking", 6f, -8f); await Wait(1.6);
         // the eyes open twice before they stay open
         await Hud.I.Fade(0.35f, 1.5f / (float)Say.Pace); await Hud.I.Fade(1f, 0.5f); await Wait(0.8); _ = Hud.I.Fade(0f, 2.6f); await Wait(1.2); pod.ArmAway(); await Wait(1.6);
+        Say.MaySkip = true; _ = Later(9, () => { if (S.Stage == Stage.Waking && Say.MaySkip) Hud.I.Toast("Space: next line", 5); });
         await Say.Lines("wk_1", "wk_2", "wk_3", "wk_4"); await Say.Line("wk_5"); w.FreeLook = true;
         await w.Offer("Lift your hand"); await w.LiftHand(); await Say.Lines("wk_6", "wk_7", "wk_8", "wk_9"); w.LowerHand();
         _ = Say.Line("wk_10"); await Wait(1.2); await w.Offer("Wipe the glass"); await w.Wipe(); pod.CrawlerLook(); await Wait(2.2);
-        await Say.Line("wk_11"); await Wait(0.8); await Say.Lines("wk_12", "wk_13", "wk_14"); await Say.Lines("wk_15", "wk_16", "wk_17", "wk_18", "wk_19", "wk_20", "wk_21", "wk_22", "wk_23", "wk_24", "wk_25");
-        pod.RoomLight = 1; await Say.Lines("wk_26", "wk_27"); await w.Offer("Pull the release"); await w.Release();
-        await w.StepOut(); w.QueueFree(); N.CanMove = N.CanUse = N.CanLook = true; N.Lamp.Visible = true; Hud.I.Clean = false; pod.RoomDoorFree = true; Say.Queue("fw_out"); Sfx.I.Music("", 8);
+        // he learns how long he slept and what the work is, standing still. From there on he may leave, and the rest of the talk goes along with him
+        await Say.Line("wk_11"); await Wait(0.8); await Say.Lines("wk_12", "wk_13", "wk_14", "wk_15", "wk_16", "wk_17"); pod.RoomLight = 1;
+        Say.Queue("wk_27"); bool inside = true; _ = Later(13, () => { if (inside) WhoSentUs(); }); await Wait(2.5); await w.Offer("Pull the release"); inside = false; await w.Release(); Say.MaySkip = false;
+        await w.StepOut(); w.QueueFree(); N.CanMove = N.CanUse = N.CanLook = true; N.Lamp.Visible = true; Hud.I.Clean = false; pod.RoomDoorFree = true; There("waking_pod", "fw_out"); Sfx.I.Music("", 8);
         Hud.I.Toast("W A S D to walk, mouse to look, E to use, Shift to hurry. The small map shows the way.", 7);
     }
+
+    bool _asked;
+    /// <summary>"By who?" The first real talk between the two. In the pod if he stays in it, or else on the way, once Atlas has shown him where to go. Once.</summary>
+    void WhoSentUs() { if (_asked || S.Heard.Contains("wk_20")) return; _asked = true; Say.Queue("wk_18", "wk_19", "wk_20", "wk_21", "wk_22"); }
 
     // ---------------------------------------------------------------- 2. the long way to the bridge
     async Task FirstWalk()
     {
         if (_cold) { Stand(Stage.FirstWalk); if (WakingPod.I is { } p) { p.RoomDoorFree = true; p.RoomLight = 1; p.Frost = 0; } await Arrive("waking_pod", Ark.Places["waking_pod"].GlobalPosition + new Vector3(0, 0.02f, -1.6f), 180); }
         Shutter(true); Lead("glass_bridge", "Go to the bridge", "Follow the lamps"); _ = Later(16, () => { if (S.Stage == Stage.FirstWalk) Hud.I.Toast(NoahBody.Real ? "Tab opens the whole ship. C looks over your shoulder." : "Tab opens the whole ship.", 7); }); Ark.Closed.Add(("S1", "bridge_s1")); Sfx.I.Music("mus_walk", 6, -9, true);
-        _onEnter["S1"] = () => Say.Queue("fw_block"); _onEnter["fabrication"] = () => There("fabrication", "fw_fab", "fw_body"); _onEnter["scrap_recovery"] = () => There("scrap_recovery", "fw_scrap"); _onEnter["core_s2"] = () => There("core_s2", "fw_core"); _onEnter["stacks_s"] = _onEnter["stacks_p"] = () => { if (First("stacks_seen")) There(Ark.Here, "fw_stacks", "fw_bench"); };
-        _onEnter["fibre_arch"] = () => There("fibre_arch", "fw_fibre"); _onEnter["mind_archive"] = () => There("mind_archive", "fw_archive"); _onEnter["approach"] = () => { Say.Clear(); Say.Queue("fw_j1"); };
+        _onEnter["S1"] = () => { Say.While(() => !S.Flags.Contains("stacks_seen"), "fw_block"); WhoSentUs(); }; _ = Later(30, () => { if (S.Stage == Stage.FirstWalk) WhoSentUs(); }); _onEnter["approach"] = () => { Say.Clear(); Say.Queue("fw_j1"); };
         await Until(() => Ark.Here == "glass_bridge"); Ark.Goal = ""; Hud.I.Objective(""); Shutter(false); Ark.Closed.Clear(); await Wait(1.4); Sfx.I.Music("", 6);
         await Say.Lines("br_1", "br_2", "br_3", "br_4", "br_5", "br_6");
     }

@@ -76,7 +76,8 @@ public partial class WakingPod : ArkModule
         {
             for (float q = was; q <= k; q += 0.009f) Palm(from.X + 0.15f * Mathf.Sin(q * Mathf.Tau * 1.5f), from.Y + 0.02f + 0.05f * Mathf.Sin(q * Mathf.Tau)); was = k; ShowWiped();
         });
-        var r = new Random(12); for (int i = 0; i < 6; i++) _drips.Add(new Vector4(from.X - 0.15f + 0.055f * i + (float)r.NextDouble() * 0.03f, from.Y - 0.055f - (float)r.NextDouble() * 0.03f, 0.010f + 0.028f * (float)r.NextDouble(), 1.5f + 5f * (float)r.NextDouble()));
+        // water gathers along the lower edge of the patch and runs: from the edge itself, wherever his palm left it
+        var r = new Random(12); for (int i = 0; i < 5; i++) { float x = from.X - 0.145f + 0.066f * i + (float)r.NextDouble() * 0.034f, y = Edge(x); if (!float.IsNaN(y)) _drips.Add(new Vector4(x, y + 0.006f, 0.012f + 0.024f * (float)r.NextDouble(), 2.0f + 4.5f * (float)r.NextDouble())); }
         Frost = Mathf.Min(Frost, 0.66f);
     }
 
@@ -150,7 +151,16 @@ public partial class WakingPod : ArkModule
         StarSide.Level(Part("glow_door"), 0.7f + 0.45f * Mathf.Pow(0.5f + 0.5f * Mathf.Sin(_t * 1.9f), 3) + 2f * _steamRate);
 
         // melt runs down from where the hand has been: x, y, speed, seconds left
-        if (_drips.Count > 0 && _wiped != null) { for (int i = _drips.Count - 1; i >= 0; i--) { var q = _drips[i]; q.W -= d; q.Y -= q.Z * d * (0.6f + 0.4f * Mathf.Sin(_t * 3 + i * 2)); q.X += 0.004f * d * Mathf.Sin(_t * 2 + i); Smear(q.X, q.Y, 0.0030f, 0.0052f, 0.55f); Smear(q.X, q.Y + 0.004f, 0.0021f, 0.0060f, 0.25f); if (q.W <= 0 || q.Y < -0.25f) _drips.RemoveAt(i); else _drips[i] = q; } ShowWiped(); }
+        if (_drips.Count > 0 && _wiped != null)
+        {
+            for (int i = _drips.Count - 1; i >= 0; i--)
+            {
+                // each hangs, lets go and hangs again; what it clears goes by the way it has run, not by the time it took
+                var q = _drips[i]; q.W -= d; float run = q.Z * Mathf.Max(0.04f, 0.5f + 0.7f * Mathf.Sin(_t * 1.9f + i * 2.3f)) * d; q.Y -= run; q.X += 0.10f * run * Mathf.Sin(q.Y * 90 + i * 1.7f);
+                Smear(q.X, q.Y, 0.0021f, 0.0042f, Mathf.Min(0.7f, 1.3f * run / 0.0042f)); Smear(q.X, q.Y, 0.0044f, 0.0062f, Mathf.Min(0.2f, 0.20f * run / 0.0062f)); if (q.W <= 0 || q.Y < -0.25f) _drips.RemoveAt(i); else _drips[i] = q;
+            }
+            if (_drips.Count == 0 || (_dripShow = !_dripShow)) ShowWiped();
+        }
 
         // cold
         _ice?.SetShaderParameter(Nm.Of("frost"), _frost); foreach (var n in Cold) if (Part(n) is GeometryInstance3D g) g.SetInstanceShaderParameter(Nm.Of("frost"), Mathf.Clamp(_frost * 0.52f, 0, 0.6f));
@@ -180,7 +190,9 @@ public partial class WakingPod : ArkModule
             float u = ((i - w / 2f) / w * span - x) / rx, v = ((j - w / 2f) / w * span - y) / ry, r = u * u + v * v; if (r > 1) continue; ref byte q = ref _wiped[j * w + i]; q = (byte)Math.Min(255, q + (int)((1 - r) * add * 255 + 0.5f));
         }
     }
-    const int Fine = 512;
+    const int Fine = 1024; bool _dripShow;
+    /// <summary>The lower edge of the cleared patch at this place, or no number where nothing was cleared.</summary>
+    float Edge(float x) { const float span = 0.72f; int i = (int)(x / span * Fine + Fine / 2f); if (_wiped != null && i >= 0 && i < Fine) for (int j = 0; j < Fine; j++) if (_wiped[j * Fine + i] > 90) return (j - Fine / 2f) / Fine * span; return float.NaN; }
     void ShowWiped() { if (_wiped != null) _wipedTex?.Update(Image.CreateFromData(Fine, Fine, false, Image.Format.R8, _wiped)); }
 
     /// <summary>Ice grown the way ice grows: stems from the rim, branches at sixty degrees, and small stars in the middle.</summary>
@@ -232,7 +244,7 @@ void fragment() {
 	float hold = 0.56 * (1.0 - smoothstep(0.30, 1.04, rim)) + 0.26 * (1.0 - cloud) + 0.34 * (1.0 - clamp(fern * 0.9 + bed * 0.7, 0.0, 1.0));
 	float f = smoothstep(hold - 0.17, hold + 0.20, frost * 1.42);
 	// the hand: lanes of cleared glass, a film left behind, frost pushed up along the edges
-	float w = texture(wiped, q).r;
+	const float hp = 0.0006; float w = 0.25 * (texture(wiped, q + vec2(hp, hp)).r + texture(wiped, q + vec2(-hp, hp)).r + texture(wiped, q + vec2(hp, -hp)).r + texture(wiped, q - vec2(hp, hp)).r);      // four looks, so that its points do not show at a hand's breadth
 	float gone = smoothstep(0.10, 0.80, w * (0.72 + 0.56 * grain));
 	float film = 0.06 + 0.30 * bed * bed + 0.10 * cloud;
 	float ridge = smoothstep(0.015, 0.10, w) * (1.0 - smoothstep(0.12, 0.42, w));

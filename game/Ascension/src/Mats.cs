@@ -72,7 +72,7 @@ public static class Mats
             case "black": return new StandardMaterial3D { AlbedoColor = Colors.Black, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
             case "screen": return new StandardMaterial3D { AlbedoColor = new Color(0.012f, 0.010f, 0.008f), Metallic = 0f, Roughness = 0.12f };
         }
-        if (!Table.TryGetValue(name, out var t)) { GD.PushWarning($"No material '{name}', using graphite"); t = Table["graphite"]; }
+        if (!Table.TryGetValue(name, out var t)) { GD.Print($"[mats] '{name}' is not in the table: graphite until somebody dresses it"); t = Table["graphite"]; }   // a plain line: a warning would bring its whole call stack along
         _metal ??= Keep.Load<Shader>("res://shaders/metal.gdshader");
         var s = new ShaderMaterial { Shader = _metal };
         s.SetShaderParameter(Nm.Of("base"), new Color(t.Base));

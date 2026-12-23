@@ -31,8 +31,8 @@ public partial class GroveEnding : Node
 
     // ------------------------------------------------ what he carries in, and how he sets it into the ground
     static NoahBody? Body => NoahBody.Real ? Noah.I?.Body : null; Node3D? _vial, _seed; OmniLight3D? _shine; static readonly Color Living = new(0.62f, 0.95f, 0.30f);
-    /// <summary>In the Grove's own measure: the soil just inside the rim of the vessel, where he stands for it, as near as the rail lets him and with his right shoulder before it, and where he looks. From where he is offered it his arm does not reach.</summary>
-    static readonly Vector3 Soil = new(-3.45f, 0.963f, 14.06f), Rail = new(-2.78f, 0, 14.285f), Eyes = new(-3.45f, 0.99f, 14.27f);
+    /// <summary>In the Grove's own measure: the soil just inside the rim of the vessel, where he stands for it, up to where the unseen wall lets him and then right up to the rail, with his right shoulder before the place, and where he looks. From where he is offered it his arm does not reach.</summary>
+    static readonly Vector3 Soil = new(-3.45f, 0.963f, 14.06f), Rail = new(-2.78f, 0, 14.285f), Close = new(-2.96f, 0, 14.285f), Eyes = new(-3.45f, 0.99f, 14.27f);
 
     /// <summary>He takes it out when he is told where it goes, and holds it up before him on the way.</summary>
     void TakeVial()
@@ -45,6 +45,8 @@ public partial class GroveEnding : Node
     public override void _ExitTree() { if (_vial != null && IsInstanceValid(_vial)) { Body?.Hold(false, null); _vial.QueueFree(); _vial = null; if (Noah.I is { } n) n.HandsFull = false; } }
 
     static void Gaze(Noah n, Vector3 at, float k) { var v = at - n.Eye.GlobalPosition; k = 1 - Mathf.Exp(-k); n.Look = new Vector2(Mathf.LerpAngle(n.Look.X, Mathf.Atan2(-v.X, -v.Z), k), Mathf.Lerp(n.Look.Y, Mathf.Atan2(v.Y, new Vector2(v.X, v.Z).Length()), k)); }
+    /// <summary>A step that no wall is asked about, made in the physics step so that it is drawn evenly.</summary>
+    async Task Shift(Noah n, Vector3 to, float s) { var a = n.GlobalPosition; for (float t = 0; t < 1;) { await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame); t = Mathf.Min(1, t + (float)(GetPhysicsProcessDeltaTime() * Say.Pace) / s); n.GlobalPosition = a.Lerp(to, Ease(t)); } }
     async Task SetIn(Noah n, NoahBody b, Node3D vial)
     {
         var soil = _grove.GlobalTransform * Soil; var rail = _grove.GlobalTransform * Rail; var eyes = _grove.GlobalTransform * Eyes; n.CanLook = n.CanUse = false;
@@ -54,7 +56,7 @@ public partial class GroveEnding : Node
             float d = await Frame(); t += d; Gaze(n, eyes, d * 4); var v = (rail - n.GlobalPosition) with { Y = 0 }; float far = v.Length(); if (far < 0.03f && t > 0.9f) break;
             var w = far < 0.01f ? Vector3.Zero : new Basis(Vector3.Up, -n.Look.X) * (v / far * Mathf.Clamp(far / 0.5f, 0.15f, 0.7f)); n.Drive = new Vector2(w.X, w.Z);
         }
-        n.Drive = Vector2.Zero;
+        n.Drive = Vector2.Zero; n.SetPhysicsProcess(false); n.Velocity = Vector3.Zero; var back = n.GlobalPosition; var close = Shift(n, (_grove.GlobalTransform * Close) with { Y = back.Y }, 0.9f);
         // what the hand is told is its wrist: a palm's length behind the grip, and a palm's thickness beside it
         static Transform3D Wrist(Basis r, Vector3 palm) => new(r, palm + r.Z * 0.082f + r.Y * 0.030f); var to = eyes - n.GlobalPosition; var held = new Basis(Vector3.Up, Mathf.Atan2(-to.X, -to.Z)) * new Basis(Vector3.Right, -0.30f) * new Basis(Vector3.Back, -1.15f);
         Transform3D Over_(float up) => Wrist(held, soil + new Vector3(0, 0.086f + up, 0)); var r0 = vial.GlobalBasis.Orthonormalized() * new Basis(Vector3.Back, -1.15f) * new Basis(Vector3.Right, 0.22f); var from = Wrist(r0, vial.GlobalPosition);
@@ -69,7 +71,7 @@ public partial class GroveEnding : Node
         });
         if (_seed != null) _seed.Visible = false; var fade = spark.CreateTween(); fade.TweenInterval(6); fade.TweenProperty(spark, "light_energy", 0f, 6); fade.TweenCallback(Callable.From(spark.QueueFree)); await Over(0.5f, _ => { });
         // and the empty glass goes away
-        await Over(0.7f, k => b.HandTo(false, Over_(0.14f * Ease(k)), "grip", 0.05f)); b.Hold(false, vial, "low"); b.HandTo(false, null, "rest", 0.6f); await Over(0.9f, _ => { }); b.Hold(false, null); vial.QueueFree(); _vial = null;
+        await Over(0.7f, k => b.HandTo(false, Over_(0.14f * Ease(k)), "grip", 0.05f)); b.Hold(false, vial, "low"); b.HandTo(false, null, "rest", 0.6f); await close; await Shift(n, back, 0.9f); n.SetPhysicsProcess(true); b.Hold(false, null); vial.QueueFree(); _vial = null;
     }
     /// <summary>What grows depends on what was brought back: more kinds and more knowledge give a fuller Grove.</summary>
     public async Task Grow()

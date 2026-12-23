@@ -105,7 +105,8 @@ public partial class AirlockJob : JobStation
     protected override void Start()
     {
         _near = false; _lit = _placed = false; if (_c != null) _c.Aside = Vector3.Zero; _leak = 0; _robot = 0; _arrive = 0; Array.Clear(_bead); var spots = new[] { new Vector3(-7.9f, 0, 6.2f), new Vector3(-7.3f, 0, 8.7f), new Vector3(-8.2f, 0, 7.7f) }; var h = spots[RandInt(0, 3)]; h.Y = Y(h.X); var n = N(h.X); _hole = G.GlobalTransform * new Transform3D(Basis.LookingAt(Vector3.Forward, n), h); G.Outside = true; G.CrawlLid = 1;
-        if (_c == null) { _fx = new WeldFx(); G.AddChild(_fx); _c = new Crawler { Fx = _fx, Pace = 0.75f }; G.AddChild(_c); } _c.Visible = true; var s = new Vector3(-5.5f, 0, 6.9f); s.Y = Y(s.X); _c.Place(W(s), G.GlobalBasis * N(s.X), G.GlobalBasis * Vector3.Left); _c.Settle();
+        if (_c == null) { _fx = new WeldFx(); G.AddChild(_fx); _c = new Crawler { Fx = _fx, Pace = 0.75f, Room = "the torch" };      // his own torch is what is heard, not a second one that starts anew at every piece of the seam
+             G.AddChild(_c); } _c.Visible = true; var s = new Vector3(-5.5f, 0, 6.9f); s.Y = Y(s.X); _c.Place(W(s), G.GlobalBasis * N(s.X), G.GlobalBasis * Vector3.Left); _c.Settle();
         _camAt = W(new Vector3(-4.9f, 0.55f, 7.1f)); _camTo = W(new Vector3(-6.6f, -1.7f, 7.0f)); ViewAt = new Transform3D(Basis.LookingAt((_camTo - _camAt).Normalized(), Vector3.Up), _camAt); ViewFov = 58;
         _jet ??= Jet(); _jet.GlobalTransform = _hole; _jet.Emitting = true; _jet.Visible = true;
         if (_tear == null)

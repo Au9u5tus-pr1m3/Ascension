@@ -150,7 +150,7 @@ public partial class Cabin : ArkModule
         _chair = Part("mv_chair"); if (_chair != null) { _chair0 = _chair.Rotation.Y; _seat0 = _chair.GlobalTransform.AffineInverse() * At("chair_sit"); } AddChild(_sit = new CabinChair { Name = "sit", Room = this }); AddChild(_peer = new QuietLook { Name = "peer" });
         bool Taken(string n) => OnUse?.Invoke(n) == true;
         AddUse("bunk", "Lie down", () => { if (!Taken("bunk")) _peer.Open(At("view_bunk"), 62, 1.6f); }, 1.9f); AddUse("chair", "Sit down", () => { if (!Taken("chair")) _sit.Sit(); }, 1.9f);
-        _uLamp = AddUse("lights", "Dim the lights", () => { if (Taken("lights")) return; Mood = (Mood + 1) % 3; Sfx.I.At("knob", this, -14, 0.9f); Name_(); }, 1.5f); _uBlind = AddUse("blinds", "Close the shutters", () => { if (Taken("blinds")) return; BlindsDown = !BlindsDown; Sfx.I.At("chair_glide", this, -17, 0.72f, 12); Name_(); }, 1.6f);
+        _uLamp = AddUse("lights", "Dim the lights", () => { if (Taken("lights")) return; Mood = (Mood + 1) % 3; Sfx.I.At("knob", this, -14, 0.9f); Name_(); }, 1.5f); _uBlind = AddUse("blinds", "Close the shutters", () => { if (Taken("blinds")) return; BlindsDown = !BlindsDown; Sfx.I.At("tray_slide", this, -12, 0.62f, 12); Name_(); }, 1.6f);
         AddUse("lumen", "Look closer", () => { if (Taken("lumen")) return; Sfx.I.At("ui_deny", _lumen ?? this, -22, 0.8f, 5); _near = 1.6f; _peer.Open(At("view_lumen"), 40, 1.2f); }, 1.5f); Name_();
     }
     void Name_() { if (_uLamp != null) _uLamp.Label = Mood switch { 0 => "Dim the lights", 1 => "Night light", _ => "Lights up" }; if (_uBlind != null) _uBlind.Label = BlindsDown ? "Open the shutters" : "Close the shutters"; }

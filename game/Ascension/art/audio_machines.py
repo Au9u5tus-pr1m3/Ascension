@@ -162,6 +162,22 @@ def hum_lab(c):
     rel = conv(pulse(.0007), _box(r, 900, 3400, 10, .02, .1)); y += .05 * unit(_put(n, np.array([3.1, 3.13, 9.4, 13.9, 13.93, 17.2]), np.array([1, .5, .8, 1, .4, .6]), rel))
     return tone(inroomc(y, "lab", -10, 1), [(45, -14), (90, -4), (160, 0), (350, -2), (800, -6), (1600, -10), (3200, -16), (6500, -25), (13000, -38)], .5, circ=True)
 
+# ---- heard only while the thing itself moves: the game leads them (Sfx.I.Led)
+@cue("crane_run", "machine", -33, 1, True, note="The travelling bridge of the hangar through thick glass: wheels on a long rail, a slow motor. Only while it goes.")
+def crane_run(c):
+    r = rng(c["name"]); n = loopn(71); T = n / SR; y = unit(cnoise(n, [(28, -9), (52, 0), (110, -2), (240, -10), (520, -24), (1400, -48)], r) * (1 + .28 * wander(n, .5, 4, r))); k = int(round(T / 1.27)); at = (np.arange(k) + .22 * r.standard_normal(k)) * (T / k); g = np.exp(.5 * r.standard_normal(k))
+    joint = conv(contact(r, .007, .003, .008, 9, .10), bank(*join(beam(74, r, 8, .22, .4), plate(2.2, 1.1, .04, r, 900, (10, .02))), .6)); y += .42 * unit(cconv(train(n, np.concatenate([at, at + .11]) % T, np.concatenate([g, .6 * g]), True), joint)) + .20 * unit(harm(n, 58, [-4, 0, -3, -7, -10, -14], r, .4, .006, (.1, 1.2)))
+    return tone(y, [(40, -6), (70, 0), (140, -1), (280, -6), (560, -16), (1100, -30), (2600, -50)], .4, circ=True)
+@cue("lung_air", "machine", -36, 1, True, note="Leather bellows as tall as he is, filling and emptying: low air and old hide. As loud as they move.")
+def lung_air(c):
+    r = rng(c["name"]); n = loopn(63); y = unit(cnoise(n, [(55, -12), (110, -1), (190, 0), (330, -7), (600, -20), (1500, -42)], r) * (1 + .22 * wander(n, .4, 3, r))); hide = bank(np.sort(np.exp(r.uniform(np.log(150), np.log(820), 14))), r.uniform(.012, .04, 14), r.standard_normal(14), .1)
+    y += .26 * unit(cconv(dust(n, 7, r, True, 1.1), conv(pulse(.0022), hide)) * (1 + .6 * wander(n, .3, 2, r))); y = tone(y, [(60, -8), (120, 0), (240, -1), (480, -7), (960, -17), (2000, -32), (5000, -54)], .4, circ=True); k = rms(y) * dbg(10.); return k * np.tanh(y / k)
+@cue("cart_roll", "machine", -36, 1, True, note="The low runner with its trays: rubber on deck plates, glass that only just touches glass. As loud as it rolls.")
+def cart_roll(c):
+    r = rng(c["name"]); n = loopn(61); T = n / SR; y = unit(cnoise(n, [(70, -10), (150, 0), (300, -2), (650, -10), (1500, -24), (4000, -46)], r) * (1 + .3 * wander(n, 2, 11, r))); k = int(round(T / 1.41)); at = (np.arange(k) + .16 * r.standard_normal(k)) * (T / k); g = np.exp(.45 * r.standard_normal(k))
+    seam = conv(contact(r, .005, .002, .004, 6, .1), bank(*plate(1.3, .8, .012, r, 1500, (12, .02)), .3)); y += .22 * unit(cconv(train(n, np.concatenate([at, at + .23]) % T, np.concatenate([g, .7 * g]), True), seam))
+    y += .06 * unit(cconv(dust(n, 6, r, True, .6), conv(pulse(.0004), bank(np.sort(r.uniform(1700, 4300, 12)), r.uniform(.02, .07, 12), r.standard_normal(12), .12)))); y = tone(y, [(80, -8), (160, 0), (320, -1), (640, -5), (1300, -11), (2600, -18), (5000, -30), (10000, -46)], .4, circ=True); k = rms(y) * dbg(9.); return k * np.tanh(y / k)      # nothing in it stands out, or it would be known again
+
 @cue("hum_lamp", "machine", -27, 1, True, note="A floor lamp: warm filament and an old ballast, heard only beside it.")
 def hum_lamp(c):
     r = rng(c["name"]); n = loopn(12); y = unit(harm(n, 100, [-6, 0, -3, -2, -6, -5, -9, -11, -12, -16, -18, -22, -24, -27, -30, -34], r, .3, .0003, (.1, 2)))

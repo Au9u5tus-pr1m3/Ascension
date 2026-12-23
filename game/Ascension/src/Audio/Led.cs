@@ -18,8 +18,8 @@ public partial class Sfx
         public float Now => Level;
     }
     readonly List<Lead> _leads = new();
-    /// <summary>A loop at a place that is led by hand: see <see cref="Lead"/>. rise and fall say how quickly it follows (7 is a sixth of a second).</summary>
-    public Lead Led(string cue, Node3D where, float db = 0, float range = 14, float rise = 7, float fall = 5) { var l = new Lead { Cue = cue, Where = where, Db = db, Range = range, Rise = rise, Fall = fall, Place = Hearing.Place(where) }; _leads.Add(l); return l; }
+    /// <summary>A loop at a place that is led by hand: see <see cref="Lead"/>. rise and fall say how quickly it follows (7 is a sixth of a second). room: the stop it is in, for a thing that hangs under no stop.</summary>
+    public Lead Led(string cue, Node3D where, float db = 0, float range = 14, float rise = 7, float fall = 5, string? room = null) { var l = new Lead { Cue = cue, Where = where, Db = db, Range = range, Rise = rise, Fall = fall, Place = room ?? Hearing.Place(where) }; _leads.Add(l); return l; }
 
     void Follow(float d)
     {

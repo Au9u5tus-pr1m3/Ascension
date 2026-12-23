@@ -49,7 +49,7 @@ public partial class EyeTour : Node
         switch (p[0])
         {
             case "wait": await Wait(A(1, 1)); break;
-            case "log": Log($"{string.Join(' ', p.Skip(1))}: {Where()}"); break;
+            case "log": Log($"{_t:0.0} s  {string.Join(' ', p.Skip(1))}: {Where()}"); break;
             case "until": await Till(p); break;
             case "place": { var v = V(p[1]); N.Place(new Vector3(v[0], v.Length > 4 ? v[4] : 0.02f, v[1]), v.Length > 2 ? v[2] : Mathf.RadToDeg(N.Look.X), v.Length > 3 ? v[3] : 0); break; }
             case "in": { var m = Ark.I!.Places[p[1]]; var v = V(p[2]); N.Place(m.GlobalTransform * new Vector3(v[0], v.Length > 4 ? v[4] : 0.02f, v[1]), (v.Length > 2 ? v[2] : 0) + m.GlobalRotationDegrees.Y, v.Length > 3 ? v[3] : 0); break; }

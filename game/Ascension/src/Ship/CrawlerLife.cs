@@ -7,7 +7,7 @@ public partial class Carrier : Node3D
 {
     public float Pace = 0.62f; public bool Hold; public int Detail; public Vector3? Watch; public string Room = "";
     public bool Arrived => _track == null && _handle <= 0;
-    Node3D? _body, _tray, _eye; MeshInstance3D? _slab; readonly List<Node3D> _wheels = new(); Vector3 _trayHome, _bodyHome; Track? _track; float _s, _v, _roll, _handle, _t, _level = 1, _pitch, _look; Vector3 _at, _up = Vector3.Up, _fwd = Vector3.Forward; bool _dead; int _skip; float _owed;
+    Node3D? _body, _tray, _eye; MeshInstance3D? _slab; readonly List<Node3D> _wheels = new(); Vector3 _trayHome, _bodyHome; Track? _track; float _s, _v, _roll, _handle, _t, _level = 1, _pitch, _look; Vector3 _at, _up = Vector3.Up, _fwd = Vector3.Forward; bool _dead; int _skip; float _owed; Sfx.Lead? _rolls;
     const float HandleTime = 3.4f;
 
     public override void _Ready()
@@ -26,7 +26,7 @@ public partial class Carrier : Node3D
 
     public void Tick(float dt)
     {
-        if (_dead) return; dt = Mathf.Min(dt, 0.1f); if (Detail == 1) { _owed += dt; if (++_skip % 3 != 0) return; dt = _owed; _owed = 0; }
+        if (_dead) return; dt = Mathf.Min(dt, 0.1f); if (Detail == 0 && _v > 0.01f && Sfx.I != null) (_rolls ??= Sfx.I.Led("cart_roll", this, -7, 6, 6, 5, Room)).Set(_v / 0.62f, 0.90f + 0.14f * _v / 0.62f); if (Detail == 1) { _owed += dt; if (++_skip % 3 != 0) return; dt = _owed; _owed = 0; }
         _t += dt; float before = _v;
         if (_track != null)
         {

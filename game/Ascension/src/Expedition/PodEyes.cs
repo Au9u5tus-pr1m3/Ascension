@@ -71,7 +71,7 @@ public partial class PodEyes : Station
     {
         // the marker lies on the bar. What is told is where the wrist goes: a palm's length behind it, and the thickness of a palm above
         static Transform3D Wrist(Transform3D bar) => bar with { Origin = bar.Origin + bar.Basis.Z.Normalized() * 0.088f + bar.Basis.Y.Normalized() * 0.036f };
-        var bar = _pod.At("hand_release"); _held = "world"; _pose = "grip"; _hand = Wrist(bar); FreeLook = false; await Over(1.0f, k => _look = _look.Lerp(new Vector2(-0.38f, -0.66f), k * 0.14f)); await Over(0.25f, _ => { });
+        var bar = _pod.At("hand_release"); _held = "world"; _pose = "grip"; _hand = Wrist(bar); FreeLook = false; await Over(1.0f, k => _look = _look.Lerp(new Vector2(-0.86f, -0.90f), k * 0.14f)); await Over(0.25f, _ => { });
         var r = Late.Run(_pod, "ReleasePod"); if (_pod.Part("mv_pod_handle") is { } h) { var on = h.GlobalTransform.AffineInverse() * bar; await Over(0.55f, _ => { var b = h.GlobalTransform * on; _hand = Wrist(new Transform3D(new Basis(bar.Basis.GetRotationQuaternion().Slerp(b.Basis.GetRotationQuaternion(), 0.55f)), b.Origin)); }); } else await Over(0.5f, _ => { });
         await Over(0.35f, _ => { }); _hand = null; Noah.I.Hand.Rest(); await Over(1.3f, k => _look = _look.Lerp(new Vector2(0, 0.06f), k * 0.14f)); FreeLook = true; await r; await Over(0.5f, _ => { });
     }

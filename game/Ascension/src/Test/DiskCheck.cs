@@ -30,6 +30,30 @@ public static class DiskCheck
         catch (Exception e) { return e.Message; }
     }
 
+    /// <summary>
+    /// How many parts have numbers of their own in their surface (heat, frost, the level of a light). The engine has room for buffer_size / 16 of them (project.godot);
+    /// a part that comes too late shows the numbers of another. By scene, and by surface.
+    /// </summary>
+    public static string Slots()
+    {
+        var tree = (SceneTree)Engine.GetMainLoop(); var own = new Dictionary<ulong, string>(); var by = new Dictionary<string, int>(); int n = 0;
+        string Of(Material? m) { if (m is not ShaderMaterial { Shader: { } s }) return ""; if (!own.TryGetValue(s.GetInstanceId(), out var k)) own[s.GetInstanceId()] = k = s.Code.Contains("instance uniform") ? s.ResourcePath.GetFile().GetBaseName() : ""; return k; }
+        string Face(Mesh? m) { if (m == null) return ""; for (int i = 0; i < m.GetSurfaceCount(); i++) if (Of(m.SurfaceGetMaterial(i)) is { Length: > 0 } k) return k; return ""; }
+        void Walk(Node x)
+        {
+            if (x is GeometryInstance3D g)
+            {
+                string k = Of(g.MaterialOverride); if (k == "") k = Of(g.MaterialOverlay);
+                if (k == "" && g is MeshInstance3D m) { for (int i = 0; i < m.GetSurfaceOverrideMaterialCount() && k == ""; i++) k = Of(m.GetSurfaceOverrideMaterial(i)); if (k == "") k = Face(m.Mesh); }
+                else if (k == "" && g is MultiMeshInstance3D mm) k = Face(mm.Multimesh?.Mesh); else if (k == "" && g is GpuParticles3D p) for (int i = 0; i < p.DrawPasses && k == ""; i++) k = Face(p.GetDrawPassMesh(i));
+                if (k != "") { n++; by[k] = by.GetValueOrDefault(k) + 1; }
+            }
+            foreach (var c in x.GetChildren()) Walk(c);
+        }
+        Walk(tree.Root); int room = ProjectSettings.GetSetting("rendering/limits/global_shader_variables/buffer_size").AsInt32() / 16;
+        return $"own numbers: {n} parts, room for {room}: " + string.Join(", ", by.OrderByDescending(x => x.Value).Select(x => $"{x.Value} {x.Key}"));
+    }
+
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] struct Region { public nint Base, Owner; public uint OwnerProtect; public ushort Partition; public nint Size; public uint State, Protect, Type; }
     [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern nint VirtualQuery(nint at, out Region r, nint size);
     /// <summary>wc: memory the graphics card reads from (Windows calls it write-combined); x: programs written while the game runs; nothing: ordinary memory.</summary>

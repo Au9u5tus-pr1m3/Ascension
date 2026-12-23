@@ -133,12 +133,14 @@ public partial class Hangar : ArkModule
         f.Transform = new Transform3D(r.Basis * new Basis(Vector3.Right, Mathf.DegToRad(drill ? 104 * k : 0)) * Basis.FromScale(Vector3.One * (1 + 0.10f * c.Pop * c.Pop)), r.Origin + lift);
     }
 
+    Sfx.Lead? _crane;
     // the bridge drifts from craft to craft, stopping to work
     void Tend(float d)
     {
         if (_bridge == null || _trolley == null) return;
         if (Attend is >= 1 and <= 4) { _bxWant = _c[Attend - 1].Home.X + 0.5f; _bzWant = _c[Attend - 1].Home.Z - _bridgeHome.Z; }
         else if (Mathf.Abs(_bx - _bxWant) < 0.02f && Mathf.Abs(_bz - _bzWant) < 0.02f && (_wait -= d) <= 0) { _wait = _r.RandfRange(4, 9); int k = _r.RandiRange(0, 3); _bxWant = _c[k].Home.X + _r.RandfRange(-1.4f, 0.8f); _bzWant = _c[k].Home.Z - _bridgeHome.Z + _r.RandfRange(-0.4f, 0.4f); if (_sparks != null && Near && _r.Randf() < 0.5f && _c[k].Craft != null) { _sparks.GlobalPosition = _trolley.GlobalPosition - new Vector3(0, 1.5f, 0); _sparks.Restart(); } }
-        _bx = Mathf.MoveToward(_bx, _bxWant, d * 0.55f * Mathf.Clamp(Mathf.Abs(_bx - _bxWant) * 2 + 0.08f, 0, 1)); _bz = Mathf.MoveToward(_bz, _bzWant, d * 0.8f * Mathf.Clamp(Mathf.Abs(_bz - _bzWant) * 2 + 0.08f, 0, 1)); _bridge.Position = _bridgeHome with { X = _bx }; _trolley.Position = _trolleyHome with { Z = _bz };
+        float x0 = _bx, z0 = _bz; _bx = Mathf.MoveToward(_bx, _bxWant, d * 0.55f * Mathf.Clamp(Mathf.Abs(_bx - _bxWant) * 2 + 0.08f, 0, 1)); _bz = Mathf.MoveToward(_bz, _bzWant, d * 0.8f * Mathf.Clamp(Mathf.Abs(_bz - _bzWant) * 2 + 0.08f, 0, 1)); _bridge.Position = _bridgeHome with { X = _bx }; _trolley.Position = _trolleyHome with { Z = _bz };
+        if (Near && d > 0) { float v = new Vector2(_bx - x0, _bz - z0).Length() / d; (_crane ??= Sfx.I.Led("crane_run", _bridge, 2, 26, 3, 2.5f)).Set(Mathf.Clamp(v / 0.5f, 0, 1), 0.88f + 0.2f * v); }
     }
 }

@@ -73,4 +73,6 @@ environment/volumetric_fog/volume_depth=80
 anti_aliasing/quality/screen_space_aa=0
 camera/depth_of_field/depth_of_field_bokeh_quality=2
 limits/cluster_builder/max_clustered_elements=1024
+limits/global_shader_variables/buffer_size=131072
+rendering_device/pipeline_cache/save_chunk_size_mb=64.0
 mesh_lod/lod_change/threshold_pixels=1.0

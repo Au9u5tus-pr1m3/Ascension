@@ -17,7 +17,7 @@ public sealed class Track
 
     /// <summary>left and right are how much higher the surface is to each side, 0.3 m out.</summary>
     public void Add(Vector3 p, Vector3 n, float left = 0, float right = 0) => Add(p, n, left, right, null);
-    /// <summary>across: how high the surface stands over the plane, from 0.36 m to port of the walker to 0.36 m to starboard, every 12 cm (seven of them), where it is too uneven for two numbers.</summary>
+    /// <summary>across: how high the surface stands over the plane, from 0.36 m to port of the walker to 0.36 m to starboard at even steps, where it is too uneven for two numbers.</summary>
     public void Add(Vector3 p, Vector3 n, float[] across) => Add(p, n, 0, 0, across);
     void Add(Vector3 p, Vector3 n, float left, float right, float[]? across)
     {
@@ -51,7 +51,7 @@ public sealed class Track
     }
     /// <summary>Height of the surface beside the line, x metres to starboard of the walker.</summary>
     public float Lift(float s, float x) { if (_p.Count < 2) return 0; int i = Seg(s); float t = Mathf.Clamp((s - _s[i]) / Mathf.Max(1e-5f, _s[i + 1] - _s[i]), 0, 1); if (_w[i] is { } w0 && _w[i + 1] is { } w1) return Mathf.Lerp(Over(w0, x), Over(w1, x), t); var a = x < 0 ? _l : _r; return Mathf.Lerp(a[i], a[i + 1], t) * Mathf.Clamp(Mathf.Abs(x) / 0.3f, 0, 1.2f); }
-    static float Over(float[] w, float x) { float q = Mathf.Clamp(x / 0.12f + 3, 0, 5.999f); int k = (int)q; return Mathf.Lerp(w[k], w[k + 1], q - k); }
+    static float Over(float[] w, float x) { float q = Mathf.Clamp((x / 0.36f + 1) * 0.5f * (w.Length - 1), 0, w.Length - 1.001f); int k = (int)q; return Mathf.Lerp(w[k], w[k + 1], q - k); }
     static readonly (float D, float W)[] Taps = { (-1f, 1f), (-0.5f, 2f), (0f, 3f), (0.5f, 2f), (1f, 1f) };
     /// <summary>The line with its corners rounded, for the body.</summary>
     public void Smooth(float s, float r, out Vector3 p, out Vector3 n, out Vector3 dir)

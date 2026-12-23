@@ -117,7 +117,7 @@ public partial class Sfx : Node
     public AudioStreamPlayer? Bed(string cue, float db = 0, string bus = "Ship")
     {
         if (Find(cue) is not { } s) return null;
-        var p = new AudioStreamPlayer { Stream = Round(s), VolumeDb = db, Bus = bus, ProcessMode = Halts(bus) }; AddChild(p); p.Play((float)(_r.NextDouble() * Math.Max(0, s.GetLength() - 1))); Told?.Invoke(cue, db, bus + ", goes on");
+        var p = new AudioStreamPlayer { Stream = Round(s), VolumeDb = db, Bus = bus, ProcessMode = Halts(bus) }; AddChild(p); p.Play((float)(_r.NextDouble() * Math.Max(0, s.GetLength() - 1))); if (cue != "dark_pulse") { _goes.Add(p); p.TreeExited += () => _goes.Remove(p); } Told?.Invoke(cue, db, bus + ", goes on");
         return p;
     }
 

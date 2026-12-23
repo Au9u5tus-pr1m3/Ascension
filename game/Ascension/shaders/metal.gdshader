@@ -29,11 +29,12 @@ varying vec3 ln;
 void vertex() { lp = VERTEX; ln = NORMAL; }
 
 // Smooth noise for rime. A stored picture shows its little squares when it is stretched this far, a hand's breadth before his eyes.
-float rime_h(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+// Whole numbers, because every corner has to come out the same from all eight cells that share it: with fractions the card rounds them differently, and the ice broke off along straight lines.
+float rime_h(ivec3 p) { uvec3 q = uvec3(p) * uvec3(1597334673u, 3812015801u, 2798796415u); uint n = (q.x ^ q.y ^ q.z) * 1597334677u; n = (n ^ (n >> 15u)) * 2246822519u; return float(n ^ (n >> 13u)) * 2.3283064e-10; }
 float rime_n(vec3 p) {
-	vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(rime_h(i), rime_h(i + vec3(1.0, 0.0, 0.0)), f.x), mix(rime_h(i + vec3(0.0, 1.0, 0.0)), rime_h(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
-		mix(mix(rime_h(i + vec3(0.0, 0.0, 1.0)), rime_h(i + vec3(1.0, 0.0, 1.0)), f.x), mix(rime_h(i + vec3(0.0, 1.0, 1.0)), rime_h(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
+	vec3 b = floor(p), f = p - b; ivec3 i = ivec3(b); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(rime_h(i), rime_h(i + ivec3(1, 0, 0)), f.x), mix(rime_h(i + ivec3(0, 1, 0)), rime_h(i + ivec3(1, 1, 0)), f.x), f.y),
+		mix(mix(rime_h(i + ivec3(0, 0, 1)), rime_h(i + ivec3(1, 0, 1)), f.x), mix(rime_h(i + ivec3(0, 1, 1)), rime_h(i + ivec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
 void fragment() {

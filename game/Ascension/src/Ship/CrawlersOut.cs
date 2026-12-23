@@ -59,7 +59,7 @@ public partial class CrawlersOut : Node3D
     void Settle(string site)
     {
         foreach (var h in _hands) { h.Body.Stand(); h.On = null; } _site = site; Visible = site != ""; if (site == "" || Ark.I is not { } ark) return; bool swap = _r.Next(2) == 0; Line? Of(string k, int i) => _lines.TryGetValue(k, out var l) && i < l.Length ? l[i] : null;
-        void Give(int k, Line? l, Transform3D g, bool other, float a = 0, float b = 1) { if (l == null) return; var h = _hands[k]; h.On = Laid(l, g, other); h.From = (int)(h.On.Last * a); h.Till = (int)(h.On.Last * b); Begin(h); }
+        void Give(int k, Line? l, Transform3D g, bool other, float a = 0, float b = 1) { if (l == null) return; var h = _hands[k]; h.On = Laid(l, g, other); h.From = Math.Max(4, (int)(h.On.Last * a)); h.Till = Math.Min(h.On.Last - 4, (int)(h.On.Last * b)); Begin(h); }     // a foot reaches further than the body, so it stays off the ends
         switch (site)
         {
             // one always ahead of the chair, where he looks; the other anywhere on the far side
@@ -69,7 +69,7 @@ public partial class CrawlersOut : Node3D
         }
     }
     /// <summary>He comes in and finds it in the middle of its day.</summary>
-    void Begin(Hand h) { var l = h.On!; h.At = _r.Next(h.From + 6, Math.Max(h.From + 7, h.Till - 5)); h.Back = _r.Next(2) == 0; h.Body.Hold = false; h.Body.StandOn(Lay(l, h.Back), Along(l, h.At, h.Back)); h.Now = Do.Think; h.Wait = 0; if (_r.NextDouble() < 0.55) Toil(h); else Walk(h); }
+    void Begin(Hand h) { var l = h.On!; h.At = _r.Next(h.From, h.Till + 1); h.Back = _r.Next(2) == 0; h.Body.Hold = false; h.Body.StandOn(Lay(l, h.Back), Along(l, h.At, h.Back)); h.Now = Do.Think; h.Wait = 0; if (_r.NextDouble() < 0.55) Toil(h); else Walk(h); }
     /// <summary>The whole line as the robot walks it, one way or the other: its feet reach further than the piece it goes.</summary>
     static Track Lay(Line l, bool back) { if (l.Way[back ? 1 : 0] is { } had) return had; var t = new Track(); for (int k = 0; k <= l.Last; k++) { int i = back ? l.Last - k : k; t.Add(l.P[i], l.N[i], back ? l.W[i].Reverse().ToArray() : l.W[i]); } return l.Way[back ? 1 : 0] = t; }
     static float Along(Line l, int i, bool back) { var t = Lay(l, back); return t.Where(Math.Clamp(back ? l.Last - i : i, 0, t.Count - 1)); }
@@ -102,7 +102,7 @@ public partial class CrawlersOut : Node3D
                 case Do.Work when !b.Working: h.Now = Do.Rest; h.Wait = Rnd(0.6f, 3); break;
                 case Do.Rest or Do.Think when h.Wait <= 0: Walk(h); break;
             }
-            b.Tick(d);
+            b.Watch = Noah.I?.Eye.GlobalPosition; b.Tick(d);      // through the glass it sees him too, when he is close enough
         }
     }
     static int Near(Line l, Vector3 p) { int best = 0; float bd = float.MaxValue; for (int i = 0; i < l.P.Length; i++) { float q = l.P[i].DistanceSquaredTo(p); if (q < bd) { bd = q; best = i; } } return best; }

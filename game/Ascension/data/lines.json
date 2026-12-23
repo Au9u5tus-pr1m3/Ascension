@@ -121,7 +121,7 @@
  {
   "id": "wk_18",
   "who": "NOAH",
-  "text": "Sent by who?",
+  "text": "We've been sent. By who?",
   "note": "",
   "gap": 0.4
  },
@@ -156,7 +156,7 @@
  {
   "id": "wk_23",
   "who": "ATLAS",
-  "text": "They left something for you. One cylinder, sealed, on the shelf in your cabin. I've no key to it and no idea what's inside, which I have mentioned to them more than once.",
+  "text": "The cylinder on the shelf is yours too. Lumen left it. It's sealed, I've no key to it and no idea what's inside, which I have mentioned to them more than once.",
   "note": "",
   "gap": 0.6
  },
@@ -177,7 +177,7 @@
  {
   "id": "wk_26",
   "who": "ATLAS",
-  "text": "I wouldn't hurry down there. It opens when the work is done, and not before. Their instructions. I did check.",
+  "text": "I wouldn't wait up for it. It opens when the work is done, and not before. Their instructions. I did check.",
   "note": "lighter",
   "gap": 0.9
  },

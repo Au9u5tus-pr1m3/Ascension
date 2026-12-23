@@ -4,16 +4,22 @@ About 20 minutes, half of it with the graphics card. Written after the second bu
 
 1. Everybody has handed in, or their unfinished work is out of the tree. `tools/shaders.sh` is clean. On the PC: `python3 up2.py lead --build`, then `python3 headless.py lead --scene scenes/ark.tscn --stage Waking --hands 1 --caps 0 --play 1 --max 160` ends with "PLAYED THROUGH to Free, stuck 0 times"; the same with `--stage Free --uses all --caps 0 --max 160`.
 2. `python3 ex2.py Ascension_vN` (no spaces in the name; about a minute; 1.3 GB). The builds before it stay where they are.
-3. A data folder with the cache of the build before: `test_vN/Ascension First Expedition/` with `shader_cache` and `vulkan` copied from `Ascension_v(N-1)/warm`.
+3. A data folder for the caches, `test_vN/Ascension First Expedition/`. It decides how much memory the game takes on Praj's PC (5.6 GB instead of 8.2), so make it clean, not from the build before:
+   - copy only `shader_cache` into it (from `Ascension_v(N-1)/warm`, or from the data folder of the last long test, which has the newest shaders);
+   - `python3 art/slim_cache.py "../test_vN"`: takes out of every stored surface what this game never asks for (why: `src/Slim.cs`). A second time it must say `0 of ...`;
+   - **no `vulkan` folder**. The pipelines in it belong to the programs exactly as they are in the store; one that was built from the full store only makes the file three times as big.
+   The first start with this folder stands about a minute while the card's programs are built. That is the only time.
 4. With the graphics card, one after the other, all with `--exe ../Ascension_vN/Ascension.exe --data ../test_vN --gpu --window 1920x1080` in `project_lead/autotest.txt`:
    - `--play 1 --hands 1 --film A --caps 0 --max 260`: title, film, pod;
    - `--scene scenes/ark.tscn --stage Waking --play 1 --hands 1 --caps 1 --speed 8 --max 420`: the whole expedition with pictures;
    - `--scene scenes/ark.tscn --trip 1 --stage Survey --at lab --stay 60 --max 330` (and `--world 1`, `--world 2` where there is ground): down and back;
    - `--perf 1 --max 330`: every stop, and what a frame costs there.
    Look at the pictures: `python3` with PIL makes sheets there (`project_lead/captures`).
-5. Copy `shader_cache` and `vulkan` from `test_vN` into `Ascension_vN/warm`. Try it with a fresh data folder that holds only `warm`: `--film B --roll 1` must show the first picture about 5 s after Begin.
+   Every one of these runs has to end by itself, not by being stopped: the engine writes the pipeline cache when it closes, and a file that was cut off is thrown away at the next start.
+5. Once more `python3 art/slim_cache.py "../test_vN"`. If it finds something (surfaces that were new in step 4), play step 4's first two runs again, because their pipelines have to be made again too. When it says `0 of ...`, copy `shader_cache` and `vulkan` from `test_vN` into `Ascension_vN/warm`.
+   Try it with a fresh data folder that holds only `warm`, with `--mem 2 --blocks 9`: `--film B --roll 1` must show the first picture about 5 s after Begin; the ship alone (`--scene scenes/ark.tscn --stage Cruise --max 25`) stands 7 s after the start and asks for about 5.6 GB (`captures/mem.log`). The file in `vulkan` must not have changed afterwards.
 6. A copy of Praj's save (`Saves/Ascension First Expedition/save.json`) in a data folder of its own: `--play 1 --continue 1 --hands 1 --speed 6 --until Homeward`.
-7. `Play Ascension.bat`: change the folder name in it. `project_lead/try.bat` is a copy without the last line, to see that it works (`--bat try.bat`).
+7. `Play Ascension.bat`: it lies ready as `docs/build/play_ascension.bat`; change the folder name in its line `set "BUILD=..."`. It puts the shipped pipeline cache back when the last session was cut off (`running.txt`, written by `src/Game.cs`, is still there) or belonged to another build (`build.txt`). `project_lead/try.bat` is a copy without the last line, to see that it works (`--bat try.bat`).
 8. `tracking/STATE.md`, `tracking/REVIEW.md`, the handover, the copy in the claude.ai project; commit and push. Then tell Praj what is new, what is rough, and that no person has played it.
 
 Never write into `Saves`, never delete a build or a save. Is he playing right now? `python3 project_lead/praj.py`. If he is, `tools/praj_on.sh` keeps everybody off the card.

@@ -121,7 +121,7 @@ public partial class Shot : Node
             GD.Print("[shot] the exported game has closed"); GetTree().Quit(); return;
         }
         // "--mem 2": every two seconds a line in mem.log about where the memory goes. Written at once, so it is there after a crash too
-        if (Args.TryGetValue("mem", out var me) && (_mem += delta) > F(me)) { _mem = 0; try { if (_mems++ % int.Parse(Arg("blocks", "15")) == 2) File.AppendAllLines(Real("res://captures/mem.log"), DiskCheck.Blocks()); File.AppendAllText(Real("res://captures/mem.log"), $"{DateTime.Now:HH:mm:ss} {GetTree().CurrentScene?.Name} {Game.I?.Stage}: {DiskCheck.Parts()}\n"); } catch { } }
+        if (Args.TryGetValue("mem", out var me) && (_mem += delta) > F(me)) { _mem = 0; try { if (_mems++ % int.Parse(Arg("blocks", "15")) == 2) File.AppendAllLines(Real("res://captures/mem.log"), DiskCheck.Blocks().Append(DiskCheck.Slots())); File.AppendAllText(Real("res://captures/mem.log"), $"{DateTime.Now:HH:mm:ss} {GetTree().CurrentScene?.Name} {Game.I?.Stage}: {DiskCheck.Parts()}\n"); } catch { } }
         // stopping the run that started this game stops this game too
         if (_parent != null && (_look += delta) > 0.5) { _look = 0; if (_parent.HasExited) { SaveLog("res://captures/play.png"); GetTree().Quit(); return; } }
         // a review run never outlives its welcome on Praj's PC

@@ -11,7 +11,7 @@ public partial class ArkScene : Node3D
     Godot.Environment _env = null!; float _save;
 
     public override void _EnterTree() => I = this;
-    public override void _ExitTree() { if (I == this) I = null; Cabin.OnUse = null; Game.I.HoldClock = false; if (Sfx.I != null) { Sfx.I.Air(""); Sfx.I.AirLean = 0; } }
+    public override void _ExitTree() { if (I == this) I = null; Cabin.OnUse = null; Game.I.HoldClock = false; if (Sfx.I != null && IsInstanceValid(Sfx.I) && Sfx.I.IsInsideTree()) Sfx.I.LeaveShip(); }
 
     public override void _Ready()
     {
@@ -22,7 +22,7 @@ public partial class ArkScene : Node3D
         AddChild(new Outside { Name = "Outside" }); AddChild(new Exterior { Name = "Exterior" }); AddChild(new SideJets { Name = "SideJets" }); AddChild(new Fleet { Name = "Fleet" }); AddChild(new JumpGlow { Name = "JumpGlow" }); AddChild(new MiniMap { Name = "MiniMap" }); AddChild(new ShipMap { Name = "Map" }); AddChild(new PauseMenu { Name = "Pause" }); AddChild(new Sleeper { Name = "Sleeper" }); AddChild(new Jobs { Name = "Jobs" });
         if (Shot.I.Arg("nocrawl") == "") { Shot.Doing = "crawlers"; AddChild(new CrawlerLife { Name = "Crawlers" }); AddChild(new CrawlersOut { Name = "CrawlersOut" }); } Shot.Doing = "the ship is up";
         Ark.Entered += p => Bed(p); if (Shot.I.Arg("play") != "" && Shot.I.Arg("saves") == "" && Shot.I.Arg("ui") == "" && Shot.I.Arg("perf") == "" && Shot.I.Arg("loop") == "" && Shot.I.Arg("pkeys") == "") AddChild(new Playthrough { Name = "Playthrough" });
-        if (Shot.I.Arg("chair") != "") AddChild(new ChairTest { Name = "ChairTest" }); if (Shot.I.Arg("bed") != "") AddChild(new BedTest { Name = "BedTest" }); if (Shot.I.Arg("ear") != "") AddChild(new EarTest { Name = "EarTest" }); if (Shot.I.Arg("tableear") != "") AddChild(new TableEar { Name = "TableEar" }); if (Shot.I.Arg("ears") != "") AddChild(new EarWalk { Name = "EarWalk" }); if (Shot.I.Arg("outtour") != "") AddChild(new OutTour { Name = "OutTour" }); if (Shot.I.Arg("trip") != "" && GetTree().Root.GetNodeOrNull("Trip") == null) GetTree().Root.CallDeferred(Node.MethodName.AddChild, new LandTrip { Name = "Trip", Aboard = true }); if (Shot.I.Arg("uses") != "") AddChild(new UseTest { Name = "UseTest" });
+        if (Shot.I.Arg("chair") != "") AddChild(new ChairTest { Name = "ChairTest" }); if (Shot.I.Arg("bed") != "") AddChild(new BedTest { Name = "BedTest" }); if (Shot.I.Arg("ear") != "") AddChild(new EarTest { Name = "EarTest" }); if (Shot.I.Arg("tableear") != "") AddChild(new TableEar { Name = "TableEar" }); if (Shot.I.Arg("ears") != "") AddChild(new EarWalk { Name = "EarWalk" }); if (Shot.I.Arg("outtour") != "") AddChild(new OutTour { Name = "OutTour" }); if (Shot.I.Arg("leave") != "" && GetTree().Root.GetNodeOrNull("Leave") == null) GetTree().Root.CallDeferred(Node.MethodName.AddChild, new LeaveTest { Name = "Leave" }); if (Shot.I.Arg("trip") != "" && GetTree().Root.GetNodeOrNull("Trip") == null) GetTree().Root.CallDeferred(Node.MethodName.AddChild, new LandTrip { Name = "Trip", Aboard = true }); if (Shot.I.Arg("uses") != "") AddChild(new UseTest { Name = "UseTest" });
         Callable.From(Story.Run).CallDeferred();
     }
 

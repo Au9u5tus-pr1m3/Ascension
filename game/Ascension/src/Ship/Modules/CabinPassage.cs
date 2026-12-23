@@ -12,7 +12,7 @@ public partial class CabinPassage : ArkModule
     public float DoorOpen => _door?.Open ?? 0;
     public event Action<bool>? DoorMoved;
     Door? _door; float _t; readonly Node3D?[] _lung = new Node3D?[3], _head = new Node3D?[3]; readonly Vector3[] _headAt = new Vector3[3];
-    const float Lung = 0.46f;
+    const float Lung = 0.46f; readonly Sfx.Lead?[] _air = new Sfx.Lead?[3]; readonly float[] _was = new float[3];
 
     protected override void Built()
     {
@@ -27,6 +27,8 @@ public partial class CabinPassage : ArkModule
         {
             if (_lung[i] is not { } l || _head[i] is not { } h) continue;
             float b = Breath(_t * 0.115f + i * 0.21f), s = 0.62f + 0.42f * b; l.Scale = new Vector3(1 + (1 - s) * 0.10f, s, 1 + (1 - s) * 0.10f); h.Position = _headAt[i] + new Vector3(0, Lung * (s - 1), 0);
+            // they are heard as much as they move, a little higher when they fill
+            if (Near && d > 0) { float v = (s - _was[i]) / d; (_air[i] ??= Sfx.I.Led("lung_air", h, -5, 7, 4, 3)).Set(Mathf.Clamp(Mathf.Abs(v) / 0.20f, 0, 1), v > 0 ? 1.05f : 0.93f); } _was[i] = s;
         }
         // the door itself is one of the ship's own, hung by Ark; this only passes on what the story asks of it
         if (_door == null && Ark.I?.Gate("cabin_passage", "cabin") is { } g) { _door = g; g.Moved += open => DoorMoved?.Invoke(open); } if (_door != null) _door.Held = Locked;

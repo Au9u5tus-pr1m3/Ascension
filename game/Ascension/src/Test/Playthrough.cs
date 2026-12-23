@@ -94,7 +94,7 @@ public partial class Playthrough : Node
     }
     async Task Step(Vector3 to)
     {
-        double t = 0; var last = N.GlobalPosition; double still = 0; N.DriveHurry = true;
+        double t = 0; var last = N.GlobalPosition; double still = 0; N.DriveHurry = Shot.I.Arg("pace") != "walk";
         while (true)
         {
             float d = await Frame(); t += d; var v = to - N.GlobalPosition; v.Y = 0; if (v.Length() < 0.34f) return; float yaw = Mathf.Atan2(-v.X, -v.Z); N.Look = new Vector2(Mathf.LerpAngle(N.Look.X, yaw, 1 - Mathf.Exp(-d * 14)), -0.06f); N.Drive = new Vector2(0, -1);
