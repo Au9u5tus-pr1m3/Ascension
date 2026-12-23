@@ -211,13 +211,13 @@ def tops(p, g, t, bit, scenes, **kw):
 def lead_he(out):
     def make():
         p = Person('lead_he', body('m', 1.82, .30)); boots(p); t = trousers(p); p.wear('legs', t, LEGS); g = Wear(p.h, p.n).top(hem=.95, cuff=1.0, neck=(.030, .40), ease=(.030, .019), slack=(.06, .08), rib=(.30, .10, .10)).fall(stiff_edge=.7, self=.009, under=over(t)); p.wear('cloth', g, smooth=1); c = collar(p, g, [(.004, .0035), (.012, .0045), (.020, .0035), (.024, .000), (.020, -.003), (.004, -.004)], front=-1, open_=1); p.flesh(1); p.hair(messy(Scalp(p.n), p.n.V, upper(p))); return p, t, g, c
-    p, t, g, c = kept(out, 'lead_he', make); tops(p, g, t, c, [('talk', 'talk_he', 2.6, 3.5), ('touch', 'touch_he', .1, .9), ('hold', 'hold_he', .1, 1.2)], stiff_edge=.7, self=.009); return p.write(out)
+    p, t, g, c = kept(out, 'lead_he', make); tops(p, g, t, c, [('talk', 'talk_he', 4.9, 5.9), ('touch', 'touch_he', .1, .9), ('hold', 'hold_he', .1, 1.2)], stiff_edge=.7, self=.009); return p.write(out)
 @person
 def lead_she(out):
     def make():
         p = Person('lead_she', body('f', 1.68, 0, -.35)); t = trousers(p, ease=(.014, .028), hem=.088, slack=.03); p.wear('legs', t, LEGS, smooth=1); g = Wear(p.h, p.n).top(hem=.86, cuff=1.05, neck=(.020, .40), ease=(.042, .024), slack=(.035, .085), rib=(.30, .16, .04), close=.35).fall(soft=(1e-8, 1.2e-5, 1.2e-4), stiff_edge=.6, self=.009, under=over(t)); p.wear('cloth', g, smooth=1, lip=(.006, .018))
         c = collar(p, g, [(.005, .0040), (.016, .0055), (.027, .0045), (.031, .000), (.026, -.0045), (.006, -.006)], front=-1, open_=1, even=1); p.flesh(1); p.hair(bob(Scalp(p.n), p.n.V, upper(p), n=9500, clear=.040, steps=9, lift=.22, wave=.004, soft=2.2e-8), .00095); return p, t, g, c
-    p, t, g, c = kept(out, 'lead_she', make); tops(p, g, t, c, [('talk', 'talk_she', 2.6, 3.5), ('hold', 'hold_she', .1, 1.2)], soft=(1e-8, 1.2e-5, 1.2e-4), stiff_edge=.6, self=.009); return p.write(out)
+    p, t, g, c = kept(out, 'lead_she', make); tops(p, g, t, c, [('talk', 'talk_she', 4.9, 5.9), ('hold', 'hold_she', .1, 1.2)], soft=(1e-8, 1.2e-5, 1.2e-4), stiff_edge=.6, self=.009); return p.write(out)
 @person
 def she_white(out):
     """The same woman on the stage: a plain white coat, buttoned to the neck."""
@@ -225,6 +225,13 @@ def she_white(out):
         p = Person('she_white', body('f', 1.68, 0, -.35)); boots(p, up=.11, sole=.020); t = trousers(p, ease=(.012, .020), hem=.066, slack=.03, soft=(1e-8, 1e-5, 6e-5)); p.wear('legs', t, LEGS, smooth=1); g = Wear(p.h, p.n).top(hem=.90, cuff=1.0, neck=(.032, .40), ease=(.024, .017), slack=(.008, .035), tail=.34, flare=.30, even=18).fall(soft=(1e-8, 5e-6, 3e-5), stiff_edge=.5, friction=.6, self=.008, under=over(t)); p.wear('cloth', g, smooth=1, tail=.6)
         c = collar(p, g, [(.008, .0030), (.020, .0036), (.032, .0036), (.040, .0030), (.0425, .0010), (.040, -.0014), (.020, -.0020)], front=.02, open_=.93); p.flesh(1); p.hair(bob(Scalp(p.n), p.n.V, upper(p), n=9500, clear=.046, steps=9, lift=.22, wave=.003, soft=2.2e-8), .00095); return p, t, g, c
     p, t, g, c = kept(out, 'she_white', make); tops(p, g, t, c, [('desk', 'desk', .5, 1.6)], soft=(1e-8, 5e-6, 3e-5), stiff_edge=.5, friction=.6, self=.008); return p.write(out)
+@person
+def lead_coat(out):
+    """The one in the long coat, for the shots that stay with him: the megaphone, the torch in the hall, the round in the ward."""
+    def make():
+        p = Person('lead_coat', body('m', 1.80, .1, .1)); boots(p); t = trousers(p); p.wear('legs', t, LEGS, smooth=1); g = Wear(p.h, p.n).top(hem=.96, cuff=1.02, neck=(.038, .42), ease=(.040, .026), slack=(.02, .05), tail=.42, flare=.24, even=18).fall(soft=(1e-8, 1e-5, 5e-5), friction=.6, self=.009, under=over(t)); p.wear('cloth', g, smooth=1, tail=.5)
+        c = collar(p, g, [(.014, .004), (.030, .004), (.040, .008), (.040, .016), (.028, .026), (.006, .034), (-.014, .040)], even=2); p.flesh(1); p.hair(messy(Scalp(p.n), p.n.V, upper(p), n=9000), .0008); return p, t, g, c
+    p, t, g, c = kept(out, 'lead_coat', make); tops(p, g, t, c, [('horn', 'horn', .3, 1.2), ('torch', 'torch', .2, .7), ('walk', 'walk_b', .2, .7)], soft=(1e-8, 1e-5, 5e-5), friction=.6, self=.009); return p.write(out)
 @person
 def p_coat(out):
     p = Person('p_coat', body('m', 1.80, .1, .1)); boots(p); t = trousers(p); p.wear('legs', t, LEGS); g = Wear(p.h, p.n).top(hem=.96, cuff=1.02, neck=(.038, .42), ease=(.042, .034), slack=(.02, .06), tail=.40, flare=.22, even=18).fall(soft=(1e-8, 1e-5, 6e-5), friction=.6, self=.009, under=over(t)); p.wear('cloth', g, tail=.5); collar(p, g, [(.014, .004), (.030, .004), (.040, .008), (.040, .016), (.028, .026), (.006, .034), (-.014, .040)], even=2); p.flesh(0, 14); p.hair(messy(Scalp(p.n), p.n.V, upper(p), n=1300, locks=140, steps=5), .0034); return crowd(p, out)

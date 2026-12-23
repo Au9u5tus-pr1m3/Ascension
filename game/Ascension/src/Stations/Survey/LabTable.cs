@@ -82,11 +82,13 @@ public partial class LabTable : Node3D
     /// <summary>Where a craft stands in its cradle: upright, its bow half turned to the eye.</summary>
     public Transform3D Berth(int i) => new(new Basis(Vector3.Up, Mathf.DegToRad(52)), Cradles[i].At.Origin + new Vector3(0, 0.003f, 0));
     static readonly Color Life = new("#a5d65c");
+    /// <summary>The bench is about to show him a jar filling: nothing changes in them until his eyes are there.</summary>
+    public bool Wait;
     /// <summary>Put a living thing in one of the five places, or take it away.</summary>
     public void Settle(int i, LifePiece? p)
     {
-        var j = Jars[i]; string key = p == null ? "" : p.Kind + p.Look; if (j.Holds == key) return; j.Holds = key; j.Life?.QueueFree(); j.Life = null; if (p == null) return;
-        var b = SampleBody.Grow(p.Form, p.Look); AddChild(b); float k = Mathf.Min(0.115f / Mathf.Max(0.06f, b.Top), 0.50f); b.Position = j.At - new Vector3(0, 0.002f, 0); b.Scale = Vector3.One * k; j.Life = b; j.Fill = 0; j.Lamp ??= new OmniLight3D { LightColor = Life, OmniRange = 0.34f, OmniAttenuation = 1.0f, LightEnergy = 0, ShadowEnabled = false, LightVolumetricFogEnergy = 0, LightSpecular = 0.3f }; if (j.Lamp.GetParent() == null) AddChild(j.Lamp); j.Lamp.Position = j.At + new Vector3(0, 0.150f, 0);
+        if (Wait) return; var j = Jars[i]; string key = p == null ? "" : p.Kind + p.Look; if (j.Holds == key) return; j.Holds = key; j.Life?.QueueFree(); j.Life = null; if (p == null) return;
+        var b = SampleBody.Grow(p.Form, p.Look); AddChild(b); float k = Mathf.Min(0.115f / Mathf.Max(0.06f, b.Top), 0.50f); b.Position = j.At - new Vector3(0, 0.002f, 0); b.Scale = Vector3.One * k; j.Life = b; j.Fill = 0; j.Lamp ??= new OmniLight3D { LightColor = Life, OmniRange = 0.30f, OmniAttenuation = 0.2f, LightEnergy = 0, ShadowEnabled = false, LightVolumetricFogEnergy = 0, LightSpecular = 0.3f }; if (j.Lamp.GetParent() == null) AddChild(j.Lamp); j.Lamp.Position = j.At + new Vector3(0, 0.150f, 0);
     }
 
     public override void _Process(double delta)
@@ -95,7 +97,7 @@ public partial class LabTable : Node3D
         if (_star != null) _star.Rotation = new Vector3(0, -Mathf.DegToRad(Swing), 0); var at = new Basis(Vector3.Up, -Mathf.DegToRad(Swing)) * _starAt; _starLight.Position = at; _flare.Position = at; var to = (at - new Vector3(0, GlobeY, 0)).Normalized(); Globe.Star = (GlobalBasis * to).Normalized();
         foreach (var j in Jars)
         {
-            j.Level = Mathf.Lerp(j.Level, j.Want, q); j.Fill = Mathf.MoveToward(j.Fill, j.Life != null ? 1 : 0, d * 0.5f); float f = j.Fill * j.Fill * (3 - 2 * j.Fill); Signs.Set(j.Sign, j.Ink, j.Level * (1 - f)); Signs.Set(j.Base, f > 0.5f ? Life : j.Ink, Mathf.Max(0.30f * j.Level, f * 0.9f)); j.Ring?.SetInstanceShaderParameter("level", 0.10f + 0.55f * j.Level + 0.4f * f); if (j.Lamp != null) { j.Lamp.LightEnergy = 0.09f * f; j.Lamp.Visible = f > 0.01f; } if (j.Life != null) { j.Life.Wake = 0.12f * f; j.Life.Glow = 0.03f * f; j.Life.Spin(_t * 0.15f); }
+            j.Level = Mathf.Lerp(j.Level, j.Want, q); j.Fill = Mathf.MoveToward(j.Fill, j.Life != null ? 1 : 0, d * 0.5f); float f = j.Fill * j.Fill * (3 - 2 * j.Fill); Signs.Set(j.Sign, j.Ink, j.Level * (1 - f)); Signs.Set(j.Base, f > 0.5f ? Life : j.Ink, Mathf.Max(0.30f * j.Level, f * 0.9f)); j.Ring?.SetInstanceShaderParameter("level", 0.10f + 0.55f * j.Level + 0.4f * f); if (j.Lamp != null) { j.Lamp.LightEnergy = 0.10f * f + 0.5f * f * (1 - f); j.Lamp.Visible = f > 0.01f; } if (j.Life != null) { j.Life.Wake = 0.12f * f; j.Life.Glow = 0.03f * f; j.Life.Spin(_t * 0.15f); }
             if (j.Bell != null) j.Bell.Visible = true;
         }
         foreach (var l in Lenses) { l.Level = Mathf.Lerp(l.Level, l.Want, q); Signs.Set(l.Sign, Hud.Amber, l.Level); l.Ring?.SetInstanceShaderParameter("level", 0.06f + 0.6f * l.Level * l.Level); }

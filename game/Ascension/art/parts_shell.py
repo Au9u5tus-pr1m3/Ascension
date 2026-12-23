@@ -140,6 +140,26 @@ def plating(m, x0, x1, y0, y1, at=(0, 0, 0), R=None, seed=1, holes=(), size=(.7,
         for x in xs:
             for c, d in runs(y0, y1, sorted((h[2], h[3]) for h in holes if h[0] + .01 < x < h[1] - .01)): put(rbox(.055, d - c, .12, .010, 1), 'graphite', (x, (c + d) / 2, .06)); put(rbox(.13, d - c, .022, .006, 1), 'graphite', (x, (c + d) / 2, .125)); [put(_cap(.013), 'steel', (x + e, y, .136), LZ) for y in np.arange(c + .22, d - .05, .5) for e in (-.045, .045)]
     return m
+def coffer(m, r, s0, s1, y=3.71, w=3.6):
+    """The underside of the ceiling over a path r: beams across it, covers between them, a run of conduit along either edge. No shadows, and its own random numbers."""
+    g = np.random.default_rng(int(r.L * 100) + len(m.id)); down = rotm(90, 0, 0)
+    def add(pc, mt, q, x, dy, R=None): p = np.asarray(r.at(q, x, y + dy), float); nm = f'hull_glass_{int(max(0, p[2] // 4.4)) + 1}'; m.parts.setdefault(nm, Part()); T = rotm(0, r.yaw(q), 0); m.add(pc, mt, p, R=T if R is None else T @ R, rnd=g.random(), part=nm)
+    B = [q for q in np.arange(s0, s1 + .01, 1.0) if .42 < q < r.L - .42]
+    for q in B:
+        add(rbox(w, .11, .030, .006, 1), 'graphite', q, 0, -.055); add(rbox(w, .018, .115, .005, 1), 'graphite', q, 0, -.115)
+        for x in np.arange(-w / 2 + .15, w / 2, .55): add(_cap(.013), 'steel', q, x, -.1235, look((0, -1, 0)))
+    for q in np.arange(s0 + .5, s1, 1.0):
+        x = -w / 2 + .05
+        while x < w / 2 - .3:
+            u = min(g.choice([.62, .84, 1.16]), w / 2 - .05 - x); u = w / 2 - .05 - x if w / 2 - .05 - x - u < .3 else u; t = g.uniform(.02, .055); add(cover(round(u - .05, 2), .80, round(t, 3)), g.choice(['dark', 'graphite', 'gun'], p=[.46, .42, .12]), q, x + u / 2, -t / 2, down)
+            for a in (-1, 1):
+                for b in (-1, 1): add(_cap(.012), 'steel', q + b * .33, x + u / 2 + a * (u / 2 - .09), -t, look((0, -1, 0)))
+            x += u
+    for sd in (-1, 1):
+        for dx, dy, rr, mt in ((.10, -.155, .021, 'steel'), (.155, -.145, .013, 'copper' if sd > 0 else 'brass')):
+            L = r.line(max(s0, .0), min(s1, r.L), sd * (w / 2 - dx), y + dy); m.parts.setdefault('hull_glass_run', Part()); m.add(tube(L, rr, 9, 0), mt, rnd=g.random(), part='hull_glass_run')
+        for q in B: add(rbox(.13, .012, .035, .003, 1), 'gun', q, sd * (w / 2 - .125), -.178); add(rbox(.012, .06, .03, .003, 1), 'gun', q, sd * (w / 2 - .185), -.150)
+    return m
 def runs(a, b, gaps):
     """What is left of the stretch a to b once the gaps are taken out."""
     out = [(a, b)]

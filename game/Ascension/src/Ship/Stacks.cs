@@ -20,7 +20,7 @@ public partial class Stacks : Node3D
     static readonly Dictionary<string, (string[] sets, string[] over)> Over = new()
     {
         ["bridge_p1"] = (["main", "p", "fore"], ["stacks_p", "core_p2"]), ["stacks_p"] = (["main", "p"], ["bridge_p1", "core_p2", "bridge_p3"]), ["core_p2"] = (["main", "p"], ["stacks_p", "bridge_p1", "bridge_p3"]), ["bridge_p3"] = (["main", "p", "stern"], ["core_p2", "stacks_p"]),
-        ["bridge_s1"] = (["main", "s", "fore"], ["stacks_s", "core_s2"]), ["stacks_s"] = (["main", "s"], ["bridge_s1", "core_s2"]), ["core_s2"] = (["main", "s"], ["stacks_s", "bridge_s1"]), ["P1"] = (["prow"], []), ["P3"] = (["stern"], []), ["S3"] = (["stern"], []),
+        ["bridge_s1"] = (["main", "s", "fore"], ["stacks_s", "core_s2"]), ["stacks_s"] = (["main", "s"], ["bridge_s1", "core_s2"]), ["core_s2"] = (["main", "s"], ["stacks_s", "bridge_s1"]), ["P1"] = (["prow", "well_P1"], []), ["P3"] = (["stern", "well_P3"], []), ["S1"] = (["well_S1"], []), ["S3"] = (["stern", "well_S3"], []),
     };
     /// <summary>Does this stop look into the hollows at all?</summary>
     public static bool Looks(string place) => Over.ContainsKey(place);
@@ -44,8 +44,9 @@ public partial class Stacks : Node3D
     static readonly HashSet<string> None = new();
     public void See(HashSet<string> places)
     {
-        var want = new HashSet<string>(); foreach (var p in places) if (Over.TryGetValue(p, out var l)) want.UnionWith(l.sets);
-        foreach (var (k, n) in _sets) n.Visible = want.Contains(k);
+        // the cabin and the Grove have windows of their own beside a well: from there it is not drawn
+        var want = new HashSet<string>(); bool beside = Ark.I?.Here is "cabin" or "grove"; foreach (var p in places) if (Over.TryGetValue(p, out var l)) want.UnionWith(l.sets);
+        foreach (var (k, n) in _sets) n.Visible = want.Contains(k) && !(beside && k.StartsWith("well_"));
     }
 
     // ------------------------------------------------ surfaces
@@ -71,6 +72,7 @@ public partial class Stacks : Node3D
         foreach (var k in twin == "stacks_glow" ? new[] { "tint", "energy" } : MetalKeys) { var v = s.GetShaderParameter(k); if (v.VariantType != Variant.Type.Nil) m.SetShaderParameter(k, v); }
         if (name == "deck_rib") { m.SetShaderParameter("pattern", 8); m.SetShaderParameter("pattern_scale", 21f); m.SetShaderParameter("pattern_strength", 1f); m.SetShaderParameter("base", new Color("#1e1b19")); m.SetShaderParameter("wear_color", new Color("#8a7867")); m.SetShaderParameter("rough", 0.38f); }
         if (name == "glow_lamp") { m.SetShaderParameter("tint", new Color(1f, 0.70f, 0.36f)); m.SetShaderParameter("energy", 4.4f); } else if (name == "glow_amber") m.SetShaderParameter("energy", 2.4f);
+        if (name is "hull" or "hull_pale") foreach (var (k, v) in new[] { ("scale", 0.55f), ("bump", 0.22f), ("pattern_scale", 1.6f), ("scratch", 0.3f), ("vary", 0.34f) }) m.SetShaderParameter(k, v);      // outer plates from close by: finer wear
         // out here iron is browner and rails are old bronze, as in his picture
         void Look(string body, string worn, float rough = -1) { m.SetShaderParameter("base", new Color(body)); m.SetShaderParameter("wear_color", new Color(worn)); if (rough > 0) m.SetShaderParameter("rough", rough); }
         if (name == "brass") Look("#5c4333", "#b08c6e", 0.36f); else if (name == "graphite") Look("#2a2522", "#7c6c5d"); else if (name == "gun") Look("#2f2a26", "#8a7a69"); else if (name == "dark") Look("#191716", "#5d5348");
@@ -102,7 +104,19 @@ public partial class Stacks : Node3D
                 into.AddChild(n); n.SetInstanceShaderParameter("seed", seed);
             }
         }
-        Backs(); Shafts(); if (SpaceView.I?.Sun is { } sun) sun.LightCullMask &= ~Deep; GD.Print($"[stacks] {i} pieces"); Shot.Doing = was;
+        Wells(); Backs(); Shafts(); if (SpaceView.I?.Sun is { } sun) sun.LightCullMask &= ~Deep; GD.Print($"[stacks] {i} pieces"); Shot.Doing = was;
+    }
+
+    /// <summary>The round windows of the outer junctions look out through the thickness of the hull (art/mod_wells.py). The Sun may shine in.</summary>
+    void Wells()
+    {
+        foreach (var (place, model, x, z) in new[] { ("P1", "well_fore", -28.17f, 0f), ("S1", "well_fore", 28.17f, 0f), ("P3", "well_aft", -28.17f, 96f), ("S3", "well_aft", 28.17f, 96f) })
+        {
+            var p = $"res://assets/models/ark/{model}.glb"; if (!ResourceLoader.Exists(p) || Keep.Load<PackedScene>(p) is not { } s) continue; bool star = x > 0;
+            var n = new Node3D { Name = "well_" + place, Visible = false, Transform = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(star ? 90 : -90)) * Basis.FromScale(new Vector3(star ? -1 : 1, 1, 1)), new Vector3(x, 0, z)) }; AddChild(n); _sets[n.Name] = n;
+            var m = s.Instantiate<Node3D>(); n.AddChild(m); Air(m); Lit(m); StackLook.Far(m, true);
+        }
+        static void Lit(Node n) { if (n is MeshInstance3D m) { m.Layers = 1; m.GIMode = GeometryInstance3D.GIModeEnum.Disabled; if (n.Name.ToString().Contains("glass")) m.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; } foreach (var c in n.GetChildren()) Lit(c); }
     }
 
     // ------------------------------------------------ what closes the hollows: more towers without end, painted on the far walls
@@ -137,7 +151,7 @@ public partial class Stacks : Node3D
             if (!_sets.TryGetValue(set, out var n)) return; var m = Skin("stacks_back", set); m.SetShaderParameter("facing", new Vector3(0, 0, Mathf.Sign(to - (a.Z + b.Z) / 2))); m.SetShaderParameter("reach", Mathf.Abs(to)); float far = to > 0 ? b.Z : a.Z;
             n.AddChild(new Sheet().Wall(V(a.X, a.Y, far), V(b.X, b.Y, far), to > 0 ? Vector3.Forward : Vector3.Back).Wall(a, V(a.X, b.Y, b.Z), Vector3.Right).Wall(V(b.X, a.Y, a.Z), b, Vector3.Left).Wall(V(a.X, b.Y, a.Z), b, Vector3.Down).Wall(a, V(b.X, a.Y, b.Z), Vector3.Up).Done("back", m));
         }
-        Pocket("stern", V(-44, -34, 98.2f), V(44, 34, 142), 142); Pocket("prow", V(-31.2f, -9, -26), V(-20.6f, 4.4f, -2.3f), -26);      // it has to stay inside the prow, clear of the open well beside it
+        Pocket("stern", V(-36, -34, 98.2f), V(36, 34, 142), 142); Pocket("prow", V(-31.2f, -9, -26), V(-20.6f, 4.4f, -2.3f), -26);      // it has to stay inside the prow, clear of the open well beside it
     }
     /// <summary>A few soft shafts of light fall from high above.</summary>
     void Shafts()

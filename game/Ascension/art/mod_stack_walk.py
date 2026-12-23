@@ -81,6 +81,7 @@ PE = [q(I, rb, -w / 2), q(I, rb, w / 2), (-1.44, 44), (1.44, 44)]; polyfloor(m, 
 for i, z in enumerate(np.arange(1.0, LB - .6, 2.42)):       # a line of lamps down one side, as in the picture, and every third on the other
     block_lamp(W3, (-hw + .085, .08, z), -90) if i in (1, 4, 7) else brick(W3, (-hw + .13, 0, z), 90)
     if i % 3 == 2: brick(W3, (hw - .13, 0, z + 1.2), 90)
+    for sd in (-1, 1): glowblock(W3, (sd * (w / 2 + .160), -.115, z), -90 * sd, .20, .058, .035)          # and one on the outside of each girder: seen from the landing they run away in a line
 
 # ---------------------------------------------------------------- 6. the machine on the left of the steps
 Md = E + d2 * 2.62 - r2 * (hw + .20); M = Frame(m, at3(Md, 0), R=rotm(0, deg(r2), 0)); X0, X1 = -2.35, 2.35; Y0, Y1 = -5.7, 1.75          # faces the steps: x runs down them, z towards them

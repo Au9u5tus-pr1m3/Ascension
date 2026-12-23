@@ -139,7 +139,7 @@ internal static class PKit
         l.Transform = new Transform3D(Basis.LookingAt((to - at).Normalized(), Mathf.Abs((to - at).Normalized().Y) > 0.98f ? Vector3.Right : Vector3.Up), at); p.AddChild(l); return l;
     }
     public static OmniLight3D Omni(Node3D p, Vector3 at, Color c, float energy, float range, bool shadow = false, float fog = 1f)
-    { var l = new OmniLight3D { Position = at, LightColor = c, LightEnergy = energy, OmniRange = range, OmniAttenuation = 1.2f, ShadowEnabled = shadow, LightVolumetricFogEnergy = fog, ShadowBias = 0.04f }; p.AddChild(l); return l; }
+    { var l = new OmniLight3D { Position = at, LightColor = c, LightEnergy = energy, OmniRange = range, OmniAttenuation = 1.2f, ShadowEnabled = shadow, OmniShadowMode = OmniLight3D.ShadowMode.DualParaboloid, LightVolumetricFogEnergy = fog, ShadowBias = 0.04f }; p.AddChild(l); return l; }
     public static DirectionalLight3D Sun(Node3D p, Vector3 toSun, Color c, float energy, float far = 120f, float fog = 1f)
     {
         var l = new DirectionalLight3D { LightColor = c, LightEnergy = energy, ShadowEnabled = true, DirectionalShadowMaxDistance = far, LightVolumetricFogEnergy = fog, LightAngularDistance = 0.6f, DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits, ShadowBlur = 1.2f, DirectionalShadowBlendSplits = true, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly };

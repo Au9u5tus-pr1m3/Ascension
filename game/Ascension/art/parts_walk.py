@@ -172,3 +172,13 @@ def edge_run(m, P, y=0.0, inner=-1, kick=True, width=0.0):
             for sd in (-1, 1): [W.add(_head(.014), 'steel', (sd * .073, yy, i * s + d), R=look((sd, 0, 0))) for yy in (-.04, -.23) for d in (-.03, .03)]
             if kick: W.add(rbox(.010, .085, s - .03, .003, 1), 'gun', (inner * -.062, .046, (i + .5) * s))
 def slab_solid(m, P, y=0.0): floor_solid(m, [(x, y, z) for x, z in P])
+# ---------------------------------------------------------------- the thickness of the hull
+def flare(m, a0, a1, b0, b1, nu, nv, mats=('hull', 'hull', 'graphite', 'hull_pale'), p=(.5, .2, .2, .1), mid=(0, 1.4, 7)):
+    """Plates over the slanting face a0-a1 (near the glass) to b0-b1 (at the skin). mid: a point inside, which they face."""
+    a0, a1, b0, b1 = (np.asarray(v, float) for v in (a0, a1, b0, b1)); g = m.rng; mid = np.asarray(mid, float)
+    for i in range(nu):
+        for j in range(nv):
+            u0, u1, v0, v1 = i / nu, (i + 1) / nu, j / nv, (j + 1) / nv; q = lambda u, v: (a0 + (a1 - a0) * u) * (1 - v) + (b0 + (b1 - b0) * u) * v; V = [q(u0, v0), q(u1, v0), q(u1, v1), q(u0, v1)]; c = np.mean(V, 0); n = unit(np.cross(V[1] - V[0], V[3] - V[0])); n = n if n @ (mid - c) > 0 else -n; x = unit(V[1] - V[0]); y = np.cross(n, x); R_ = np.column_stack([x, y, n]); O = [((v - c) @ x, (v - c) @ y) for v in V]; O = O if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(O, O[1:] + O[:1])) > 0 else O[::-1]; O = [tuple(np.array(o) * (1 - .03 / max(.3, np.linalg.norm(o)))) for o in O]; m.add(prism(O, .14, .025, 2), g.choice(mats, p=p), c + n * g.uniform(-.05, .05), R=R_)
+            if g.random() < .35: [m.add(_head(.03), 'steel', c + n * .09 + x * a + y * b, R=look(n)) for a in (-.4, .4) for b in (-.35, .35)]
+            if g.random() < .16: m.vent(.7, .4, c + n * .08, R=R_, n=6)
+    ov = [a0, a1, b1, b0]; k = np.cross(a1 - a0, b0 - a0); k = unit(k) * (1 if k @ (mid - a0) > 0 else -1); m.add(Piece([v - k * .16 for v in ov] * 2, [(0, 1, 2), (0, 2, 3), (4, 6, 5), (4, 7, 6)], [k] * 4 + [-k] * 4), 'dark')

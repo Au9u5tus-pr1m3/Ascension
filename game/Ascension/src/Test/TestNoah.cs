@@ -6,6 +6,7 @@ namespace Ascension;
 /// Review scene for Noah's body, in the ship's own light.
 ///   -- --gpu --scene scenes/test_noah.tscn [--module gyroscope] [--stance stand] [--cam x,y,z,rx,ry,rz,fov] --shot res://captures/noah.jpg
 ///   -- --gpu --scene scenes/test_noah.tscn --looks res://looks.txt      many pictures: each line "eye x,y,z  at x,y,z  fov  name [clip] [light 0..1]"
+///      a name that starts with fp is out of his own eyes: the first triple is then pitch,yaw,0 in degrees
 ///   -- --gpu --scene scenes/test_noah.tscn --module none --studio 1 --go 1 --shot res://captures/go.jpg --shot-time 1 --every 0.15 --count 60      walks a set course over a ruled floor
 /// </summary>
 public partial class TestNoah : Node3D
@@ -33,7 +34,7 @@ public partial class TestNoah : Node3D
                 if (kv[0] == "lights") { foreach (var l in GetChildren().OfType<SpotLight3D>()) l.LightEnergy = (float)l.GetMeta("e", l.LightEnergy) * (float)Shot.F(kv[1]); continue; }
                 foreach (var m in _b.Skins) m.SetShaderParameter(kv[0], kv[1].StartsWith('#') ? new Color(kv[1]) : (float)Shot.F(kv[1]));
             }
-            p = p.Where(x => !x.Contains('=')).ToArray(); _b.LookAt(p[3].Contains("look") ? Spot + V(p[0]) : null); if (p.Length > 4) _b.Take(p[4], new Transform3D(new Basis(Vector3.Up, Mathf.Pi), Spot + (p[4] is "sit" ? Vector3.Up * 0.455f : p[4] is "ride" or "sit_edge" ? Vector3.Up * 0.54f : p[4] is "lie" ? Vector3.Up * 0.05f : Vector3.Zero)), 0.01f); _lamp.Level = p.Length > 5 ? (float)Shot.F(p[5]) : 1; _cam.Fov = (float)Shot.F(p[2]); _cam.LookAtFromPosition(Spot + V(p[0]), Spot + V(p[1])); _cam.ResetPhysicsInterpolation(); await Wait(0.45); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/{p[3]}.jpg");
+            p = p.Where(x => !x.Contains('=')).ToArray(); _b.LookAt(p[3].Contains("look") ? Spot + V(p[0]) : null); if (p.Length > 4) _b.Take(p[4], new Transform3D(new Basis(Vector3.Up, Mathf.Pi), Spot + (p[4] is "sit" ? Vector3.Up * 0.455f : p[4] is "ride" or "sit_edge" ? Vector3.Up * 0.54f : p[4] is "lie" ? Vector3.Up * 0.05f : Vector3.Zero)), 0.01f); _lamp.Level = p.Length > 5 ? (float)Shot.F(p[5]) : 1; _cam.Fov = (float)Shot.F(p[2]); if (p[3].StartsWith("fp")) { var v = V(p[0]); float pi = Mathf.DegToRad(v.X), ya = Mathf.DegToRad(v.Y); var home = new Basis(Vector3.Up, Mathf.Pi); _b.Whole = false; _cam.CullMask &= ~BowMirror.Seen; _cam.GlobalTransform = new Transform3D(home * Basis.FromEuler(new Vector3(pi, ya, 0)), Spot + new Vector3(0, NoahBody.EyeHeight, 0) + home * new Basis(Vector3.Up, ya) * Noah.Nod(pi)); } else { _b.Whole = true; _cam.LookAtFromPosition(Spot + V(p[0]), Spot + V(p[1])); } _cam.ResetPhysicsInterpolation(); await Wait(0.45); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/{p[3]}.jpg");
         }
         Shot.I.SaveLog("res://captures/looks.png"); Shot.I.Log("TOUR DONE"); GetTree().Quit();
     }

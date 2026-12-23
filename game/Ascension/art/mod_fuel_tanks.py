@@ -113,6 +113,7 @@ for sx in (-1, 1):       # the hall itself
 m.add(rbox(16.6, .1, 18.2, .02, 1), 'dark', (0, 7.75, 11)); m.add(rbox(16.6, .1, 18.2, .02, 1), 'dark', (0, -6.9, 11))
 
 burn(m, 1)          # outside of it all: sides, roof and floor. The two ends are the bulkheads the passages go through, and stay open there
+plating(m, -8.1, 8.1, 2.2, 19.8, (0, 7.695, 0), np.column_stack([(1., 0, 0), (0, 0, 1.), (0, -1., 0)]), seed=44, size=(1.5, 2.3), part='hull_glass_roof')
 for x_ in (-1, 1): m.add(rbox(.08, 15.3, 18.2, 0, 1), 'dark', (x_ * 8.6, .45, 11), rnd=.4)
 for y_ in (-7.24, 8.14): m.add(rbox(17.3, .08, 18.2, 0, 1), 'dark', (0, y_, 11), rnd=.5)
 for z_ in (2.06, 19.94): m.add(rbox(17.3, 1.6, .06, 0, 1), 'dark', (0, -6.55, z_), rnd=.6)          # below the bulkheads

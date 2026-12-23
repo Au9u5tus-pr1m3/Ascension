@@ -125,11 +125,18 @@ public partial class NoahBody : Node3D
     }
 
     Vector3 _out;
+    /// <summary>At a job: how far his eyes have to move from here before his hand can get to what it is asked for. Along the line to it, and never more than a step.</summary>
+    public Vector3 StepIn(Transform3D eye)
+    {
+        if (!Real || _rig is not { } r || _whole || _stance != "") return Vector3.Zero; var f = -eye.Basis.Z; float yaw = Mathf.Abs(f.Y) > 0.98f ? _rootYaw : Mathf.Atan2(-f.X, -f.Z); var b = new Basis(Vector3.Up, yaw); var most = Vector3.Zero; float full = r.UpperArm + r.ForeArm;
+        for (int s = 0; s < 2; s++) if (_h[s].Want is { } w) { var S = eye.Origin + b * new Vector3(s == 0 ? -0.205f : 0.205f, -0.235f, 0.07f); var u = (w.Origin - eye.Origin).Normalized(); float m = 0; for (int i = 0; i < 6; i++) { float over = (w.Origin - S - u * m).Length() - full * 0.93f - 0.20f; if (over <= 0) break; m += over; } if (m > most.Length()) most = u * Mathf.Min(m, 1.15f); }
+        return most;
+    }
     /// <summary>At a job the camera is his eyes: his shoulders go where the picture says they are, and his arm comes in from his own side.</summary>
     Transform3D FromTheEye(NoahRig r, Transform3D cam, float d)
     {
         var hips = r.RestAt[0]; _idle += d; if (NoahMoves.Load()["idle"] is { } idle) Blend(idle, _idle, 1, r, ref hips); r.Hips = hips; r.Solve(); var f = -cam.Basis.Z; float yaw = Mathf.Abs(f.Y) > 0.98f ? _rootYaw : Mathf.Atan2(-f.X, -f.Z); var b = new Basis(Vector3.Up, yaw); var fig = new Transform3D(b, cam.Origin - b * EyeMiddle(r)); var want = Vector3.Zero;
-        for (int s = 0; s < 2; s++) if (_h[s].Want is { } w) { var S = fig * r.P[r.Arm1[s]]; var to = w.Origin - S; float over = to.Length() - (r.UpperArm + r.ForeArm) * 0.93f; if (over > 0) want += to.Normalized() * Mathf.Min(over, 0.30f); }
+        for (int s = 0; s < 2; s++) if (_h[s].Want is { } w) { var S = fig * r.P[r.Arm1[s]]; var to = w.Origin - S; float over = to.Length() - (r.UpperArm + r.ForeArm) * 0.93f; if (over > 0) want += to.Normalized() * Mathf.Min(over, 0.22f); }
         _out = _out.Lerp(want, 1 - Mathf.Exp(-7 * d)); fig.Origin += _out; _rootYaw = yaw; _hasWas = false; return fig;
     }
 

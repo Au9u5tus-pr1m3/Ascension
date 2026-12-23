@@ -3,9 +3,9 @@ using Godot;
 namespace Ascension;
 
 /// <summary>
-/// A walk through the hollows in the real ship, doors and all: -- --gpu --scene scenes/test_stacktour.tscn --stage Cruise --views tour [--do pic+walk_p+walk_s+room_p+room_s]
+/// A walk through the hollows in the real ship, doors and all: -- --gpu --scene scenes/test_stacktour.tscn --stage Cruise --views tour [--do pic+walk_p+walk_s+room_p+room_s+edge_stacks_p+edge_core_p2]
 /// walk_x goes from the core crossing through the Stacks to the hull crossing and checks the floor under him all the way, sits on the bench, and looks at him from the side on the stairs.
-/// room_x sits down in the viewing room and puts his eye to the telescope. Notes go to captures/tour.log. No key pressed by whoever uses the PC reaches it.
+/// room_x sits down in the viewing room and puts his eye to the telescope. edge_place runs him at the rails. Notes go to captures/tour.log. No key pressed by whoever uses the PC reaches it.
 /// </summary>
 public partial class StacksTour : Node3D
 {
@@ -21,7 +21,7 @@ public partial class StacksTour : Node3D
         try
         {
             while (Ark.I is not { Here: not "" }) await Frame(); await Wait(4); Say.I.Clear(); Noah.I.CanUse = true;
-            foreach (var what in Shot.I.Arg("do", "walk_p+walk_s+room_p+room_s").Split('+')) switch (what) { case "walk_p": await Walk(true); break; case "walk_s": await Walk(false); break; case "room_p": await Room(true); break; case "room_s": await Room(false); break; case "pic": await Picture(); break; }
+            foreach (var what in Shot.I.Arg("do", "walk_p+walk_s+room_p+room_s").Split('+')) switch (what) { case "walk_p": await Walk(true); break; case "walk_s": await Walk(false); break; case "room_p": await Room(true); break; case "room_s": await Room(false); break; case "pic": await Picture(); break; default: if (what.StartsWith("edge_")) await Edges(what[5..]); break; }
         }
         catch (Exception e) { Note($"PROBLEM: {e}"); }
         Note("TOUR DONE"); Shot.I.SaveLog("res://captures/views.png"); GetTree().Quit();
@@ -30,9 +30,9 @@ public partial class StacksTour : Node3D
     /// <summary>Praj's own picture of this place, with Noah in it: on the stairs, looking up along the bridge.</summary>
     async Task Picture()
     {
-        var n = Noah.I; n.Place(new Vector3(-12.72f, -1.35f, 19.55f), 210, -2); n.CanMove = true; await Wait(3); Hud.I.Visible = false; n.Body.Whole = true; n.Drive = new Vector2(0, -1); double t = 0; int k = 0;
+        var n = Noah.I; n.Place(new Vector3(-12.72f, -1.35f, 19.55f), 210, -2); n.CanMove = true; await Wait(3); Hud.I.Visible = false; if (MiniMap.I is { } map) map.Off = true; n.Body.Whole = true; n.Drive = new Vector2(0, -1); double t = 0; int k = 0;
         while (k < 5) { await Frame(); t += GetProcessDeltaTime(); if (t < 0.34 + k * 0.13) continue; var f = n.GlobalPosition; _side.Fov = 40; _side.GlobalPosition = f + new Vector3(-1.56f, 1.18f, -2.70f); _side.RotationDegrees = new Vector3(-1, 199, 0); _side.MakeCurrent(); await Frame(); await Grab($"tp_pic{k}"); k++; }
-        n.Drive = null; _side.Fov = 50; await Wait(0.6); _side.GlobalPosition = new Vector3(-16.2f, -1.35f, 13.4f); _side.LookAt(n.GlobalPosition + new Vector3(1.2f, 1.6f, 1)); await Wait(0.3); await Grab("tp_pic5"); n.Body.Whole = false; n.Eye.MakeCurrent(); Hud.I.Visible = true; Note($"picture taken, body {(NoahBody.Real ? "shown" : "not shown yet")}");
+        n.Drive = null; _side.Fov = 50; await Wait(0.6); _side.GlobalPosition = new Vector3(-16.2f, -1.35f, 13.4f); _side.LookAt(n.GlobalPosition + new Vector3(1.2f, 1.6f, 1)); await Wait(0.3); await Grab("tp_pic5"); n.Body.Whole = false; n.Eye.MakeCurrent(); Hud.I.Visible = true; if (MiniMap.I is { } m2) m2.Off = false; Note($"picture taken, body {(NoahBody.Real ? "shown" : "not shown yet")}");
     }
 
     /// <summary>From the side, two and a half metres off, with his head on.</summary>
@@ -67,6 +67,24 @@ public partial class StacksTour : Node3D
         n.Drive = null; Note($"{walk}: {t:0.0} s, furthest from the floor {worst:0.00} m, {falls} frames far off, ended at {n.GlobalPosition:0.0} in {Ark.I.Here}");
     }
     static float Floor(Vector2[] p, float[] y, Vector2 at) { float best = 1e9f, h = 0; for (int i = 1; i < p.Length; i++) { var d = p[i] - p[i - 1]; float k = Mathf.Clamp((at - p[i - 1]).Dot(d) / Mathf.Max(1e-6f, d.LengthSquared()), 0, 1), r = at.DistanceTo(p[i - 1] + d * k); if (r < best) { best = r; h = Mathf.Lerp(y[i - 1], y[i], k); } } return h; }
+
+    /// <summary>He runs at the rails from everywhere along the way, in four directions, and must not get over, under or through them.</summary>
+    async Task Edges(string key)
+    {
+        var n = Noah.I; var m = Ark.I!.Places[key]; var xf = m.GlobalTransform; if (m.Mark("path") is not { } p) { Note($"PROBLEM: {key} has no path"); return; } var pts = p.Props["pts"].EnumerateArray().Select(q => new Vector2((float)q[0].GetDouble(), (float)q[1].GetDouble())).ToArray(); var ys = p.Props.TryGetValue("ys", out var h) ? h.EnumerateArray().Select(q => (float)q.GetDouble()).ToArray() : new float[pts.Length];
+        n.Place(xf * new Vector3(pts[0].X, ys[0] + 0.03f, pts[0].Y), 0); await Wait(2); n.CanMove = true; n.DriveHurry = true; float run = 9, lowest = 0, widest = 0; int tries = 0, bad = 0;
+        for (int i = 0; i < pts.Length; i++)
+        {
+            if (i > 0) run += pts[i].DistanceTo(pts[i - 1]); if (run < 1.9f && i < pts.Length - 1) continue; run = 0;
+            for (int k = 0; k < 4; k++)
+            {
+                n.Place(xf * new Vector3(pts[i].X, ys[i] + 0.03f, pts[i].Y), 45 + k * 90); n.Drive = new Vector2(0, -1); double t = 0; while (t < 0.75) { await Frame(); t += GetProcessDeltaTime(); } tries++; var l = xf.AffineInverse() * n.GlobalPosition;
+                float near = pts.Select((q, j) => j == 0 ? q.DistanceTo(new Vector2(l.X, l.Z)) : Off(pts[j - 1], q, new Vector2(l.X, l.Z))).Min(), fall = l.Y - Floor(pts, ys, new Vector2(l.X, l.Z)); widest = Mathf.Max(widest, near); lowest = Mathf.Min(lowest, fall); if (fall < -0.45f || n.Airborne) { bad++; Note($"PROBLEM: from {pts[i]:0.0} towards {45 + k * 90} he is at {l:0.00}, {fall:0.00} m off the floor"); }
+            }
+        }
+        n.Drive = null; n.DriveHurry = false; Note($"edges of {key}: {tries} runs at the rails, {bad} got through; lowest {lowest:0.00} m, widest {widest:0.0} m from the line");
+    }
+    static float Off(Vector2 a, Vector2 b, Vector2 at) { var d = b - a; float k = Mathf.Clamp((at - a).Dot(d) / Mathf.Max(1e-6f, d.LengthSquared()), 0, 1); return at.DistanceTo(a + d * k); }
 
     async Task Sit(Bench b, string tag)
     {

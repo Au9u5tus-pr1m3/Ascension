@@ -39,4 +39,6 @@ public static class Landfall
 {
     /// <summary>Take the player to a place and come back with what happened. The landing owns the camera, the controls and the picture from the moment this is called until it returns, and leaves the screen black at both ends.</summary>
     public static Func<SiteState, How, Task<LandingResult>>? Go;
+    /// <summary>Which of the three the landing can play so far. It adds the others when they are ready; until then the table plays them itself, over a small relief of the place.</summary>
+    public static readonly HashSet<How> Plays = new() { How.OnFoot };
 }

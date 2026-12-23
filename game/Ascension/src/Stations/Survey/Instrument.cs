@@ -156,7 +156,7 @@ public abstract partial class Instrument : Control
         DrawMultilineStringOutline(f, p, s, HorizontalAlignment.Left, width, size, -1, 7, A(Under(0.5f * c.A))); DrawMultilineString(f, p, s, HorizontalAlignment.Left, width, size, -1, A(c)); return Tall(s, f, size, width);
     }
     /// <summary>The key or button for an action, as printed on the device in hand (UI-40).</summary>
-    protected static string Cap(string action) => Pad ? action switch { "confirm" => "A", "cancel" => "B", "alt" => "X", "next" => "RB", "prev" => "LB", _ => "" } : action switch { "confirm" => "Space", "cancel" => "E", "alt" => "R", "next" => "X", "prev" => "Z", _ => "" };
+    protected static string Cap(string action) => Pad ? action switch { "confirm" => "A", "cancel" => "B", "alt" => "X", "next" => "RB", "prev" => "LB", _ => "" } : action switch { "confirm" => "Space", "cancel" => "Q", "alt" => "R", "next" => "X", "prev" => "Z", _ => "" };
     protected void KeyCap(Vector2 mid, string s, Color c) { float w = Mathf.Max(24, Wide(s, Hud.SansBold, 17) + 14); var r = new Rect2(mid - new Vector2(w / 2, 13), new Vector2(w, 26)); DrawRect(r, A(Ink with { A = 0.7f }), true); DrawRect(r, A(c with { A = c.A * 0.8f }), false, 1.4f, true); Text(mid + new Vector2(0, 6), s, Hud.SansBold, 17, c, HorizontalAlignment.Center, false); }
 
     protected void Glyph(string name, Vector2 at, float size, Color c, float w = 1.7f, float under = 0.5f) => Glyphs.Draw(this, name, at, size, A(c), w, under * _alpha * c.A);

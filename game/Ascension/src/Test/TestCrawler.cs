@@ -5,7 +5,7 @@ namespace Ascension;
 /// <summary>
 /// Review scene for the crawlers: one walks floor, wall and ceiling, one welds, one watches the camera, one sleeps, a carrier runs along the edge.
 ///   -- --gpu --scene scenes/test_crawler.tscn --tour 1        pictures to captures/crawl_*.jpg
-///   -- --gpu --scene scenes/test_crawler.tscn --life crawler_bay   the job manager running in one real stop
+///   -- --gpu --scene scenes/test_crawler.tscn --life mind_archive,gyroscope --only mind_archive,gyroscope   the crews in real stops
 /// </summary>
 public partial class TestCrawler : Node3D
 {
@@ -48,23 +48,35 @@ public partial class TestCrawler : Node3D
     }
 
     bool _life;
-    /// <summary>The job manager at work in real stops. Follows the robots from where Noah could stand; captures/life_*.jpg.</summary>
+    /// <summary>
+    /// The crews at work in real stops, seen from where Noah could stand. For every stop of --life: --wide views along the path, --shots close looks,
+    /// --turns robots followed round a corner or out of a port, a picture every --step seconds. captures/cr_STOP_*.jpg.
+    /// </summary>
     async Task Life(string[] keys)
     {
-        _life = true; _cam = new Camera3D { Near = 0.03f, Far = 2000, Fov = 62 }; AddChild(_cam); _cam.MakeCurrent(); _cam.AddChild(new BodyLamp()); var places = new Dictionary<string, ArkModule>();
-        foreach (var s in Ark.Map) if (keys.Contains(s.Key)) { var m = ArkModule.Create(s.Id); m.Name = s.Key; m.Position = s.At; m.RotationDegrees = new Vector3(0, s.Yaw, 0); AddChild(m); places[s.Key] = m; }
-        await Wait(1.0); var life = new CrawlerLife { Robots = (int)Shot.F(Shot.I.Arg("robots", "12")), Carriers = 4 }; AddChild(life); var mid = places[keys[0]]; _cam.GlobalPosition = mid.GlobalTransform * new Vector3(0, 1.6f, mid.Length * 0.4f); life.Begin(places); await Wait(Shot.F(Shot.I.Arg("warm", "7")));
-        int n = 0, shots = (int)Shot.F(Shot.I.Arg("shots", "8")); var done = new HashSet<Crawler>();
-        for (int turn = 0; turn < shots; turn++)
+        _life = true; _cam = new Camera3D { Near = 0.03f, Far = 2000, Fov = 62 }; AddChild(_cam); _cam.MakeCurrent(); _cam.AddChild(new BodyLamp()); int F(string k, string d) => (int)Shot.F(Shot.I.Arg(k, d)); var ark = new Ark { Name = "Ark" }; AddChild(ark); foreach (var m in ark.Places.Values) m.SetNear(false, false);
+        var life = new CrawlerLife(); AddChild(life); await Wait(0.5); var used = new HashSet<Crawler>();
+        foreach (var key in keys)
         {
-            var c = life.All.Where(x => !done.Contains(x)).OrderByDescending(x => (x.Working ? 2 : 0) + (x.Speed > 0.1f ? 1.5f : 0) - x.Spot.DistanceTo(_cam.GlobalPosition) * 0.1f).FirstOrDefault(); if (c == null) { done.Clear(); continue; } done.Add(c);
-            for (int k = 0; k < 2; k++)
+            if (!ark.Places.TryGetValue(key, out var m)) continue; foreach (var (k, o) in ark.Places) { o.SetNear(k == key, k == key); if (k == key) o.Kindle(999); }
+            var path = m.Mark("path") is { } pm && pm.Props.TryGetValue("pts", out var v) ? v.EnumerateArray().Select((q, i) => new Vector3((float)q[0].GetDouble(), pm.Props.TryGetValue("ys", out var ys) ? (float)ys[i].GetDouble() : 0, (float)q[1].GetDouble())).ToArray() : [new Vector3(0, 0, m.Length * 0.5f)]; Vector3 On(float t) { float f = t * (path.Length - 1); int i = Math.Min((int)f, Math.Max(0, path.Length - 2)); return path.Length < 2 ? path[0] : path[i].Lerp(path[i + 1], f - i); }
+            void Stand(Vector3 p, Vector3 look, float fov) { _cam.LookAtFromPosition(m.GlobalTransform * (p + new Vector3(0, 1.66f, 0)), look, Vector3.Up); _cam.Fov = fov; _cam.ResetPhysicsInterpolation(); }
+            Stand(On(0.1f), m.GlobalTransform * (On(0.6f) + Vector3.Up * 1.5f), 70); await Wait(Shot.F(Shot.I.Arg("warm", "4")));
+            for (int i = 0; i < F("wide", "2"); i++) { float t = i % 2 == 0 ? 0.12f : 0.88f; Stand(On(t), m.GlobalTransform * (On(1 - t) + Vector3.Up * 1.45f), 74); await Wait(1.2); Shot.I.Grab($"res://captures/cr_{key}_wide{i}.jpg"); await Wait(0.2); }
+            // close: whoever does something, seen from the path
+            Vector3 Best(Vector3 at, Vector3 up, float near, float far) => path.Select((q, i) => q).SelectMany(q => new[] { q }).Where(q => { float d = (m.GlobalTransform * (q + Vector3.Up * 1.66f)).DistanceTo(at); return d > near && d < far; }).DefaultIfEmpty(path.MinBy(q => (m.GlobalTransform * q).DistanceTo(at))).MaxBy(q => (m.GlobalTransform * (q + Vector3.Up * 1.66f) - at).Normalized().Dot(up));
+            for (int i = 0; i < F("shots", "3"); i++)
             {
-                // stand on the path, a little way off, and look at it
-                var m = places.Values.MinBy(x => (x.GlobalTransform * new Vector3(0, 0, x.Length * 0.5f)).DistanceTo(c.Spot))!; var local = m.GlobalTransform.AffineInverse() * c.Spot; var path = m.Mark("path") is { } pm && pm.Props.TryGetValue("pts", out var v) ? v.EnumerateArray().Select(q => new Vector3((float)q[0].GetDouble(), 0, (float)q[1].GetDouble())).ToArray() : [new Vector3(0, 0, local.Z)];
-                float far = local.Y > 1.2f ? 1.5f : 1.15f; var stand = path.MinBy(q => Mathf.Abs(new Vector2(q.X - local.X, q.Z - local.Z).Length() - far))!; var eye = m.GlobalTransform * (stand + new Vector3(0, local.Y > 1.5f ? 1.35f : 1.25f, 0)); _cam.LookAtFromPosition(eye, c.Spot + c.Upward * 0.12f, Vector3.Up); _cam.Fov = 58; _cam.ResetPhysicsInterpolation(); await Wait(k == 0 ? 0.35 : 0.5); Shot.I.Grab($"res://captures/life_{n:00}{(k == 0 ? "a" : "b")}.jpg");
+                var c = life.All.Where(x => !used.Contains(x) && x.Detail < 2).OrderByDescending(x => (x.Working ? 1.5f : 0) + (x.Speed > 0.1f ? 1 : 0) + (x.Upward.Y < 0.7f ? 1 : 0) - path.Min(q => (m.GlobalTransform * (q + Vector3.Up * 1.6f)).DistanceTo(x.Spot)) * 0.8f).FirstOrDefault(); if (c == null) break; used.Add(c);
+                Stand(Best(c.Spot, c.Upward, 0.9f, 1.9f), c.Spot + c.Upward * 0.14f, 48); await Wait(0.7); Stand(Best(c.Spot, c.Upward, 0.9f, 1.9f), c.Spot + c.Upward * 0.14f, 48); await Wait(0.06); Shot.I.Grab($"res://captures/cr_{key}_close{i}.jpg"); Shot.I.Log($"close {key} {i}: {life.Tell(c)} {c.Now} up {c.Upward}"); await Wait(0.2);
             }
-            Shot.I.Log($"life_{n:00}: {c.Now} at {c.Spot} up {c.Upward} speed {c.Speed:0.00} left {c.Left:0.0}, cost {life.Cost:0.000} ms, awake {life.Awake}"); n++; await Wait(1.2);
+            // round a corner, or out of a port
+            for (int i = 0; i < F("turns", "1"); i++)
+            {
+                Crawler? c = null; Vector3 look = default, up = default; for (int k = 0; k < 900 && c == null; k++) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); foreach (var x in life.All) if (!used.Contains(x) && x.On is { } w && x.Along < 0.25f && !x.Backwards && (w.Show > 1.1f || i % 2 == 1 && w.Ev.Length > 6 && x.Hurry < 1)) { c = x; look = m.GlobalTransform * w.Near[w.Near.Length / 2]; up = m.GlobalBasis * w.At(w.Length / 2).U; break; } } if (c == null) break; used.Add(c);
+                Stand(Best(look, up, 1.3f, 2.6f), look, 56); int n = 0; for (var w = c.On; c.On == w && n < F("frames", "9"); n++) { await Wait(0.05); Shot.I.Grab($"res://captures/cr_{key}_turn{i}_{n}.jpg"); await Wait(Shot.F(Shot.I.Arg("step", "0.8"))); } Shot.I.Log($"turn {key} {i}: {n} pictures, {life.Tell(c)}");
+            }
+            Shot.I.Log($"{key}: {life.Awake} robots, {life.Cost:0.000} ms");
         }
         Shot.I.SaveLog("res://captures/life.png"); GetTree().Quit();
     }

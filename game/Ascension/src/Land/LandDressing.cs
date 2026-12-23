@@ -19,7 +19,12 @@ public static class LandKit
 /// <summary>Stands everything that LandDress has decided on: great things one by one, the rest gathered by the square.</summary>
 public partial class LandDressing : Node3D
 {
-    const float Square = 96; LandLook _l = null!; Relief _r = null!; readonly Dictionary<string, ShaderMaterial> _m = new(); StaticBody3D _solid = null!; public ShaderMaterial? BellSkin;
+    LandLook _l = null!; Relief _r = null!; readonly Dictionary<string, ShaderMaterial> _m = new(); StaticBody3D _solid = null!; public ShaderMaterial? BellSkin;
+    /// <summary>How finely each kind is gathered (metres a square), how readily it is drawn more simply, and how far from the eye it still casts a shadow.</summary>
+    static readonly Dictionary<string, (float Square, float Lod, float Cast)> Thrift = new() { ["sail_small"] = (40, 0.7f, 70), ["frond"] = (20, 0.6f, 48), ["shelf"] = (40, 0.6f, 55), ["shells"] = (32, 0.6f, 0), ["mid"] = (32, 0.45f, 62), ["sail"] = (0, 0.8f, 190), ["big"] = (0, 0.42f, 130), ["columns"] = (0, 0.42f, 150), ["wall"] = (0, 0.42f, 190) };
+    readonly List<(GeometryInstance3D N, Vector3 At, float Reach)> _casts = new(); int _castAt;
+    /// <summary>Shadows only from what is near enough for them to be seen. A few are looked at each frame.</summary>
+    public void Look(Vector3 eye) { for (int i = 0; i < 40 && _casts.Count > 0; i++) { _castAt = (_castAt + 1) % _casts.Count; var (n, at, r) = _casts[_castAt]; float d = at.DistanceTo(eye); bool on = n.CastShadow != GeometryInstance3D.ShadowCastingSetting.Off; if (on ? d > r + 8 : d < r) n.CastShadow = on ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On; } }
     static readonly Dictionary<string, (string File, string Name, int Takes, string Skin, float Far, bool Shadow)> Kinds = new()
     {
         ["sail"] = ("sails", "sail_", 3, "sail", 0, true), ["sail_small"] = ("sails", "sail_small_", 2, "sail", 230, true), ["frond"] = ("fronds", "frond_", 3, "frond", 150, true), ["shelf"] = ("shelves", "shelf_", 3, "shelf", 210, true), ["shells"] = ("shells", "shells_", 2, "shell", 90, false),
@@ -33,10 +38,15 @@ public partial class LandDressing : Node3D
         await Shapes(dress); int n_ = 0; foreach (var s in dress.All)
         {
             if (++n_ % 6 == 0) await beat(); var k = Kinds[s.What]; int take = s.Take % k.Takes; var b = Basis.FromEuler(new Vector3(s.TiltX, 0, s.TiltZ)) * new Basis(Vector3.Up, s.Yaw); var t = new Transform3D(b.Scaled(new Vector3(1, 1, 1) * s.Size), new Vector3(s.X, s.Y, s.Z)); t.Basis = b * Basis.FromScale(Vector3.One * s.Size);
-            if (k.Far == 0) One(k, take, t, s); else { var key = (s.What, take, (int)MathF.Floor(s.X / Square), (int)MathF.Floor(s.Z / Square)); if (!gather.TryGetValue(key, out var l)) gather[key] = l = new(); l.Add(t); }
+            if (k.Far == 0) One(k, take, t, s); else { float Square = Thrift[s.What].Square; var key = (s.What, take, (int)MathF.Floor(s.X / Square), (int)MathF.Floor(s.Z / Square)); if (!gather.TryGetValue(key, out var l)) gather[key] = l = new(); l.Add(t); }
             if (s.What == "mid" && s.Size > 0.34f) Solid(k, take, t);
         }
-        foreach (var ((what, take, i, j), l) in gather) { await beat(); var k = Kinds[what]; if (LandKit.Get(k.File, k.Name + (take + 1)) is not { } mesh) continue; var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, InstanceCount = l.Count }; for (int q = 0; q < l.Count; q++) mm.SetInstanceTransform(q, l[q]); AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = Skin(k.Skin, k.Far), VisibilityRangeEnd = k.Far + Square * 0.75f, CastShadow = k.Shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off }); }
+        foreach (var ((what, take, i, j), l) in gather)
+        {
+            await beat(); var k = Kinds[what]; var (sq, lod, cast) = Thrift[what]; if (LandKit.Get(k.File, k.Name + (take + 1)) is not { } mesh) continue; var mid = Vector3.Zero; foreach (var t in l) mid += t.Origin; mid /= l.Count;
+            MultiMeshInstance3D Lay(Mesh m, float from, float to) { var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = m, InstanceCount = l.Count }; for (int q = 0; q < l.Count; q++) mm.SetInstanceTransform(q, l[q]); var n = new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = Skin(k.Skin, k.Far), VisibilityRangeBegin = from, VisibilityRangeEnd = to, LodBias = lod, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }; AddChild(n); return n; }
+            if (what == "frond" && LandKit.Get("fronds", "frond_far") is { } plain) { var near = Lay(mesh, 0, 38); _casts.Add((near, mid, cast)); var far = Lay(plain, 38, k.Far + sq); _casts.Add((far, mid, cast + 14)); } else { var n = Lay(mesh, 0, k.Far + sq * 0.75f); if (k.Shadow && cast > 0) _casts.Add((n, mid, cast + sq * 0.5f)); }
+        }
     }
     public ShaderMaterial Skin(string s, float far = 0)
     {
@@ -49,7 +59,7 @@ public partial class LandDressing : Node3D
     }
     void One((string File, string Name, int Takes, string Skin, float Far, bool Shadow) k, int take, Transform3D t, Stand s)
     {
-        if (LandKit.Get(k.File, k.Name + (take + 1)) is not { } mesh) return; AddChild(new MeshInstance3D { Mesh = mesh, Transform = t, MaterialOverride = Skin(k.Skin), CastShadow = GeometryInstance3D.ShadowCastingSetting.On, LodBias = 0.8f }); if (s.What is "big" or "wall") Solid(k, take, t); else if (s.What == "columns") Solid(k, take, t, true); else if (s.What == "sail") _solid.AddChild(new CollisionShape3D { Shape = new CylinderShape3D { Radius = 0.05f * s.Size, Height = 0.5f * s.Size }, Position = t.Origin + new Vector3(0, 0.25f * s.Size, 0) });
+        if (LandKit.Get(k.File, k.Name + (take + 1)) is not { } mesh) return; var one = new MeshInstance3D { Mesh = mesh, Transform = t, MaterialOverride = Skin(k.Skin), CastShadow = GeometryInstance3D.ShadowCastingSetting.On, LodBias = Thrift[s.What].Lod }; AddChild(one); _casts.Add((one, t.Origin, Thrift[s.What].Cast + s.Size * 3)); if (s.What is "big" or "wall") Solid(k, take, t); else if (s.What == "columns") Solid(k, take, t, true); else if (s.What == "sail") _solid.AddChild(new CollisionShape3D { Shape = new CylinderShape3D { Radius = 0.05f * s.Size, Height = 0.5f * s.Size }, Position = t.Origin + new Vector3(0, 0.25f * s.Size, 0) });
     }
     readonly Dictionary<string, Shape3D> _shapes = new(); static readonly Dictionary<string, Vector3[]> _hull = new();
     /// <summary>The outer points of every kind of rock, worked out once on other threads.</summary>
@@ -69,7 +79,7 @@ public partial class LandDressing : Node3D
     /// <summary>A model that stands once: the arch, a stack, the hollow. Its rough twin (name_col) is what one can touch.</summary>
     public MeshInstance3D? Great(string file, string name, Transform3D t, float grain, bool solid = true)
     {
-        if (LandKit.Get(file, name) is not { } mesh) return null; string skin = "great" + grain; if (!_m.TryGetValue(skin, out var m)) { m = _l.Make("rock"); Stone(m); m.SetShaderParameter("size", grain); _m[skin] = m; } var n = new MeshInstance3D { Name = name, Mesh = mesh, Transform = t, MaterialOverride = m }; AddChild(n);
+        if (LandKit.Get(file, name) is not { } mesh) return null; string skin = "great" + grain; if (!_m.TryGetValue(skin, out var m)) { m = _l.Make("rock"); Stone(m); m.SetShaderParameter("size", grain); _m[skin] = m; } var rough = LandKit.Get(file, name + "_col"); var n = new MeshInstance3D { Name = name, Mesh = mesh, Transform = t, MaterialOverride = m, LodBias = 0.55f, CastShadow = rough != null ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On }; AddChild(n); if (rough != null) AddChild(new MeshInstance3D { Mesh = rough, Transform = t.ScaledLocal(Vector3.One * 0.995f), CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly });
         if (solid) { float k = t.Basis.X.Length(); var f = (LandKit.Get(file, name + "_col") ?? mesh).GetFaces(); for (int i = 0; i < f.Length; i++) f[i] *= k; _solid.AddChild(new CollisionShape3D { Shape = new ConcavePolygonShape3D { Data = f, BackfaceCollision = true }, Transform = new Transform3D(t.Basis.Orthonormalized(), t.Origin) }); } return n;
     }
 }

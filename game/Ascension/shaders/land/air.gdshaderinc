@@ -33,10 +33,10 @@ vec3 sky_at(vec3 d) {
 /// The same, but never darker than the horizon: for whatever lies below it, far off.
 vec3 sky_over(vec3 d) { return sky_at(normalize(vec3(d.x, max(d.y, 0.004), d.z))); }
 /// The veil of air between the eye and a place: its colour, and how much of the place it hides.
+float layer(float h0, float h1, float t, float k, float inv) { float a = exp(-h0 * inv), b = exp(-h1 * inv), dh = (h1 - h0) * inv; return k * t * (abs(dh) < 0.002 ? a : (a - b) / dh); }
 vec4 air_to(vec3 p, vec3 eye) {
 	vec3 v = p - eye; float t = max(length(v), 0.001); vec3 d = v / t;
-	float y = d.y * land_haze.y * t, a = land_haze.x * exp(-max(eye.y - land_haze.w, 0.0) * land_haze.y) * t * (abs(y) < 0.002 ? 1.0 : (1.0 - exp(-y)) / y);
-	float y2 = d.y * land_mist.y * t, b = land_mist.x * exp(-clamp(eye.y - land_mist.z, -6.0, 400.0) * land_mist.y) * t * (abs(y2) < 0.002 ? 1.0 : (1.0 - exp(-y2)) / y2); b = min(b, 3.0);
+	float a = layer(max(eye.y - land_haze.w, 0.0), max(p.y - land_haze.w, 0.0), t, land_haze.x, land_haze.y), b = min(layer(max(eye.y - land_mist.z, -6.0), max(p.y - land_mist.z, -6.0), t, land_mist.x, land_mist.y), 3.0);
 	vec3 c = sky_at(normalize(vec3(d.x, max(d.y, 0.012), d.z))); c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), land_haze.z);
 	return vec4(c, 1.0 - exp(-a - b));
 }

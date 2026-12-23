@@ -90,6 +90,7 @@ for a, b in gap[1:-1]:
     F.add(tube(hang((-.62, 2.70, -.5), (-.15, 2.78, 1.0), .16), .012, 8, 0), 'rubber'); F.add(tube(hang((.66, 2.62, -.5), (.60, 2.66, 1.05), .12), .016, 8, 0), 'rubber')
 for i in range(8): m.add(tube(r.line(.2, r.L - .2, g.uniform(-1.3, 1.3), g.uniform(3.25, 3.9), .4), g.choice([.04, .07, .12]), 12, 0), g.choice(['dark', 'graphite', 'foil']))
 for q in np.arange(.5, r.L, 1.0): m.add(plate(5.2, 1.04, .08, .05, .012), 'dark', r.at(q, 0, 4.0), rot=(90, r.yaw(q), 0))
+from parts_shell import coffer; coffer(m, r, 0, r.L, 3.96, 5.2)
 
 # ---------------------------------------------------------------- inspection heads that ride round two of the coils
 for h, (ci, a) in enumerate(((2, 24.), (4, 150.)), 1):

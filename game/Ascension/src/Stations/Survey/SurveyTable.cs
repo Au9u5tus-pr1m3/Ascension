@@ -97,7 +97,7 @@ public partial class SurveyTable : Station
     public void Wake() { if (_woken) return; _woken = true; if (On) { G.Show(R.S.World); AimHome(); (_lat, _lon) = (_wantLat, _wantLon - 30); } Sfx.I.At("ui_scan", T, -8, 0.6f, 14); }
     public bool Woken => _woken;
     /// <summary>Where a sweep begins: just out of sight on the left, so that it runs across the side he looks at.</summary>
-    Vector3 Across(Vector3 pole) { var eye = G.Turn.Transposed() * (EyeAt - G.Middle).Normalized(); var e = eye - pole * eye.Dot(pole); if (e.LengthSquared() < 1e-4f) e = pole.Cross(Vector3.Up); return e.Normalized().Rotated(pole, Mathf.DegToRad(-100)).Normalized(); }
+    Vector3 Across(Vector3 pole) { pole = pole.Normalized(); if (pole == Vector3.Zero) return Vector3.Right; var eye = G.Turn.Transposed() * (EyeAt - G.Middle).Normalized(); var e = eye - pole * eye.Dot(pole); if (e.LengthSquared() < 1e-4f) e = pole.Cross(Vector3.Up); return e.Normalized().Rotated(pole, Mathf.DegToRad(-100)).Normalized(); }
 
     readonly Dictionary<int, float> _seen = new(), _chosen = new(), _crew = new();
     void Places(float d, double day)
@@ -163,9 +163,10 @@ public partial class SurveyTable : Station
     void Hoop(float d, bool sweep)
     {
         bool on = Lens >= 0 && _ring != Vector3.Zero; _hoopOn = Mathf.MoveToward(_hoopOn, on || sweep ? 1 : 0, d * 3.5f); _hoop.Visible = _hoopOn > 0.01f && G.World != 3; G.AimWidth = on ? Mathf.Sin(Mathf.DegToRad((float)R.BandHalf)) : 0; G.AimPole = _ring; G.AimHot = _hoopOn; if (!_hoop.Visible) return;
-        var pole = sweep ? V(R.S.Pass!) : _ring; var x = sweep ? _from : Across(pole); if (pole == Vector3.Zero || x == Vector3.Zero) return; var b = new Basis(x, pole, x.Cross(pole)); _hoop.GlobalTransform = new Transform3D((G.Turn * b).Scaled(Vector3.One * G.Radius), G.Middle); _hoopM.SetShaderParameter("level", _hoopOn * (sweep ? 1.0f : _swinging ? 1.1f : 0.65f)); _hoopM.SetShaderParameter("go", sweep ? _go : 1f);
+        // a ring that has just been put back is drawn where it was while it fades
+        var pole = sweep ? V(R.S.Pass!) : on ? _ring : _lastRing; if (pole == Vector3.Zero) return; _lastRing = pole; var x = sweep ? _from : Across(pole); if (x == Vector3.Zero) return; var b = new Basis(x, pole, x.Cross(pole)); _hoop.GlobalTransform = new Transform3D((G.Turn * b).Scaled(Vector3.One * G.Radius), G.Middle); _hoopM.SetShaderParameter("level", _hoopOn * (sweep ? 1.0f : _swinging ? 1.1f : 0.65f)); _hoopM.SetShaderParameter("go", sweep ? _go : 1f);
     }
-    float _hoopOn;
+    float _hoopOn; Vector3 _lastRing;
 
     /// <summary>The ship on its orbit, and the lights of craft on their way.</summary>
     void Lights(float d, double day)
@@ -199,7 +200,7 @@ public partial class SurveyTable : Station
         // the days wait while a choice is open
         D!.Hold = Lens >= 0 || Held != 0 || Showing != Card.None; D.Rush = !D.Hold && Input.IsActionPressed("confirm") && Sheet.Focus == "";
         // whoever calls is shown as soon as his hands are free
-        if (Showing == Card.None && Lens < 0 && Held == 0 && _settle > 0.9f && D.Asked) { if (R.Waiting.FirstOrDefault(t => t.World == R.S.World) is { } t) Choose(t.Site); else if (R.Waiting.FirstOrDefault() is { } far) Choose(far.Site); else { Showing = Card.Fleet; } }
+        if (Showing == Card.None && Lens < 0 && Held == 0 && _settle > 0.9f && Sheet.Working == null && D.Asked) { if (R.Waiting.FirstOrDefault(t => t.World == R.S.World) is { } t) Choose(t.Site); else if (R.Waiting.FirstOrDefault() is { } far) Choose(far.Site); else { Showing = Card.Fleet; } }
         if ((Showing == Card.Call || Showing == Card.Event) && (R.TeamAt(Site) is not { } tm || tm.Phase is not (TeamPhase.Calling or TeamPhase.Deciding))) { Close_(); } if (Showing == Card.Fleet && !R.S.Runs.Any(r => r.Event != "")) Close_();
     }
     Vector3? _under; Vector3 _o, _n;
@@ -300,7 +301,7 @@ public partial class SurveyTable : Station
     /// <summary>Hand over to the ground, or let a short while pass for what it would have been.</summary>
     async Task<LandingResult> Away(SiteState s, How how)
     {
-        D!.Hold = true; if (Landfall.Go is { } go)
+        D!.Hold = true; if (Landfall.Go is { } go && Landfall.Plays.Contains(how))
         {
             Suspended = true; _layer.Visible = false; await Hud.I.Fade(1, 0.6f); LandingResult r; try { r = await go(s, how); } catch (Exception e) { GD.PushError($"[survey] the ground failed: {e}"); r = R.StandIn(s.Id, how); }
             if (!IsInstanceValid(this)) return r; Noah.I.Take(this); Cam.MakeCurrent(); Input.MouseMode = Input.MouseModeEnum.Confined; Suspended = false; _layer.Visible = true; Hud.I.Clean = true; _ = Hud.I.Fade(0, 0.8f); return r;

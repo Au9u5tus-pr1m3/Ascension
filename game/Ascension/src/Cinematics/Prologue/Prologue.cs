@@ -112,7 +112,7 @@ public partial class Prologue : Node3D
 
     void Fill(ProShot3 s, double t)
     {
-        var f = _f; f.Up = Vector3.Up; f.Roll = 0; f.Lens = 35; f.Focus = 4; f.Blur = 0.05f; f.Shake = 0.03f; f.Near = 0.05f; f.Far = 3000; f.Shutter = 0.016f; f.Barrel = 0.018f; f.Ghost = f.SmearZoom = f.SmearRot = f.Flash = f.Damage = f.Loss = f.Collapse = 0; f.Fade = f.Breathe = f.Gain = 1; f.Smear = Vector2.Zero; f.ProLook = s.Set.ProLook;
+        var f = _f; f.Up = Vector3.Up; f.Roll = 0; f.Lens = 35; f.Focus = 4; f.Blur = 0.05f; f.Shake = 0.03f; f.Near = 0.05f; f.Far = 3000; f.Shutter = 0.016f; f.Barrel = 0.018f; f.Lod = 2f; f.Ghost = f.SmearZoom = f.SmearRot = f.Flash = f.Damage = f.Loss = f.Collapse = 0; f.Fade = f.Breathe = f.Gain = 1; f.Smear = Vector2.Zero; f.ProLook = s.Set.ProLook;
         PKit.Clock(t); s.Set.Tick(t); s.Do(f, (float)((t - s.In) / (s.Out - s.In)), t);
     }
 

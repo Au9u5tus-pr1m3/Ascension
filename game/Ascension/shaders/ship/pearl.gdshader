@@ -5,14 +5,14 @@ render_mode cull_back, sss_mode_skin;
 uniform sampler2D masks : repeat_disable, filter_linear_mipmap_anisotropic;      // strands, broad bands, shade, near a seam
 uniform sampler2D slopes : hint_normal, repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D face : source_color, hint_default_white, repeat_disable, filter_linear_mipmap_anisotropic;
-uniform vec3 base = vec3(0.475, 0.430, 0.408);      // porcelain, measured in light, not in screen values
-uniform float strand = 0.30;    // how much the strands bend the light
-uniform float pearl = 3.4;      // the wide satin shine of the pearl
-uniform float glint = 2.6;      // the short bright streaks in it
+uniform vec3 base = vec3(0.520, 0.472, 0.448);      // porcelain, measured in light, not in screen values
+uniform float strand = 0.10;    // how much the strands bend the light
+uniform float pearl = 1.5;      // the wide satin shine of the pearl
+uniform float glint = 0.9;      // the short bright streaks in it
 uniform float along = 0.22;     // width of the shine along the strands, and across them
 uniform float across = 0.40;
-uniform float hue = 0.85;       // how strong the lilac, blue and peach are in the shine, and in the body colour
-uniform float tone = 0.26;
+uniform float hue = 0.95;       // how strong the lilac, blue and peach are in the shine, and in the body colour
+uniform float tone = 0.30;
 uniform float shift = 1.0;      // how fast they change as things turn
 uniform float coat = 0.20;
 uniform float level = 1.0;
@@ -26,10 +26,10 @@ void fragment() {
 	vec4 m = texture(masks, UV); vec2 s = texture(slopes, UV).rg * 2.0 - 1.0; vec3 n = normalize(NORMAL), t = normalize(flow - n * dot(flow, n)), b = cross(n, t);
 	float near = clamp(1.0 - length(VERTEX) * 0.22, 0.25, 1.0); NORMAL = normalize(n + (t * s.x + b * s.y) * strand * near); TANGENT = t; BINORMAL = b; run = t;
 	float ao = m.b * COLOR.r, band = m.g; keep = vec3(m.r, band, ao);
-	vec3 c = base * film(band * 1.1 + 0.1 + 0.25 * dot(n, VIEW), tone) * mix(0.93, 1.04, m.r) * texture(face, UV).rgb;
+	vec3 c = base * film(band * 1.1 + 0.1 + 0.25 * dot(n, VIEW), tone) * mix(0.975, 1.015, m.r) * texture(face, UV).rgb;
 	c = mix(c, c * vec3(0.88, 0.70, 0.58), (1.0 - ao) * 0.75);        // folds are warm, not grey
 	c *= 1.0 - 0.45 * COLOR.g;
-	ALBEDO = c * level; ROUGHNESS = mix(0.38, 0.28, m.r); SPECULAR = 0.5; AO = mix(ao, 1.0, 0.1); AO_LIGHT_AFFECT = 0.4; SSS_STRENGTH = 0.14;
+	ALBEDO = c * level; ROUGHNESS = mix(0.40, 0.34, m.r); SPECULAR = 0.5; AO = mix(ao, 1.0, 0.1); AO_LIGHT_AFFECT = 0.4; SSS_STRENGTH = 0.14;
 	vec3 amber = vec3(1.0, 0.34, 0.045); EMISSION = amber * (1.0 - COLOR.a) * 0.55 * glow * level + mix(amber, vec3(1.0, 0.18, 0.02), heat) * heat * (COLOR.g * 0.9 + pow(m.r, 4.0) * 0.05);
 }
 float lobe(float ht, float hb, float nh, float a, float c) { float q = ht * ht / (a * a) + hb * hb / (c * c) + nh * nh; return 1.0 / (PI * a * c * q * q); }
@@ -41,7 +41,7 @@ void light() {
 	if (nl > 0.0) {
 		float ht = dot(h, T), hb = dot(h, B), vis = 0.25 / mix(nl * nv, 1.0, 0.35), fr = pow(1.0 - vh, 5.0);
 		// the satin, in patches, and the glints in it: thin, longer along the strand than across
-		float satin = lobe(ht, hb, nh, along, across) * pearl * (0.055 + 0.55 * fr) * mix(0.55, 1.35, keep.x) * mix(0.62, 1.25, keep.y);
+		float satin = lobe(ht, hb, nh, along, across) * pearl * (0.055 + 0.55 * fr) * mix(0.84, 1.14, keep.x) * mix(0.50, 1.40, keep.y);
 		float g = smoothstep(0.50, 0.86, keep.x) * smoothstep(0.34, 0.74, keep.y), fine = lobe(ht, hb, nh, along * 0.55, across * 0.62) * glint * 0.085 * g;
 		vec3 col = film((0.95 * vh + 0.75 * nh) * shift + keep.y * 0.85 + keep.x * 0.22, hue); vec3 s = (mix(col, vec3(1.0), 0.25 * nh * nh) * satin + mix(vec3(1.0), col, 0.8) * fine) * vis;
 		// the coat over it: small, clear and white

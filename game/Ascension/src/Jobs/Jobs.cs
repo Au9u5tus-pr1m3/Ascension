@@ -45,7 +45,9 @@ public abstract partial class JobStation : Station
     /// <summary>From the voyage out to the voyage home. The hole in the skin and the braking heat are only there once Atlas has called them.</summary>
     public bool Wanted => Game.I.Stage is >= Stage.Cruise and <= Stage.Homeward && Game.I.Stage is not (Stage.Crossing or Stage.ReturnCrossing) && !Game.I.S.Jobs.Done(Kind) && (Kind is not (Job.Airlock or Job.HeatExchange) || Expedition.I is { } e && e.Open.Contains(Kind) || Shot.I.Arg("job") != "");
     public override void _Ready() { _layer = new CanvasLayer { Layer = 20, Visible = false }; AddChild(_layer); Sheet = new JobSheet(this); _layer.AddChild(Sheet); }
-    public virtual void Begin() { if (Active) return; _over = false; T = 0; _far = 0; var m = Stop.Mark("view_" + UseName); _fov = m?.F("fov", 54) ?? 54; Open(Stop.At("view_" + UseName), _fov, 1.1f); }
+    public virtual void Begin() { if (Active) return; _over = false; T = 0; _far = 0; var m = Stop.Mark("view_" + UseName); _fov = m?.F("fov", 54) ?? 54; var v = Stop.At("view_" + UseName); if (Closer is (> 0, var near) c) { v.Origin -= v.Basis.Z * (c.From - near); _fov = Mathf.RadToDeg(2 * Mathf.Atan(Mathf.Tan(Mathf.DegToRad(_fov) / 2) * c.From / near)); } Open(v, _fov, 1.1f); }
+    /// <summary>Stand closer than the marker says, with the same things in view: from how far off, to how far off, in metres.</summary>
+    protected virtual (float From, float To) Closer => (0, 0);
     /// <summary>How far captions move up to clear what this job draws along the bottom.</summary>
     protected virtual float Lift => 0;
     protected override void Opened() { Game.I.HoldClock = true; Hud.I.Clean = true; Hud.I.Lift = Lift; Start(); Say.I.Queue(Words.how); }

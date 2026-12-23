@@ -10,7 +10,7 @@ internal sealed class ProFrame
 {
     public Vector3 Pos, At, Up = Vector3.Up; public float Roll, Lens = 35, Focus = 4, Blur = 0.05f, Shake = 0.03f, Near = 0.05f, Far = 3000;
     public float Shutter = 0.02f, Ghost, SmearZoom, SmearRot, Fade = 1, Flash, Breathe = 1, Damage, Loss, Collapse, Gain = 1; public Vector2 Smear; public ProLook ProLook = null!;
-    public float Barrel = 0.018f;
+    public float Barrel = 0.018f, Lod = 2f;
     /// <summary>A rail: the camera leans in or slides at one even speed, and is still moving when the shot is over.</summary>
     public void Rail(Vector3 p0, Vector3 p1, Vector3 a0, Vector3 a1, float p) { Pos = p0.Lerp(p1, p); At = a0.Lerp(a1, p); }
     public void Rail(Vector3 p0, Vector3 p1, Vector3 at, float p) => Rail(p0, p1, at, at, p);
@@ -66,7 +66,7 @@ internal sealed partial class ProFilm : CanvasLayer
     {
         Fit(); if (_cut) _since = 0; // the haze is blended over time: start it afresh, or the last place colours the first half second of this one
         if (env.VolumetricFogEnabled && _since < 12) { env.VolumetricFogTemporalReprojectionAmount = Mathf.Min(0.9f, _since / (_since + 1f)); _since++; }
-        Eye.Environment = env; Eye.Near = f.Near; Eye.Far = f.Far;
+        Eye.Environment = env; Eye.Near = f.Near; Eye.Far = f.Far; if (Stage.MeshLodThreshold != f.Lod) Stage.MeshLodThreshold = f.Lod;
         float fov = Mathf.RadToDeg(2 * Mathf.Atan(24.9f / (2 * f.Lens))); Eye.Fov = Mathf.Clamp(fov, 1, 150);
         var d = (f.At - f.Pos); if (d.LengthSquared() < 1e-6f) d = Vector3.Forward; var b = Basis.LookingAt(d.Normalized(), Mathf.Abs(d.Normalized().Dot(f.Up)) > 0.995f ? Vector3.Forward : f.Up);
         float a = Mathf.DegToRad(f.Shake) * Mathf.Min(1.6f, 40f / f.Lens + 0.35f); b *= Basis.FromEuler(new Vector3(a * N(t, 1), a * N(t, 5), a * 0.6f * N(t, 9) + Mathf.DegToRad(f.Roll))); Eye.GlobalTransform = new Transform3D(b, f.Pos + b * new Vector3(N(t, 13), N(t, 17), 0) * f.Shake * 0.01f * Mathf.Min(3f, f.Focus * 0.5f));

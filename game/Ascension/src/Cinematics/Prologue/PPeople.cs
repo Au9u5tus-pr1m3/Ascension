@@ -157,6 +157,12 @@ internal sealed partial class ProLead : Node3D
     /// <summary>Plays a clip from a moment of it. more: small turns on top, in degrees.</summary>
     public void Play(string clip, double s, string more = "", float k = 1) { Wear(clip); var c = ProPeople.Move(clip); var p = c.At(s); Take(more == "" ? p : p.With(more, k), Lift(c)); }
     public ProPose Reach(ProPose p, float lift, string side, Vector3 wrist, Vector3 elbow, Vector3? fingers = null, Vector3? back = null) => ProPeople.Reach(_j, p, lift, side, wrist, elbow, fingers, back);
+    /// <summary>Plays a clip, but with both wrists on given points of the world: hands on a table, on a rail.</summary>
+    public void Lean(string clip, double s, Vector3 left, Vector3 right, Vector3 fingers, Vector3 back, string more = "")
+    {
+        Wear(clip); var c = ProPeople.Move(clip); var p = c.At(s); if (more != "") p = p.With(more); float l = Lift(c); var inv = Transform.AffineInverse(); var b = inv.Basis;
+        p = Reach(p, l, "L", inv * left, b * (Transform.Basis * new Vector3(0.7f, -0.5f, -0.5f)), b * fingers, b * back); p = Reach(p, l, "R", inv * right, b * (Transform.Basis * new Vector3(-0.7f, -0.5f, -0.5f)), b * fingers, b * back); Take(p, l);
+    }
     /// <summary>Sole on the floor for a pose that was made by hand.</summary>
     public float Sole => _sole;
     public void Take(ProPose p, float lift)

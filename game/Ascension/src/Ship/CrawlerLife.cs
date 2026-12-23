@@ -68,7 +68,7 @@ public partial class CrawlerLife : Node3D
         /// <summary>It stands and has nothing that keeps it there.</summary>
         public bool Idle => On == null && Now is Do.Think or Do.Rest;
     }
-    sealed class Hole { public CrawlNet.Port Data = null!; public CrawlerPort Lid = null!; public Hand? For; public float Next; public bool Works => Data.Exit != null; }
+    sealed class Hole { public CrawlNet.Port Data = null!; public CrawlerPort Lid = null!; public Hand? For; public float Next, Rest = 30; public bool Works => Data.Exit != null; }
     sealed class Runner { public Carrier Body = null!; public Track A = null!, B = null!; public bool Back, Reading; public float Wait, Owed; public int Tick; }
     sealed class Crew { public string Key = ""; public ArkModule Stop = null!; public CrawlNet Net = null!; public Transform3D G, In; public readonly List<Hand> Hands = new(); public readonly List<Hole> Holes = new(); public Runner? Runner; public bool Up; public float Gone; public int Want; }
 
@@ -116,7 +116,7 @@ public partial class CrawlerLife : Node3D
             double k = _r.NextDouble(); if (k < 0.45 && p.Out.Where(w => w.From == s && !w.Turn && Free(c, h, w)).OrderBy(_ => _r.Next()).FirstOrDefault() is { } w0) { h.On = w0; h.At = w0.To; h.Goal = w0.To.Of; h.Now = Do.Walk; b.Go(w0, c.G, false, w0.Length * Rnd(0.15f, 0.8f)); } else if (k < 0.75 && s.Job) Toil(c, h); else { h.Now = Do.Rest; h.Wait = Rnd(0.5f, 5); }
         }
     }
-    void Tuck(Crew c, Hand h, Hole o) { h.Now = Do.Lie; h.Port = o; h.At = null; h.On = h.Next = null; h.Goal = null; h.Plan.Clear(); h.Home = false; h.Body.Lie(o.Data.Exit!, c.G); h.Wait = Rnd(6, 26); }
+    void Tuck(Crew c, Hand h, Hole o) { h.Now = Do.Lie; h.Port = o; h.At = null; h.On = h.Next = null; h.Goal = null; h.Plan.Clear(); h.Home = false; h.Body.Lie(o.Data.Exit!, c.G); h.Wait = Rnd(5, 30); }
     void Rest(Crew c) { foreach (var h in c.Hands) { h.Body.Stand(); h.Body.Visible = false; h.Body.Detail = 2; _spare.Push(h.Body); } c.Hands.Clear(); foreach (var o in c.Holes) { o.For = null; o.Lid.Close(); } }
 
     // ------------------------------------------------ Noah
@@ -151,7 +151,10 @@ public partial class CrawlerLife : Node3D
         if (Lidded(c, h, w)) return false; if (w.Turn) return true;
         foreach (var o in c.Hands) { if (o == h) continue; foreach (var p in Taken(o)) foreach (var q in w.Near) if (p.DistanceSquaredTo(q) < Apart * Apart && !(q == w.Near[0] && w.Near.Length > 2)) return false; }
         if (c.Runner is { } r && w.Near.Any(q => { var g = c.G * q; return g.DistanceTo(r.Body.Spot) < 0.62f || g.DistanceTo(r.Body.Spot + r.Body.Facing * 0.6f) < 0.55f; })) return false;
-        if (c.Key != _here || w.Clear > 0.45f) return true; float time = w.Length / (h.Body.Pace * (h.Run ? 1.9f : 0.9f)) + 0.4f, still = _walk.Length() < 0.25f ? 0.85f : 1.0f; foreach (var q in w.Near) { var g = c.G * q; for (float t = 0; t <= time; t += 0.5f) if (ToNoah(g, t) < still) return false; }
+        if (c.Key != _here || w.Clear > 0.45f || _eyes is not { } e) return true; float time = w.Length / (h.Body.Pace * (h.Run ? 1.9f : 0.9f)) + 0.4f, sp = _walk.Length(), still = sp < 0.25f ? 0.85f : 1.0f;
+        // over the floor he walks on only behind his back, or well ahead of him
+        if (w.Clear < 0.3f && !h.Run) foreach (var q in w.Near) { var g = c.G * q; if (ToNoah(g) < 2.4f) return false; if (sp < 0.3f) continue; var v = new Vector3(g.X - e.X, 0, g.Z - e.Z); if (v.Dot(_walk) > 0.2f * sp * v.Length() && v.Length() < sp * time * 1.15f + 1) return false; }
+        foreach (var q in w.Near) { var g = c.G * q; for (float t = 0; t <= time; t += 0.5f) if (ToNoah(g, t) < still) return false; }
         return true;
     }
     /// <summary>Nobody else in reach of this stretch of a way.</summary>
@@ -272,10 +275,10 @@ public partial class CrawlerLife : Node3D
     /// <summary>Now and then one goes home, when enough of them are about.</summary>
     bool Homeward(Crew c, Hand h)
     {
-        if (h.Trips < 3 || _r.NextDouble() > 0.30 || c.Hands.Count(x => x.Now is not (Do.Lie or Do.Peek)) < Math.Max(2, c.Want - 2)) return false;
+        if (h.Trips < 4 || _r.NextDouble() > 0.30 || c.Hands.Count(x => x.Now is not (Do.Lie or Do.Peek)) < Math.Max(2, c.Want - 2)) return false;
         foreach (var o in c.Holes)
         {
-            if (!o.Works || o.For != null || !o.Lid.Shut || c.Hands.Any(x => x.Port == o) || o.Data.Front!.Heads[o.Data.Head] is not { } door || Busy(c, h, o.Data.Front) || c.Key == _here && ToNoah(c.G * o.Data.Front.At) < 1.4f) continue;
+            if (!o.Works || o.Next > 0 || o.For != null || !o.Lid.Shut || c.Hands.Any(x => x.Port == o) || o.Data.Front!.Heads[o.Data.Head] is not { } door || Busy(c, h, o.Data.Front) || c.Key == _here && ToNoah(c.G * o.Data.Front.At) < 1.4f) continue;
             var got = c.Net.Reach(h.At!, 14f, w => o.Data.OnOpen.Contains(w)); if (!got.ContainsKey(door)) continue; var plan = CrawlNet.Trace(got, door); int gate = plan.FindIndex(w => o.Data.OnSweep.Contains(w) || o.Data.StandSweep.Contains((w.To.Of.Id, w.To.Head))); var wait = gate < 0 ? door : plan[gate].From; if (o.Data.StandSweep.Contains((wait.Of.Id, wait.Head))) continue;
             h.Trips = 0; h.Home = true; h.Port = o; h.Goal = o.Data.Front; h.Plan.Clear(); h.Plan.AddRange(plan); h.Now = Do.Think; h.Held = 0; if (plan.Count == 0) Enter(c, h, 0); else Step(c, h, 0); return true;
         }
@@ -283,18 +286,18 @@ public partial class CrawlerLife : Node3D
     }
     void Work(Crew c, Hole o, float dt)
     {
-        o.Lid.Tick(dt); if (!o.Works) return; var h = c.Hands.FirstOrDefault(x => x.Port == o && x.Now is Do.Lie or Do.Peek or Do.Come or Do.Leave); if (h == null) { if (o.For is { } f && (!f.Home || f.Port != o)) o.For = null; if (o.For == null && !o.Lid.Shut && !c.Hands.Any(x => InSweep(o, x))) o.Lid.Want = 0; return; }
+        o.Lid.Tick(dt); if (!o.Works) return; if (o.Lid.Shut) o.Next -= dt; else if (o.Lid.Open > 0.5f) o.Next = o.Rest; var h = c.Hands.FirstOrDefault(x => x.Port == o && x.Now is Do.Lie or Do.Peek or Do.Come or Do.Leave); if (h == null) { if (o.For is { } f && (!f.Home || f.Port != o)) o.For = null; if (o.For == null && !o.Lid.Shut && !c.Hands.Any(x => InSweep(o, x))) o.Lid.Want = 0; return; }
         bool clear = !c.Hands.Any(x => x != h && InSweep(o, x)), room = !Busy(c, h, o.Data.Front!); float near = c.Key == _here ? ToNoah(c.G * o.Data.Front!.At) : 9;
         switch (h.Now)
         {
             case Do.Lie:
-                h.Wait -= dt; o.For = null; o.Lid.Want = 0; if (h.Wait > 0 || !c.Up || !clear || !room || near < 1.5f || !Lane(c, h, o)) return; h.Now = Do.Peek; h.Wait = Rnd(0.9f, 2.6f); h.Claim = o.Data.Exit; o.For = h; o.Lid.Want = 0.17f; break;
+                h.Wait -= dt; o.For = null; o.Lid.Want = 0; if (h.Wait > 0 || o.Next > 0 || !c.Up || !clear || !room || near < 1.5f || !Lane(c, h, o)) return; h.Now = Do.Peek; h.Wait = Rnd(0.9f, 2.6f); h.Claim = o.Data.Exit; o.For = h; o.Lid.Want = 0.17f; break;
             case Do.Peek:       // a crack first, and two eyes in it
                 h.Wait -= dt; o.For = h; if (near < 1.2f) { h.Now = Do.Lie; h.Claim = null; h.Wait = Rnd(5, 12); o.For = null; o.Lid.Want = 0; return; } if (h.Wait > 0) return; if (o.Lid.Want < 1) { if (!clear || !Lane(c, h, o)) { h.Now = Do.Lie; h.Claim = null; h.Wait = Rnd(2, 5); return; } o.Lid.Want = 1; } if (!o.Lid.Up) return;
                 h.Now = Do.Come; h.Claim = null; h.On = o.Data.Exit; h.At = o.Data.Exit!.To; h.Goal = h.At.Of; h.Body.Go(o.Data.Exit, c.G); break;
-            case Do.Come: o.For = h; break;
+            case Do.Come: o.For = h; o.Rest = Rnd(18, 45); break;
             case Do.Leave:
-                if (!h.Body.Lying) return; h.On = null; if (o.For == h) { o.For = null; o.Lid.Want = 0; h.Body.Hurry = 1; } h.Home = false; h.At = null; h.Goal = null; h.Now = Do.Lie; h.Wait = Rnd(12, 45); break;
+                if (!h.Body.Lying) return; h.On = null; if (o.For == h) { o.For = null; o.Lid.Want = 0; h.Body.Hurry = 1; } h.Home = false; h.At = null; h.Goal = null; h.Now = Do.Lie; h.Wait = Rnd(15, 50); o.Rest = Rnd(20, 50); break;
         }
     }
     bool Lane(Crew c, Hand h, Hole o) { foreach (var x in c.Hands) if (x != h) foreach (var p in Taken(x)) foreach (var q in o.Data.Exit!.Near) if (p.DistanceSquaredTo(q) < Apart * Apart) return false; return true; }

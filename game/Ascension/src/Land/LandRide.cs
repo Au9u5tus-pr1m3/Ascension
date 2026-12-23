@@ -51,7 +51,7 @@ public partial class LandRide : Node3D
 
     public override void _Process(double delta)
     {
-        float d = Mathf.Min((float)delta, 0.05f); _t += d; _shake = Mathf.Lerp(_shake, _shakeTo, 1 - Mathf.Exp(-d * 2.5f)); _fire = Mathf.MoveToward(_fire, _fireTo, d * 0.34f); _cloud = Mathf.MoveToward(_cloud, _cloudTo, d * 0.62f); Craft.Glass.SetShaderParameter("fire", _fire); Craft.Glass.SetShaderParameter("cloud", _cloud); Craft.Alarm = Mathf.Clamp(_fire * 1.4f - 0.3f, 0, 1);
+        float d = Mathf.Min((float)delta, 0.05f); _t += d; _shake = Mathf.Lerp(_shake, _shakeTo, 1 - Mathf.Exp(-d * 2.5f)); _fire = Mathf.MoveToward(_fire, _fireTo, d * 0.34f); _cloud = Mathf.MoveToward(_cloud, _cloudTo, d * 0.62f); Craft.Glass.SetShaderParameter("fire", _fire); Craft.Glass.SetShaderParameter("cloud", _cloud); Craft.Alarm = Mathf.Clamp(_fire * 1.4f - 0.3f, 0, 1) * 0.5f; Craft.Blaze = _fire * _fire;
         void Level(AudioStreamPlayer? p, ref float db, float to, float pitch) { db = Mathf.MoveToward(db, to, d * (to > db ? 26 : 18)); if (p == null || !IsInstanceValid(p)) return; p.VolumeDb = db; p.PitchScale = pitch; } Level(_engine, ref _engineDb, _engineTo, 0.75f + 0.45f * Craft.Thrust); Level(_air, ref _airDb, _airTo, 0.8f + 0.4f * _fire + 0.1f * _cloud);
         // his head lags a little behind every push
         var v = (Craft.GlobalPosition - _was) / Mathf.Max(d, 0.001f); _was = Craft.GlobalPosition; var push = Craft.GlobalBasis.Inverse() * (v - _vWas); _vWas = v; if (push.Length() < 60 * d * 10) { _leanV += (-push * 0.5f - _lean * 40 - _leanV * 9) * d; _lean = (_lean + _leanV * d).LimitLength(0.06f); }

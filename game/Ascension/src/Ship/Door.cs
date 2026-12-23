@@ -37,7 +37,7 @@ public partial class Door : Node3D
 
     // the model's own measures, as in art/mod_doors.py
     const float Travel = 0.892f, Pin = 0.075f, Opens = 0.60f, Closes = 0.95f;
-    static readonly StringName Level = "level", Run = "run", Red = "shut"; static ShaderMaterial? _line;
+    static readonly StringName Level = "level", Run = "run", Red = "shut"; static ShaderMaterial? _line, _halo;
     Node3D? _l, _r, _pins; Vector3 _l0, _r0, _p0, _slide = new(Travel, 0, 0); readonly List<GeometryInstance3D> _lines = new(), _near = new(), _far = new(); SpotLight3D? _washA, _washB; CollisionShape3D? _block;
     bool _want, _own = true; float _k, _linger, _run, _red, _lit = 0.3f, _shown = -1; bool _seenA = true, _seenB = true;
 
@@ -57,8 +57,8 @@ public partial class Door : Node3D
     }
     static void Dress(GeometryInstance3D g)
     {
-        _line ??= new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/door_line.gdshader") }; g.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
-        if (g is MeshInstance3D m && m.Mesh != null) for (int i = 0; i < m.Mesh.GetSurfaceCount(); i++) m.SetSurfaceOverrideMaterial(i, _line);
+        _line ??= new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/door_line.gdshader") }; if (_halo == null) { _halo = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/door_line.gdshader") }; _halo.SetShaderParameter("soft", 1f); } g.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+        if (g is MeshInstance3D m && m.Mesh != null) for (int i = 0; i < m.Mesh.GetSurfaceCount(); i++) m.SetSurfaceOverrideMaterial(i, (m.Mesh.SurfaceGetMaterial(i)?.ResourceName ?? "").Contains("halo") ? _halo : _line);
     }
     void Build(Node3D model)
     {
@@ -123,7 +123,7 @@ public partial class Door : Node3D
     /// <summary>The line in the seam: dim, running, or red.</summary>
     void Light(float d, bool shut)
     {
-        if (!Visible) return; float run = Ahead && !shut ? 1 : 0, red = shut ? 1 : 0, lit = shut ? 1.1f : Ahead ? 0.62f : Asks ? 0.55f : 0.26f;
+        if (!Visible) return; float run = Ahead && !shut ? 1 : 0, red = shut ? 1 : 0, lit = shut ? 1.0f : Ahead ? 0.80f : Asks ? 0.60f : 0.18f;
         if (Mathf.Abs(run - _run) + Mathf.Abs(red - _red) + Mathf.Abs(lit - _lit) < 0.001f && _set) return; _set = true;
         _run = Mathf.MoveToward(_run, run, d * 2); _red = Mathf.MoveToward(_red, red, d * 3); _lit = Mathf.MoveToward(_lit, lit, d * 2);
         foreach (var g in _lines) { g.SetInstanceShaderParameter(Level, _lit); g.SetInstanceShaderParameter(Run, _run); g.SetInstanceShaderParameter(Red, _red); }

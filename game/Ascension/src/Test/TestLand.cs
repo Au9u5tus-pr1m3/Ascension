@@ -28,7 +28,7 @@ public partial class TestLand : Node3D
     /// <summary>--go 1: the whole landing as the survey calls it, from the seat in the craft to the way home, played by a script. --noride 1 leaves the ride out.</summary>
     async Task Whole(WorldKind kind)
     {
-        _cam.QueueFree(); _w.QueueFree(); await Frames(1); var space = new SpaceView { Name = "Space" }; AddChild(space); await Frames(4); space.SetMode(SpaceView.Mode.FarSystem); await space.GoToWorld((int)kind, 0); var n = new Noah { Name = "Noah" }; AddChild(n); await Frames(3); Hud.I.Clean = false; int id = 1; ulong seed = ulong.Parse(Shot.I.Arg("seed", "7")); var sd = SurveyData.Parse(Godot.FileAccess.GetFileAsString("res://data/survey_rules.json"), Godot.FileAccess.GetFileAsString("res://data/survey_events.json"));
+        _cam.QueueFree(); _w.QueueFree(); await Frames(1); var space = new SpaceView { Name = "Space" }; AddChild(space); await Frames(4); space.SetMode(SpaceView.Mode.FarSystem); await space.GoToWorld((int)kind, 0); var n = new Noah { Name = "Noah" }; AddChild(n); await Frames(3); Hud.I.Clean = false; if (Shot.I.Arg("speed") is { Length: > 0 } sp) Engine.TimeScale = F(sp); int id = 1; ulong seed = ulong.Parse(Shot.I.Arg("seed", "7")); var sd = SurveyData.Parse(Godot.FileAccess.GetFileAsString("res://data/survey_rules.json"), Godot.FileAccess.GetFileAsString("res://data/survey_events.json"));
         var site = SiteMaker.Make(seed, Gate4System.Worlds[(int)kind], sd, () => id++)[int.Parse(Shot.I.Arg("site", "0"))]; site.Seed = seed; Landing.Auto = Shot.I.Arg("auto") != ""; Landing.NoRide = Shot.I.Arg("noride") != ""; AddChild(new LandShots { Every = F(Shot.I.Arg("every", "3")) }); if (Shot.I.Arg("limit") is { Length: > 0 } lim) GetTree().CreateTimer(F(lim)).Timeout += () => { if (Landing.I.Visit is { } v) v.Run.CallOff(); };
         Shot.I.Log($"site {site.Id} {site.Terrain}, {site.Finds.Count} finds; hook {(Landfall.Go != null ? "set" : "MISSING")}"); var r = await Landfall.Go!(site, How.OnFoot); Shot.I.Log($"RESULT taken {string.Join(",", r.Taken)} lost {string.Join(",", r.Lost)} marked {string.Join(",", r.Marked)} met {string.Join(",", r.Met)} fell {r.Fell} gave up {r.GaveUp} {r.Minutes:0.0} min; site now holds {site.Finds.Count}"); await Frames(10);
     }
@@ -38,7 +38,9 @@ public partial class TestLand : Node3D
     {
         try
         {
-            var kind = Shot.I.Arg("type", "living") switch { "ice" => WorldKind.Ice, "ember" => WorldKind.Ember, _ => WorldKind.Living }; _w.Slice = double.Parse(Shot.I.Arg("slice", "200"), CultureInfo.InvariantCulture); await _w.Build(kind, ulong.Parse(Shot.I.Arg("seed", "7")), Shot.I.Arg("ground")); Shot.I.Log($"[land] longest piece of building in one frame: {_w.Worst:0} ms"); _env.Environment = _w.Env; Hud.I.FadeNow(0);
+            var kind = Shot.I.Arg("type", "living") switch { "ice" => WorldKind.Ice, "ember" => WorldKind.Ember, _ => WorldKind.Living };
+            if (Shot.I.Arg("go") != "") { await Whole(kind); throw new OperationCanceledException(); }
+            _w.Slice = double.Parse(Shot.I.Arg("slice", "200"), CultureInfo.InvariantCulture); await _w.Build(kind, ulong.Parse(Shot.I.Arg("seed", "7")), Shot.I.Arg("ground")); Shot.I.Log($"[land] longest piece of building in one frame: {_w.Worst:0} ms"); _env.Environment = _w.Env; Hud.I.FadeNow(0);
             if (Shot.I.Arg("how") is { Length: > 0 } how) { await Visit(how, kind); throw new OperationCanceledException(); }
             if (Shot.I.Arg("craft") != "") { var c = new LandCraft { Position = new Vector3(0, _w.Land.Near(0, 0), 0) }; AddChild(c); c.RampNow(1); var mu = LandMachine.Make(_w, 1); AddChild(mu); mu.Place(new Vector3(4.6f, 0, 8), new Vector3(0.5f, 0, 1)); await Frames(4); }
             var file = Shot.I.Arg("tour", "res://land.txt"); if (!Godot.FileAccess.FileExists(file)) { Shot.I.Log("no tour"); return; }

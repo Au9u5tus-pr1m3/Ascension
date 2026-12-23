@@ -6,7 +6,7 @@ namespace Ascension;
 /// <summary>Three buses and one isolator. Kill the power, move the breaker you want, bring the power back. Out of order, it arcs.</summary>
 public partial class SwitchgearJob : JobStation
 {
-    public override Job Kind => Job.Switchgear; public override string UseName => "switchgear"; protected override string Hands => "Drag a lever up or down. Isolator off first, then one breaker home, then isolator on";
+    public override Job Kind => Job.Switchgear; public override string UseName => "switchgear"; protected override (float, float) Closer => (1.67f, 1.36f); protected override string Hands => "Drag a lever up or down. Isolator off first, then one breaker home, then isolator on";
     protected override (string, string, string) Words => ("jb_switch_how", "jb_switch_engines", "jb_switch_engines");
     Switchgear G => (Switchgear)Stop; int _on = -1, _drag = -1, _arcs; float _iso = 1, _isoWant = 1; readonly float[] _c = new float[4], _v = new float[4]; readonly Vector3[] _g = new Vector3[4]; float _still, _kick; int _step; float _wait;
     static readonly string[] Names = { "Isolator", "Engines", "Sensors", "Lab" }, Subs = { "", "stop with more fuel left", "clearer scans, sooner", "samples read in half the time" };
@@ -59,7 +59,7 @@ public partial class GyroJob : JobStation
     protected override void Do(float d)
     {
         G.Held = Mathf.MoveToward(G.Held, 1, d); if (_drag < 0) { _on = Nearest(Enumerable.Range(0, 3).Select(i => (i, Bead(i, _at[i]))), 95); if (Clicked && _on >= 0) { _drag = _on; _used = true; Sfx.I.Play("clamp", -8, 1.3f); } } else if (!Holding) { _drag = -1; Sfx.I.Play("clamp", -12, 1.1f); }
-        if (_drag >= 0) { float best = _at[_drag], bd = float.MaxValue; for (int k = -24; k <= 24; k++) { float a = _at[_drag] + k * 0.02f; if (OnScreen(Bead(_drag, a)) is { } p && p.DistanceTo(Pointer) < bd) { bd = p.DistanceTo(Pointer); best = a; } } float mv = Mathf.Clamp(best - _at[_drag], -d * 1.9f, d * 1.9f); _at[_drag] += mv; _grab += Mathf.Abs(mv); if (_grab > 0.09f) { _grab = 0; Sfx.I.Play("dial_tick", -14, 0.9f + _drag * 0.12f); } Noah.I.Hand.Reach(new Transform3D(Stop.At("hand_gyro").Basis, Bead(_drag, _at[_drag]).Lerp(Cam.GlobalPosition, 0.55f)), "pinch"); } else Noah.I.Hand.Rest();
+        if (_drag >= 0) { float best = _at[_drag], bd = float.MaxValue; for (int k = -24; k <= 24; k++) { float a = _at[_drag] + k * 0.02f; if (OnScreen(Bead(_drag, a)) is { } p && p.DistanceTo(Pointer) < bd) { bd = p.DistanceTo(Pointer); best = a; } } float mv = Mathf.Clamp(best - _at[_drag], -d * 1.9f, d * 1.9f); _at[_drag] += mv; _grab += Mathf.Abs(mv); if (_grab > 0.09f) { _grab = 0; Sfx.I.Play("dial_tick", -14, 0.9f + _drag * 0.12f); } Noah.I.Hand.Reach(new Transform3D(Stop.At("hand_gyro").Basis, Bead(_drag, _at[_drag]) + (Cam.GlobalPosition - Bead(_drag, _at[_drag])).Normalized() * 0.16f), "pinch"); } else Noah.I.Hand.Rest();
         if (Auto) { _used = true; for (int i = 0; i < 3; i++) _at[i] = Mathf.LerpAngle(_at[i], _true[i], 1 - Mathf.Exp(-d * 2)); }
         float worst = 0, sum = 0; for (int i = 0; i < 3; i++) { float w = Mathf.Abs(Mathf.Sin((_at[i] - _true[i]) / 2)); w = w < 0.035f ? 0 : w; _w[i] = Mathf.Lerp(_w[i], w, 1 - Mathf.Exp(-d * 6)); G.Wobble[i] = _w[i]; worst = Mathf.Max(worst, _w[i]); sum += _w[i]; }
         if (Flight.I != null) Flight.I.Jolt = 0.0011f * sum; if (_hum != null) { _hum.VolumeDb = Mathf.Lerp(-42, -13, Mathf.Min(1, sum / 1.6f)); _hum.PitchScale = 0.55f + 0.25f * sum; }

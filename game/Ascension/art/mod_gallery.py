@@ -47,17 +47,8 @@ for i in range(6):                                          # uprights and rafte
 m.add(prism([(p[0], -p[1]) for p in Q][::-1], .08, .012, 2), 'dark', (0, Y2 + .10, 0), rot=(-90, 0, 0)); m.add(prism([(p[0], -p[1]) for p in (C + (q - C) * .72 for q in Q)][::-1], .05, .012, 2), 'graphite', (0, Y2 + .04, 0), rot=(-90, 0, 0)); m.add(spin([(.34, 0), (.40, -.03), (.40, .05), (.34, .05)], 40, .008), 'gun', (0, Y2 - .01, 4.65)); m.add(disc(.335, 40), 'dark', (0, Y2 + .016, 4.65), rot=(180, 0, 0)); m.add(spin([(.296, 0), (.310, 0), (.310, .012), (.296, .012)], 48, .001), 'glow_amber', (0, Y2 + .004, 4.65)); m.add(spin([(0, 0), (.10, 0), (.10, .03), (0, .03)][::-1], 30, .004), 'gun', (0, Y2 - .012, 4.65))
 
 # ---------------------------------------------------------------- outside: the thickness of the hull, seen as a flared well of plates
-def flare(a0, a1, b0, b1, nu, nv, mats=('hull', 'hull', 'graphite', 'hull_pale'), p=(.5, .2, .2, .1)):
-    """Plates over the slanting face a0-a1 (near the glass) to b0-b1 (at the skin)."""
-    a0, a1, b0, b1 = (np.asarray(v, float) for v in (a0, a1, b0, b1))
-    for i in range(nu):
-        for j in range(nv):
-            u0, u1, v0, v1 = i / nu, (i + 1) / nu, j / nv, (j + 1) / nv; q = lambda u, v: (a0 + (a1 - a0) * u) * (1 - v) + (b0 + (b1 - b0) * u) * v; V = [q(u0, v0), q(u1, v0), q(u1, v1), q(u0, v1)]; c = np.mean(V, 0); n = unit(np.cross(V[1] - V[0], V[3] - V[0])); n = n if n @ (np.array([0, 1.4, 7]) - c) > 0 else -n; x = unit(V[1] - V[0]); y = np.cross(n, x); R_ = np.column_stack([x, y, n]); O = [((v - c) @ x, (v - c) @ y) for v in V]; O = O if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(O, O[1:] + O[:1])) > 0 else O[::-1]; O = [tuple(np.array(o) * (1 - .03 / max(.3, np.linalg.norm(o)))) for o in O]; m.add(prism(O, .14, .025, 2), g.choice(mats, p=p), c + n * g.uniform(-.05, .05), R=R_)
-            if g.random() < .35: [m.add(_head(.03), 'steel', c + n * .09 + x * a + y * b, R=look(n)) for a in (-.4, .4) for b in (-.35, .35)]
-            if g.random() < .16: m.vent(.7, .4, c + n * .08, R=R_, n=6)
-    ov = [a0, a1, b1, b0]; k = np.cross(a1 - a0, b0 - a0); k = unit(k) * (1 if k @ (np.array([0, 1.4, 7]) - a0) > 0 else -1); m.add(Piece([v - k * .16 for v in ov] * 2, [(0, 1, 2), (0, 2, 3), (4, 6, 5), (4, 7, 6)], [k] * 4 + [-k] * 4), 'dark')
 # the mouth of the well lies in the hull's own slope, so nothing of it stands out through the skin
-TOP, FOOT = (7.4, 5.90, 8.30), (9.0, -5.4, 12.85); m.part('recess'); flare((-5.0, 3.95, 5.0), (5.0, 3.95, 5.0), (-TOP[0], *TOP[1:]), TOP, 8, 3); flare((-5.0, -.55, 5.4), (5.0, -.55, 5.4), (-FOOT[0], *FOOT[1:]), FOOT, 8, 4); [flare((s * 4.75, -.8, 3.6), (s * 4.75, 4.2, 3.6), (s * 9.0, -5.6, 12.9), (s * 7.4, 6.1, 8.3), 5, 5) for s in (-1, 1)]
+TOP, FOOT = (7.4, 5.90, 8.30), (9.0, -5.4, 12.85); m.part('recess'); flare(m, (-5.0, 3.95, 5.0), (5.0, 3.95, 5.0), (-TOP[0], *TOP[1:]), TOP, 8, 3); flare(m, (-5.0, -.55, 5.4), (5.0, -.55, 5.4), (-FOOT[0], *FOOT[1:]), FOOT, 8, 4); [flare(m, (s * 4.75, -.8, 3.6), (s * 4.75, 4.2, 3.6), (s * 9.0, -5.6, 12.9), (s * 7.4, 6.1, 8.3), 5, 5) for s in (-1, 1)]
 for s in (-1, 1): m.add(rail([(s * TOP[0], *TOP[1:]), (s * FOOT[0], *FOOT[1:])], .5, .4, .06, 0), 'hull_pale')
 A_ = [np.array(q, float) for q in ((-4.75, 3.92, 4.7), (4.75, 3.92, 4.7), (4.75, -.55, 4.9), (-4.75, -.55, 4.9))]; B_ = [np.array(q, float) for q in ((-TOP[0], *TOP[1:]), TOP, FOOT, (-FOOT[0], *FOOT[1:]))]; mid_ = np.array([0, 1.0, 8.0])
 for v in (.30, .64):

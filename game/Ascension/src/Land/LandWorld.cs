@@ -148,7 +148,7 @@ public partial class LandWorld : Node3D
     /// <summary>One frame of this world, seen from the current camera.</summary>
     public void Step(float d)
     {
-        if (!Ready_) return; var cam = GetViewport().GetCamera3D(); if (cam == null) return; var L = Look; Weather(); L.Clock += d; L.Blown += d * (2.5f + 9f * L.Wind); L.CloudAt += L.WindWay * d * 0.00055f; L.Sea = SeaNow; var e = cam.GlobalPosition; L.Eye = e; L.EyeUp = Mathf.Max(0.2f, e.Y - Mathf.Max(Land.Height(e.X, e.Z), L.HasSea ? L.Sea : -1000)); L.Push(); _ground.Look(e, L.EyeUp); _sea?.Look(e, L.EyeUp); _carpet.Show_(L.EyeUp < 140 && !_noCarpet); _carpet.Look(e, Hasten); _bell.SetShaderParameter("night", Mathf.Lerp(0.30f, 1f, L.Storm));
+        if (!Ready_) return; var cam = GetViewport().GetCamera3D(); if (cam == null) return; var L = Look; Weather(); L.Clock += d; L.Blown += d * (2.5f + 9f * L.Wind); L.CloudAt += L.WindWay * d * 0.00055f; L.Sea = SeaNow; var e = cam.GlobalPosition; L.Eye = e; L.EyeUp = Mathf.Max(0.2f, e.Y - Mathf.Max(Land.Height(e.X, e.Z), L.HasSea ? L.Sea : -1000)); L.Push(); _ground.Look(e, L.EyeUp); _sea?.Look(e, L.EyeUp); _carpet.Show_(L.EyeUp < 140 && !_noCarpet); _carpet.Look(e, Hasten); _dress.Look(e); _bell.SetShaderParameter("night", Mathf.Lerp(0.30f, 1f, L.Storm));
     }
     /// <summary>What the storm does to light, sea and air. The front stands on the horizon long before it is over him: its height is the clock he can see.</summary>
     void Weather()

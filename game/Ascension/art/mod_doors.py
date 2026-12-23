@@ -98,7 +98,7 @@ def pins(m):
 def lines(m):
     for s in (-1, 1):
         nm = 'line_' + 'lr'[s > 0]; m.part(nm, (0, 0, 0), parent='mv_leaf_' + 'lr'[s > 0]); C = away(SEAM, .046 * -s); C[0, 1], C[-1, 1] = .050, 2.120
-        for f in (1, -1): F(m, (0, 0, 0), rot=(0, 0 if f > 0 else 180, 0), part=nm).add(ribbon([(x * f, y) for x, y in C], .0066), 'glow_door', (0, 0, .0362))
+        for f in (1, -1): F(m, (0, 0, 0), rot=(0, 0 if f > 0 else 180, 0), part=nm).add(ribbon([(x * f, y) for x, y in C], .0066), 'glow_door', (0, 0, .0362)); F(m, (0, 0, 0), rot=(0, 0 if f > 0 else 180, 0), part=nm).add(ribbon([(x * f, y) for x, y in C], .110), 'glow_door_halo', (0, 0, .0455))
     m.body()
 
 # ---------------------------------------------------------------- the frame on one face

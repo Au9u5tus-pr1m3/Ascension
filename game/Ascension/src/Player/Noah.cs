@@ -65,9 +65,11 @@ public partial class Noah : CharacterBody3D
             float b = Mathf.Sin(_bob * Mathf.Tau) * 0.012f, s = Mathf.Sin(_bob * Mathf.Pi) * 0.010f;
             float t = (float)Time.GetTicksMsec() * 0.001f; var tr = Tremor > 0.0001f ? new Vector3(_n.GetNoise2D(t * 9, 0), _n.GetNoise2D(t * 9, 50), _n.GetNoise2D(t * 7, 90)) * Tremor : Vector3.Zero;
             // a neck, not a pole: looking down brings the eyes forward and lower
-            float down = Mathf.Max(0, -_pitch); var nod = new Basis(Vector3.Up, _yaw) * new Vector3(0, -0.075f * (1 - Mathf.Cos(down)), -0.085f * Mathf.Sin(down)); var own = new Transform3D(basis, GlobalTransformInterpolatedOrigin + new Vector3(0, EyeHeight + b, 0) + basis.X * s + nod + tr); return _outside <= 0.001f ? own : own.InterpolateWith(Outside(basis, tr), _outside * _outside * (3 - 2 * _outside));
+            var nod = new Basis(Vector3.Up, _yaw) * Nod(_pitch); var own = new Transform3D(basis, GlobalTransformInterpolatedOrigin + new Vector3(0, EyeHeight + b, 0) + basis.X * s + nod + tr); return _outside <= 0.001f ? own : own.InterpolateWith(Outside(basis, tr), _outside * _outside * (3 - 2 * _outside));
         }
     }
+    /// <summary>How far his eyes travel when he bows or lifts his head: they turn about the root of his neck, a hand's breadth behind and below them.</summary>
+    public static Vector3 Nod(float pitch) { float a = pitch < 0 ? -pitch * 0.82f : -pitch * 0.35f, c = Mathf.Cos(a), s = Mathf.Sin(a); return new Vector3(0, 0.155f * c - 0.095f * s - 0.155f, -(0.095f * c + 0.155f * s - 0.095f)); }
     float _outside, _room = 1, _aside = 1; readonly SphereShape3D _ball = new() { Radius = 0.13f };
     /// <summary>The camera behind him: over his right shoulder, and as far back as the room lets it.</summary>
     Transform3D Outside(Basis look, Vector3 shake) { var head = GlobalTransformInterpolatedOrigin + new Vector3(0, 1.60f, 0); var side = new Basis(Vector3.Up, _yaw).X; var pivot = head + side * (Aside * _aside) + new Vector3(0, 0.07f, 0); return new Transform3D(look, pivot + look.Z * (Away * _room) + shake); }
@@ -175,14 +177,18 @@ public partial class Hand : Node3D
     public override void _Ready() { Transform = Hidden; Visible = false; }
     HandRig Old { get { if (_rig == null) AddChild(_rig = new HandRig()); return _rig; } }
     /// <summary>Reach for a place in the world. The marker's -Z points along the fingers, +Y is the back of the hand.</summary>
-    public void Reach(Transform3D world, string pose = "rest_on") { _target = world; if (Body is { } b) b.HandTo(false, world, pose, 0.42f); else Pose(pose); }
-    public void Rest() { _target = null; if (Body is { } b) b.HandTo(false, null, "rest", 0.45f); else if (_rig != null) Pose("rest"); }
-    public void Pose(string pose) { if (Body is { } b) b.HandPose(false, pose); else Old.Pose(Also.TryGetValue(pose, out var p) ? p : pose); }
+    public void Reach(Transform3D world, string pose = "rest_on")
+    {
+        _target = world; if (Body is not { } b) { Pose(pose); return; } float x = (Noah.I.Eye.GlobalTransform.AffineInverse() * world.Origin).X; bool left = _left ? x < -0.02f : x < -0.20f; if (b.Stance != "") left = false; if (left != _left) { b.HandTo(_left, null, "rest", 0.4f); _left = left; } b.HandTo(_left, world, pose, 0.42f);
+    }
+    bool _left;
+    public void Rest() { _target = null; if (Body is { } b) b.HandTo(_left, null, "rest", 0.45f); else if (_rig != null) Pose("rest"); }
+    public void Pose(string pose) { if (Body is { } b) b.HandPose(_left, pose); else Old.Pose(Also.TryGetValue(pose, out var p) ? p : pose); }
     /// <summary>A push or squeeze on top of the pose, 0 to 1.</summary>
-    public float Press { get => _press; set { _press = value; if (Body is { } b) b.HandPress(false, value); else if (_rig != null) _rig.Press = value; } }
+    public float Press { get => _press; set { _press = value; if (Body is { } b) b.HandPress(_left, value); else if (_rig != null) _rig.Press = value; } }
     float _press;
     /// <summary>True once the hand has arrived.</summary>
-    public bool There => Body is { } b ? b.HandThere(false) : _reach > 0.98f;
+    public bool There => Body is { } b ? b.HandThere(_left) : _reach > 0.98f;
 
     public override void _Process(double delta)
     {

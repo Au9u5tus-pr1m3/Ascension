@@ -6,7 +6,9 @@ namespace Ascension;
 
 /// <summary>
 /// The lab bench behind the thick glass. The player works a warming cup, a slit lamp and a soft press with their own
-/// hand, watches what the sample does, and decides where it goes. Nothing on the screen says what the evidence means.
+/// hand, watches what the sample does, and decides where it goes. A test that has given its answer puts itself away and leaves
+/// a few words of what was seen; what they are worth, and whether to ask again, is his to say.
+/// When something living takes one of the five places, he turns round and sees its jar fill on the table.
 /// Call <see cref="Fit"/> with the ship's lab module (or nothing, for a chamber of its own), then <see cref="OpenBench"/>.
 /// </summary>
 public partial class LabStation : Station
@@ -31,6 +33,15 @@ public partial class LabStation : Station
     public readonly List<float> Trace = new();
     public Verdict? Said { get; private set; }
     public Place? Sending { get; private set; }
+    /// <summary>What the last test showed, while the words of it stand over the sample.</summary>
+    public (LabTest test, Reading got)? Answer { get; private set; }
+    /// <summary>How long a steady hand has kept the sample at the right warmth, 0 to 1.</summary>
+    public float Steady => Mathf.Clamp(_steady / 1.25f, 0, 1);
+    /// <summary>The place at the table that the last one has just filled.</summary>
+    public Want? Gift { get; private set; }
+    /// <summary>He has turned round to look at it.</summary>
+    public bool Turned => Gift != null && _carry > 0.35f && _carry < 4.9f;
+    float _steady, _answerT, _carry = -1, _idle; LabWindows? _hall;
     float _send, _saidT, _testT, _after = -1, _hot, _sink, _traceT; Vector2 _tool = new(0.10f, 0.26f), _mouse; bool _pushed, _shown; int _loaded = -1;
 
     public override void _Ready() { _layer = new CanvasLayer { Layer = 20, Visible = false }; AddChild(_layer); Sheet = new LabSheet(this); _layer.AddChild(Sheet); }
@@ -41,7 +52,7 @@ public partial class LabStation : Station
         Rig = new LabRig(); AddChild(Rig); _ready = true;
         if (lab is LabWindows { Model: not null } w && w.Mark("view_lab") != null)
         {
-            Rig.Take(w); _view = w.At("view_lab").LookingAt(Rig.StageAt * new Vector3(0, 0.068f, 0), Vector3.Up); _fov = 21.5f;
+            _hall = w; Rig.Take(w); _view = w.At("view_lab").LookingAt(Rig.StageAt * new Vector3(0, 0.068f, 0), Vector3.Up); _fov = 21.5f;
         }
         else { Rig.BuildOwn(); _view = new Transform3D(Basis.Identity, Rig.StageAt * new Vector3(0, 0.235f, 0.86f)).LookingAt(Rig.StageAt * new Vector3(0, 0.082f, 0), Vector3.Up); }
     }
@@ -50,10 +61,10 @@ public partial class LabStation : Station
     protected override void Opened()
     {
         if (SurveyDirector.I is not { Begun: true }) { GD.PushWarning("[lab] no survey is running"); return; }
-        _clean = Hud.I.Clean; Hud.I.Clean = true; D.Hold = true; Rig.InUse = true; _shown = false; Test = null; Said = null; Sending = null;
+        _clean = Hud.I.Clean; Hud.I.Clean = true; D.Hold = true; Rig.InUse = true; _shown = false; Test = null; Said = null; Sending = null; Answer = null; Gift = null; _idle = 0; ViewAt = _view; ViewFov = _fov;
         if (!D.Once("sv_lab_first", "sv_lab_open_1", "sv_lab_teach_1", "sv_lab_teach_2", "sv_lab_teach_3") && R.S.Samples.Count > 0) D.Line("lab_open", true); if (Now == null || R.Sample(Now.Id) == null) Next();
     }
-    protected override void Closing() { Hud.I.Clean = _clean; _layer.Visible = false; if (SurveyDirector.I is { } d) d.Hold = false; PutAway(); if (Rig != null) { Rig.LampLevel = 1; Rig.Seal(false); Rig.InUse = false; } }
+    protected override void Closing() { if (_hall is { Table.Wait: true } h) h.Table.Wait = false; Gift = null; Answer = null; Hud.I.Clean = _clean; _layer.Visible = false; if (SurveyDirector.I is { } d) d.Hold = false; PutAway(); if (Rig != null) { Rig.LampLevel = 1; Rig.Seal(false); Rig.InUse = false; } }
 
     // ================================================================ samples
     /// <summary>Bring up the sample that has least time left.</summary>
@@ -61,7 +72,7 @@ public partial class LabStation : Station
     void Drop() { Body?.QueueFree(); Body = null; _loaded = -1; }
     public void Bring(int id)
     {
-        if (R.Sample(id) is not { } s || Sending != null) return; PutAway(); Now = s;
+        if (R.Sample(id) is not { } s || Sending != null || Gift != null) return; PutAway(); if (Now?.Id != id) Answer = null; Now = s;
         if (_loaded != id) { Drop(); Body = SampleBody.Grow(s.Form, s.Look); Rig.AddChild(Body); Body.GlobalTransform = Rig.StageAt; _loaded = id; _load = 0; Sfx.I.At("tray_slide", Body, -4); } if (s.Spoiled) Body!.Dead = 1; Said = null;
     }
 
@@ -69,7 +80,7 @@ public partial class LabStation : Station
     /// <summary>Take up a tool, or put it down if it is already in hand.</summary>
     public void Take(LabTest t)
     {
-        if (Now == null || Sending != null) return; if (Test == t) { PutAway(); return; } if (t == LabTest.Dark && !R.HasDark) return;
+        if (Now == null || Sending != null || Gift != null) return; if (Test == t) { PutAway(); return; } if (t == LabTest.Dark && !R.HasDark) return; Answer = null; _steady = 0;
         Test = t; Begun = Matched = false; _testT = 0; _after = -1; Warmth = Depth = 0; Trace.Clear(); Comb = (Now.Look & 1) == 0 ? 0.17f : -0.17f; Tooth = 0; _tool = t == LabTest.Press ? new Vector2(0, 0.30f) : new Vector2(0.12f, 0.27f); _mouse = GetViewport().GetMousePosition(); Said = null; Sheet.PointAt("");
         Rig.Choose((int)t < 3 ? (int)t : -1); Sfx.I.Play("arm_move", -10); if (t == LabTest.Dark) Begin(); if (R.NerveLeft(Now) == 0 && t != LabTest.Dark && !Now.Done.Contains(t)) D.Once("sv_nerve", "sv_lab_nerve_1");
     }
@@ -87,13 +98,48 @@ public partial class LabStation : Station
     protected override void Work(float d)
     {
         if (!_shown) { _shown = true; _layer.Visible = true; if (Now != null && Body == null) Bring(Now.Id); }
-        _t += d; Locked = Test != null; if (Test != null && (Input.IsActionJustPressed("cancel") || Input.IsActionJustPressed("leave"))) { Sfx.I.Play("ui_back", -10, 1, "Ui"); PutAway(); }
+        // E is the way out, always. The other mouse button puts a tool back, and so does the tool's own button; on a controller B does the one and then the other.
+        _t += d; Locked = Test != null && Instrument.Pad; if (Test != null && (Input.IsActionJustPressed("cancel") || Input.IsActionJustPressed("grab_alt"))) { Sfx.I.Play("ui_back", -10, 1, "Ui"); PutAway(); }
         var size = GetViewport().GetVisibleRect().Size; var m = GetViewport().GetMousePosition(); Lean = Lean.Lerp(new Vector3((m.X / size.X - 0.5f) * 0.045f, -(m.Y / size.Y - 0.5f) * 0.02f, 0), 1 - Mathf.Exp(-d * 4));
         _load = Mathf.MoveToward(_load, 1, d / 0.9f); if (Test == null && Sending == null) _spin += d * 0.22f; Body?.Spin(_spin);
-        if (Sending != null) Send(d); else if (Test != null && Body != null) Hand(d, m); else Rest(d);
-        _saidT -= d; if (Said is { Sealed: true } && _saidT < 1.4f) Rig.Seal(false); if (Said != null && _saidT <= 0 && Sending == null) { Said = null; Next(); }
+        if (_carry >= 0) { Carry(d); if (_carry >= 0 || Leaving) return; }
+        if (Sending != null) Send(d); else if (Test != null && Body != null) { Hand(d, m); Answered(d); } else Rest(d);
+        _answerT -= d; if (Answer != null && _answerT <= 0) Answer = null;
+        _saidT -= d; if (Said is { Sealed: true } && _saidT < 1.4f) Rig.Seal(false); if (Said != null && _saidT <= 0 && Sending == null) { Said = null; if (Gift != null && _hall != null) { _carry = 0; return; } Next(); }
+        // with nothing left on the bench there is nothing to stand here for
+        _idle = Now == null && Said == null && Sending == null ? _idle + d : 0; if (_idle > 1.7f) { _idle = 0; Close(); return; }
         // a new sample comes up through the stage; one that is leaving goes where Send puts it
         float k = 1 - _load; bool ship = Rig.Unit > 1; Rig.Sink = ship ? 0 : 0.34f * k * k + _sink; if (Body != null && !(ship && Sending != null)) { Body.GlobalPosition = Rig.StageAt.Origin - Vector3.Up * (ship ? 0 : Rig.Sink); if (ship) Body.Scale = Vector3.One * Mathf.Max(0.001f, 1 - k * k) * Rig.Unit; }
+    }
+
+    /// <summary>Once a test has given what it can, the tool goes back by itself and the answer stays.</summary>
+    void Answered(float d)
+    {
+        if (!Begun || Test is not { } t || Now == null) return; bool murky = Seen == Reading.Murky; if (t == LabTest.Warm && Warmth is > 0.56f and < 0.87f) _steady += d;
+        bool over = Now.Spoiled ? _testT > 1.2f : t switch
+        {
+            LabTest.Warm => _steady > 1.25f,
+            LabTest.Press => Depth < 0.05f && (murky ? _steady > 0 : _after > (Seen == Reading.Still ? 1.2f : 2.4f)),
+            LabTest.Light => murky ? _testT > 2.6f : Matched && (_steady += d) > 0.9f,
+            _ => _testT > 6.2f
+        };
+        if (t == LabTest.Press && murky && Depth > 0.3f) _steady = 1; if (!over) return; Answer = (t, Seen); _answerT = 2.6f; Sfx.I.Play("ui_scan_done", -15, Seen == Reading.Wrong ? 0.8f : 1.1f, "Ui"); PutAway();
+    }
+
+    /// <summary>He turns from the bench to the table, sees the jar take what he has just saved, and turns back.</summary>
+    void Carry(float d)
+    {
+        if (_hall?.Table is not { } t || Gift is not { } w) { _carry = -1; Gift = null; return; } _carry += d; var at = t.GlobalTransform * t.Jars[(int)w].At; var off = (at - t.GlobalPosition) with { Y = 0 }; off = off.Normalized(); var side = off.Cross(Vector3.Up);
+        var close = new Transform3D(Basis.Identity, at + off * 0.60f + side * 0.13f + Vector3.Up * 0.27f).LookingAt(at + Vector3.Up * 0.085f, Vector3.Up); bool last = R.S.Samples.Count == 0; float k = Smooth(_carry / 1.35f) * (last ? 1 : 1 - Smooth((_carry - 4.9f) / 1.25f));
+        ViewAt = Look(_view, close, k); ViewFov = Mathf.Lerp(_fov, 36 - 3 * Mathf.Clamp(_carry / 5, 0, 1), k);
+        if (_carry > 1.2f && t.Wait) { t.Wait = false; t.Settle((int)w, R.Filled(w)); Sfx.I.At("jar_fill", t.Jars[(int)w].Sign, -2); if (R.FilledCount == 5) D.Line("five"); else D.Line("fill"); }
+        if (last && _carry > 4.9f) { _carry = -1; Close(); } else if (_carry > 6.15f) { _carry = -1; Gift = null; ViewAt = _view; ViewFov = _fov; Next(); }
+    }
+    static float Smooth(float x) { x = Mathf.Clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+    /// <summary>Between two views the way a head turns: round, up and down, and never over on its side.</summary>
+    static Transform3D Look(Transform3D a, Transform3D b, float k)
+    {
+        Vector3 p = a.Basis.GetEuler(), q = b.Basis.GetEuler(); return new Transform3D(Basis.FromEuler(new Vector3(Mathf.Lerp(p.X, q.X, k), Mathf.LerpAngle(p.Y, q.Y, k), Mathf.LerpAngle(p.Z, q.Z, k))), a.Origin.Lerp(b.Origin, k));
     }
 
     /// <summary>With no tool in hand everything settles.</summary>
@@ -115,8 +161,8 @@ public partial class LabStation : Station
             case LabTest.Light: Light(d, b, s, click, stick, ease); break;
             case LabTest.Press: Press(d, b, s, ease); break;
             case LabTest.Dark:
-                Rig.Working = false; bool over = _testT > 7.5f; Rig.LampLevel = Mathf.MoveToward(Rig.LampLevel, over ? 1 : 0, d * 0.9f); float dark = 1 - Rig.LampLevel; b.Target = s * new Vector3(Mathf.Clamp(_tool.X, -0.25f, 0.25f), Mathf.Clamp(_tool.Y, 0.02f, 0.3f), 0.18f);
-                b.Glow = Mathf.Lerp(b.Glow, Seen is Reading.Still or Reading.Murky ? 0 : dark * (Seen == Reading.Wrong ? 0.55f : 1), ease); b.Reach = Mathf.Lerp(b.Reach, Seen == Reading.Wrong ? dark * 0.85f : 0, ease * 0.5f); if (_testT > 9) PutAway(); break;
+                Rig.Working = false; bool over = _testT > 5.2f; Rig.LampLevel = Mathf.MoveToward(Rig.LampLevel, over ? 1 : 0, d * 0.9f); float dark = 1 - Rig.LampLevel; b.Target = s * new Vector3(Mathf.Clamp(_tool.X, -0.25f, 0.25f), Mathf.Clamp(_tool.Y, 0.02f, 0.3f), 0.18f);
+                b.Glow = Mathf.Lerp(b.Glow, Seen is Reading.Still or Reading.Murky ? 0 : dark * (Seen == Reading.Wrong ? 0.55f : 1), ease); b.Reach = Mathf.Lerp(b.Reach, Seen == Reading.Wrong ? dark * 0.85f : 0, ease * 0.5f); break;
         }
         _pushed = on;
     }
@@ -170,7 +216,7 @@ public partial class LabStation : Station
     }
     public void SendTo(Place where)
     {
-        if (Now == null || Sending != null || Said != null) return; if (Refused(where) is { Length: > 0 } why) { Sfx.I.Play("ui_back", -8, 0.8f, "Ui"); if (why == "full") D.Line("lab_full"); return; }
+        if (Now == null || Sending != null || Said != null || Gift != null) return; Answer = null; if (Refused(where) is { Length: > 0 } why) { Sfx.I.Play("ui_back", -8, 0.8f, "Ui"); if (why == "full") D.Line("lab_full"); return; }
         PutAway(); Sending = where; _send = 0; Sfx.I.Play(where switch { Place.Furnace => "furnace", Place.Archive => "tray_slide", _ => "arm_move" }, -5);
     }
     void Send(float d)
@@ -183,19 +229,24 @@ public partial class LabStation : Station
             if (Sending == Place.Furnace) { c.Burn = Mathf.Clamp((k - 0.80f) / 0.19f, 0, 1); c.Heat = Mathf.Min(0.8f, Mathf.Max(0, k - 0.6f) * 2); } else if (Sending == Place.Archive) c.Frost = Mathf.Clamp(k * 1.5f, 0, 1);
         }
         else if (Body is { } b) switch (Sending) { case Place.Furnace: b.Burn = Mathf.Clamp(k * 1.15f, 0, 1); b.Heat = Mathf.Min(0.8f, k * 2); Rig.LampLevel = 1 - 0.5f * Mathf.Sin(k * Mathf.Pi); break; case Place.Archive: b.Frost = Mathf.Clamp(k * 1.8f, 0, 1); _sink = 0.36f * Mathf.Pow(Mathf.Max(0, k - 0.45f) / 0.55f, 2); break; default: _sink = -0.52f * e * e; break; }
-        if (_send < 1 || Now == null) return; var place = Sending!.Value; int id = Now.Id; Verdict? v = null; D.Do(r => { v = r.Judge(id, place); return Act.Yes; }); Said = v; _saidT = v!.Sealed ? 4.6f : 3.1f; Sending = null; Rig.LeftWant = null; Rig.Grip(false); _sink = 0; Now = null; Drop(); Rig.LampLevel = 1; _load = 0; if (v.Sealed) Rig.Seal(true); Speak(v);
+        if (_send < 1 || Now == null) return; var place = Sending!.Value; int id = Now.Id; Verdict? v = null; var had = Enum.GetValues<Want>().Where(w => R.Filled(w) != null).ToHashSet(); if (_hall != null) _hall.Table.Wait = true;
+        D.Do(r => { v = r.Judge(id, place); return Act.Yes; }); Gift = v!.Piece == null ? null : Enum.GetValues<Want>().Where(w => R.Filled(w) != null && !had.Contains(w)).Select(w => (Want?)w).FirstOrDefault(); if (Gift == null && _hall != null) _hall.Table.Wait = false; _carry = -1;
+        Said = v; _saidT = v.Sealed ? 3.8f : Gift != null ? 1.7f : 2.3f; Sending = null; Rig.LeftWant = null; Rig.Grip(false); _sink = 0; Now = null; Drop(); Rig.LampLevel = 1; _load = 0; if (v.Sealed) Rig.Seal(true); Speak(v);
     }
     void Speak(Verdict v)
     {
+        if (Gift != null && _hall != null) { Sfx.I.Play("cradle_clear", -3); if (Game.I.S.Flags.Add("sv_first_life")) Sfx.I.Play("life_first", -4); return; }
         bool cradle = v.Where is Place.CradleA or Place.CradleB; if (v.Sealed) Sfx.I.Play("cradle_seal", 0); else if (v.Piece != null) { Sfx.I.Play("cradle_clear", -3); if (Game.I.S.Flags.Add("sv_first_life")) Sfx.I.Play("life_first", -4); }
         D.Line((cradle, v.Where, v.Was) switch { (true, _, Nature.Danger) => "lab_missed", (true, _, Nature.Inert) => "lab_nothing", (true, _, _) => v.Text.StartsWith("More") ? "lab_more" : "lab_useful", (_, Place.Archive, Nature.Inert) => "lab_record", (_, Place.Archive, Nature.Danger) => "lab_shelf", (_, Place.Furnace, Nature.Danger) => "lab_burnt", (_, _, Nature.Useful) => "lab_wasted", _ => "lab_record" });
     }
 
     public Vector2? OnScreen(Vector3 bench) => Cam == null || Cam.IsPositionBehind(Rig.StageAt * bench) ? null : Cam.UnprojectPosition(Rig.StageAt * bench);
+    /// <summary>For review pictures: the words of an answer.</summary>
+    internal void Show(LabTest t, Reading r) { Answer = (t, r); _answerT = 9; }
     /// <summary>For review pictures: hold a test at a given moment.</summary>
     internal void Pose(LabTest t, float amount, Reading? force = null)
     {
-        Take(t); _testT = 1; Begin(); if (force is { } f) Seen = f; if (t == LabTest.Warm) { Warmth = amount; _tool = new Vector2(0.09f, 0.24f); Body!.Wake = Seen == Reading.Alive ? 1 : 0.4f; Body.Reach = Seen == Reading.Wrong ? 1 : 0; } if (t == LabTest.Press) _tool.Y = Body!.Top * (1 - amount * 0.8f); if (t == LabTest.Light) { Comb = amount; _tool.X = amount / 0.95f; } _mouse = GetViewport().GetMousePosition();
+        Take(t); _testT = 1; Begin(); _steady = -99; if (force is { } f) Seen = f; if (t == LabTest.Warm) { Warmth = amount; _tool = new Vector2(0.09f, 0.24f); Body!.Wake = Seen == Reading.Alive ? 1 : 0.4f; Body.Reach = Seen == Reading.Wrong ? 1 : 0; } if (t == LabTest.Press) _tool.Y = Body!.Top * (1 - amount * 0.8f); if (t == LabTest.Light) { Comb = amount; _tool.X = amount / 0.95f; } _mouse = GetViewport().GetMousePosition();
     }
 }
 
@@ -214,13 +265,28 @@ public sealed partial class LabSheet : Instrument
 
     protected override void Paint()
     {
-        if (SurveyDirector.I is not { Begun: true }) return; float inn = Ease("in", 1, 3, 0), side = Ease("side", _st.Test != null ? 0.35f : 1, 8, 0); Alpha = inn * side; Tests(); Ways(); Alpha = inn * Mathf.Lerp(1, 0.5f, 1 - side); Tag(); Alpha = inn;
+        if (SurveyDirector.I is not { Begun: true }) return; float inn = Ease("in", 1, 3, 0), side = Ease("side", _st.Test != null ? 0.35f : 1, 8, 0), gift = Ease("gift", _st.Turned ? 1 : 0, 5, 0); if (gift > 0.02f && _st.Gift is { } w) { Alpha = gift; Filled(w); Alpha = 1; } if (_st.Gift != null && _st.Said == null) return; Alpha = inn * side; Tests(); Ways(); Alpha = inn * Mathf.Lerp(1, 0.5f, 1 - side); Tag(); Alpha = inn;
         switch (_st.Test) { case LabTest.Warm: Warmth(); break; case LabTest.Light: Lines(); break; case LabTest.Press: Force(); break; }
-        if (_st.Test != null) KeyCap(new Vector2(92, H - 214), Cap("cancel"), Amber); Banner(); Alpha = 1;
+        if (_st.Test != null) { KeyCap(new Vector2(92, H - 214), Cap("cancel"), Amber); Text(new Vector2(118, H - 208), "put it back", Hud.Sans, 18, Dim); } Seen(); Banner(); Alpha = 1;
     }
 
     void Dark(Vector2 o, float r) { for (int i = 0; i < 4; i++) DrawCircle(o, r - i * 5, Ink with { A = 0.19f * Alpha }, true, -1, true); }
     static readonly string[] TestNames = { "Warm it", "Light it", "Press it", "Darkness" };
+    /// <summary>What was seen, in as few words as it takes.</summary>
+    static string Said(LabTest t, Reading r) => (t, r) switch
+    {
+        (LabTest.Warm, Reading.Alive) => "It wakes", (LabTest.Warm, Reading.Wrong) => "It wakes, and reaches for the heat", (LabTest.Warm, Reading.Still) => "It only gets warm", (LabTest.Warm, _) => "It sits the heat out",
+        (LabTest.Light, Reading.Alive) => "Living lines", (LabTest.Light, Reading.Wrong) => "One line too many", (LabTest.Light, Reading.Still) => "The lines of a stone", (LabTest.Light, _) => "It breaks the light up",
+        (LabTest.Press, Reading.Alive) => "It springs back, and beats", (LabTest.Press, Reading.Wrong) => "It pushes back, and goes on", (LabTest.Press, Reading.Still) => "It stays as it was pressed", (LabTest.Press, _) => "It slips away",
+        (_, Reading.Alive) => "It glows, slowly", (_, Reading.Wrong) => "It glows, and comes closer", _ => "It stays dark"
+    };
+    static Color Ink_(Reading r) => r switch { Reading.Wrong => Alert, Reading.Alive => Amber, _ => Pale with { A = 0.7f } };
+    /// <summary>Where everything seen so far points, or null while nothing has been seen.</summary>
+    Place? Leans()
+    {
+        if (_st.Now is not { } s) return null; if (s.Spoiled) return Place.Archive; var l = s.Done.Select(t => R.Read(s, t)).ToList(); if (l.Contains(Reading.Wrong)) return Place.Furnace; if (l.Contains(Reading.Still)) return Place.Archive;
+        if (!l.Contains(Reading.Alive)) return null; foreach (var c in new[] { Place.CradleA, Place.CradleB }) if (_st.Refused(c) == "") return c; return null;
+    }
     void Tests()
     {
         float x = 104, y0 = H * 0.5f - 1.5f * 112 - 20; int n = R.HasDark ? 4 : 3; var s = _st.Now; if (s == null) return; int left = R.NerveLeft(s);
@@ -228,7 +294,8 @@ public sealed partial class LabSheet : Instrument
         {
             var t = (LabTest)i; var o = new Vector2(x, y0 + i * 112); bool done = s.Done.Contains(t), risky = left == 0 && !done && t != LabTest.Dark; string id = "test" + t; bool hot = Spot(id, o, 44, () => _st.Take(t), risky ? 0.7f : 0), on = _st.Test == t; float f = Ease(id, on ? 1 : hot ? 0.8f : 0, 12), hold = HoldShare(id); var c = risky ? Alert : on || done ? Amber : Mix(Dim, Pale, 0.45f + 0.55f * f);
             Dark(o, 45); if (f > 0.02f) Bloom(o, 46, Amber, 0.2f * f); Ring(o, 32, c with { A = 0.95f }, done || on ? 2.2f : 1.6f); if (f > 0.02f) Ring(o, 38, Amber with { A = f * 0.6f }, 1.1f); if (hold > 0) Arc(o, 42, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * hold, Alert, 4); Glyph(t.ToString(), o, 33, c, 1.9f); if (!Pad && !done) Text(o + new Vector2(-40, -24), (i + 1).ToString(), Hud.Mono, 15, Dim, HorizontalAlignment.Center, false);
-            if (done && !on) { Plate(new Rect2(o + new Vector2(44, -30), new Vector2(190, 60)), 0.55f); Record(t, s, new Rect2(o + new Vector2(54, -22), new Vector2(168, 44))); } else if (hot && !on && _st.Test == null) { Plate(new Rect2(o + new Vector2(44, -30), new Vector2(214, 62)), 0.55f); Text(o + new Vector2(56, -2), TestNames[i], Hud.SansBold, 23, Pale); Text(o + new Vector2(56, 22), t == LabTest.Dark ? "harms nothing" : risky ? "it won't stand another" : $"{R.TestDays:0} d", Hud.Sans, 18, risky ? Alert : Amber); }
+            if (done && !on) { var got = R.Read(s, t); string words = Said(t, got); Plate(new Rect2(o + new Vector2(44, -36), new Vector2(Mathf.Max(190, Wide(words, Hud.Sans, 18) + 26), 74)), 0.55f); Record(t, s, new Rect2(o + new Vector2(56, -30), new Vector2(168, 36))); Text(o + new Vector2(56, 28), words, Hud.Sans, 18, Ink_(got)); }
+            else if (!on && _st.Test == null) { if (f > 0.02f) Plate(new Rect2(o + new Vector2(44, -30), new Vector2(214, 62)), 0.55f * f); Text(o + new Vector2(56, Mathf.Lerp(7, -2, f)), TestNames[i], f > 0.5f ? Hud.SansBold : Hud.Sans, f > 0.5f ? 23 : 21, Mix(Dim, Pale, f)); if (f > 0.02f) Text(o + new Vector2(56, 22), t == LabTest.Dark ? "harms nothing" : risky ? "it won't stand another" : $"{R.TestDays:0} {(R.TestDays < 1.5 ? "day" : "days")}", Hud.Sans, 18, (risky ? Alert : Amber) with { A = f }); }
         }
         // how much more it can stand
         var p = new Vector2(x - 24, y0 + n * 112 - 22); Plate(new Rect2(p + new Vector2(-18, -18), new Vector2(172, 36)), 0.5f); int most = R.Data.Forms[s.Form].Nerve; for (int i = 0; i < most; i++) { var q = p + new Vector2(i * 24, 0); var d = new[] { q + new Vector2(0, -8), q + new Vector2(7, 0), q + new Vector2(0, 8), q + new Vector2(-7, 0) }; if (i < left) Fill(d, Amber); Path(d.Append(d[0]).ToArray(), i < left ? Amber : Dim, 1.4f); }
@@ -253,8 +320,10 @@ public sealed partial class LabSheet : Instrument
     void Warmth()
     {
         var o = _st.OnScreen(new Vector3(0, 0.08f, 0)) ?? new Vector2(W / 2, H / 2); float r = H * 0.33f, a0 = Mathf.DegToRad(52), a1 = Mathf.DegToRad(-52); float At(float v) => Mathf.Lerp(a0, a1, Mathf.Clamp(v, 0, 1.1f)); Arc(o, r, a1, a0, Pale with { A = 0.35f }, 1.5f); for (int i = 0; i <= 20; i++) { var d = Vector2.FromAngle(At(i / 20f)); Line(o + d * (r + 5), o + d * (r + (i % 5 == 0 ? 18 : 11)), Pale with { A = i % 5 == 0 ? 0.7f : 0.35f }, 1.2f, 0.3f); }
+        // the warmth to keep it at, and how long he has kept it there
+        Arc(o, r + 9, At(0.86f), At(0.56f), Pale with { A = 0.30f }, 8, 0.3f); if (_st.Steady > 0.01f) Arc(o, r + 9, Mathf.Lerp(At(0.56f), At(0.86f), _st.Steady), At(0.56f), Amber, 8, 0.3f);
         for (float v = 0.86f; v < 1.0f; v += 0.018f) { var d = Vector2.FromAngle(At(v)); Line(o + d * (r - 13), o + Vector2.FromAngle(At(v + 0.010f)) * (r - 3), Alert, 2.2f, 0.3f); } float w = _st.Warmth; Arc(o, r - 8, At(w), a0, Mix(Amber, Alert, (w - 0.7f) * 4), 6, 0.4f); var e = Vector2.FromAngle(At(w)); var tip = o + e * (r - 16); var t = e.Orthogonal(); Fill(new[] { tip, tip - e * 14 + t * 8, tip - e * 14 - t * 8 }, Pale);
-        Trail(new Rect2(W * 0.5f - 230, H - 284, 460, 64)); if (w < 0.05f) Text(new Vector2(W / 2, H - 236), Pad ? "hold A, and bring it close" : "hold, and bring it close", Hud.Sans, 20, Pale, HorizontalAlignment.Center);
+        Trail(new Rect2(W * 0.5f - 230, H - 284, 460, 64)); string tip2 = w < 0.05f ? Pad ? "hold A, and bring it close" : "hold, and bring it close" : w > 0.80f ? "not so hot" : w > 0.5f && _st.Steady < 1 ? "keep it there" : ""; if (tip2 != "") Text(new Vector2(W / 2, H - 304), tip2, Hud.Sans, 20, w > 0.80f ? Alert : Pale, HorizontalAlignment.Center);
     }
     void Trail(Rect2 r) { Line(new Vector2(r.Position.X, r.End.Y), r.End, Pale with { A = 0.35f }, 1.2f); var l = _st.Trace; if (l.Count < 3) return; var p = new Vector2[l.Count]; for (int i = 0; i < l.Count; i++) p[i] = new Vector2(r.End.X - (l.Count - 1 - i) * r.Size.X / 330f, r.End.Y - 2 - l[i] * r.Size.Y); Path(p, Amber, 2.2f); Dot(p[^1], 3.4f, Pale); }
 
@@ -289,10 +358,10 @@ public sealed partial class LabSheet : Instrument
     // ---------------------------------------------------------------- the ways out
     void Ways()
     {
-        float x = W - 118, y0 = H * 0.5f - 1.5f * 122 - 14; var s = _st.Now;
+        float x = W - 118, y0 = H * 0.5f - 1.5f * 122 - 14; var s = _st.Now; var lean = _st.Test == null && _st.Sending == null && _st.Said == null ? Leans() : null; bool any = Focus.StartsWith("to");
         for (int i = 0; i < 4; i++)
         {
-            var place = (Place)i; bool cradle = i < 2; var o = new Vector2(x, y0 + i * 122); var c = cradle ? R.S.Cradles[i] : null; string no = _st.Refused(place), id = "to" + place; bool hot = s != null && _st.Sending == null && _st.Said == null && Spot(id, o, 50, () => _st.SendTo(place), 0.5f); float f = Ease(id, hot ? 1 : 0, 12), hold = HoldShare(id); bool shut = c is { Sealed: true }; var k = shut ? Alert with { A = 0.7f } : Mix(Pale with { A = 0.8f }, Amber, f);
+            var place = (Place)i; bool cradle = i < 2; var o = new Vector2(x, y0 + i * 122); var c = cradle ? R.S.Cradles[i] : null; string no = _st.Refused(place), id = "to" + place; bool hot = s != null && _st.Sending == null && _st.Said == null && Spot(id, o, 50, () => _st.SendTo(place), 0.5f), here = lean == place; float f = Ease(id, hot ? 1 : here && !any ? 0.92f : 0, 12), hold = HoldShare(id); bool shut = c is { Sealed: true }; var k = shut ? Alert with { A = 0.7f } : Mix(Pale with { A = 0.8f }, Amber, f);
             Dark(o, 58); if (shut && _shake > 0) o += new Vector2(GD.Randf() - 0.5f, GD.Randf() - 0.5f) * 9 * _shake; if (f > 0.02f) Bloom(o, 56, Amber, 0.2f * f); if (hold > 0) Arc(o, 53, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * hold, Pale, 5);
             if (cradle)
             {
@@ -300,8 +369,9 @@ public sealed partial class LabSheet : Instrument
                 if (shut) Glyph("Cross", o, 30, Alert, 3); else if (c!.Pieces.Count == 0) Glyph("Cradle", o, 27, k, 1.8f);
             }
             else { Ring(o, 36, k, 1.6f); Glyph(place.ToString(), o, 34, k, 1.8f); }
+            if (here) Ring(o, 48 + 3 * Mathf.Sin(Now * 3), Amber with { A = 0.35f + 0.25f * Mathf.Sin(Now * 3) }, 1.4f); string name = cradle ? "Cradle" : place == Place.Archive ? "Archive" : "Furnace"; if (f < 0.95f && _st.Test == null) Text(o + new Vector2(-68, 6), name, Hud.Sans, 21, Dim with { A = Dim.A * (1 - f) }, HorizontalAlignment.Right);
             if (f <= 0.05f || _st.Test != null) continue; var al = Alpha; Alpha = al * f; var t = o + new Vector2(-68, -4); bool full = cradle && no == "" && s != null; string odds = ""; double risk = 0; if (full) { (risk, var why) = R.StillHidden(s!); odds = risk > 0.004 ? $"{why}: 1 in {Math.Max(2, Math.Round(1 / risk)):0} it isn't" : why; }
-            float pw = Mathf.Max(196, Wide(odds, Hud.Sans, 19) + 28), ph = full ? c!.Pieces.Count > 0 ? 124 : 98 : 66; Plate(new Rect2(t + new Vector2(12 - pw, -32), new Vector2(pw, ph)), 0.6f); Text(t, cradle ? "Cradle" : place == Place.Archive ? "Archive" : "Furnace", Hud.SansBold, 25, Pale, HorizontalAlignment.Right);
+            float pw = Mathf.Max(196, Wide(odds, Hud.Sans, 19) + 28), ph = full ? c!.Pieces.Count > 0 ? 124 : 98 : 66; Plate(new Rect2(t + new Vector2(12 - pw, -32), new Vector2(pw, ph)), 0.6f); Text(t, name, Hud.SansBold, 25, Pale, HorizontalAlignment.Right);
             if (no != "") Text(t + new Vector2(0, 25), no, Hud.Sans, 19, Alert, HorizontalAlignment.Right);
             else if (full)
             {
@@ -316,13 +386,30 @@ public sealed partial class LabSheet : Instrument
     {
         float y = H - 236; var s = _st.Now; if (s != null && _st.Test == null && _st.Sending == null)
         {
-            var form = R.Data.Forms[s.Form].Name; string a = char.ToUpper(form[0]) + form[1..], b = R.SiteName(s.Site); float w = Wide(a, Hud.SansBold, 27) + 16 + Wide(b, Hud.Sans, 21), x = W * 0.5f - w / 2; Plate(new Rect2(x - 22, y - 30, w + 44, 68), 0.5f); x += Text(new Vector2(x, y), a, Hud.SansBold, 27, Pale) + 16; Text(new Vector2(x, y), b, Hud.Sans, 21, Pale with { A = 0.8f });
-            var site = R.Site(s.Site); double left = s.Wilts > 0 ? s.Wilts - R.Today : 999; string more = s.Spoiled ? "dead" : left < R.C.WiltWarn ? $"dying, {left:0} d" : site is { TruthKnown: true } ? "from " + R.Data.Truths[site.Truth].Name : ""; if (more != "") Text(new Vector2(W * 0.5f, y + 26), more, Hud.Sans, 19, s.Spoiled || left < R.C.WiltWarn ? Alert : Amber, HorizontalAlignment.Center);
+            var form = R.Data.Forms[s.Form].Name; string a = char.ToUpper(form[0]) + form[1..], b = R.SiteName(s.Site); double left = s.Wilts > 0 ? s.Wilts - R.Today : 999; var want = R.SampleWants(s).ToList(); var free = want.Where(q => R.Filled(q) == null).ToList();
+            string more = s.Spoiled ? "dead" : left < R.C.WiltWarn ? $"dying, {left:0} days" : free.Count > 0 ? $"for {string.Join(" or ", free.Select(q => q.ToString().ToLowerInvariant()))}, if it lives" : want.Count > 0 ? "that place at the table is filled" : ""; bool bad = s.Spoiled || left < R.C.WiltWarn;
+            float g = want.Count * 40, wa = Wide(a, Hud.SansBold, 27) + 16 + Wide(b, Hud.Sans, 21), wm = Wide(more, Hud.Sans, 19), w = Mathf.Max(wa, wm), x = W * 0.5f - (w + g) / 2; Plate(new Rect2(x - 22, y - 30, w + g + 44, 68), 0.5f);
+            for (int i = 0; i < want.Count; i++) { bool open = free.Contains(want[i]) && !bad; var o = new Vector2(x + 14 + i * 40, y + 4); if (open) Bloom(o, 26, Amber, 0.22f); Glyph("Want" + want[i], o, 28, open ? Amber : Dim, 1.9f); }
+            x += g + (g > 0 ? 6 : 0); float x1 = x + Text(new Vector2(x, y), a, Hud.SansBold, 27, Pale) + 16; Text(new Vector2(x1, y), b, Hud.Sans, 21, Pale with { A = 0.8f }); if (more != "") Text(new Vector2(x, y + 26), more, Hud.Sans, 19, bad ? Alert : free.Count > 0 ? Amber : Dim);
         }
         // the rest of the tray
         var l = R.S.Samples; float tx = W * 0.5f - (l.Count - 1) * 21; if (l.Count > 0) Plate(new Rect2(tx - 32, H - 66, (l.Count - 1) * 42 + 64, 56), 0.6f); for (int i = 0; i < l.Count; i++) { var q = l[i]; var o = new Vector2(tx + i * 42, H - 40); bool on = q.Id == s?.Id; int id = q.Id; bool hot = _st.Test == null && _st.Sending == null && Spot("tray" + id, o, 20, () => _st.Bring(id)); float f = Ease("tray" + id, on ? 1 : hot ? 0.6f : 0, 12); double left = q.Wilts > 0 ? q.Wilts - R.Today : 999; Glyph(q.Form.ToString(), o, 21 + 5 * f, q.Spoiled ? Dim : left < R.C.WiltWarn ? Alert : Mix(Dim, Amber, 0.4f + 0.6f * f), 1.6f); if (on) Line(o + new Vector2(-13, 20), o + new Vector2(13, 20), Amber, 2); }
         if (l.Count == 0 && _st.Said == null) Text(new Vector2(W / 2, H - 236), "Nothing is waiting.", Hud.Sans, 24, Pale, HorizontalAlignment.Center);
         var t2 = new Vector2(W - 60, 74); Text(t2, R.DaysLeft >= 365.25 ? $"{(int)(R.DaysLeft / 365.25)} y {(int)(R.DaysLeft % 365.25)} d" : $"{R.DaysLeft:0} d", Hud.Mono, 22, R.S.WarnedEarly ? Alert : Amber, HorizontalAlignment.Right, false); if (!R.S.Finished && R.Waiting.FirstOrDefault() is { } call) Text(t2 + new Vector2(0, 28), R.SiteName(call.Site) + " is calling", Hud.Sans, 19, Alert with { A = 0.6f + 0.4f * Mathf.Sin(Now * 5) }, HorizontalAlignment.Right);
+    }
+
+    /// <summary>The answer to a test, over the thing it was asked of, for as long as it takes to read.</summary>
+    void Seen()
+    {
+        float f = Ease("seen", _st.Answer != null ? 1 : 0, 9, 0); if (_st.Answer is not { } got || f < 0.02f) return; string words = Said(got.test, got.got); var at = _st.OnScreen(new Vector3(0, (_st.Body?.Top ?? 0.1f) + 0.045f, 0)) ?? new Vector2(W / 2, H * 0.36f); float y = Mathf.Max(120, at.Y - 26 - 8 * f), w = Wide(words, Hud.SansBold, 30);
+        var was = Alpha; Alpha = was * f; Plate(new Rect2(at.X - w / 2 - 24, y - 34, w + 48, 50), 0.5f); Text(new Vector2(at.X, y), words, Hud.SansBold, 30, Ink_(got.got) with { A = 1 }, HorizontalAlignment.Center); Alpha = was;
+    }
+
+    /// <summary>One of the five places has just been filled.</summary>
+    void Filled(Want w)
+    {
+        if (R.Filled(w) is not { } p) return; int n = R.FilledCount; float y = H * 0.80f; Plate(new Rect2(W / 2 - 230, y - 44, 460, 92), 0.45f); Text(new Vector2(W / 2, y), p.Name, Hud.SansBold, 38, Pale, HorizontalAlignment.Center); Text(new Vector2(W / 2, y + 31), n == 5 ? "All five places are filled" : $"{w} is filled. {n} of five", Hud.Sans, 22, Life, HorizontalAlignment.Center);
+        for (int i = 0; i < 5; i++) { var q = (Want)i; bool on = R.Filled(q) != null; var o = new Vector2(W / 2 + (i - 2) * 46, y - 74); if (q == w) Bloom(o, 30, Life, 0.4f); Glyph("Want" + q, o, q == w ? 34 : 26, on ? Life : Dim, 2); }
     }
 
     void Banner()

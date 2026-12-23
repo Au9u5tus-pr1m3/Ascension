@@ -120,7 +120,7 @@ public partial class Expedition : Node
     async Task FirstWalk()
     {
         if (_cold) { Stand(Stage.FirstWalk); if (WakingPod.I is { } p) { p.RoomDoorFree = true; p.RoomLight = 1; p.Frost = 0; } await Arrive("waking_pod", Ark.Places["waking_pod"].GlobalPosition + new Vector3(0, 0.02f, -1.6f), 180); }
-        Shutter(true); Lead("glass_bridge", "Go to the bridge", "Follow the lamps"); Ark.Closed.Add(("S1", "bridge_s1")); Sfx.I.Music("mus_walk", 6, -9, true);
+        Shutter(true); Lead("glass_bridge", "Go to the bridge", "Follow the lamps"); _ = Later(16, () => { if (S.Stage == Stage.FirstWalk) Hud.I.Toast(NoahBody.Real ? "Tab opens the whole ship. C looks over your shoulder." : "Tab opens the whole ship.", 7); }); Ark.Closed.Add(("S1", "bridge_s1")); Sfx.I.Music("mus_walk", 6, -9, true);
         _onEnter["S1"] = () => Say.Queue("fw_block"); _onEnter["fabrication"] = () => Say.Queue("fw_fab", "fw_body"); _onEnter["scrap_recovery"] = () => Say.Queue("fw_scrap"); _onEnter["core_s2"] = () => Say.Queue("fw_core"); _onEnter["stacks_s"] = _onEnter["stacks_p"] = () => { if (First("stacks_seen")) Say.Queue("fw_stacks", "fw_bench"); };
         _onEnter["fibre_arch"] = () => Say.Queue("fw_fibre"); _onEnter["mind_archive"] = () => Say.Queue("fw_archive"); _onEnter["approach"] = () => { Say.Clear(); Say.Queue("fw_j1"); };
         await Until(() => Ark.Here == "glass_bridge"); Ark.Goal = ""; Hud.I.Objective(""); Shutter(false); Ark.Closed.Clear(); await Wait(1.4); Sfx.I.Music("", 6);

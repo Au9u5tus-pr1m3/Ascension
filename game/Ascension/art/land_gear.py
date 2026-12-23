@@ -43,6 +43,13 @@ def lander():
     m.add(rbox(.20, .62, .66, .025, 2), 'pale', (1.12, F + 1.02, 0)); m.panel(.52, .46, (1.015, F + 1.02, 0), rot=(0, -90, 0), t=.02, amber=.5); m.add(coil(.13, .014, 5, .026, 8), 'amber', (1.10, F + 1.05, .62), rot=(0, 0, 90)); m.add(lathe([(.03, 0), (.05, .01), (.05, .13), (.065, .15), (.065, .19), (0, .19)], 20, .004), 'graphite', (1.09, F + 1.40, 1.9), rot=(70, 0, 0))
     # stern frame, with the amber line round the way out
     P = [IP(i, 3.03) + (mid(3.03) - IP(i, 3.03)) * .02 for i in (1, 2, 3, 4, 5, 6, 7, 8)]; m.add(rail(P, .16, .12, .025, 0), 'graphite'); m.part('glow_door', mid(3.0)); m.add(tube([p + (mid(3.03) - p) * .055 - [0, 0, .07] for p in P[1:-1]], .007, 8, 0), 'glow_amber'); m.body(); m.add(rbox(2.2, .06, .22, .012, 2), 'steel', (0, F - .03, 3.10))
+    # the wall round the way out: the hole in it is exactly the ramp, so nothing shows past the ramp when it is up
+    hw, ht = .985, 2.20; rect = [(hw, .0), (hw, .34), (hw, 1.46), (hw, ht), (-hw, ht), (-hw, 1.46), (-hw, .34), (-hw, .0)]; edge = [IP(i, 3.06) for i in (1, 2, 3, 4, 5, 6, 7, 8)]
+    for i in range(7):
+        a, b = edge[i] + (edge[i] - mid(3.06)) * .10, edge[i + 1] + (edge[i + 1] - mid(3.06)) * .10; c, d = V3(rect[i + 1][0], F + rect[i + 1][1], 3.06), V3(rect[i][0], F + rect[i][1], 3.06); q = np.array([a, b, c, d])
+        if np.linalg.norm(np.cross(q[2] - q[0], q[3] - q[1])) < 1e-3: continue
+        many(m, 'graphite', inw(q, mid(0))[None], .03, .010, .03); many(m, 'graphite', outw(q, mid(0))[None], .03, .010, .03)
+    m.add(rail([(hw, F - .02, 3.06), (hw, F + ht, 3.06), (-hw, F + ht, 3.06), (-hw, F - .02, 3.06)], .07, .11, .014, 0), 'steel')
     # ---------------- the window: three rings and a chin
     A = [(1.27, .50, -2.25), (1.20, 1.46, -2.25), (.76, 2.14, -2.25)]; B = [(1.20, .34, -3.25), (1.08, 1.30, -3.25), (.66, 1.86, -3.25)]; C = [(.90, .10, -4.15), (.80, .82, -4.12), (.50, 1.22, -4.05)]; D = [(.80, -.22, -3.80), (1.02, .0, -3.0)]
     up = lambda p: V3(p[0], p[1] + F, p[2]); mr = lambda p: V3(-p[0], p[1] + F, p[2]); core = V3(0, F + .9, -2.6); G = []

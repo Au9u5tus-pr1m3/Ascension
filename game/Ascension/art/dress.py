@@ -120,3 +120,4 @@ class Route:
             a = g.uniform(s0, s1 - 2.5); h = hang(s.at(a, g.uniform(-.7, .7), 3.0), s.at(a + g.uniform(1.5, 3), g.uniform(-.7, .7), 3.05), g.uniform(.1, .35)); m.add(tube(h, .012, 7, 0), 'rubber')
             for q in (h[0], h[-1]): m.add(tube([q - [0, .02, 0], q + [0, .74, 0]], .010, 7, 0), 'steel', rnd=.5); m.add(rbox(.045, .035, .045, .006), 'gun', q, rnd=.5)          # hung from the roof
         for q in np.arange(s0 + .5, s1, 1.0): m.add(plate(3.6, 1.14, .08, .05, .012), 'dark', s.at(q, 0, 3.75), rot=(90, 0, 0) if False else (90, s.yaw(q), 0))
+        from parts_shell import coffer; coffer(m, s, s0, s1)

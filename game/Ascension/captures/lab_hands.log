@@ -1,0 +1,30 @@
+gpu 
+    0.00 [hands] pass  a click takes up the cup
+    0.00 [hands] pass  nothing happens until it is held
+    0.00 [hands] pass  holding it close warms the sample
+    0.00 [hands] pass  a living film moves  · Alive, moving 0.96
+    0.00 [hands] pass  the other button puts the tool down and stays at the bench
+    0.00 [hands] pass  the 3 key takes up the press
+    0.00 [hands] pass  the pad bears down  · depth 0.33
+    0.00 [hands] pass  the trace shows what came back  · Alive
+    0.00 [hands] pass  the press goes back by itself and the answer stays  · (Press, Alive)
+    0.00 [hands] pass  the 2 key takes up the lamp
+    0.00 [hands] pass  the comb locks on the lines  · Alive, comb 0.064, lines 0.064
+    0.00 [hands] pass  and so does the lamp
+    0.00 [hands] pass  what was done is on record  · Warm Press
+    0.00 [hands] pass  a short press sends nothing
+    0.00 [hands] pass  holding it down sends it
+    0.00 [hands] pass  it takes in the Cradle  · It has taken. It is growing.
+    0.00 [hands] FAIL  the next one comes up
+    0.00 [hands] FAIL  something to press: toCradleA
+    0.00 [hands] FAIL  a missed danger seals the Cradle
+    0.00 [hands] FAIL  the tray is untouched  · 8 waiting
+    0.00 [hands] FAIL  the shoulder buttons change the sample
+    0.00 [hands] FAIL  the pad moves down the tests  ·  then 
+    0.00 [hands] FAIL  A takes up the tool  · none
+    0.00 [hands] FAIL  B puts it down
+    0.00 [hands] FAIL  too much heat kills it
+    0.00 [hands] FAIL  something to press: toFurnace
+    0.00 [hands] FAIL  the furnace takes it
+    0.00 [hands] pass  E leaves the bench
+    0.00 [hands] 11 FAILED

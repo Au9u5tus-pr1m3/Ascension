@@ -8,7 +8,7 @@ uniform float knit = 0.0; // 0 plain weave, 1 a jumper
 uniform float spirit = 0.0; // 1: a person made of light, brightest within and soft at the edge
 uniform float face_glow = 0.0; // the face is lost in light
 uniform float chin = 1.45;
-uniform vec3 blood : source_color = vec3(0.85, 0.16, 0.06);
+uniform vec3 blood : source_color = vec3(0.80, 0.34, 0.20);
 varying float part; varying vec3 rest; varying float open; varying float worn; varying vec3 rn;
 void vertex() { part = COLOR.g; open = COLOR.r; worn = COLOR.a; rest = VERTEX; rn = NORMAL; }
 vec3 bump(vec3 n, vec3 p, float h) { vec3 a = dFdx(p), b = dFdy(p), r1 = cross(b, n), r2 = cross(n, a); float d = dot(a, r1); vec3 g = sign(d) * (dFdx(h) * r1 + dFdy(h) * r2); return normalize(abs(d) * n - g); }
@@ -31,7 +31,7 @@ void fragment() {
 	float nv = clamp(dot(view_n, VIEW), 0.0, 1.0), fz = pow(1.0 - nv, 2.6), shade = mix(0.35, 1.0, open);
 	ALBEDO = col * (0.82 + 0.36 * n.r) * (0.90 + 0.2 * k.a) * mix(0.62, 1.0, open); ROUGHNESS = r; SPECULAR = sp * shade; RIM = wears ? fuzz : 0.0; RIM_TINT = 0.5;
 	AO = open; AO_LIGHT_AFFECT = 0.45;
-	if (flesh) { SSS_STRENGTH = 0.30; BACKLIGHT = blood * (0.015 + 0.10 * worn); }
+	if (flesh) { SSS_STRENGTH = 0.30; BACKLIGHT = blood * (0.010 + 0.05 * worn); }
 	EMISSION = inside_color * lit_from_inside * mix(0.25 + 1.6 * fz, 1.15, blank) * (flesh ? 1.5 : 1.0) * shade;
 	if (flesh && face_glow > 0.0) EMISSION += inside_color * face_glow * smoothstep(chin - 0.05, chin + 0.05, rest.y) * (0.55 + 0.45 * smoothstep(0.1, 0.8, nv));
 	if (spirit > 0.0) { float w = texture(noise, vec2(rest.x + rest.z, rest.y * 0.35 - clock * 0.12) * 0.9).g; EMISSION = mix(EMISSION, inside_color * (0.40 + 2.5 * smoothstep(0.05, 0.95, nv)) * (0.75 + 0.5 * w), spirit); ALBEDO *= 1.0 - 0.7 * spirit; RIM *= 1.0 - spirit; }
