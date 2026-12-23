@@ -117,15 +117,14 @@ public partial class SurveyDirector : Node
                 Stop("scan", R.Data.Scans[R.LastScan].Name); Sfx.I.Play("ui_scan_done", -6, 1, "Ui"); if (n.Text == "landing" && Once("sv_land", "sv_teach_land_1") || n.Text == "trace" && Once("sv_trace", "sv_teach_trace_1")) break;
                 if (n.Text == "nothing") Line("scan_none", true); else if (n.Text == "blurred") Line("scan_blur", true); else if (Chance(0.6)) Line("scan_" + R.LastScan switch { Scan.Atmosphere => "air", Scan.Heat => "heat", Scan.Radio => "radio", _ => "night" }, true); break;
             case "arrived": Stop("arrived", ""); Line("arrive_" + new[] { "living", "ice", "ember", "giant" }[R.S.World]); break;
-            case "launch": Sfx.I.Play("craft_launch", -4); if (here) Out(site!, true); _wentAt = Time.GetTicksMsec(); if (Speak && here && !Game.I.S.Flags.Contains("sv_launch")) Say.I.Clear(); if (!Once("sv_launch", "sv_teach_launch_1") && Chance(0.5)) Line("launch", true); break;
-            case "landed": Sfx.I.Play("craft_entry", -16); break;
+            case "launch": Craft(true, here); if (here) Out(site!, true); _wentAt = Time.GetTicksMsec(); if (Speak && here && !Game.I.S.Flags.Contains("sv_launch")) Say.I.Clear(); if (!Once("sv_launch", "sv_teach_launch_1") && Chance(0.5)) Line("launch", true); break;
             case "call": Stop("call", where); Sfx.I.Play("team_call", -4, 1, "Ui"); if (!Once("sv_call", "sv_teach_call_1") && Chance(0.35)) Line("call", true); break;
             case "event": Stop("event", where); Sfx.I.Play("team_call", -4, 1.12f, "Ui"); if (Chance(0.6)) Line("event", true); break;
             case "hurt": Stop("hurt", where); Sfx.I.Play("ui_warning", -4, 1, "Ui"); Line("hurt"); break;
             case "lost": Stop("lost", where); Sfx.I.Play("team_lost", 0, 1, "Ui"); Line("lost"); break;
             case "lifted": if (here) Out(site!, false); break;
             case "stay": Line("stay", true); break;
-            case "home": Sfx.I.Play("craft_return", -5); foreach (var c in R.S.Craft.Where(c => c.Status == CraftStatus.Damaged).ToArray()) R.Repair(c.Id); if (n.Text != "0") { Alert?.Invoke("samples", where); if (!Once("sv_lab", "sv_teach_lab_1")) Line("home", true); } else Line("homeempty", true); break;
+            case "home": Craft(false, false); foreach (var c in R.S.Craft.Where(c => c.Status == CraftStatus.Damaged).ToArray()) R.Repair(c.Id); if (n.Text != "0") { Alert?.Invoke("samples", where); if (!Once("sv_lab", "sv_teach_lab_1")) Line("home", true); } else Line("homeempty", true); break;
             case "wilt": Alert?.Invoke("samples", where); Line("wilt", true); break;
             case "fuel": Stop("fuel", ""); Sfx.I.Play("ui_warning", -8, 1, "Ui"); Line("fuel"); break;
             case "fuelno": Sfx.I.Play("ui_warning", -6, 1, "Ui"); Line("fuelno"); break;
@@ -141,6 +140,12 @@ public partial class SurveyDirector : Node
             case "recall": Stop("recall", ""); Sfx.I.Play("ui_alert", 0, 1, "Ui"); if (Speak) Say.I.Clear(); Line("recall"); break;
             case "done": Stop("done", ""); Game.I.S.Clock.DaysPerSecond = 0; if (!R.S.Recalled) Line(R.KindsHome switch { >= 3 => "donegood", > 0 => "donesome", _ => "donepoor" }); break;
         }
+    }
+    /// <summary>A craft goes or comes. By the launch bay he hears all of it; anywhere else in the ship it is a weight let go or set down, a long way off through the hull. In the lab she passes the windows and is heard there.</summary>
+    static void Craft(bool goes, bool seen)
+    {
+        if (Landing.Away) return; string at = Ark.I?.Here ?? ""; if (at is "hangar" or "crawler_bay" or "heat_exchange") { Sfx.I.Play(goes ? "craft_launch" : "craft_return", at == "hangar" ? -4 : -13); return; }
+        if (!(goes && seen && LabWindows.I is { Inside: true })) Sfx.I.Play("craft_dock", -5, goes ? 1.12f : 1, "Ship");
     }
     /// <summary>A craft drops away or comes back: past the lab's windows while he stands there, and over the world for whoever looks from the bridge.</summary>
     void Out(SiteState s, bool down)
@@ -175,7 +180,7 @@ public partial class SurveyDirector : Node
     // ---------------------------------------------------------------- orders that also move something outside
     public Act Do(Func<SurveyRules, Act> order) { var a = order(R); if (!a.Ok && a.Why != "") Sfx.I.Play("ui_back", -10, 0.8f, "Ui"); Quiet = 0; Drain(); return a; }
     /// <summary>Let the ring go. pole is in the world's own frame.</summary>
-    public Act StartPass(Scan s, Vector3 pole) { var a = Do(r => r.StartPass(s, pole.X, pole.Y, pole.Z)); if (a.Ok) Sfx.I.Play("ui_scan", -10, 1, "Ui"); return a; }
+    public Act StartPass(Scan s, Vector3 pole) { var a = Do(r => r.StartPass(s, pole.X, pole.Y, pole.Z)); return a; }
     public Act GoTo(int world) { var a = Do(r => r.GoTo(world)); if (a.Ok) Fly(); return a; }
     void Fly() { if (SpaceView.I is { } v) _ = v.GoToWorld(R.S.HeadingFor, TripSeconds); }
 

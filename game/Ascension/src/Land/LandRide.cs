@@ -81,7 +81,7 @@ public partial class LandRide : Node3D
     /// <summary>From the launch bay to the ground. bay is where the craft hangs now; up is the way out of the ground at the landing place, seen in the ship's space.</summary>
     public async Task Down(Transform3D bay, Vector3 up, bool seen, bool shipThere)
     {
-        _canSkip = seen; var s = SpaceView.I; Craft.Thrust = 0; _shakeTo = 0; _glass.Up = false; float top = s != null ? HighOver(s, bay.Origin) : 2.9e6f; Say_(shipThere ? "BAY DOOR" : "", 0, top); Vector3 x = -bay.Basis.Z, o = bay.Origin; if (shipThere)
+        _canSkip = seen; Craft.Glass.SetShaderParameter(Nm.Of("whiteout"), Bare ? new Vector3(0.62f, 0.72f, 0.80f) : Home.World.Burning ? new Vector3(0.115f, 0.078f, 0.058f) : Vector3.Zero); var s = SpaceView.I; Craft.Thrust = 0; _shakeTo = 0; _glass.Up = false; float top = s != null ? HighOver(s, bay.Origin) : 2.9e6f; Say_(shipThere ? "BAY DOOR" : "", 0, top); Vector3 x = -bay.Basis.Z, o = bay.Origin; if (shipThere)
         {
             LandTalk.Now("ld_clamps_1"); if (Hangar.I is { } h) { h.DoorHeld = true; h.BayDoor = 1; } await Wait(3.2f); Sfx.I.Play("cradle_clear", 0); _shake = 0.03f; Exterior.I?.ShowFor(true); Home.Outside_(true); Craft.Lamps = 0.35f;
         }
@@ -103,7 +103,7 @@ public partial class LandRide : Node3D
         var way = Approach(pad); _cloud = 1; _cloudTo = 1; Craft.GlobalTransform = way.At(0); _was = Craft.GlobalPosition; bool dusty = false; Craft.Thrust = 0.2f; _engineTo = -22; float g = pad.Origin.Y;
         await Run(way.Length, t =>
         {
-            var p = way.At(t); Craft.GlobalTransform = p; float high = p.Origin.Y - g; Say_(high > 1080 ? Bare ? "PLAIN" : "CLOUD" : high > 160 ? "APPROACH" : "SURFACE", 0.60f + 0.40f * t / way.Length, high * (high > 900 ? 1 + 3.2f * Smooth((high - 900) / 1800) : 1), -1, true); if (Bare) { _fire = _fireTo = 0; _cloudTo = t < 1.4f ? 1 : t < 3.4f ? 0.45f : 0; _airTo = t < 3 ? -14 : -60; _shakeTo = t < 3 ? 0.007f : high > 200 ? 0.0012f : 0.0035f; if (t > 5) LandTalk.Now("ld_plain_1", 1); } else { _fireTo = t < 1.6f ? 0.8f : 0; if (t > 1.6f) _fire = Mathf.MoveToward(_fire, 0, D * 0.4f); _cloudTo = high > 1330 ? 1 : high > 1080 ? 0.72f + 0.2f * Mathf.Sin(t * 2.3f) : 0; _airTo = high > 1000 ? -10 : Mathf.Lerp(-32, -14, Mathf.Clamp(high / 600, 0, 1)); _shakeTo = high > 1000 ? 0.008f : high > 200 ? 0.0028f : 0.004f; if (t > 4) LandTalk.Now("ld_cloud_1", 1); } if (high < 800) LandTalk.Now("ld_ground_1", 3);
+            var p = way.At(t); Craft.GlobalTransform = p; float high = p.Origin.Y - g; Say_(high > 1080 ? Bare ? "PLAIN" : "CLOUD" : high > 160 ? "APPROACH" : "SURFACE", 0.60f + 0.40f * t / way.Length, high * (high > 900 ? 1 + 3.2f * Smooth((high - 900) / 1800) : 1), -1, true); if (Bare) { _fire = _fireTo = 0; _cloudTo = t < 1.4f ? 1 : t < 3.4f ? 0.45f : 0; _airTo = t < 3 ? -14 : -60; _shakeTo = t < 3 ? 0.007f : high > 200 ? 0.0012f : 0.0035f; if (t > 5) LandTalk.Now("ld_plain_1", 1); } else { _fireTo = t < 1.6f ? 0.8f : 0; if (t > 1.6f) _fire = Mathf.MoveToward(_fire, 0, D * 0.4f); _cloudTo = high > 1330 ? 1 : high > 1080 ? 0.72f + 0.2f * Mathf.Sin(t * 2.3f) : 0; _airTo = high > 1000 ? -10 : Mathf.Lerp(-32, -14, Mathf.Clamp(high / 600, 0, 1)); _shakeTo = high > 1000 ? 0.008f : high > 200 ? 0.0028f : 0.004f; if (t > 4) LandTalk.Now(Home.World.Burning ? "ld_cloud_ember_1" : "ld_cloud_1", 1); } if (high < 800) LandTalk.Now("ld_ground_1", 3);
             Craft.Thrust = high > 300 ? 0.22f : high > 120 ? 0.42f : high > 1.5f ? 0.86f : 0.45f; _engineTo = high > 300 ? -20 : high > 120 ? -11 : -4; if (high < 24) { if (!dusty) { dusty = true; Blow(true); } if (_dust != null) _dust.AmountRatio = Mathf.Clamp(1.1f - high / 26, 0.05f, 1); Craft.Glass.SetShaderParameter(Nm.Of("dust"), Mathf.Clamp(0.62f - high / 24, 0, 0.55f)); }
         });
         if (_skip) { await Hud.I.Fade(1, 0.35f); _fire = _fireTo = _cloud = _cloudTo = 0; Craft.GlobalTransform = pad; }
@@ -137,7 +137,7 @@ public partial class LandRide : Node3D
     void Blow(bool on)
     {
         if (!on) { if (_dust is { } q) { q.Emitting = false; _dust = null; GetTree().CreateTimer(6, false).Timeout += () => { if (IsInstanceValid(q)) q.QueueFree(); }; } return; }
-        if (Home.Fx is not { } fx) return; _dust = fx.Puffs(130, 2.6f, 1.6f, 7.5f, 7, 15, 86, Vector3.Up, 0.2f, 1.6f, Home.World.Kind switch { WorldKind.Ice => new Color(0.66f, 0.74f, 0.80f), WorldKind.Ember => new Color(0.10f, 0.09f, 0.085f), _ => new Color(0.27f, 0.235f, 0.19f) }, 0.55f, false, 1.4f, null, 1.2f, 2.6f); Home.AddChild(_dust); _dust.GlobalPosition = Home.Pad.Origin + new Vector3(0, 0.5f, 0);
+        if (Home.Fx is not { } fx) return; _dust = fx.Puffs(130, 2.6f, 1.6f, 7.5f, 7, 15, 86, Vector3.Up, 0.2f, 1.6f, Home.World.Kind switch { WorldKind.Ice => new Color(0.66f, 0.74f, 0.80f), WorldKind.Ember => new Color(0.12f, 0.10f, 0.09f), _ => new Color(0.27f, 0.235f, 0.19f) }, 0.55f, false, 1.4f, null, 1.2f, 2.6f); Home.AddChild(_dust); _dust.GlobalPosition = Home.Pad.Origin + new Vector3(0, 0.5f, 0);
     }
 
     /// <summary>From the ground back to the bay. Leaves the screen black.</summary>

@@ -5,6 +5,7 @@ His words are in `tracking/REVIEW.md`, the build plan in `docs/build/PASS2.md`. 
 ## Story
 - **Mira is not mentioned.** The secret group is Lumen, and only Lumen is spoken of. One sealed Lumen cylinder stands on the shelf in Noah's room. It opens when the work is done.
 - **Noah's face is shown.** He is the man in `concepts/noah/`: pearl skin, silver seams, gold lines at the right temple, amber eyes. He is Lumen's guest and does not know them.
+- **Noah's skin is skin** (Praj, 23 Dec 2026, 19:20, overrides the pearl): it looks like living skin with synthetic elements in it, not porcelain. He is more muscular than in the pictures, with wide lats and a narrow waist. The face stays the face in the pictures.
 
 ## Playing
 - **E** starts, sits, stands and leaves everything. **Esc** is the menu and nothing else. The left mouse button works things. **C** looks over his shoulder. **Tab** is the whole ship, **V** the ship from outside.

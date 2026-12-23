@@ -12,10 +12,12 @@ namespace Ascension;
 public partial class Landing : Node3D
 {
     static Landing? _i; public static Landing I { get { if (_i == null || !IsInstanceValid(_i)) { _i = new Landing { Name = "Landing" }; ((Node?)ArkScene.I ?? ((SceneTree)Engine.GetMainLoop()).CurrentScene).AddChild(_i); } return _i; } }
-    [System.Runtime.CompilerServices.ModuleInitializer] internal static void Open() { Landfall.Go = (s, h) => I.Go(s, h); _ = Watch(); }
-    // the machines' own eyes work only over ground that is built; over the other worlds the table plays them itself
+    /// <summary>The worlds over which the drone's and the crawler's own eyes have been tried; elsewhere the table plays those two over its small relief.</summary>
+    static readonly HashSet<int> Eyed = new() { 0 };
+    // built: the living coast, the ice moon and the ember world
+    [System.Runtime.CompilerServices.ModuleInitializer] internal static void Open() { Landfall.Go = (s, h) => I.Go(s, h); foreach (int w in new[] { 0, 1, 2 }) Landfall.Worlds.Add(w); _ = Watch(); }
     static async Task Watch() { SceneTree? t = null; for (int i = 0; i < 900 && t == null; i++) { await Task.Delay(100).ConfigureAwait(false); try { t = Engine.GetMainLoop() as SceneTree; } catch (Exception) { } } if (t != null) Callable.From(() => { t.ProcessFrame += Eyes; }).CallDeferred(); }
-    static void Eyes() { if (SurveyTable.I is not { } t || !IsInstanceValid(t) || _i is { _away: true }) return; bool built = SurveyDirector.I?.R.Site(t.Site) is not { } s || Landfall.Worlds.Contains(s.World); foreach (var h in new[] { How.Crawler, How.Drone }) if (built) Landfall.Plays.Add(h); else Landfall.Plays.Remove(h); }
+    static void Eyes() { if (SurveyTable.I is not { } t || !IsInstanceValid(t) || _i is { _away: true }) return; bool own = SurveyDirector.I?.R.Site(t.Site) is not { } s || Eyed.Contains(s.World); if (own == Landfall.Plays.Contains(How.Drone)) return; foreach (var h in new[] { How.Crawler, How.Drone }) if (own) Landfall.Plays.Add(h); else Landfall.Plays.Remove(h); }
     /// <summary>He is away from the ship.</summary>
     public static bool Away => _i != null && IsInstanceValid(_i) && _i._away; bool _away;
     public LandWorld World { get; private set; } = null!; public LandCraft Craft { get; private set; } = null!; public LandVisit? Visit { get; private set; } public LandRide Ride { get; private set; } = null!; public LandFx? Fx => Visit?.Fx; public LandTale? Last { get; private set; }
@@ -31,6 +33,8 @@ public partial class Landing : Node3D
     public async Task<LandingResult> Go(SiteState site, How how)
     {
         if (how != How.OnFoot) return await Through(site, how); _now = site; if (_away) throw new InvalidOperationException("already on the ground"); _away = true; bool hold = Game.I.HoldClock; Game.I.HoldClock = true; var n = Noah.I; var env = n.Eye.Environment; bool behind = n.Behind; var stood = n.GlobalPosition; var look = n.Look; Hud.I.FadeNow(1); Say.I.Clear(); LandTalk.Fresh(); AddChild(new LandSign { Name = "Sign" });
+        // if he saves and leaves while he is down there, the craft must not stay away for ever: in that save she is home again, empty, and being made ready
+        if (SurveyDirector.I is { Begun: true } sd) foreach (var c in sd.R.S.Craft) if (c.Status == CraftStatus.Out && sd.R.S.Teams.All(t => t.Craft != c.Id)) { c.Status = CraftStatus.Turnaround; c.From = Game.I.S.Clock.Days; c.Until = c.From + sd.R.C.Turnaround; }
         // nothing of the ship may answer to his keys while he is away: only the menu
         ArkScene.I?.SetProcess(false); if (ArkScene.I is { } ship) foreach (var c in ship.GetChildren()) if (c is MiniMap or ShipMap or global::Ascension.Outside or Sleeper or Jobs or SurveyMarks) Sleep_(c, _early);
         try
@@ -78,6 +82,8 @@ public partial class Landing : Node3D
     void First() { string k = "land_seen_" + World.Kind; if (Game.I.S.Heard.Add(k) && Sfx.I.Find("mus_land") != null) Sfx.I.Music("mus_land", 0.6f, -5); }
     int _number = 100000; int Number() => SurveyDirector.I is { } d ? d.R.S.NextId++ : ++_number;
     async Task Ready_() { if (_build is { } b) await b; }
+    /// <summary>On the way he looks through his own eyes: the cabin has no room for more.</summary>
+    public override void _Process(double delta) { if (_away && Visit == null && Noah.I is { Behind: true } n) n.Behind = false; }
     SignalAwaiter Frame() => ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); async Task Frames(int k) { for (int i = 0; i < k; i++) await Frame(); }
     async Task Walk(Vector3 to, float most) { var n = Noah.I; while (most > 0) { most -= LandTime.Of(this); var v = (to - n.GlobalPosition) with { Y = 0 }; if (v.Length() < 0.2f) break; n.Look = new Vector2(Mathf.LerpAngle(n.Look.X, Mathf.Atan2(-v.X, -v.Z), 0.12f), n.Look.Y * 0.95f); n.Drive = new Vector2(0, -1); await Frame(); } n.Drive = null; }
 

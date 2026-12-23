@@ -45,7 +45,7 @@ public sealed class LandLook
     /// <summary>Hand this frame's numbers to the shaders.</summary>
     public void Push()
     {
-        void V(string n, float x, float y, float z, float w) => RenderingServer.GlobalShaderParameterSet(n, new Vector4(x, y, z, w));
+        void V(string n, float x, float y, float z, float w) => RenderingServer.GlobalShaderParameterSet(Nm.Of(n), new Vector4(x, y, z, w));
         V("land_star", Star.X, Star.Y, Star.Z, StarShare * (1 - 0.62f * Mathf.Max(Storm, Dark))); V("land_star_col", StarColour.R, StarColour.G, StarColour.B, StarWide); V("land_haze", Haze.X * (1 + 9f * Murk), Haze.Y, Mathf.Clamp(Haze.Z + 0.6f * Mathf.Max(Storm, Murk), 0, 1), Haze.W); V("land_mist", Mist.X, Mist.Y, Mist.Z, Mist.W); V("land_wind", WindWay.X, WindWay.Y, Wind, Blown); V("land_cam", Eye.X, Eye.Y, Eye.Z, EyeUp); V("land_feet", Feet.X, Feet.Y, Feet.Z, HasFeet); V("land_sea", Sea, Swell, WetLine, HasSea ? 1 : 0); V("land_cloud", CloudAt.X, CloudAt.Y, Cover, Storm);
         V("land_pulse", Pulse.X, Pulse.Y, Pulse.Z, Pulse.W); V("land_mood", Dark, Rain, Flash, Chill); V("land_front", Front.X, Front.Y, Front.Z, Front.W);
         RenderingServer.GlobalShaderParameterSet(Nm.Of("land_clock"), (float)(Clock % 7200.0));

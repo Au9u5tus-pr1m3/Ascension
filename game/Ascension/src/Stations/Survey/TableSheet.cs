@@ -27,6 +27,8 @@ public partial class TableSheet : Instrument
     protected override bool SpaceFires => _t.Showing != SurveyTable.Card.None;
     protected override bool Captured => _t.Lens >= 0;
     protected override string Prefer => _main;
+    /// <summary>What stands on the table is brass and glass, and sounds like it.</summary>
+    protected override bool Rings(string id) => !(id.StartsWith("lens") || id.StartsWith("craft") || id.StartsWith("site") || id.StartsWith("world") || id.StartsWith("jar") || id is "fuel" or "days");
     static int Num(string f, string head) => f.StartsWith(head) && int.TryParse(f.AsSpan(head.Length), out var n) ? n : -1;
     protected override void Digit(int n) { if (_t.Showing != SurveyTable.Card.None) Press("c" + (n - 1)); else _t.TakeLens(n - 1); }
 

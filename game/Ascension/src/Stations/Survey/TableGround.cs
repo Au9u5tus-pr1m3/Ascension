@@ -22,7 +22,7 @@ public partial class TableGround : Node3D
     /// <summary>The last thing that happened, for the words over the table: what, which, and how long ago.</summary>
     public (string What, int Id, float Age) Last { get; private set; } = ("", 0, 99);
 
-    readonly SurveyTable _t = null!; readonly Dictionary<int, Task<GroundPlan>> _made = new(); static LandData? _land; MeshInstance3D _slab = null!; ShaderMaterial _m = null!; Node3D _scout = null!, _crawler = null!; SpotLight3D _lamp = null!; MeshInstance3D _beam = null!; Spark _dot = null!; readonly Spark[] _way = new Spark[26]; CraftPiece? _craft; Image _seen = null!; ImageTexture _seenT = null!; byte[] _mask = new byte[M * M]; const int M = 96; float _clock, _gait, _tick, _pressed; Vector2 _aim; bool _asked; readonly List<(Node3D n, Transform3D rest, float phase)> _legs = new();
+    readonly SurveyTable _t = null!; readonly Dictionary<int, Task<GroundPlan>> _made = new(); static LandData? _land; MeshInstance3D _slab = null!; ShaderMaterial _m = null!; Node3D _scout = null!, _crawler = null!; SpotLight3D _lamp = null!; MeshInstance3D _beam = null!; Spark _dot = null!; readonly Spark[] _way = new Spark[26]; CraftPiece? _craft; Image _seen = null!; ImageTexture _seenT = null!; byte[] _mask = new byte[M * M]; const int M = 96; float _clock, _gait, _pressed; Vector2 _aim; bool _asked; readonly List<(Node3D n, Transform3D rest, float phase)> _legs = new();
     const uint Own = 1u << 19;
     public TableGround() { } public TableGround(SurveyTable t) => _t = t;
     LabTable T => _t.T; static LandData Land => _land ??= LandData.Parse(Godot.FileAccess.GetFileAsString("res://data/land.json"));
@@ -81,6 +81,8 @@ public partial class TableGround : Node3D
     // ------------------------------------------------ playing
     /// <summary>He has asked to be let go: what has been found so far counts.</summary>
     public void CallOff() => _asked = true;
+    /// <summary>The scout's own body, for its hum.</summary>
+    public Node3D Drone => _scout;
     /// <summary>For scripts: where the light should go, or the crawler. Metres on the ground. Null gives it back to the hand.</summary>
     public Vector2? Steer;
     public async Task<LandingResult> Play(SiteState s, How how, int cases, CraftFit fit)
@@ -88,28 +90,29 @@ public partial class TableGround : Node3D
         Open = true; Waiting = true; _asked = false; _up = 0; Show = 0; Scout = null; Crawl = null; Plan = null; try
         {
             var making = Prepare(s); ulong t0 = Time.GetTicksMsec(); while (!making.IsCompleted) { await Frame(); if (Time.GetTicksMsec() - t0 > 40000) throw new TimeoutException("the ground was never made"); } var ground = await making; Keep_(ground); Plan = ground.Again(Copy(s)); Waiting = false; Fresh(s.Scouted || s.Visits > 2); foreach (var q in Plan.Spots) q.Seen = q.Seen || how == How.Crawler && s.Scouted && q.Find.Marked; Visible = true;
-            if (how == How.Drone) { Scout = new ScoutRun(Plan); _scout.Visible = true; } else { Crawl = new CrawlRun(Plan, cases); _crawler.Visible = true; } if (how != How.Drone) { _craft = new CraftPiece(fit); AddChild(_craft); } _aim = new Vector2(0, Plan.R * 0.2f); Sfx.I.Play("ui_scan", -7, 0.7f, "Ui");
-            while (Show < 1) { Show = Mathf.Min(1, Show + await Frame() / 1.5f); Draw(0); } float held = 0; SurveyDirector.I!.Once(how == How.Drone ? "sv_fly" : "sv_lead", how == How.Drone ? "sv_teach_fly_1" : "sv_teach_lead_1");
-            while (!(Scout?.Over ?? Crawl!.Over) && !_asked) { float d = await Frame(); if (GetTree().Paused) continue; Hand(d, ref held); Draw(d); }
+            if (how == How.Drone) { Scout = new ScoutRun(Plan); _scout.Visible = true; } else { Crawl = new CrawlRun(Plan, cases); _crawler.Visible = true; } if (how != How.Drone) { _craft = new CraftPiece(fit); AddChild(_craft); } _aim = new Vector2(0, Plan.R * 0.2f);
+            while (Show < 1) { Show = Mathf.Min(1, Show + await Frame() / 1.5f); Draw(0); } SurveyDirector.I!.Once(how == How.Drone ? "sv_fly" : "sv_lead", how == How.Drone ? "sv_teach_fly_1" : "sv_teach_lead_1");
+            while (!(Scout?.Over ?? Crawl!.Over) && !_asked) { float d = await Frame(); if (GetTree().Paused) continue; Hand(d); Draw(d); }
             var r = Scout?.Result(_asked) ?? Crawl!.Result(_asked); Sfx.I.Play(r.Harm >= 0.5 ? "ui_warning" : "ui_complete", -8, 1, "Ui"); for (float w = 0; w < 1.1f;) { w += await Frame(); Draw(0); } while (Show > 0) { Show = Mathf.Max(0, Show - await Frame() / 0.9f); Draw(0); } return r;
         }
         finally { if (IsInstanceValid(this)) { Open = Waiting = false; Visible = false; Show = 0; Scout = null; Crawl = null; Steer = null; } }
     }
     async Task<float> Frame() { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (!IsInsideTree() || !_t.Active) throw new OperationCanceledException(); return (float)Math.Min(0.05, GetProcessDeltaTime()); }
 
-    void Hand(float d, ref float held)
+    void Hand(float d)
     {
         var cam = GetViewport().GetCamera3D(); var m = GetViewport().GetMousePosition(); var stick = Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")); if (Steer is { } st) _aim = st; else if (Instrument.Pad || stick.LengthSquared() > 0.02f) { var from = Scout != null ? new Vector2(Scout.X, Scout.Z) : new Vector2(Crawl!.X, Crawl.Z); var e = cam.GlobalBasis; var x = new Vector2(e.X.X, e.X.Z).Normalized(); var z = new Vector2(-x.Y, x.X); _aim = from + (x * stick.X + z * stick.Y) * Plan!.R * (Scout != null ? 0.30f : 0.16f); } else if (Under(cam.ProjectRayOrigin(m), cam.ProjectRayNormal(m)) is { } p) _aim = p;
         if (Input.IsActionJustPressed(Nm.Of("leave")) || Input.IsActionJustPressed(Nm.Of("grab_alt")) || Input.IsActionJustPressed(Nm.Of("cancel"))) { _asked = true; return; }
-        if (Scout is { } s) { s.Step(d, _aim.X, _aim.Y); Light(s.X, s.Z, s.Beam); while (s.Notes.TryDequeue(out var n)) Heard(n.What, n.Id); _tick -= d * (0.4f + 6.5f * s.Near * s.Near); if (_tick <= 0) { _tick = 1; if (s.Near > 0.05f) Sfx.I.Play("ui_tick", -20 + 9 * s.Near, 0.9f + 0.7f * s.Near, "Ui"); } }
+        if (Scout is { } s) { s.Step(d, _aim.X, _aim.Y); Light(s.X, s.Z, s.Beam); while (s.Notes.TryDequeue(out var n)) Heard(n.What, n.Id); }
         else if (Crawl is { } c)
         {
-            bool on = Steer != null || Input.IsActionPressed(Nm.Of("grab")) || Input.IsActionPressed(Nm.Of("confirm")) || stick.LengthSquared() > 0.1f; _pressed -= d; if (on && _pressed <= 0) { _pressed = 0.14f; c.Go(_aim.X, _aim.Y); } if (!on) _pressed = 0; c.Step(d, on); Light(c.X, c.Z, c.Lamp); while (c.Notes.TryDequeue(out var n)) Heard(n.What, n.Id); if (c.Moving) { held += d; if (held > 0.26f) { held = 0; Sfx.I.Play("crawl_step", -21, 1.5f); } }
+            bool on = Steer != null || Input.IsActionPressed(Nm.Of("grab")) || Input.IsActionPressed(Nm.Of("confirm")) || stick.LengthSquared() > 0.1f; _pressed -= d; if (on && _pressed <= 0) { _pressed = 0.14f; c.Go(_aim.X, _aim.Y); } if (!on) _pressed = 0; c.Step(d, on); Light(c.X, c.Z, c.Lamp); while (c.Notes.TryDequeue(out var n)) Heard(n.What, n.Id);
         }
     }
     void Heard(string what, int id)
     {
-        Last = (what, id, 0); switch (what) { case "find": Sfx.I.Play("ui_lock", -7, 1.1f, "Ui"); break; case "danger": Sfx.I.Play("ui_warning", -13, 1.1f, "Ui"); break; case "took": Sfx.I.Play("sample_drop", -3); Sfx.I.Play("ui_select", -8, 1, "Ui"); break; case "bitten": case "ice": Sfx.I.Play("hull_groan", -6, 1.6f); Sfx.I.Play("ui_alert", -9, 1, "Ui"); break; case "hurt": Sfx.I.Play("ui_alert", -11, 1, "Ui"); break; case "full": Sfx.I.Play("ui_objective", -10, 1, "Ui"); break; }
+        Last = (what, id, 0); var p = Plan!; var spot = p.Spots.FirstOrDefault(q => q.Find.Id == id); var bad = what == "danger" ? p.Perils.FirstOrDefault(q => (int)q.Kind == id) : null;
+        _t.Voice.Met(what, bad != null ? On(bad.X, bad.Z) : what is "find" or "took" && spot != null ? On(spot.X, spot.Z) : Crawl is { } c ? On(c.X, c.Z) : GlobalPosition);
     }
 
     /// <summary>Everything as it stands now.</summary>

@@ -11,10 +11,10 @@ public partial class LandIce : Node3D
     /// <summary>The ground has just been shaken from somewhere: how hard it is felt where he stands.</summary>
     public Action<float>? Felt; public float Breath { get; private set; }
 
-    public void Start() { _r.Seed = World.Seed ^ 313; Vent(); Window(); Choir(); }
+    public async Task Start(Func<Task> beat) { _r.Seed = World.Seed ^ 313; LandWorld.Piece = "vent"; Vent(); await beat(); LandWorld.Piece = "window"; Window(); await beat(); LandWorld.Piece = "choir"; Choir(); }
 
     // ------------------------------------------------ the vent
-    ShaderMaterial? _plume; Vector3 _vent; AudioStreamPlayer3D? _roar; float _next = 5, _surge = 99; GpuParticles3D? _glint; const float High = 250;
+    ShaderMaterial? _plume; Vector3 _vent; AudioStreamPlayer3D? _roar; float _next = 5, _surge = 99; GpuParticles3D? _glint; const float High = 250; float _duskIn, _duskTo = -1000, _dusk = -1000;
     void Vent()
     {
         if (R.Marks.Find(m => m.What == "vent") is not { } m) return; _vent = new Vector3(m.X, m.Y - 1, m.Z); _plume = L.Make("geyser"); if (LandLook.Pic<Texture3D>("cloud3.jpg") is { } c) _plume.SetShaderParameter(Nm.Of("cloud3"), c); _plume.SetShaderParameter(Nm.Of("foot"), _vent); _plume.SetShaderParameter(Nm.Of("high"), High); float w = 150;
@@ -26,13 +26,16 @@ public partial class LandIce : Node3D
     void Breathe(float d, Vector3 eye)
     {
         if (_plume == null) return; _next -= d; _surge += d; float near = eye.DistanceTo(_vent); if (_next < 0) { _next = _r.RandfRange(15, 24) * (1 - 0.45f * World.Worry); _surge = 0; LandEar.At("land_surge", this, _vent + new Vector3(0, 3, 0), 3, _r.RandfRange(0.92f, 1.06f), 34, 700); float felt = Mathf.Clamp(1 - near / 150, 0, 1); Felt?.Invoke(0.020f * felt * felt + 0.0018f); }
-        float up = Relief.Ease(0, 1.6f, _surge) * Mathf.Exp(-Mathf.Max(0, _surge - 2.5f) * 0.22f); Breath = 0.34f + 0.66f * up + 0.25f * World.Worry; _plume.SetShaderParameter(Nm.Of("power"), Mathf.Min(1.15f, Breath)); _plume.SetShaderParameter(Nm.Of("dusk"), World.DuskAt(_vent)); if (_roar != null) { _roar.VolumeDb = -13 + 12 * up; _roar.PitchScale = 0.92f + 0.14f * up; }
+        float up = Relief.Ease(0, 1.6f, _surge) * Mathf.Exp(-Mathf.Max(0, _surge - 2.5f) * 0.22f); Breath = 0.34f + 0.66f * up + 0.25f * World.Worry; _plume.SetShaderParameter(Nm.Of("power"), Mathf.Min(1.15f, Breath)); if ((_duskIn -= d) < 0) { _duskIn = 0.7f; _duskTo = World.DuskAt(_vent); } _dusk = Mathf.Lerp(_dusk < -900 ? _duskTo : _dusk, _duskTo, 1 - Mathf.Exp(-d * 1.5f)); _plume.SetShaderParameter(Nm.Of("dusk"), _dusk); if (_roar != null) { _roar.VolumeDb = -13 + 12 * up; _roar.PitchScale = 0.92f + 0.14f * up; }
         if (_glint != null) { float k = Mathf.Clamp(1.15f - near / 130, 0, 1); _glint.GlobalPosition = eye + new Vector3(0, 1.5f, 0); bool on = k > 0.02f; if (_glint.Emitting != on) _glint.Emitting = on; if (on) _glint.AmountRatio = k; }
     }
 
     // ------------------------------------------------ the window
     ShaderMaterial? _glass; Vector3 _win; float _wide, _woken, _swimAt = 14, _swim = -1, _swimLong = 1, _still; Vector2 _from, _to; float _deep; Vector3 _was; /// <summary>He has stood still on it long enough for something to come and look.</summary>
     public bool Met { get; private set; }
+    /// <summary>He stands on the clear ice itself.</summary>
+    public bool OnGlass(Vector3 f) => _glass != null && new Vector2(f.X - _win.X, f.Z - _win.Z).Length() < _wide * 0.92f && Mathf.Abs(f.Y - _win.Y) < 1; /// <summary>For pictures: let the vent blow now.</summary>
+    public void Surge() { _next = 20; _surge = 1.4f; } public void Pass(float at) { _swim = at; _swimLong = 1e6f; _deep = 6; _from = new Vector2(_win.X - 50, _win.Z - 30); _to = new Vector2(_win.X + 50, _win.Z + 30); }
     void Window()
     {
         if (R.Marks.Find(m => m.What == "window") is not { } m) return; _wide = m.Size; _win = new Vector3(m.X, m.Y + 0.035f, m.Z); _glass = L.Make("window"); LandIceSkin.Give(_glass, World); _glass.SetShaderParameter(Nm.Of("middle"), _win); _glass.SetShaderParameter(Nm.Of("wide"), _wide); if (LandLook.Pic<Texture2D>("swimmer.png") is { } p) _glass.SetShaderParameter(Nm.Of("shape"), p); const int A = 72, B = 12; var v = new List<Vector3>(); var n = new List<Vector3>(); var ix = new List<int>(); v.Add(Vector3.Zero); n.Add(Vector3.Up); for (int b = 1; b <= B; b++) for (int a = 0; a < A; a++) { float r = _wide * 1.12f * b / B, q = a * Mathf.Tau / A; float x = Mathf.Cos(q) * r, z = Mathf.Sin(q) * r; v.Add(new Vector3(x, Mathf.Max(0, R.Near(_win.X + x, _win.Z + z) + 0.035f - _win.Y), z)); n.Add(Vector3.Up); }

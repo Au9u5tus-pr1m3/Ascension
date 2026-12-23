@@ -30,6 +30,16 @@ public static class LandFinds
         return (finds, places);
     }
 
+    /// <summary>Whatever would lie against a stone is moved to the nearest clear ground, so that he can kneel to it. The same for whoever looks: on foot, from the air or from the crawler.</summary>
+    public static void Settle(List<FindSpot> finds, IReadOnlyList<Stand> stands, Relief r)
+    {
+        var near = new List<(float X, float Z, float W)>(); foreach (var f in finds)
+        {
+            if (f.Find.Deep || f.Find.Form == Form.Swimmer) continue; near.Clear(); foreach (var s in stands) { float w = LandWay.Wide(s); if (w <= 0) continue; float dx = s.X - f.X, dz = s.Z - f.Z; if (dx * dx + dz * dz < (w + 7) * (w + 7)) near.Add((s.X, s.Z, w)); }
+            bool Free(float x, float z) { foreach (var (sx, sz, w) in near) { float dx = sx - x, dz = sz - z, m = w * 0.9f + 0.75f; if (dx * dx + dz * dz < m * m) return false; } var (gx, gz) = r.Grade(x, z, 1f); return gx * gx + gz * gz < 0.36f && (r.Pool(x, z) == null || r.Pool(f.X, f.Z) != null) && (r.Sea < -900 || r.Near(x, z) > r.Sea + 0.15f); }
+            if (Free(f.X, f.Z)) continue; bool done = false; for (float d = 0.7f; d < 6 && !done; d += 0.6f) for (int i = 0; i < 14; i++) { float a = i * 0.4488f + f.Id * 1.7f, x = f.X + MathF.Cos(a) * d, z = f.Z + MathF.Sin(a) * d; if (!Free(x, z)) continue; f.X = x; f.Z = z; f.Y = r.Near(x, z); done = true; break; }
+        }
+    }
     /// <summary>A spot near here where he can stand beside the thing: not too steep, dry, or at the water's edge for what swims.</summary>
     static (float x, float z)? Stand(Relief r, Rng g, float x, float z, float round, Form form)
     {

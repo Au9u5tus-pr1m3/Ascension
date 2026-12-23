@@ -16,7 +16,7 @@ vec3 plain_far(vec2 p, float foot) {
 void sky() {
 	vec3 d = EYEDIR; vec3 c = vec3(0.0); Ray k = plain(d, AT_CUBEMAP_PASS ? 0.012 : px); float h = max(land_cam.y - level, 0.5), hz = -sqrt(2.0 * h / bulk);
 	if (d.y > hz) {
-		if (AT_CUBEMAP_PASS) c = vec3(0.0016, 0.0020, 0.0030); else { c = sky_far(k) * 0.8 + glare(d, land_star.xyz, k.px, land_star_col.a * 0.92, 46.0, 7.0, vec3(1.0, 0.62, 0.32)) * 0.70; }
+		if (AT_CUBEMAP_PASS) c = vec3(0.0016, 0.0020, 0.0030); else { c = sky_far(k) * 0.62 + glare(d, land_star.xyz, k.px, land_star_col.a * 0.92, 46.0, 7.0, vec3(1.0, 0.62, 0.32)) * 0.70; }
 		if (globe_at.w > 0.0) { vec4 g = living_world(globe_at.xyz, globe_turn, d, land_star.xyz, k.px, AT_CUBEMAP_PASS ? 4 : 10, !AT_CUBEMAP_PASS); c = c * (1.0 - g.a) + g.rgb; }
 		// other vents, far out: thin fans of ice dust, brightest near the star
 		float az = atan(d.x, d.z); for (int i = 0; i < 5; i++) { vec4 v = plumes[i]; if (v.w <= 0.0) continue; float x = az - v.x; x = abs(x) > PI ? x - TAU * sign(x) : x; float y = (d.y - hz) / v.y; if (y < 0.0 || y > 1.3 || abs(x) > v.z * 3.0) continue; float wd = v.z * (0.05 + 0.75 * y + 0.35 * y * y), n = textureLod(noise4, vec2(x / wd * 0.13 + float(i) * 0.31, y * 0.34 - land_clock * 0.006), 0.0).r * 0.65 + textureLod(noise4, vec2(x / wd * 0.34 + float(i) * 0.17, y * 0.9 - land_clock * 0.013), 0.0).g * 0.5; float f = exp(-1.8 * x * x / (wd * wd)) * pow(max(1.0 - y / 1.3, 0.0), 1.5) * (0.25 + 1.2 * n) * (0.10 / (0.10 + y)); float mu = max(dot(d, land_star.xyz), 0.0); c += land_star_col.rgb * vec3(0.72, 0.86, 1.0) * f * v.w * (0.13 + 0.8 * pow(mu, 5.0)); }

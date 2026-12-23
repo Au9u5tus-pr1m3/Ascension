@@ -39,6 +39,8 @@ public sealed class Relief
     public readonly byte[] Cover = new byte[CN * CN * 4];
     /// <summary>Still water: height of its surface, or below -900 where there is none. Same cells as Cover, but at the half-metre of H.</summary>
     public readonly float[] Water = new float[M * M];
+    /// <summary>What stands in the hollows is not water but running rock; and the line the river of it takes, when there is one.</summary>
+    public bool Fire; public (float X, float Z)[] River = Array.Empty<(float, float)>();
     /// <summary>Where stone has settled out of warm water: the pale rims of the pools. One square metre a cell.</summary>
     public readonly byte[] Crust = new byte[CN * CN];
     public readonly List<Trail> Paths = new(); public Trail? Stream; public readonly List<Mark> Marks = new();

@@ -16,6 +16,8 @@ public partial class SurveyTable : Station
     public LabTable T => Hall.Table; public LabGlobe G => T.Globe;
     public TableSheet Sheet { get; private set; } = null!;
     public LabStation? Bench;
+    /// <summary>What the table sounds like.</summary>
+    public TableVoice Voice { get; private set; } = null!;
     /// <summary>The place itself, when the scout or a crew's crawler is over it.</summary>
     public TableGround Relief { get; private set; } = null!;
     CanvasLayer _layer = null!; static SurveyDirector? D => SurveyDirector.I; SurveyRules R => D!.R; static bool On => D is { Begun: true };
@@ -47,7 +49,7 @@ public partial class SurveyTable : Station
         _hoopM = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/lab/hoop.gdshader")!, RenderPriority = 8 }; _hoop = new MeshInstance3D { Name = "Hoop", Mesh = new TorusMesh { InnerRadius = 1.050f, OuterRadius = 1.066f, Rings = 160, RingSegments = 8 }, MaterialOverride = _hoopM, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled, Visible = false }; T.AddChild(_hoop);
         _ship = new Spark(); T.AddChild(_ship); _shipSign = Signs.Make("Ship", 0.050f); T.AddChild(_shipSign); for (int i = 0; i < 4; i++) { _runs.Add(new LightRun()); T.AddChild(_runs[i]); T.AddChild(_calls[i] = new Spark()); }
         for (int i = 0; i < _marks.Length; i++) { _marks[i] = Signs.Make("WantWater", 0.044f); _marks[i].Visible = false; T.AddChild(_marks[i]); }
-        T.AddChild(Relief = new TableGround(this) { Name = "Ground" }); G.Whole = 0; T.Awake = 0.12f; foreach (var j in T.Jars) j.Want = 0; foreach (var l in T.Lenses) l.Want = 0; _lat = 12; (_wantLat, _wantLon) = (12, 0);
+        T.AddChild(Relief = new TableGround(this) { Name = "Ground" }); AddChild(Voice = new TableVoice(this) { Name = "Voice" }); G.Whole = 0; T.Awake = 0.12f; foreach (var j in T.Jars) j.Want = 0; foreach (var l in T.Lenses) l.Want = 0; _lat = 12; (_wantLat, _wantLon) = (12, 0);
     }
 
     // ------------------------------------------------ the eyes
@@ -63,14 +65,14 @@ public partial class SurveyTable : Station
 
     protected override void Opened()
     {
-        Noah.I.Hand.Rest(); Hud.I.Clean = true; Hall.Hush = 1; Sheet.Begin(); _face = true; AimHome(); Sfx.I.Play("tray_slide", -12, 0.7f, "Ui"); _settle = 0;
+        Noah.I.Hand.Rest(); Hud.I.Clean = true; Hall.Hush = 1; Sheet.Begin(); _face = true; AimHome(); Voice.Take(); _settle = 0;
         if (Noah.I.Behind && NoahBody.Real) { var spot = Hall.GlobalTransform * (LabWindows.TableAt + LabTable.P(LabTable.StandAt, -128)); var to = Hall.GlobalTransform * LabWindows.TableAt; float yaw = Mathf.RadToDeg(Mathf.Atan2(-(to.X - spot.X), -(to.Z - spot.Z))); _leanAt = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(yaw)), spot with { Y = Hall.GlobalPosition.Y + 0.02f }); _leaning = 1; }
         if (R.S.Samples.Count == 0) D!.Once("sv_five", "sv_teach_five_1", "sv_teach_ring_1");
     }
     Transform3D _leanAt; int _leaning; float _settle;
     protected override void Closing()
     {
-        Drop(); Close_(); _layer.Visible = false; Hud.I.Clean = false; Hall.Hush = 0; _face = false; if (On) { D!.Hold = D.Rush = false; } if (_leaning == 2) Noah.I.Body.Free(); _leaning = 0;
+        Drop(); Close_(); Voice.Leave(); _layer.Visible = false; Hud.I.Clean = false; Hall.Hush = 0; _face = false; if (On) { D!.Hold = D.Rush = false; } if (_leaning == 2) Noah.I.Body.Free(); _leaning = 0;
     }
 
     // ------------------------------------------------ what a newcomer would do well to try next
@@ -111,7 +113,7 @@ public partial class SurveyTable : Station
     }
     float _clock, _wake, _go = 1; bool _woken; Vector3 _from; static Vector3 V(PassState p) => new((float)p.X, (float)p.Y, (float)p.Z); static Vector4 Kind(Scan s) => new(s == Scan.Atmosphere ? 1 : 0, s == Scan.Heat ? 1 : 0, s == Scan.Radio ? 1 : 0, s == Scan.Night ? 1 : 0);
     /// <summary>He has come near: the table wakes.</summary>
-    public void Wake() { if (_woken) return; _woken = true; if (On) { G.Show(R.S.World); AimHome(); (_lat, _lon) = (_wantLat, _wantLon - 30); } Sfx.I.At("ui_scan", T, -8, 0.6f, 14); }
+    public void Wake() { if (_woken) return; _woken = true; if (On) { G.Show(R.S.World); AimHome(); (_lat, _lon) = (_wantLat, _wantLon - 30); } Voice.Wake(); }
     public bool Woken => _woken;
     /// <summary>Where a sweep begins: just out of sight on the left, so that it runs across the side he looks at.</summary>
     Vector3 Across(Vector3 pole) { pole = pole.Normalized(); if (pole == Vector3.Zero) return Vector3.Right; var eye = G.Turn.Transposed() * (EyeAt - G.Middle).Normalized(); var e = eye - pole * eye.Dot(pole); if (e.LengthSquared() < 1e-4f) e = pole.Cross(Vector3.Up); return e.Normalized().Rotated(pole, Mathf.DegToRad(-100)).Normalized(); }
@@ -246,8 +248,8 @@ public partial class SurveyTable : Station
     static Vector3 PoleOf(Vector3 p, float deg) { var e = new Vector3(p.Z, 0, -p.X); e = e.LengthSquared() < 1e-6f ? Vector3.Right : e.Normalized(); var n = p.Cross(e); var t = e * Mathf.Cos(Mathf.DegToRad(deg)) + n * Mathf.Sin(Mathf.DegToRad(deg)); return p.Cross(t).Normalized(); }
     public void TakeLens(int i)
     {
-        if (Lens == i) { PutBack(); return; } if (R.S.Leaving) return; if (R.Busy) { Sheet.Say(R.S.Scanning != null ? "One pass at a time" : "Not while we are under way"); return; } var c = R.ScanCost((Scan)i); if (!R.CanAfford(c.fuel)) { Sheet.Say("That fuel is for the way home"); return; }
-        if (Held != 0) Drop(); Close_(); Lens = i; _swinging = false; _ring = Vector3.Zero; Sfx.I.Play("tray_slide", -10, 1.25f, "Ui"); if (Instrument.Pad) _at = LabGlobe.Dir(_lat, _lon);
+        if (Lens == i) { PutBack(); return; } if (R.S.Leaving) return; if (R.Busy) { No(R.S.Scanning != null ? "One pass at a time" : "Not while we are under way"); return; } var c = R.ScanCost((Scan)i); if (!R.CanAfford(c.fuel)) { No("That fuel is for the way home"); return; }
+        if (Held != 0) Drop(); Close_(); Lens = i; _swinging = false; _ring = Vector3.Zero; Voice.Lens(i, true); if (Instrument.Pad) _at = LabGlobe.Dir(_lat, _lon);
     }
     void Swing(float d, Vector3 o, Vector3 n, bool free, bool press, bool down)
     {
@@ -257,14 +259,16 @@ public partial class SurveyTable : Station
         if (_start.AngleTo(p) > 0.05f) { var pole = _start.Cross(p).Normalized(); if (pole.Dot(_ring) < 0) pole = -pole; _ring = pole; var e = new Vector3(_start.Z, 0, -_start.X).Normalized(); var t = pole.Cross(_start).Normalized(); _angle = Mathf.RadToDeg(Mathf.Atan2(t.Dot(_start.Cross(e)), t.Dot(e))); } if (!down) { _swinging = false; Go(_ring); }
     }
     /// <summary>Let the ring go.</summary>
-    public bool Go(Vector3 pole) { if (Lens < 0 || pole == Vector3.Zero) return false; var a = D!.StartPass((Scan)Lens, pole); if (!a.Ok) { Sheet.Say(a.Why); return false; } _from = Across(pole); Lens = -1; _ring = Vector3.Zero; Sfx.I.Play("ui_scan", -6, 0.8f, "Ui"); return true; }
+    public bool Go(Vector3 pole) { if (Lens < 0 || pole == Vector3.Zero) return false; var a = D!.StartPass((Scan)Lens, pole); if (!a.Ok) { Sheet.Say(a.Why); return false; } Voice.Run((Scan)Lens); _from = Across(pole); Lens = -1; _ring = Vector3.Zero; return true; }
+    /// <summary>It can't be done, and why.</summary>
+    void No(string why) { Sheet.Say(why); Sfx.I.Play("ui_back", -14, 0.85f, "Ui"); }
 
     // ---- a craft
     float _carry; Vector3 _hand;
     public void TakeCraft(int i)
     {
-        if (i >= R.S.Craft.Count || R.S.Craft[i] is not { } c) return; if (c.Status != CraftStatus.Ready) { Sheet.Say(c.Status switch { CraftStatus.Out => "She is away", CraftStatus.Lost => "She is not coming back", CraftStatus.Damaged => "She is damaged", _ => $"Ready in {Math.Max(1, c.Until - R.Today):0} days" }); return; }
-        if (Held == c.Id) { PutBack(); return; } Lens = -1; int keep = Showing == Card.Site && R.Site(Site) is { } s && R.CanLaunch(s.Id, c.Id).Ok ? Site : 0; Close_(); Held = c.Id; _carry = 0; Sfx.I.Play("tray_slide", -7, 1, "Ui"); D!.Once("sv_fit", "sv_teach_fit_1"); if (_pieces.TryGetValue(c.Id, out var p)) _hand = p.GlobalPosition; if (keep != 0) SetOn(keep);
+        if (i >= R.S.Craft.Count || R.S.Craft[i] is not { } c) return; if (c.Status != CraftStatus.Ready) { No(c.Status switch { CraftStatus.Out => "She is away", CraftStatus.Lost => "She is not coming back", CraftStatus.Damaged => "She is damaged", _ => $"Ready in {Math.Max(1, c.Until - R.Today):0} days" }); return; }
+        if (Held == c.Id) { PutBack(); return; } Lens = -1; int keep = Showing == Card.Site && R.Site(Site) is { } s && R.CanLaunch(s.Id, c.Id).Ok ? Site : 0; Close_(); Held = c.Id; _carry = 0; Voice.Craft(i, true); D!.Once("sv_fit", "sv_teach_fit_1"); if (_pieces.TryGetValue(c.Id, out var p)) _hand = p.GlobalPosition; if (keep != 0) SetOn(keep);
     }
     void Carry(CraftPiece p, float d)
     {
@@ -276,17 +280,17 @@ public partial class SurveyTable : Station
     /// <summary>He has set the craft in his hand on a place: who goes?</summary>
     public void SetOn(int site)
     {
-        if (Held == 0 || R.Site(site) is not { } s) return; var a = R.CanLaunch(site, Held); if (!a.Ok) { Sheet.Say(a.Why); Sfx.I.Play("ui_back", -10, 0.8f, "Ui"); return; } Site = site; Showing = Card.Set; Aim(s.Lat, s.Lon); Sfx.I.Play("ui_lock", -8, 1, "Ui"); var o = R.LookBefore(s, R.CraftOf(Held)!.Fit); if ((o.Lo + o.Hi) / 2 > 0.16 && R.CanScout(site).Ok) D!.Once("sv_scout", "sv_teach_scout_1");
+        if (Held == 0 || R.Site(site) is not { } s) return; var a = R.CanLaunch(site, Held); if (!a.Ok) { Sheet.Say(a.Why); Sfx.I.Play("ui_back", -10, 0.8f, "Ui"); return; } Site = site; Showing = Card.Set; Aim(s.Lat, s.Lon); Voice.SetDown(s); var o = R.LookBefore(s, R.CraftOf(Held)!.Fit); if ((o.Lo + o.Hi) / 2 > 0.16 && R.CanScout(site).Ok) D!.Once("sv_scout", "sv_teach_scout_1");
     }
     /// <summary>Send a crew down in the craft that stands on the place.</summary>
-    public void SendCrew() { if (Held == 0 || Showing != Card.Set) return; int c = Held, s = Site; var a = D!.Do(r => r.Launch(s, c)); if (!a.Ok) { Sheet.Say(a.Why); return; } Held = 0; Showing = Card.None; Site = 0; Sfx.I.Play("launch_clamps", -8, 1, "Ui"); }
+    public void SendCrew() { if (Held == 0 || Showing != Card.Set) return; int c = Held, s = Site; var a = D!.Do(r => r.Launch(s, c)); if (!a.Ok) { Sheet.Say(a.Why); return; } Held = 0; Showing = Card.None; Site = 0; }
 
-    public void PutBack() { if (Lens >= 0) { Lens = -1; _ring = Vector3.Zero; Sfx.I.Play("tray_slide", -12, 1.1f, "Ui"); } if (Held != 0) { Drop(); Sfx.I.Play("tray_slide", -10, 0.9f, "Ui"); } }
+    public void PutBack() { if (Lens >= 0) { Voice.Lens(Lens, false); Lens = -1; _ring = Vector3.Zero; } if (Held != 0) { Voice.Craft(R.S.Craft.FindIndex(c => c.Id == Held), false); Drop(); } }
     void Drop() { Lens = -1; _ring = Vector3.Zero; if (Held != 0) { Held = 0; if (Showing == Card.Set) Close_(); } }
 
     // ---- cards
     void Close_() { if (Showing == Card.Set) { Held = 0; } Showing = Card.None; Site = 0; Report = null; if (On && Active) AimHome(); }
-    public void Shut() { Sfx.I.Play("ui_back", -12, 1, "Ui"); Close_(); }
+    public void Shut() => Close_();
     /// <summary>Turn to a place and say what is known of it. If a team is calling from there, that comes first.</summary>
     public void Choose(int id)
     {
@@ -294,8 +298,8 @@ public partial class SurveyTable : Station
     }
     public void ChooseWorld(int w) { if (R.S.Leaving || R.S.HeadingFor >= 0) return; Drop(); World = w; Site = 0; Report = null; Showing = Card.World; }
     public void AskHome() { Drop(); Site = 0; Report = null; Showing = Card.Home; }
-    public void Travel() { var a = D!.GoTo(World); if (!a.Ok) Sheet.Say(a.Why); else { Showing = Card.None; Site = 0; Sfx.I.Play("ui_lock", -6, 0.8f, "Ui"); } }
-    public void Harvest() { var a = D!.Do(r => r.SendHarvester()); Sheet.Say(a.Ok ? "The Harvester is away" : a.Why); if (a.Ok) { Showing = Card.None; Sfx.I.Play("launch_clamps", -8, 0.8f, "Ui"); } }
+    public void Travel() { var a = D!.GoTo(World); if (!a.Ok) Sheet.Say(a.Why); else { Showing = Card.None; Site = 0; Voice.Passage(); } }
+    public void Harvest() { var a = D!.Do(r => r.SendHarvester()); Sheet.Say(a.Ok ? "The Harvester is away" : a.Why); if (a.Ok) { Showing = Card.None; Sfx.I.Play("craft_dock", -6, 0.7f, "Ship"); } }
     public void GoHome() { D!.Do(r => r.Leave()); Showing = Card.None; D.Line("leave"); }
     public void Order(Order o) { if (R.TeamAt(Site) is not { } t) return; var a = D!.Do(r => r.Answer(t.Id, o)); if (!a.Ok) { Sheet.Say(a.Why); return; } Showing = Card.None; Site = 0; }
     public void Decide(int i) { if (R.TeamAt(Site) is not { } t) return; var a = D!.Do(r => r.Choose(t.Id, i)); if (!a.Ok) Sheet.Say(a.Why); else { var s = R.TeamAt(Site); Showing = s is { Phase: TeamPhase.Calling } ? Card.Call : Card.None; if (Showing == Card.None) Site = 0; } }

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode world_vertex_coords;
+render_mode world_vertex_coords, specular_occlusion_disabled;
 // Ice that stands on its own: blocks, plates, teeth, the choir. White where it broke, blue where one looks into it, and it glows when the star is behind it.
 #include "air.gdshaderinc"
 #include "ice.gdshaderinc"
@@ -14,7 +14,7 @@ void fragment() {
 	if (w.z > 0.02) { take(side, vec2(P.x + 3.1, -P.y) * s1, vec2(gX.x, -gX.y) * s1, vec2(gY.x, -gY.y) * s1, a, n); col += a * w.z; hgt += n.z * w.z; bump += vec3(n.x, -n.y, 0.0) * w.z; }
 	if (w.y > 0.02) { take(side > 0.5 ? 4.0 : 0.0, P.xz * (side > 0.5 ? s0 : s1), gX.xz * s0, gY.xz * s0, a, n); col += a * w.y; hgt += n.z * w.y; bump += vec3(n.x, 0.0, n.y) * w.y; }
 	// clear or milky, piece by piece; edges are white where they broke
-	float clear = clamp(glassy * (0.55 + 0.9 * nz.r) * (1.0 - 0.5 * ease(0.55, 0.75, c.g)), 0.0, 1.0), edge = ease(0.54, 0.74, c.g), hollow = 1.0 - ease(0.15, 0.55, c.g); vec3 milk = mix(vec3(0.46, 0.60, 0.67), vec3(0.72, 0.80, 0.83), nb.r); col = mix(col * vec3(1.05, 1.08, 1.08) + milk * 0.22, col * 0.62, clear); col = mix(col, vec3(0.80, 0.87, 0.89), edge * 0.62); col *= mix(1.0, 0.62, hollow) * (0.86 + 0.28 * c.b); col = mix(col, col * vec3(0.95, 0.72, 0.55), ease(0.62, 0.82, nz.b) * 0.5 * (1.0 - clear));
+	float clear = clamp(glassy * (0.55 + 0.9 * nz.r) * (1.0 - 0.5 * ease(0.55, 0.75, c.g)), 0.0, 1.0), edge = ease(0.54, 0.74, c.g), hollow = 1.0 - ease(0.15, 0.55, c.g); vec3 milk = mix(vec3(0.46, 0.60, 0.67), vec3(0.72, 0.80, 0.83), nb.r); col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(0.90, 1.0, 1.05), col, 0.45); col = mix(col * 0.62 + milk * 0.40, mix(col, vec3(0.10, 0.27, 0.38), 0.45) * 0.62, clear); col = mix(col, vec3(0.80, 0.87, 0.89), edge * 0.62); col *= mix(1.0, 0.62, hollow) * (0.86 + 0.28 * c.b); col = mix(col, col * vec3(0.95, 0.72, 0.55), ease(0.62, 0.82, nz.b) * 0.5 * (1.0 - clear));
 	vec3 N = normalize(N0 + bump * 0.75); float rgh = mix(0.46, 0.13, clear);
 	// frost lies on what faces up
 	float top = rime * ease(0.42, 0.78, up + 0.40 * (nb.g - 0.5) + 0.2 * (nz.a - 0.5)); if (top > 0.02) { float sm = 1.0 / tile[3]; vec3 a3, n3; take(3.0, P.xz * sm, gX.xz * sm, gY.xz * sm, a3, n3); col = mix(col, a3 * 0.92, top); N = normalize(mix(N, normalize(N0 + vec3(n3.x, 0.0, n3.y) * 0.8), top)); rgh = mix(rgh, 0.80, top); }

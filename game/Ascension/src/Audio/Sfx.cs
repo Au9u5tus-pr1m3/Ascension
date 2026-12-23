@@ -52,14 +52,18 @@ public partial class Sfx : Node
             _cues[cue] = list;
         }
         if (list.Count == 0) { if (_missing.Add(cue)) GD.Print($"[sfx] no sound for '{cue}'"); return null; }
-        return list[_r.Next(list.Count)];
+        // never the same take twice running: the ear knows it at once
+        if (list.Count == 1) return list[0]; int i; if (_last.TryGetValue(cue, out int was)) { i = _r.Next(list.Count - 1); if (i >= was) i++; } else i = _r.Next(list.Count); _last[cue] = i; return list[i];
     }
+    readonly Dictionary<string, int> _last = new();
+    /// <summary>What has several takes is also never quite the same height. What has only one may have to join another sound to the sample, so it is left alone.</summary>
+    float Shade(string cue) => _cues.TryGetValue(cue, out var l) && l.Count > 1 ? 1 + 0.024f * ((float)_r.NextDouble() - 0.5f) : 1;
 
     /// <summary>Play once, not placed in the world.</summary>
     public AudioStreamPlayer? Play(string cue, float db = 0, float pitch = 1f, string bus = "Fx")
     {
         if (Find(cue) is not { } s) return null;
-        var p = new AudioStreamPlayer { Stream = s, VolumeDb = db, PitchScale = pitch, Bus = bus };
+        var p = new AudioStreamPlayer { Stream = s, VolumeDb = db, PitchScale = pitch * Shade(cue), Bus = bus };
         AddChild(p); p.Finished += p.QueueFree; p.Play();
         return p;
     }
@@ -69,7 +73,7 @@ public partial class Sfx : Node
     {
         if (!where.IsInsideTree() || Find(cue) is not { } s) return null;
         float ear = Hearing.Of(Hearing.Place(where), where.GlobalPosition); if (ear < 0.03f) return null;
-        var p = Make3D(s, db + Mathf.LinearToDb(ear), pitch, range); where.AddChild(p); p.Finished += p.QueueFree; p.Play();
+        var p = Make3D(s, db + Mathf.LinearToDb(ear), pitch * Shade(cue), range); where.AddChild(p); p.Finished += p.QueueFree; p.Play();
         return p;
     }
 
@@ -137,7 +141,7 @@ public partial class Sfx : Node
     void Start(float seconds) { if (Find(_music) is not { } s) return; _musicA.Stop(); _rise?.Kill(); _musicA.Stream = s; _musicA.VolumeDb = -40; _musicA.Play(); _rise = CreateTween(); _rise.TweenProperty(_musicA, "volume_db", _musicDb, seconds).SetEase(Tween.EaseType.Out); }
     public override void _Process(double delta)
     {
-        if ((_listen += (float)delta) > 0.04f) { Listen(_listen); _listen = 0; }
+        if ((_listen += (float)delta) > 0.04f) { Listen(_listen); _listen = 0; } Follow((float)Math.Min(delta, 0.1));
         if (!_musicLoop || _music == "") return; if (_musicA.Playing) { _musicRest = -1; return; }
         if (_musicRest < 0) _musicRest = _r.Next(6, 22); _musicRest -= delta; if (_musicRest <= 0) { _musicRest = -1; Start(2f); }
     }

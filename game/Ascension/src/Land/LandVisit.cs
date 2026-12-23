@@ -24,9 +24,9 @@ public partial class LandVisit : Node3D, ILandOne
     /// <summary>Lay out finds, places and the team on a world that is ready. He may still be sitting in the lander.</summary>
     public void Begin(LandWorld world, LandData d, SurveyData sd, LandingOrder o, LandCraft craft)
     {
-        World = world; Craft = craft; Run = new LandRun(d, o); Kinds = sd; var (finds, places) = LandFinds.Place(R, o, d, sd); Places = places; Way = new LandWay(R, R.Sea > -900 ? R.Sea + R.Tide * 0.2f : -1000, stands: world.Stands); LandTalk.Fresh();
+        World = world; Craft = craft; Run = new LandRun(d, o); Kinds = sd; var (finds, places) = LandFinds.Place(R, o, d, sd); LandFinds.Settle(finds, world.Stands, R); Places = places; Way = new LandWay(R, R.Sea > -900 ? R.Sea + R.Tide * 0.2f : -1000, stands: world.Stands); LandTalk.Fresh();
         foreach (var f in finds) { var t = LandThing.Make(f, world.Look, R); AddChild(t); Things.Add(t); var q = t; t.Use.Used = () => _ = Take(q); }
-        _floor = new LandFloor(); AddChild(_floor); _floor.Start(R); _floor.Keep(new[] { Vector3.Zero }, 60, true); Fx = new LandFx { Visit = this, World = world }; AddChild(Fx); Crew = new LandCrew { Visit = this }; AddChild(Crew); Crew.Start(o);
+        _floor = new LandFloor(); AddChild(_floor); _floor.Start(R); _floor.Keep(new[] { Vector3.Zero }, 60, true); Fx = new LandFx { Visit = this, World = world }; AddChild(Fx); AddChild(new LandTorch { Name = "Torch", Visit = this }); Crew = new LandCrew { Visit = this }; AddChild(Crew); Crew.Start(o);
         Sight = new LandHud { Run = Run, Feet = () => Feet, Yaw = () => N.Look.X, Shown = 0, Map = LandMap.Draw(R, world.Kind) }; Hud.I.AddChild(Sight); Hands(); AddChild(new LandSounds { World = world, Craft = craft, Ear = () => Noah.I != null ? Noah.I.Eye.GlobalPosition : Vector3.Zero, Roof = () => _covered });
     }
 
@@ -35,7 +35,7 @@ public partial class LandVisit : Node3D, ILandOne
     {
         var n = N; _g0 = n.Gravity; _w0 = n.WalkSpeed; _h0 = n.HurrySpeed; _snap0 = n.StepSnap; _floor0 = n.FloorKind; n.StepSnap = 0.45f; n.CanMove = n.CanLook = n.CanUse = true; _was = Feet; _live = true; Sight.Shown = 1; Craft.Seat.Used = () => _ = Leave(); Craft.Seat.Enabled = true; return _done.Task;
     }
-    void Restore() { if (_g0 <= 0 || Noah.I is not { } n || !IsInstanceValid(n)) return; n.Gravity = _g0; n.WalkSpeed = _w0; n.HurrySpeed = _h0; n.StepSnap = _snap0; n.FloorKind = _floor0; n.Push = Vector3.Zero; n.Tremor = 0; n.Body.Strain = 0; n.Body.Hold(true, null); }
+    void Restore() { if (_g0 <= 0 || Noah.I is not { } n || !IsInstanceValid(n)) return; n.Gravity = _g0; n.WalkSpeed = _w0; n.HurrySpeed = _h0; n.StepSnap = _snap0; n.FloorKind = _floor0; n.Push = Vector3.Zero; n.Tremor = 0; n.Body.Strain = 0; n.Body.Hold(true, null); _job = null; Arms(false); }
 
     // ------------------------------------------------ feet
     public override void _PhysicsProcess(double delta)
@@ -46,11 +46,11 @@ public partial class LandVisit : Node3D, ILandOne
         float slow = Mathf.Lerp(1, 0.42f, Mathf.Clamp(_wade / 1.2f, 0, 1)) * Run.Pace, hill = aboard ? 0 : Mathf.Max(0, R.Grade(f.X, f.Z, 0.6f) is var (gx, gz) && flat.LengthSquared() > 0.01f ? (gx * flat.X + gz * flat.Z) / flat.Length() : 0); slow *= 1 - 0.42f * Mathf.Clamp((hill - 0.25f) / 0.8f, 0, 1);
         n.Gravity = Run.W.Gravity; n.WalkSpeed = D.Walk.Speed * slow; n.HurrySpeed = D.Walk.Hurry * slow; var push = Vector3.Zero;
         // jets: a short hard push, then they have to fill again
-        bool want = LandKeys.Jets && n.HasControl && !_busy && !aboard; bool jet = want && (_jet || Run.Jet > 0.3f) && Run.Burn(d); if (jet) { push.Y = Run.W.Gravity + D.Jets.Push; if (flat.LengthSquared() > 0.2f) push += flat.Normalized() * D.Jets.Forward; } if (jet != _jet) Fx.Jet(jet); _jet = jet;
+        bool want = LandKeys.Jets && n.HasControl && !_busy && !aboard; bool jet = want && _throwT <= 0 && (_jet || Run.Jet > 0.3f) && Run.Burn(d); if (jet) { push.Y = Run.W.Gravity + D.Jets.Push; if (flat.LengthSquared() > 0.2f) push += flat.Normalized() * D.Jets.Forward; } if (jet != _jet) Fx.Jet(jet); _jet = jet;
         // the wind leans on him, deep water turns him back, and so does the edge of what the lander can see
         if (n.Airborne) push += new Vector3(World.Look.WindWay.X, 0, World.Look.WindWay.Y) * 2.2f * Mathf.Max(0, Run.Wind - 0.5f);
         if (_wade > 1.25f) { var (sx, sz) = R.Grade(f.X, f.Z, 3); var up = new Vector3(sx, 0, sz); if (up.LengthSquared() > 1e-5f) push += up.Normalized() * 26 * Mathf.Min(1.4f, _wade - 1.1f); }
-        float far = new Vector2(f.X, f.Z).Length(); _out = Mathf.Clamp((far - D.Walk.Limit) / 12, 0, 1.6f); if (_out > 0) push += new Vector3(-f.X, 0, -f.Z).Normalized() * 24 * _out; n.Push = push;
+        float far = new Vector2(f.X, f.Z).Length(); _out = Mathf.Clamp((far - D.Walk.Limit) / 12, 0, 1.6f); if (_out > 0) push += new Vector3(-f.X, 0, -f.Z).Normalized() * 24 * _out; if (R.Fire && !aboard) Hot(d, f, ref push); n.Push = push;
         // a knee-high step does not stop him
         if (n.HasControl && n.IsOnWall() && flat.Length() < 0.6f * n.WalkSpeed) { var i = n.Drive ?? Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")); if (i.Length() > 0.3f) { var way = (new Basis(Vector3.Up, n.Look.X) * new Vector3(i.X, 0, i.Y)).Normalized(); var t = n.GlobalTransform; if (!n.TestMove(t, new Vector3(0, 0.62f, 0)) && !n.TestMove(t.Translated(new Vector3(0, 0.62f, 0)), way * 0.22f)) { n.GlobalPosition += new Vector3(0, 2.6f * d, 0) + way * 0.5f * d; _climb = 0.2f; } } } _climb -= d;
         // how hard he comes down
@@ -58,16 +58,31 @@ public partial class LandVisit : Node3D, ILandOne
         if ((_look -= d) < 0) { _look = 0.25f; var o = f + new Vector3(0, 1.5f, 0); _covered = !aboard && Hits(o, o + new Vector3(0, 15, 0)) && Hits(o, o + new Vector3(5, 12, 3)); }
         if (f.Y < ground - 3) { Shot.I?.Log($"PROBLEM [land] he fell through the ground at {f:0.0}"); n.Place(new Vector3(f.X, ground + 0.4f, f.Z), Mathf.RadToDeg(n.Look.X), Mathf.RadToDeg(n.Look.Y)); }
     }
+    bool _after; float _throwT, _burn = 9; Vector3 _throw;
+    /// <summary>On the running rock the suit throws him off by itself, in one arc to the nearest ground that will hold him. It costs him, but never everything.</summary>
+    void Hot(float d, Vector3 f, ref Vector3 push)
+    {
+        _burn += d; if (_throwT > 0) { _throwT -= d; push = _throw; if (_throwT <= 0) Fx.Jet(false); return; } if (_wade <= 0.02f || _burn < 0.4f) return;
+        _burn = 0; Run.Scald(D.Body.Lava); Fx.Hurt(0.34f); Sight.Hurt(); LandTalk.Any("ld_burnt"); Sfx.I.Play("land_spit", -3, 0.8f); if (Ground_(f) is not { } to) { push.Y = Run.W.Gravity * 3; return; }
+        const float A = 0.16f; float g = Run.W.Gravity, top = 1.1f; var way = (to - f) with { Y = 0 }; float far = way.Length(); way /= Mathf.Max(far, 0.01f); for (float r = 0.5f; r < far; r += 0.5f) top = Mathf.Max(top, R.Near(f.X + way.X * r, f.Z + way.Z * r) - f.Y + 0.7f); top = Mathf.Max(top, to.Y - f.Y + 0.9f); float up = Mathf.Sqrt(2 * g * top), T = up / g + Mathf.Sqrt(2 * Mathf.Max(0.2f, top - (to.Y - f.Y)) / g); var v = way * (far / T * (1 + 0.40f * T)); var had = N.Velocity; _throw = new Vector3((v.X - had.X) / A, (up - Mathf.Max(had.Y, -0.5f)) / A + g, (v.Z - had.Z) / A); _throwT = A; push = _throw; Fx.Jet(true); Sfx.I.Play("land_jet", -4);
+    }
+    /// <summary>The nearest place that is neither hot nor steep, a wall counted as a longer way.</summary>
+    Vector3? Ground_(Vector3 f)
+    {
+        Vector3? best = null; float least = 1e9f; for (int i = 0; i < 32; i++) { float a = i * Mathf.Tau / 32, c = Mathf.Cos(a), s = Mathf.Sin(a); for (float r = 1; r < 22; r += 0.75f) { float x = f.X + c * r, z = f.Z + s * r; if (R.Pool(x, z) != null || R.Pool(x + c * 0.9f, z + s * 0.9f) != null) continue; var (gx, gz) = R.Grade(x, z, 0.8f); if (gx * gx + gz * gz > 0.5f) continue; float y = R.Near(x, z), cost = r + Mathf.Max(0, y - f.Y) * 1.5f; if (cost < least) { least = cost; best = new Vector3(x, y, z); } break; } } return best;
+    }
     bool Hits(Vector3 a, Vector3 b) => GetWorld3D().DirectSpaceState.IntersectRay(new PhysicsRayQueryParameters3D { From = a, To = b, CollisionMask = 1 }).Count > 0;
     /// <summary>What he stands on, for the sound of his steps.</summary>
     string Underfoot(Vector3 f)
     {
-        if (Craft.Aboard(f)) return "metal"; if (_wade > 0.06f) return "water"; if (World.Kind == WorldKind.Ice) return "ice"; if (World.Kind == WorldKind.Ember) return "ash"; if (Mathf.Abs(f.Y - R.Near(f.X, f.Z)) > 0.45f) return "stone"; return R.Covered(3, f.X, f.Z) > 0.55f ? "stone" : R.Covered(2, f.X, f.Z) > 0.5f ? "sand" : R.Covered(0, f.X, f.Z) > 0.42f ? "moss" : "stone";
+        if (Craft.Aboard(f)) return "metal"; if (_wade > 0.06f) return "water"; if (World.Ice is { } ic) return ic.OnGlass(f) ? "glass" : "ice"; if (World.Burning) return R.Covered(1, f.X, f.Z) > 0.5f || Mathf.Abs(f.Y - R.Near(f.X, f.Z)) > 0.45f ? "glass" : "ash"; if (Mathf.Abs(f.Y - R.Near(f.X, f.Z)) > 0.45f) return "stone"; return R.Covered(3, f.X, f.Z) > 0.55f ? "stone" : R.Covered(2, f.X, f.Z) > 0.5f ? "sand" : R.Covered(0, f.X, f.Z) > 0.42f ? "moss" : "stone";
     }
 
     // ------------------------------------------------ every frame
     public override void _Process(double delta)
     {
+        // the cabin is too small to look at him from behind: that waits until he is out again
+        if (Noah.I is { } nb && Craft != null) { bool cab = Craft.Aboard(nb.GlobalPosition); if (cab && nb.Behind) { nb.Behind = false; _after = true; } else if (_after && !cab && nb.HasControl && nb.GlobalPosition.DistanceTo(Craft.Door) > 1.2f) { nb.Behind = true; _after = false; } }
         if (!_live || Run == null) return; float d = Mathf.Min((float)delta, 0.1f); var n = N; var f = Feet; bool aboard = Craft.Aboard(f); float speed = new Vector2(n.Velocity.X, n.Velocity.Z).Length();
         _s = new LandSense { X = f.X, Y = f.Y, Z = f.Z, Speed = speed, Aboard = aboard, Sheltered = _covered, Wade = _wade, Loud = Mathf.Clamp((speed > 3 ? 0.45f : 0.1f) + (_up > 0.5f ? 0.4f : 0) + (_jet ? 0.8f : 0), 0, 1) }; Run.Step(d, _s); Hear(); Weather(d); n.FloorKind = Underfoot(f); n.Body.Strain = Run.Strain; World.Look.Feet = f; World.Look.HasFeet = 1;
         Work(d); Words(d, f, aboard); Fx.Step(d, f); n.Tremor = Fx.Shake; if (Run.End is { } e && _live) { _live = false; _ = Over(e); }
@@ -75,7 +90,7 @@ public partial class LandVisit : Node3D, ILandOne
 
     void Weather(float d)
     {
-        var L = World.Look; float k = 1 - Mathf.Exp(-d * 0.8f); L.Storm = Mathf.Lerp(L.Storm, Run.Storm, k); L.Wind = Mathf.Lerp(L.Wind, Run.Wind, k); L.Cover = Mathf.Lerp(L.Cover, 0.42f + 0.5f * Run.Storm, k); L.Rain = Mathf.Lerp(L.Rain, Run.Rain, k); L.Murk = Mathf.Lerp(L.Murk, Run.Murk, k); L.Dark = Mathf.Lerp(L.Dark, Run.Dark, k); L.Chill = Mathf.Lerp(L.Chill, Run.Chill, k); World.TideNow = Mathf.Lerp(World.TideNow, Run.Tide, k * 0.5f); World.Worry = Mathf.Lerp(World.Worry, Run.Danger, k); World.Sunk = Relief.Ease(0.10f, 0.96f, Run.Danger); World.Front = Run.Of(Hazard.Storm) != null ? Relief.Ease(0.10f, Run.W.Worse + 0.06f, Run.Danger) : 0.35f * Run.Danger;
+        var L = World.Look; float k = 1 - Mathf.Exp(-d * 0.8f); L.Storm = Mathf.Lerp(L.Storm, Run.Storm, k); L.Wind = Mathf.Lerp(L.Wind, Run.Wind, k); L.Cover = Mathf.Lerp(L.Cover, 0.42f + 0.5f * Run.Storm, k); L.Rain = Mathf.Lerp(L.Rain, Run.Rain, k); L.Murk = Mathf.Lerp(L.Murk, Run.Murk, k); L.Dark = Mathf.Lerp(L.Dark, Run.Dark, k); L.Chill = Mathf.Lerp(L.Chill, Run.Chill, k); World.TideNow = Mathf.Lerp(World.TideNow, Run.Tide, k * 0.5f); World.Worry = Mathf.Lerp(World.Worry, Run.Danger, k); World.Sunk = Relief.Ease(0.10f, 0.96f, Run.Danger); World.Front = Run.Of(Hazard.Storm) != null || World.Burning ? Relief.Ease(0.10f, Run.W.Worse + 0.06f, Run.Danger) : 0.35f * Run.Danger;
     }
 
     /// <summary>What the rules have to say.</summary>
@@ -109,6 +124,7 @@ public partial class LandVisit : Node3D, ILandOne
         if ((_name -= d) < 0) { _name = 0.5f; string here = ""; foreach (var p in Places) if (new Vector2(p.X - f.X, p.Z - f.Z).Length() < p.Round + 9) { here = p.Id; if (_been.Add(p.Id)) { Hud.I.Toast(p.Name, 5); Sfx.I.Play("land_place", -10); LandTalk.Any("ld_at_" + p.Id); } } _here = here; }
         if (_out > 0.2f) { Hud.I.Toast("The lander loses you beyond this line. Turn back.", 2); }
         if (_wade > 1.15f) LandTalk.Once("ld_deep");
+        if (World.Ice is { Met: true } && _been.Add("deepone")) { LandTalk.Now("ld_deepone_1"); Run.LearnPlace("deepone", 2.4); }
         var (head, sub) = Run.Stage switch { >= LandStage.Over => ("Get aboard", "It lifts with you or without you"), LandStage.Last => ("Get back to the lander", "It cannot stand here much longer"), LandStage.Worse => ("Get back to the lander", "What you carry counts only if it gets home"), _ => (Run.Carried.Count + Run.Safe.Count == 0 ? "Find something worth carrying home" : "Fill the six carriers, or go home with what you have", Run.Safe.Count > 0 ? $"{Run.Safe.Count} with the team, safe" : "") };
         if (_go && Run.Stage < LandStage.Last) (head, sub) = ("Get back to the lander", "Follow the lamps, or the light over it"); else if (Crew.Asking is { } ask && Run.Stage < LandStage.Worse) { head = ask.Head; sub = ask.Sub; } if (aboard && Run.Time > 20) { head = "Lift off when you are ready"; sub = Run.Carried.Count > 0 ? $"{Run.Carried.Count} aboard" : ""; } LandSign.Goal(head, sub);
         // the way home from here in seconds, at a run, with a little to spare

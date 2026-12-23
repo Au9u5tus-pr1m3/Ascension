@@ -4,7 +4,7 @@ using Ascension.Core.Survey;
 
 namespace Ascension.Core.Land;
 
-public sealed class BodyNumbers { public float[] Stages { get; set; } = { 0.75f, 0.5f, 0.25f }; public float[] Pace { get; set; } = { 1, 0.94f, 0.82f, 0.66f }; public float[] Strain { get; set; } = { 0, 0.35f, 0.68f, 1 }; public float HealLander { get; set; } = 0.05f; public float HealShelter { get; set; } = 0.01f; public float ShelterTop { get; set; } = 0.7f; public float WaderDepth { get; set; } = 0.55f; public float DeepDepth { get; set; } = 1.15f; public float DeepHarm { get; set; } = 0.02f; }
+public sealed class BodyNumbers { public float[] Stages { get; set; } = { 0.75f, 0.5f, 0.25f }; public float[] Pace { get; set; } = { 1, 0.94f, 0.82f, 0.66f }; public float[] Strain { get; set; } = { 0, 0.35f, 0.68f, 1 }; public float HealLander { get; set; } = 0.05f; public float Lava { get; set; } = 0.24f; public float HealShelter { get; set; } = 0.01f; public float ShelterTop { get; set; } = 0.7f; public float WaderDepth { get; set; } = 0.55f; public float DeepDepth { get; set; } = 1.15f; public float DeepHarm { get; set; } = 0.02f; }
 public sealed class WalkNumbers { public float Speed { get; set; } = 2; public float Hurry { get; set; } = 4.3f; public float Limit { get; set; } = 455; }
 public sealed class JetNumbers { /* metres a second each second, over and above the pull of the ground */ public float Push { get; set; } = 7.4f; public float Forward { get; set; } = 4; public float Seconds { get; set; } = 0.62f; public float Rest { get; set; } = 3.2f; public float Wait { get; set; } = 0.5f; }
 public sealed class ScanNumbers { public float Seconds { get; set; } = 1.35f; public float Reach { get; set; } = 14; public float Pulse { get; set; } = 75; public float PulseEvery { get; set; } = 3.2f; }
@@ -112,6 +112,8 @@ public sealed class LandRun
     void Wound(float harm, Hazard by, bool slow = false) { Body -= harm; if (!slow || Time - _hurtSaid > 3) { _hurtSaid = Time; Tell("hurt", (int)by, harm); } BodyStage(); }
     /// <summary>He came down hard: metres a second as he touched.</summary>
     public void Drop_(float speed) { if (speed < 11) return; Body -= Math.Min(0.5f, (speed - 11) * 0.045f); Tell("landed", 0, speed); BodyStage(); }
+    /// <summary>He has stepped into running rock.</summary>
+    public void Scald(float harm) { Body -= harm; BodyStage(); }
     /// <summary>A harm that came from what he did, not from the sky.</summary>
     public void Sting(float share = 1) { Body -= Data.Take.Sting * share; Tell("sting"); BodyStage(); }
     void BodyStage() { int k = 0; foreach (var v in Data.Body.Stages) if (Body < v) k++; if (k > _bodyStage) Tell("body", k); else if (k < _bodyStage) Tell("mend", k); _bodyStage = k; }

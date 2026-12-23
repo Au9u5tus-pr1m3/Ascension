@@ -70,6 +70,8 @@ public partial class Shot : Node
     void ForceStage(int s) => Game.I.S.Stage = (Stage)s;
     public override void _Ready()
     {
+        // "--bat try.bat": does the start file work? A copy of it without its last line is run and what it says is written down
+        if (Args.TryGetValue("bat", out var bat)) { var said = new Godot.Collections.Array(); int code = OS.Execute("cmd.exe", new[] { "/c", ProjectSettings.GlobalizePath("res://" + bat).Replace('/', '\\') }, said, true); Log($"{bat} ended with {code}: {string.Join(" | ", said.Select(x => x.AsString()))}"); SaveLog("res://captures/play.png"); GetTree().Quit(); return; }
         if (Args.ContainsKey("disk")) { DiskCheck.Run(); SaveLog("res://captures/live.png"); SaveLog("res://captures/play.png"); GetTree().Quit(); return; }
         Gfx.Apply(GetViewport(), Gfx.Level.High); GetTree().Root.SizeChanged += () => Gfx.Apply(GetTree().Root, Gfx.Quality);
         if (Args.ContainsKey("gpu")) DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);

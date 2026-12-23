@@ -57,5 +57,5 @@ float smith(float nl, float nv, float a) { float k = a * 0.5; return 0.25 / ((nl
 /// Light of the scanner's call as it runs out over the ground.
 vec3 called(vec3 p) {
 	if (land_pulse.w <= 0.001) return vec3(0.0); float d = length(p.xz - land_pulse.xy), w = land_pulse.z - d; if (w < -0.6) return vec3(0.0);
-	float line = exp(-w * w * 5.0), trail = step(0.0, w) * exp(-w * 0.16), g = ease(0.90, 1.0, max(abs(fract(p.x * 0.5) * 2.0 - 1.0), abs(fract(p.z * 0.5) * 2.0 - 1.0))); return vec3(1.0, 0.50, 0.12) * (line * 1.2 + trail * (0.05 + 0.20 * g)) * land_pulse.w;
+	float line = exp(-w * w * 5.0), trail = step(0.0, w) * exp(-w * 0.16), g = ease(0.90, 1.0, max(abs(fract(p.x * 0.5) * 2.0 - 1.0), abs(fract(p.z * 0.5) * 2.0 - 1.0))); return vec3(1.0, 0.44, 0.10) * (line * 1.1 + trail * (0.04 + 0.20 * g)) * land_pulse.w * ease(0.8, 5.5, d);
 }

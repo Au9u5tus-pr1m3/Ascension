@@ -94,7 +94,7 @@ public partial class LabStation : Station
     void Begin()
     {
         if (Begun || Now == null || Test is not { } t) return; Begun = true; bool again = Now.Done.Contains(t), alive = !Now.Spoiled; var s = Now; D.Do(r => { var a = r.Test(s.Id, t, out var got); Seen = got; return a; });
-        if (s.Spoiled && alive) { if (Body != null) Body.Dead = 1; Sfx.I.Play("sample_drop", -6); D.Line("lab_spoiled"); } Sfx.I.Play(t switch { LabTest.Warm => "sample_heat", LabTest.Light => "sample_light", LabTest.Press => "sample_press", _ => "hum_lab" }, -10);
+        if (s.Spoiled && alive) { if (Body != null) Body.Dead = 1; Sfx.I.Play("sample_drop", -6); D.Line("lab_spoiled"); } Sfx.I.Play(t switch { LabTest.Warm => "sample_heat", LabTest.Light => "sample_light", LabTest.Press => "sample_press", _ => "sample_dark" }, -10);
         if (!again && Seen == Reading.Murky && D.Speak && Game.I.S.Flags.Add("sv_murky" + t)) Say.I.While(() => IsInstanceValid(this) && Now?.Id == s.Id, t switch { LabTest.Warm => "sv_lab_seed_1", LabTest.Light => "sv_lab_glare_1", _ => "sv_lab_slip_1" });
     }
 
@@ -136,7 +136,7 @@ public partial class LabStation : Station
         if (_hall?.Table is not { } t || Gift is not { } w) { _carry = -1; Gift = null; return; } _carry += d; var at = t.GlobalTransform * t.Jars[(int)w].At; var off = (at - t.GlobalPosition) with { Y = 0 }; off = off.Normalized(); var side = off.Cross(Vector3.Up);
         var close = new Transform3D(Basis.Identity, at + off * 0.60f + side * 0.13f + Vector3.Up * 0.27f).LookingAt(at + Vector3.Up * 0.040f, Vector3.Up); bool last = R.S.Samples.Count == 0; float k = Smooth(_carry / 1.35f) * (last ? 1 : 1 - Smooth((_carry - 4.9f) / 1.25f));
         ViewAt = Look(_view, close, k); ViewFov = Mathf.Lerp(_fov, 36 - 3 * Mathf.Clamp(_carry / 5, 0, 1), k);
-        if (_carry > 1.2f && t.Wait) { t.Wait = false; t.Settle((int)w, R.Filled(w)); Sfx.I.At("jar_fill", t.Jars[(int)w].Sign, -2); if (R.FilledCount == 5) D.Line("five"); else D.Line("fill"); }
+        if (_carry > 1.2f && t.Wait) { t.Wait = false; t.Settle((int)w, R.Filled(w)); SurveyTable.I?.Voice.Fill((int)w); if (R.FilledCount == 5) D.Line("five"); else D.Line("fill"); }
         if (last && _carry > 4.9f) { _carry = -1; Close(); } else if (_carry > 6.15f) { _carry = -1; Gift = null; ViewAt = _view; ViewFov = _fov; Next(); }
     }
     static float Smooth(float x) { x = Mathf.Clamp(x, 0, 1); return x * x * (3 - 2 * x); }

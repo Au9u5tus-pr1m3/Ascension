@@ -97,7 +97,9 @@ public abstract partial class Instrument : Control
         foreach (var h in _hots) { if (h.Id == Focus) continue; var v = h.At - from; float len = v.Length(); if (len < 1) continue; float dot = v.Dot(dir) / len; if (dot < 0.3f) continue; float cost = len * (1 + 3.4f * (1 - dot)); if (cost < low) { low = cost; best = h; } }
         if (best != null) Focus = best.Id;
     }
-    void Fire(Hot h) { Sfx.I.Play("ui_select", -10, 1f, "Ui"); h.Do(); }
+    void Fire(Hot h) { if (Rings(h.Id)) Sfx.I.Play("ui_select", -10, 1f, "Ui"); h.Do(); }
+    /// <summary>False for things that make a sound of their own when they are taken hold of.</summary>
+    protected virtual bool Rings(string id) => true;
     /// <summary>Press something by name, for keys with their own shortcut and for scripted playthroughs.</summary>
     public bool Press(string id) { var h = _hots.FirstOrDefault(x => x.Id == id); if (h == null) return false; Focus = id; Fire(h); return true; }
     /// <summary>Where something that can be pressed is drawn.</summary>

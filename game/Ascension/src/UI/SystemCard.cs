@@ -7,6 +7,8 @@ namespace Ascension;
 public sealed partial class SystemCard : Control
 {
     float _t; const float Hold = 13f;
+    /// <summary>The way back: home is named instead of the far star.</summary>
+    public bool Home;
     static readonly string[] Small = { "Unsurveyed. Air, by the look of the edge", "Its moon. Ice", "Close to the star. Hot", "Far out. Ringed" };
     public override void _Ready() { SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; }
     public override void _Process(double d) { if (GetTree().Paused) return; _t += (float)d; QueueRedraw(); if (_t > Hold + 1.6f) QueueFree(); }
@@ -18,7 +20,8 @@ public sealed partial class SystemCard : Control
         if (SpaceView.I is not { } v || GetViewport().GetCamera3D() is not { } cam || Outside.I is { On: true }) return; float u = Size.Y / 1080f, gone = 1 - Up(_t, Hold, 1.4f);
         // the name of the place
         float a = Up(_t, 0.4f, 1.6f) * gone; var o = new Vector2(120, 828) * u; float w = 560 * u * Up(_t, 0.2f, 1.8f);
-        DrawLine(o + new Vector2(0, -52 * u), o + new Vector2(w, -52 * u), Hud.Amber with { A = 0.55f * gone }, 1.4f * u, true); Word(Hud.SansBold, o, Gate4System.StarName, 46 * u, Hud.Pale, a); Word(Hud.Sans, o + new Vector2(0, 36 * u), $"{Gate4System.DistanceLy:0} light years from the Sun", 24 * u, Hud.Pale, Up(_t, 1.3f) * gone); Word(Hud.Sans, o + new Vector2(0, 66 * u), "An orange star and four worlds. Nobody has been here before", 20 * u, Hud.Dim, Up(_t, 2.2f) * gone);
+        DrawLine(o + new Vector2(0, -52 * u), o + new Vector2(w, -52 * u), Hud.Amber with { A = 0.55f * gone }, 1.4f * u, true); Word(Hud.SansBold, o, Home ? "Home" : Gate4System.StarName, 46 * u, Hud.Pale, a); Word(Hud.Sans, o + new Vector2(0, 36 * u), Home ? "The Sun, 245 astronomical units away" : $"{Gate4System.DistanceLy:0} light years from the Sun", 24 * u, Hud.Pale, Up(_t, 1.3f) * gone); Word(Hud.Sans, o + new Vector2(0, 66 * u), Home ? "Neptune is four months from here" : "An orange star and four worlds. Nobody has been here before", 20 * u, Hud.Dim, Up(_t, 2.2f) * gone);
+        if (Home) { Mark(cam, v.StarDirection, "The Sun", "Still the brightest star in this sky", Up(_t, 2.6f) * gone, u, 26); return; }
         // and what there is to see from here
         Mark(cam, v.StarDirection, Gate4System.StarName, "Orange dwarf", Up(_t, 2.6f) * gone, u, 26); for (int i = 0; i < 4; i++) Mark(cam, v.Bodies[i], Gate4System.Worlds[i].Name, Small[i], Up(_t, 3.4f + i * 0.5f) * gone, u, i == 0 ? 0 : 15);
     }

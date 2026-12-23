@@ -5,6 +5,14 @@ Praj's verdicts on Claude's build, in his own words, with what each one means fo
 ## 23 Dec 2026, 10:25: first play of the first expedition
 He played about 47 minutes, from the title to the survey. He did none of the six jobs. The log shows no errors. **Verdict: take another pass.** The plan for it is `docs/build/PASS2.md`.
 
+## Since the second build (delivered 23 Dec 2026, 18:43)
+
+| When | His words | What it means | Where it stands |
+|---|---|---|---|
+| 23 Dec, 19:20 | "if you areworking on Noah, can you make him less porcelin, make his skin,skinlike, with synthetic elemenyts, also he needs to be more muscular, should have bigger lats" | Living skin instead of pearl: light goes into it, pores, colour that varies, no china gloss. The synthetic parts stay and stand out (silver seams, gold branches at the temple, amber light behind the jaw, fine panel joints). Much more muscle, wide lats, narrow waist. This overrides "pearl skin" | with `noah`; three skins to choose from |
+
+## After the first build
+
 | His words | What it means | What became of it in the second build |
 |---|---|---|
 | "The models and animation in the prologues is not that great, The angle of the earth should be similar to my astra prologues and not too much movement / just refine the models and animation for now, we will have to redo the projogue anyways" | Earth at Astra's angle, calm cameras, better people and movement | Earth measured off Astra's version (position, size, tilt, light) and used for the living and the dead Earth. Every camera on a slow rail. People rebuilt with real motion capture. He will redo it later |

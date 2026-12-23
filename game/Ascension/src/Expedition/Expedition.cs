@@ -175,7 +175,7 @@ public partial class Expedition : Node
     async Task ReturnCrossing()
     {
         if (_cold) { Stand(Stage.ReturnCrossing); H.SitNow(); await Arrive("glass_bridge", OnBridge, 0); H.Strapped = true; Hud.I.Clean = true; Hud.I.Bars(1); await Wait(1.5); }
-        Sfx.I.Music("", 2); await Pass(true); Space.Homeward = true; Space.Departure = 1; Space.SetMode(SpaceView.Mode.Cruise); S.Stores.Fuel = Math.Max(0, S.Stores.Fuel - Stores.ReturnFuel); await Wait(3.0); await Say.Line("rx_1"); Hud.I.Bars(0); Hud.I.Clean = false; H.Strapped = false; H.ResetSwitches(); S.FlightProgress = 0;
+        Sfx.I.Music("", 2); _ = Later(SpaceView.NewDawn + 1.2, () => { if (Space.Now == SpaceView.Mode.Crossing) Hud.I.AddChild(new SystemCard { Home = true }); }); _ = Later(SpaceView.NewDawn + 4.0, () => Say.Queue("rx_1")); await Pass(true); Space.Homeward = true; Space.Departure = 1; Space.SetMode(SpaceView.Mode.Cruise); S.Stores.Fuel = Math.Max(0, S.Stores.Fuel - Stores.ReturnFuel); await Wait(1.0); Hud.I.Bars(0); Hud.I.Clean = false; H.Strapped = false; H.ResetSwitches(); S.FlightProgress = 0;
     }
     // ---------------------------------------------------------------- 11. home and the Grove
     async Task HomeAgain()

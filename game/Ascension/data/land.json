@@ -1,6 +1,6 @@
 {
   // Every number the ground plays by. Times are real seconds, lengths metres, harm is a share of his body.
-  "body": { "stages": [0.75, 0.50, 0.25], "pace": [1.0, 0.94, 0.82, 0.66], "strain": [0.0, 0.35, 0.68, 1.0], "healLander": 0.05, "healShelter": 0.010, "shelterTop": 0.70, "waderDepth": 0.55, "deepDepth": 1.15, "deepHarm": 0.020 },
+  "body": { "stages": [0.75, 0.50, 0.25], "pace": [1.0, 0.94, 0.82, 0.66], "strain": [0.0, 0.35, 0.68, 1.0], "healLander": 0.05, "healShelter": 0.010, "shelterTop": 0.70, "waderDepth": 0.55, "deepDepth": 1.15, "deepHarm": 0.020, "lava": 0.24 },
   "walk": { "speed": 2.0, "hurry": 4.3, "limit": 455 },
   "jets": { "push": 7.4, "forward": 4.0, "seconds": 0.62, "rest": 3.2, "wait": 0.5 },
   "scan": { "seconds": 1.35, "reach": 14, "pulse": 75, "pulseEvery": 3.2 },

@@ -19,19 +19,19 @@ UI = [(90, -26), (180, -12), (330, -3), (600, 0), (1200, 0), (2100, -2), (3300, 
 @cue("ui_type", "ui", -25, takes=4, win=.05, db=-5, note="The thinkers' chirp. One per letter, 60 to 120 ms apart. Same shape as the prologue date tick, with a little more voice.")
 def ui_type(c):
     r = rng(c["name"]); f = (1174.7, 1318.5, 1046.5, 1396.9)[c["take"] - 1]; y = _tick(r, f * .72, f * 2.15, .0040, .0013, .38, f); return eq(_slapped(y), [(400, -24), (850, -2), (1300, 0), (2300, 0), (3200, -9), (5000, -20), (9000, -34)])
-@cue("ui_tick", "ui", -24, win=.05, db=-7, note="Counting, scrolling, small steps.")
+@cue("ui_tick", "ui", -24, win=.05, db=-7, more=5, note="Counting, scrolling, small steps.")
 def ui_tick(c): r = rng(c["name"]); y = _tick(r, 1100, 3000, .0026, .0008); add(y, top(conv(pulse(.0003), _ir(r, 900, 2600, 8, .010, .03))), 0, .7); return eq(_slapped(y, -19), [(500, -18), (1100, 0), (2400, 0), (4000, -10), (9000, -28)])
-@cue("ui_move", "ui", -23, win=.05, db=-5, note="Focus moves from one thing to the next.")
+@cue("ui_move", "ui", -23, win=.05, db=-5, more=3, note="Focus moves from one thing to the next.")
 def ui_move(c): r = rng(c["name"]); y = pad(_tick(r, 620, 1700, .0050, .0016, .4, 880), .05); add(y, _tick(r, 800, 2100, .0036, .0012, .3, 1174.7), .031, .6); return eq(_slapped(y, -18), [(300, -18), (650, -1), (1400, 0), (2600, -6), (5000, -20), (9000, -34)])
-@cue("ui_select", "ui", -20.5, 2, win=.1, db=-5, note="Yes. A relay closes behind the glass and a low fifth warms.")
+@cue("ui_select", "ui", -20.5, 2, win=.1, db=-5, more=3, note="Yes. A relay closes behind the glass and a low fifth warms.")
 def ui_select(c):
     r = rng(c["name"]); y = np.zeros(ns(.9)); add(y, _tick(r, 800, 2500, .0045, .001), 0, .55); add(y, clunk(r, .34, .0004, .0014, .03, .12, low=.2), .003, .8); add(y, _amber("D4", .7, r, .006, .42), .010, .50); add(y, _amber("A4", .7, r, .006, .5), .052, .46); return tone(_small(_slapped(y, -18)), UI, .35)
-@cue("ui_back", "ui", -22, 2, win=.1, db=-5, note="Away. The same fifth, falling and shorter.")
+@cue("ui_back", "ui", -22, 2, win=.1, db=-5, more=2, note="Away. The same fifth, falling and shorter.")
 def ui_back(c):
     r = rng(c["name"]); y = np.zeros(ns(.7)); add(y, _tick(r, 700, 2000, .0045, .001), 0, .5); add(y, _amber("A4", .4, r, .005, .22), .004, .42); add(y, _amber("D4", .6, r, .006, .34), .058, .50); add(y, clunk(r, .4, .0005, .0015, .03, .12, low=.2), .06, .3); return tone(_small(_slapped(y, -18)), UI, .35)
-@cue("ui_objective", "ui", -19, 2, win=.4, db=-5, note="Somewhere new to go. Low glass swells, two notes open upward.")
+@cue("ui_objective", "ui", -19, 2, win=.4, db=-5, more=2, note="Somewhere new to go. Low glass swells, two notes open upward.")
 def ui_objective(c):
-    r = rng(c["name"]); y = np.zeros((2, ns(3.6))); add(y, glass("D3", .9, r, .35, 1.6, .34), 0); add(y, glass("A3", .8, r, .45, 1.8, .30), .08); add(y, stereo(_amber("A3", 1.6, r, .03, 1.1)), .30, .16); add(y, chime("E5", r, .6, 2.2, -.3), .34, .55); add(y, chime("A5", r, .5, 2.6, .3), .62, .62)
+    r = rng(c["name"]); y = np.zeros((2, ns(3.6))); add(y, glass("D3", .9, r, .35, 1.6, .34), 0); add(y, glass("A3", .8, r, .45, 1.8, .30), .08); add(y, stereo(_amber("A3", 1.6, r, .03, 1.1)), .30, .16); a, b = (("E5", "A5"), ("D5", "A5"), ("A4", "E5"))[c["take"] - 1]; add(y, chime(a, r, .6, 2.2, -.3), .34, .55); add(y, chime(b, r, .5, 2.6, .3), .62, .62)
     for i, q in enumerate((.30, .37, .44)): add(y, pan(_tick(r, 900, 2500, .004), (-.3, 0, .3)[i]), q, .05)
     return tone(inroom(y.mean(0), "glass", -30, 2) + pad(y, 2.6)[:, :len(inroom(y.mean(0), "glass", -30, 2)[0])] + dbg(-13) * inroom(y.mean(0), "score", 0, 2)[:, :len(inroom(y.mean(0), "glass", -30, 2)[0])], [(100, -15), (147, -5), (220, -1), (440, 0), (900, 0), (1800, -4), (3500, -14), (8000, -30)], .5)
 @cue("ui_alert", "ui", -20, 2, win=.2, db=-3, note="Look here. Two close notes, twice, never a siren.")
@@ -44,12 +44,12 @@ def ui_warning(c):
     r = rng(c["name"]); y = np.zeros((2, ns(3.4)))
     for i, t0 in enumerate((0, .46, .92)): d = .20 if i < 2 else .55; add(y, horn("D3", d, r, .72, .03, .22, 3, .25), t0, .5); add(y, horn("Eb3", d, r, .55, .04, .2, 2, .2, spread=.6), t0, .28); add(y, stereo(boom(r, 58, .3, .8)), t0, .5); add(y, stereo(_tick(r, 700, 2200, .006, .001)), t0, .12)
     w = inroom(y.mean(0), "deep", 0, 2, tail=1.6)[:, :ns(4.2)]; z = np.zeros((2, ns(4.2))); add(z, y); add(z, w, 0, dbg(-12)); return tone(z, [(45, -8), (70, 0), (147, 0), (300, -1), (620, -3), (1200, -7), (2400, -14), (4500, -24), (9000, -38)], .4)
-@cue("ui_complete", "ui", -19, 2, win=.4, db=-3, note="Done, and it mattered. Three struck glasses over a warm floor.")
+@cue("ui_complete", "ui", -19, 2, win=.4, db=-3, more=2, note="Done, and it mattered. Three struck glasses over a warm floor.")
 def ui_complete(c):
     r = rng(c["name"]); y = np.zeros((2, ns(4.2))); add(y, stereo(boom(r, 73.4, .7, 1.4, .03, .02)), .27, .42); add(y, strings("D3", .5, r, .5, .3, 1.7, 4), .05, .26); add(y, strings("A3", .5, r, .5, .3, 1.7, 4, body="viola"), .10, .20)
-    for t0, f, g, p in ((.0, "A4", .55, -.35), (.13, "D5", .62, .0), (.27, "F#5", .60, .3), (.27, "A5", .34, .1)): add(y, chime(f, r, .62, 2.8, p), t0, g * 1.5); add(y, pan(_tick(r, 900, 2500, .0035), p), t0, .06)
+    for t0, f, g, p in (((.0, "A4", .55, -.35), (.13, "D5", .62, .0), (.27, "F#5", .60, .3), (.27, "A5", .34, .1)), ((.0, "D5", .55, .3), (.15, "F#5", .58, .0), (.30, "A5", .60, -.3), (.30, "D5", .30, -.1)), ((.0, "F#4", .50, -.2), (.12, "A4", .58, .3), (.26, "D5", .62, .0), (.26, "F#5", .36, -.3)))[c["take"] - 1]: add(y, chime(f, r, .62, 2.8, p), t0, g * 1.5); add(y, pan(_tick(r, 900, 2500, .0035), p), t0, .06)
     z = pad(y, 1.4); add(z, inroom(y.mean(0), "score", 0, 2), 0, dbg(-13)); return tone(z, [(50, -10), (75, -2), (147, 0), (300, -1), (600, -2), (1100, -4), (2200, -11), (4500, -21), (9000, -34)], .3)
-@cue("ui_lock", "ui", -19.5, 2, win=.1, db=-4, note="A reading or a course locks: ticks crowd together and close.")
+@cue("ui_lock", "ui", -19.5, 2, win=.1, db=-4, more=2, note="A reading or a course locks: ticks crowd together and close.")
 def ui_lock(c):
     r = rng(c["name"]); y = np.zeros(ns(1.1)); at = .30 * (1 - (1 - np.arange(9) / 8.) ** 2.2)
     for i, a in enumerate(at): add(y, _tick(r, 900 + 40 * i, 2300 + 60 * i, .0034, .001, .3, 880 + 36 * i), a, .22 + .04 * i)
@@ -64,11 +64,11 @@ def ui_scan(c):
 def ui_scan_loop(c):
     r = rng(c["name"], 2); n = loopn(37); y = drone(n, (np.array([146.8, 147.25, 220, 220.6, 293.7, 440.4]), 3.2, np.array([1, .8, .7, .5, .35, .10])), r, 2, together=.6) * (1 + .3 * wander(n, .05, .3, r, 2)); h = [_slapped(_tick(r, 950, 2300, .0032, .001, .4, f)) for f in (880, 1174.7)]
     return y + .05 * np.stack([unit(cconv(swarm(n, r, 11, 3, (.11, .5), .5, .3), h[0])), unit(cconv(swarm(n, r, 9, 3, (.13, .6), .5, .3), h[1]))])
-@cue("ui_scan_done", "ui", -19, 2, win=.2, db=-4, note="The scan resolves.")
+@cue("ui_scan_done", "ui", -19, 2, win=.2, db=-4, more=3, note="The scan resolves.")
 def ui_scan_done(c):
     r = rng(c["name"]); y = np.zeros((2, ns(2.2)))
     for i in range(7): add(y, pan(_tick(r, 900, 2400, .0034, .001, .35, 1046.5), r.uniform(-.6, .6)), .02 + .026 * i, .20)
-    for t0, f, g, p in ((.19, "D5", .6, -.2), (.19, "A4", .5, .2), (.31, "E5", .62, .1)): add(y, chime(f, r, .6, 1.7, p), t0, g * 1.4)
+    for t0, f, g, p in (((.19, "D5", .6, -.2), (.19, "A4", .5, .2), (.31, "E5", .62, .1)), ((.19, "A4", .6, .2), (.19, "E4", .5, -.2), (.33, "D5", .62, -.1)), ((.19, "E5", .55, -.2), (.19, "A4", .5, .2), (.30, "A5", .5, .1)), ((.19, "D5", .6, .2), (.19, "G4", .45, -.2), (.32, "A5", .5, 0)))[c["take"] - 1]: add(y, chime(f, r, .6, 1.7, p), t0, g * 1.4)
     add(y, stereo(_amber("D4", .9, r, .02, .7)), .19, .26); z = pad(y, .8); add(z, inroom(y.mean(0), "glass", 0, 2), 0, dbg(-14)); return tone(z, UI, .25)
 @cue("ui_launch_ready", "ui", -17.5, 2, win=.4, db=-2, note="Everything is waiting for one switch: three steps up, then a held breath of low brass and glass.")
 def ui_launch_ready(c):

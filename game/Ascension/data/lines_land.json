@@ -1,1017 +1,187 @@
 [
- {
-  "id": "ld_go_1",
-  "who": "ATLAS",
-  "text": "There's a lander with a seat in it. The team only needs the racks. Come to the launch bay when you're ready.",
-  "note": "pleased",
-  "gap": 0.35
- },
- {
-  "id": "ld_board_1",
-  "who": "ATLAS",
-  "text": "It's warm, and it's pointed the right way. After you, Commander.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_strap_1",
-  "who": "ATLAS",
-  "text": "Do sit. The next part goes better sitting.",
-  "note": "light",
-  "gap": 0.35
- },
- {
-  "id": "ld_clamps_1",
-  "who": "ATLAS",
-  "text": "Doors. Clamps. That small lurch is perfectly normal. I say that every time.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_ship_1",
-  "who": "ATLAS",
-  "text": "That's us, from the outside. Bigger than you thought? I've never seen it either. I only live here.",
-  "note": "quieter",
-  "gap": 0.35
- },
- {
-  "id": "ld_burn_1",
-  "who": "ATLAS",
-  "text": "Going down. I've picked a line that's mostly survivable.",
-  "note": "cheerful",
-  "gap": 0.35
- },
- {
-  "id": "ld_fire_1",
-  "who": "ATLAS",
-  "text": "This is the loud part. Don't touch the glass.",
-  "note": "raised a little over the noise",
-  "gap": 0.35
- },
- {
-  "id": "ld_cloud_1",
-  "who": "ATLAS",
-  "text": "Cloud. That's water, that is. Real weather. Give it a moment.",
-  "note": "interested",
-  "gap": 0.35
- },
- {
-  "id": "ld_ground_1",
-  "who": "ATLAS",
-  "text": "And there's the ground. It does come up, doesn't it?",
-  "note": "dry",
-  "gap": 0.35
- },
- {
-  "id": "ld_touch_1",
-  "who": "ATLAS",
-  "text": "Down. Everything's still attached.",
-  "note": "after a silence",
-  "gap": 0.35
- },
- {
-  "id": "ld_ramp_1",
-  "who": "ATLAS",
-  "text": "The ramp's yours, Commander. Take your time over the first step. Nobody gets another.",
-  "note": "gentle",
-  "gap": 0.35
- },
- {
-  "id": "ld_noah_1",
-  "who": "NOAH",
-  "text": "I'd forgotten there was this much sky.",
-  "note": "low, to himself",
-  "gap": 0.6
- },
- {
-  "id": "ld_up_1",
-  "who": "ATLAS",
-  "text": "Everybody in? Hold on to something that isn't alive.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_up_air_1",
-  "who": "ATLAS",
-  "text": "Through the worst of it. You can let go of the chair.",
-  "note": "light",
-  "gap": 0.35
- },
- {
-  "id": "ld_up_dock_1",
-  "who": "ATLAS",
-  "text": "And there's home, with the lights on. Mind the step.",
-  "note": "warm",
-  "gap": 0.35
- },
- {
-  "id": "ld_home_full_1",
-  "who": "ATLAS",
-  "text": "A full rack. The lab's going to be unbearable about this.",
-  "note": "delighted",
-  "gap": 0.35
- },
- {
-  "id": "ld_home_some_1",
-  "who": "ATLAS",
-  "text": "Not a bad haul. I'll have the bench cleared.",
-  "note": "pleased",
-  "gap": 0.35
- },
- {
-  "id": "ld_home_none_1",
-  "who": "ATLAS",
-  "text": "Nothing in the carriers. Well. You've had some air.",
-  "note": "kind, dry",
-  "gap": 0.35
- },
- {
-  "id": "ld_turn_living_1",
-  "who": "ATLAS",
-  "text": "The wind's changed its mind, Commander. No hurry yet. I only mention it.",
-  "note": "unhurried",
-  "gap": 0.35
- },
- {
-  "id": "ld_turn_living_2",
-  "who": "ATLAS",
-  "text": "There's weather getting up over the water. We've time, if we're tidy about it.",
-  "note": "unhurried",
-  "gap": 0.35
- },
- {
-  "id": "ld_warn_living_1",
-  "who": "ATLAS",
-  "text": "That front's coming ashore. I'd start thinking of the lander with some affection.",
-  "note": "firmer",
-  "gap": 0.35
- },
- {
-  "id": "ld_warn_living_2",
-  "who": "ATLAS",
-  "text": "The sky's about to become somebody's problem. I'd rather it weren't ours. Start back when you can.",
-  "note": "firmer",
-  "gap": 0.35
- },
- {
-  "id": "ld_worse_living_1",
-  "who": "ATLAS",
-  "text": "That's quite enough. Back to the lander, please, at whatever you call a run.",
-  "note": "urgent, still polite",
-  "gap": 0.35
- },
- {
-  "id": "ld_worse_living_2",
-  "who": "ATLAS",
-  "text": "It's here, Commander. Whatever you're holding is the last thing you're taking. Home.",
-  "note": "urgent, still polite",
-  "gap": 0.35
- },
- {
-  "id": "ld_last_1",
-  "who": "ATLAS",
-  "text": "The lander won't stand much more of this. Nor, I suspect, will you.",
-  "note": "urgent",
-  "gap": 0.35
- },
- {
-  "id": "ld_last_2",
-  "who": "ATLAS",
-  "text": "I can hold it a little longer. I'd rather not find out how much.",
-  "note": "urgent",
-  "gap": 0.35
- },
- {
-  "id": "ld_over_1",
-  "who": "ATLAS",
-  "text": "It has to lift, Commander. With you in it, for preference. Now.",
-  "note": "sharp",
-  "gap": 0.35
- },
- {
-  "id": "ld_turn_ice_1",
-  "who": "ATLAS",
-  "text": "It's getting colder. I didn't think there was any further to go.",
-  "note": "unhurried",
-  "gap": 0.35
- },
- {
-  "id": "ld_turn_ice_2",
-  "who": "ATLAS",
-  "text": "The ice has started talking. That's the tide pulling at it. Worth keeping an ear on.",
-  "note": "unhurried",
-  "gap": 0.35
- },
- {
-  "id": "ld_warn_ice_1",
-  "who": "ATLAS",
-  "text": "The big world's pulling harder. The floor's going to start opinions of its own. Turn round soon.",
-  "note": "firmer",
-  "gap": 0.35
- },
- {
-  "id": "ld_worse_ice_1",
-  "who": "ATLAS",
-  "text": "The whole plain's shifting. Back to the lander, please, and don't stand on anything that groans.",
-  "note": "urgent, still polite",
-  "gap": 0.35
- },
- {
-  "id": "ld_turn_ember_1",
-  "who": "ATLAS",
-  "text": "The wind's coming off the day side now. It's bringing the day with it.",
-  "note": "unhurried",
-  "gap": 0.35
- },
- {
-  "id": "ld_turn_ember_2",
-  "who": "ATLAS",
-  "text": "Warmer. I know. It's about to be a word we miss.",
-  "note": "unhurried",
-  "gap": 0.35
- },
- {
-  "id": "ld_warn_ember_1",
-  "who": "ATLAS",
-  "text": "There's ash on the way, and it's hot. I'd turn round while you can still see where round is.",
-  "note": "firmer",
-  "gap": 0.35
- },
- {
-  "id": "ld_worse_ember_1",
-  "who": "ATLAS",
-  "text": "It's coming in like a wall. Lander, Commander. Follow the mark; you won't have your eyes much longer.",
-  "note": "urgent, still polite",
-  "gap": 0.35
- },
- {
-  "id": "ld_met_storm",
-  "who": "ATLAS",
-  "text": "That was lightning, looking for the tallest thing about. Try not to be it. When the ground prickles, move.",
-  "note": "quick",
-  "gap": 0.35
- },
- {
-  "id": "ld_met_tide",
-  "who": "ATLAS",
-  "text": "The tide's in earnest. What was a path is about to be a harbour.",
-  "note": "dry",
-  "gap": 0.35
- },
- {
-  "id": "ld_met_animals",
-  "who": "ATLAS",
-  "text": "There's something out there, Commander. Long legs, and it hunts by noise. I'd put that scanner away.",
-  "note": "low",
-  "gap": 0.35
- },
- {
-  "id": "ld_met_toxins",
-  "who": "ATLAS",
-  "text": "That haze is alive, and it isn't friendly. Go round it. Holding your breath won't help; you don't have any.",
-  "note": "quick",
-  "gap": 0.35
- },
- {
-  "id": "ld_met_vents",
-  "who": "ATLAS",
-  "text": "The ground's letting off steam. Quite literally. First it glows, then it goes.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_met_quakes",
-  "who": "ATLAS",
-  "text": "The ground moved. It isn't supposed to do that on my watch. When it shivers, be somewhere else.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_met_dust",
-  "who": "ATLAS",
-  "text": "Dust, and thickening. Keep the lander's mark in front of you. Your eyes are about to become decorative.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_met_cold",
-  "who": "ATLAS",
-  "text": "It's cold enough to make your joints argue. Keep moving, and come in to warm up.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_met_thinice",
-  "who": "ATLAS",
-  "text": "That noise was the floor. It's thinner here than I'd like. When it creaks, don't wait to see why.",
-  "note": "low, quick",
-  "gap": 0.35
- },
- {
-  "id": "ld_warn_bolt_1",
-  "who": "ATLAS",
-  "text": "Prickling. Move.",
-  "note": "quick",
-  "gap": 0.35
- },
- {
-  "id": "ld_warn_bolt_2",
-  "who": "ATLAS",
-  "text": "There's a charge under you. Elsewhere, please.",
-  "note": "quick",
-  "gap": 0.35
- },
- {
-  "id": "ld_warn_bolt_3",
-  "who": "ATLAS",
-  "text": "Mind the sparks.",
-  "note": "quick",
-  "gap": 0.35
- },
- {
-  "id": "ld_warn_vent_1",
-  "who": "ATLAS",
-  "text": "It's going to blow. Step away.",
-  "note": "quick",
-  "gap": 0.35
- },
- {
-  "id": "ld_warn_vent_2",
-  "who": "ATLAS",
-  "text": "Glowing. Back off.",
-  "note": "quick",
-  "gap": 0.35
- },
- {
-  "id": "ld_warn_cloud_1",
-  "who": "ATLAS",
-  "text": "More of that haze coming up. Round it, not through it.",
-  "note": "quick",
-  "gap": 0.35
- },
- {
-  "id": "ld_warn_beast_1",
-  "who": "ATLAS",
-  "text": "It's heard you. Out of its line, quickly.",
-  "note": "low, quick",
-  "gap": 0.35
- },
- {
-  "id": "ld_warn_beast_2",
-  "who": "ATLAS",
-  "text": "Here it comes. Sideways, Commander. Not back.",
-  "note": "low, quick",
-  "gap": 0.35
- },
- {
-  "id": "ld_warn_fall_1",
-  "who": "ATLAS",
-  "text": "The ground's about to jump. Get clear.",
-  "note": "quick",
-  "gap": 0.35
- },
- {
-  "id": "ld_warn_crack_1",
-  "who": "ATLAS",
-  "text": "It's giving way. Off it.",
-  "note": "quick",
-  "gap": 0.35
- },
- {
-  "id": "ld_warn_crack_2",
-  "who": "ATLAS",
-  "text": "That's going. Move.",
-  "note": "quick",
-  "gap": 0.35
- },
- {
-  "id": "ld_landed_1",
-  "who": "ATLAS",
-  "text": "That was a landing, in the sense that you've stopped.",
-  "note": "dry",
-  "gap": 0.35
- },
- {
-  "id": "ld_sting_1",
-  "who": "ATLAS",
-  "text": "It objected. Read it first next time. The scanner's cheaper than your hand.",
-  "note": "mild",
-  "gap": 0.35
- },
- {
-  "id": "ld_body1_1",
-  "who": "ATLAS",
-  "text": "You've taken a knock. Nothing that won't keep, but I've started a list.",
-  "note": "light",
-  "gap": 0.35
- },
- {
-  "id": "ld_body2_1",
-  "who": "ATLAS",
-  "text": "Your joints are stiffening, Commander. That's damage, not age. The lander can put it right.",
-  "note": "concerned",
-  "gap": 0.35
- },
- {
-  "id": "ld_body3_1",
-  "who": "ATLAS",
-  "text": "You're coming apart at the seams, and I do mean the seams. Get under a roof, or get home.",
-  "note": "sharp",
-  "gap": 0.35
- },
- {
-  "id": "ld_mended_1",
-  "who": "ATLAS",
-  "text": "That's better. Nearly as good as issued.",
-  "note": "pleased",
-  "gap": 0.35
- },
- {
-  "id": "ld_fell_1",
-  "who": "ATLAS",
-  "text": "Commander? ...No. All right. Leave it there. I'll fetch you the other one.",
-  "note": "very quiet, then practical",
-  "gap": 0.35
- },
- {
-  "id": "ld_wake_1",
-  "who": "ATLAS",
-  "text": "There you are. New body, same Commander. What you gave the team came home. What you were carrying didn't.",
-  "note": "gentle, brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_wake_2",
-  "who": "ATLAS",
-  "text": "Don't look for the join. That's your spare, and a perfectly good one. There are fewer of them now.",
-  "note": "gentle, brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_at_arch",
-  "who": "ATLAS",
-  "text": "I've been looking at that from orbit for days. It's rather better from underneath, isn't it?",
-  "note": "quiet",
-  "gap": 0.35
- },
- {
-  "id": "ld_at_pools",
-  "who": "ATLAS",
-  "text": "Warm water, coming down in steps. The stone builds its own edges. Mind your feet; it's all edges.",
-  "note": "interested",
-  "gap": 0.35
- },
- {
-  "id": "ld_at_sails",
-  "who": "ATLAS",
-  "text": "They stand broadside to the wind. The wind goes past, and supper stays behind.",
-  "note": "interested",
-  "gap": 0.35
- },
- {
-  "id": "ld_at_den",
-  "who": "ATLAS",
-  "text": "A roof. Nothing that falls out of the sky will find you in there. I can't vouch for what else might.",
-  "note": "dry",
-  "gap": 0.35
- },
- {
-  "id": "ld_at_bones",
-  "who": "ATLAS",
-  "text": "Shells. Every one of them was somebody. They all seem to have come here to stop.",
-  "note": "quiet",
-  "gap": 0.35
- },
- {
-  "id": "ld_at_lookout",
-  "who": "ATLAS",
-  "text": "Best view on the coast, and no one to charge for it. Take a moment. I'll put it down as survey work.",
-  "note": "warm",
-  "gap": 0.35
- },
- {
-  "id": "ld_read_arch",
-  "who": "ATLAS",
-  "text": "Got it. The sea's been at that since before there were people. It'll be at it afterwards.",
-  "note": "quiet",
-  "gap": 0.35
- },
- {
-  "id": "ld_read_pools",
-  "who": "ATLAS",
-  "text": "Got it. Each pool's a shade warmer than the one below, with its own tenants, and they don't mix. I know streets like that.",
-  "note": "amused",
-  "gap": 0.35
- },
- {
-  "id": "ld_read_sails",
-  "who": "ATLAS",
-  "text": "Got it. One foot, no trunk, and a skin thinner than your eyelid. It ought to blow away. It's made a living out of not.",
-  "note": "admiring",
-  "gap": 0.35
- },
- {
-  "id": "ld_read_den",
-  "who": "ATLAS",
-  "text": "Got it. The lamps in there aren't for you. They're for whatever comes in out of the rain.",
-  "note": "low",
-  "gap": 0.35
- },
- {
-  "id": "ld_read_bones",
-  "who": "ATLAS",
-  "text": "Got it. They stopped one at a time, over a very long while, all in the one hollow. I've no explanation. I'd rather like one.",
-  "note": "quiet",
-  "gap": 0.35
- },
- {
-  "id": "ld_read_lookout",
-  "who": "ATLAS",
-  "text": "Got it. From there you can see the weather, the way home, and everything between. That's all a lookout is for.",
-  "note": "warm",
-  "gap": 0.35
- },
- {
-  "id": "ld_answer",
-  "who": "ATLAS",
-  "text": "There. The scanner calls, and anything worth your while calls back. Hold it on one and it'll tell you more.",
-  "note": "pleased",
-  "gap": 0.35
- },
- {
-  "id": "ld_deepfind",
-  "who": "ATLAS",
-  "text": "That one's under the rock. Leave it to the team. They've a drill and no imagination.",
-  "note": "dry",
-  "gap": 0.35
- },
- {
-  "id": "ld_saw_danger_1",
-  "who": "ATLAS",
-  "text": "Handsome, isn't it? It'd have your fingers. Take it at rest, or leave it.",
-  "note": "interested",
-  "gap": 0.35
- },
- {
-  "id": "ld_saw_danger_2",
-  "who": "ATLAS",
-  "text": "That one bites. Worth having all the same, in a jar, with the lid on.",
-  "note": "interested",
-  "gap": 0.35
- },
- {
-  "id": "ld_saw_inert_1",
-  "who": "ATLAS",
-  "text": "Nobody home. It grew and it stopped, or it never started. The lab may still care.",
-  "note": "mild",
-  "gap": 0.35
- },
- {
-  "id": "ld_saw_inert_2",
-  "who": "ATLAS",
-  "text": "No beat at all. I'd keep the carrier for something with a pulse.",
-  "note": "mild",
-  "gap": 0.35
- },
- {
-  "id": "ld_seen_1",
-  "who": "ATLAS",
-  "text": "Noted.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_seen_2",
-  "who": "ATLAS",
-  "text": "On the list.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_seen_3",
-  "who": "ATLAS",
-  "text": "I'll write it up nicely.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_kind_tide_skin",
-  "who": "ATLAS",
-  "text": "Alive, and very flat about it. It'll fold when you touch it. That isn't a complaint.",
-  "note": "interested",
-  "gap": 0.35
- },
- {
-  "id": "ld_kind_count_shell",
-  "who": "ATLAS",
-  "text": "They open together. They're counting, and they never lose their place. I find that companionable.",
-  "note": "warm",
-  "gap": 0.35
- },
- {
-  "id": "ld_kind_night_bell",
-  "who": "ATLAS",
-  "text": "It lights when it thinks nobody's looking. That's one for the Grove, if it'll have us.",
-  "note": "soft",
-  "gap": 0.35
- },
- {
-  "id": "ld_kind_lean_frond",
-  "who": "ATLAS",
-  "text": "It's leaning towards you. Nobody's leaned towards you in a very long time, Commander.",
-  "note": "soft",
-  "gap": 0.35
- },
- {
-  "id": "ld_kind_glass_swimmer",
-  "who": "ATLAS",
-  "text": "You can't see them. You can see their shadows. Go slowly, or you won't see those either.",
-  "note": "low",
-  "gap": 0.35
- },
- {
-  "id": "ld_kind_moor_smoke",
-  "who": "ATLAS",
-  "text": "That isn't smoke. It's looking for somewhere to put down roots. We might offer.",
-  "note": "soft",
-  "gap": 0.35
- },
- {
-  "id": "ld_kind_ice_choir",
-  "who": "ATLAS",
-  "text": "It's humming. All of it, slightly out of tune. I've turned your ears up. You're welcome.",
-  "note": "soft",
-  "gap": 0.35
- },
- {
-  "id": "ld_kind_brine_thread",
-  "who": "ATLAS",
-  "text": "It ties itself in knots and then undoes them. I've met committees like that.",
-  "note": "amused",
-  "gap": 0.35
- },
- {
-  "id": "ld_kind_cold_lamp",
-  "who": "ATLAS",
-  "text": "The colder it gets, the better it burns. Nobody told it that's the wrong way round.",
-  "note": "soft",
-  "gap": 0.35
- },
- {
-  "id": "ld_kind_ash_seed",
-  "who": "ATLAS",
-  "text": "It's waiting for rain. It hasn't rained here in an age. It's waiting anyway.",
-  "note": "soft",
-  "gap": 0.35
- },
- {
-  "id": "ld_kind_vent_lace",
-  "who": "ATLAS",
-  "text": "It knits towards anything warm. That would include you. Hold still.",
-  "note": "amused",
-  "gap": 0.35
- },
- {
-  "id": "ld_kind_shade_film",
-  "who": "ATLAS",
-  "text": "It lives in your shadow. Well, in a shadow. Yours will do.",
-  "note": "amused",
-  "gap": 0.35
- },
- {
-  "id": "ld_flinch",
-  "who": "ATLAS",
-  "text": "Too soon. Wait for the dark part of the beat, then close your hand.",
-  "note": "gentle",
-  "gap": 0.35
- },
- {
-  "id": "ld_six",
-  "who": "ATLAS",
-  "text": "Six carriers, and six only. Somebody costed this.",
-  "note": "dry",
-  "gap": 0.35
- },
- {
-  "id": "ld_first_1",
-  "who": "ATLAS",
-  "text": "And that's one. Nobody's carried anything home from anywhere in a very long time.",
-  "note": "warm",
-  "gap": 0.35
- },
- {
-  "id": "ld_took_1",
-  "who": "ATLAS",
-  "text": "Good.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_took_2",
-  "who": "ATLAS",
-  "text": "Stowed.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_took_3",
-  "who": "ATLAS",
-  "text": "That'll do nicely.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_took_4",
-  "who": "ATLAS",
-  "text": "Careful hands. The requisition was right about that.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_full_1",
-  "who": "ATLAS",
-  "text": "That's all six. Give them to the team, or bring them home.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_deep",
-  "who": "ATLAS",
-  "text": "That's as far as you go in that. You don't float. I've checked.",
-  "note": "dry",
-  "gap": 0.35
- },
- {
-  "id": "ld_crew_dig_1",
-  "who": "ATLAS",
-  "text": "I've sent one of them over. It'll take a while by itself. It'd go quicker with someone to lean on it.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_ask_free_1",
-  "who": "ATLAS",
-  "text": "One of the team has its foot under a rock, and is being very polite about it. Could you lend a hand?",
-  "note": "amused",
-  "gap": 0.35
- },
- {
-  "id": "ld_ask_hold_1",
-  "who": "ATLAS",
-  "text": "They've struck something good, and the drill keeps wandering off. It needs somebody with weight. Are you free?",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "ld_ask_late_1",
-  "who": "ATLAS",
-  "text": "They've managed. Don't feel bad. Well. A little.",
-  "note": "dry",
-  "gap": 0.35
- },
- {
-  "id": "ld_dug_1",
-  "who": "ATLAS",
-  "text": "It's up, it's whole, and it's theirs. That one's safe whatever happens to you. I mean that kindly.",
-  "note": "pleased",
-  "gap": 0.35
- },
- {
-  "id": "ld_handed_1",
-  "who": "ATLAS",
-  "text": "They have it. Whatever the weather does to you now, it can't do to those.",
-  "note": "pleased",
-  "gap": 0.35
- },
- {
-  "id": "ld_handed_2",
-  "who": "ATLAS",
-  "text": "Safe with the team. You may now be careless. Please don't.",
-  "note": "pleased",
-  "gap": 0.35
- },
- {
-  "id": "ld_helped_1",
-  "who": "ATLAS",
-  "text": "It says thank you. It clicked, but I know what it meant.",
-  "note": "warm",
-  "gap": 0.35
- },
- {
-  "id": "ld_idle_living_1",
-  "who": "ATLAS",
-  "text": "I've nothing to add. I just like the sound of that sea.",
-  "note": "soft",
-  "gap": 0.35
- },
- {
-  "id": "ld_idle_living_2",
-  "who": "ATLAS",
-  "text": "Mild, with a breeze. People used to pay for this.",
-  "note": "soft",
-  "gap": 0.35
- },
- {
-  "id": "ld_idle_living_3",
-  "who": "ATLAS",
-  "text": "There are big shapes wading, a long way out. They haven't noticed us. I'd like to keep it that way.",
-  "note": "soft",
-  "gap": 0.35
- },
- {
-  "id": "ld_idle_living_4",
-  "who": "ATLAS",
-  "text": "If you stand still you can hear it growing. So I'm told. I've only got your ears.",
-  "note": "soft",
-  "gap": 0.35
- },
- {
-  "id": "ld_idle_living_5",
-  "who": "ATLAS",
-  "text": "Take your time. Not much of it. But take it.",
-  "note": "soft",
-  "gap": 0.35
- },
- {
-  "id": "ld_idle_ice_1",
-  "who": "ATLAS",
-  "text": "No wind, no weather, no sound but you. I've known livelier libraries.",
-  "note": "soft",
-  "gap": 0.35
- },
- {
-  "id": "ld_idle_ice_2",
-  "who": "ATLAS",
-  "text": "Do look up now and then. You don't often get a sky with an ocean in it.",
-  "note": "soft",
-  "gap": 0.35
- },
- {
-  "id": "ld_idle_ember_1",
-  "who": "ATLAS",
-  "text": "The sun's been going down here for as long as there's been a here. It never quite gets on with it.",
-  "note": "soft",
-  "gap": 0.35
- },
- {
-  "id": "ld_idle_ember_2",
-  "who": "ATLAS",
-  "text": "Black glass, all the way to the light. Somebody ought to dust.",
-  "note": "soft",
-  "gap": 0.35
- },
- {
-  "id": "lk_crawl_1",
-  "who": "ATLAS",
-  "text": "You have the crawler. It's three hands high and afraid of nothing, so one of you should be.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "lk_steep_1",
-  "who": "ATLAS",
-  "text": "It won't climb that. It's tried. It's a machine of principle.",
-  "note": "dry",
-  "gap": 0.35
- },
- {
-  "id": "lk_steep_2",
-  "who": "ATLAS",
-  "text": "Too steep. Round, Commander, not up.",
-  "note": "quick",
-  "gap": 0.35
- },
- {
-  "id": "lk_deep_1",
-  "who": "ATLAS",
-  "text": "It can't swim. It hasn't been told.",
-  "note": "dry",
-  "gap": 0.35
- },
- {
-  "id": "lk_low_1",
-  "who": "ATLAS",
-  "text": "A quarter left in the cells. Gentle ground, if you can find it.",
-  "note": "firmer",
-  "gap": 0.35
- },
- {
-  "id": "lk_drill_1",
-  "who": "ATLAS",
-  "text": "That's the place. Hold it steady; I'll mind the depth.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "lk_core_1",
-  "who": "ATLAS",
-  "text": "It's up. The team will carry it from here. They're being very brave about not cheering.",
-  "note": "pleased",
-  "gap": 0.35
- },
- {
-  "id": "lk_lost_1",
-  "who": "ATLAS",
-  "text": "We've lost the picture. And the crawler, I think. It did rather well.",
-  "note": "quiet",
-  "gap": 0.35
- },
- {
-  "id": "lk_flat_1",
-  "who": "ATLAS",
-  "text": "The cells are flat. They'll walk out and fetch it. They won't say anything. They'll just look at us.",
-  "note": "dry",
-  "gap": 0.35
- },
- {
-  "id": "lk_back_1",
-  "who": "ATLAS",
-  "text": "All right. It's theirs again.",
-  "note": "light",
-  "gap": 0.35
- },
- {
-  "id": "lk_great_1",
-  "who": "ATLAS",
-  "text": "Commander. Stop a moment. Something very large is about to cross in front of you, and it has right of way.",
-  "note": "low",
-  "gap": 0.35
- },
- {
-  "id": "lk_weather_1",
-  "who": "ATLAS",
-  "text": "The weather's coming in. It won't wait for the crawler.",
-  "note": "firmer",
-  "gap": 0.35
- },
- {
-  "id": "lk_weather_2",
-  "who": "ATLAS",
-  "text": "That's the front. Quicker would be better.",
-  "note": "firmer",
-  "gap": 0.35
- },
- {
-  "id": "lk_drone_1",
-  "who": "ATLAS",
-  "text": "You're flying. Two minutes in the cells. Look at a thing, hold it, and I'll write it down.",
-  "note": "cheerful",
-  "gap": 0.35
- },
- {
-  "id": "lk_marked_1",
-  "who": "ATLAS",
-  "text": "Got it.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "lk_marked_2",
-  "who": "ATLAS",
-  "text": "Marked. They'll go straight to it.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "lk_marked_3",
-  "who": "ATLAS",
-  "text": "On the list.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "lk_peril_1",
-  "who": "ATLAS",
-  "text": "That's one to keep away from. Noted, in red.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "lk_peril_2",
-  "who": "ATLAS",
-  "text": "And that. I'd rather they heard it from us.",
-  "note": "brisk",
-  "gap": 0.35
- },
- {
-  "id": "lk_none_1",
-  "who": "ATLAS",
-  "text": "Nothing marked. It was a nice view, though.",
-  "note": "kind, dry",
-  "gap": 0.35
- },
- {
-  "id": "lk_home_1",
-  "who": "ATLAS",
-  "text": "Coming back in. That was tidy.",
-  "note": "pleased",
-  "gap": 0.35
- },
- {
-  "id": "lk_empty_1",
-  "who": "ATLAS",
-  "text": "The cells are empty, and so is the picture. We have what you marked.",
-  "note": "dry",
-  "gap": 0.35
- }
+{"id": "ld_go_1", "who": "ATLAS", "text": "There's a lander with a seat in it. The team only needs the racks. Come to the launch bay when you're ready.", "note": "pleased", "gap": 0.35},
+{"id": "ld_board_1", "who": "ATLAS", "text": "It's warm, and it's pointed the right way. After you, Commander.", "note": "brisk", "gap": 0.35},
+{"id": "ld_strap_1", "who": "ATLAS", "text": "Do sit. The next part goes better sitting.", "note": "light", "gap": 0.35},
+{"id": "ld_clamps_1", "who": "ATLAS", "text": "Doors. Clamps. That small lurch is perfectly normal. I say that every time.", "note": "brisk", "gap": 0.35},
+{"id": "ld_ship_1", "who": "ATLAS", "text": "That's us, from the outside. Bigger than you thought? I've never seen it either. I only live here.", "note": "quieter", "gap": 0.35},
+{"id": "ld_burn_1", "who": "ATLAS", "text": "Going down. I've picked a line that's mostly survivable.", "note": "cheerful", "gap": 0.35},
+{"id": "ld_fire_1", "who": "ATLAS", "text": "This is the loud part. Don't touch the glass.", "note": "raised a little over the noise", "gap": 0.35},
+{"id": "ld_cloud_1", "who": "ATLAS", "text": "Cloud. That's water, that is. Real weather. Give it a moment.", "note": "interested", "gap": 0.35},
+{"id": "ld_cloud_ember_1", "who": "ATLAS", "text": "That's not cloud. That's the ground, on its way up. Give it a moment.", "note": "interested, a little less keen", "gap": 0.35},
+{"id": "ld_ground_1", "who": "ATLAS", "text": "And there's the ground. It does come up, doesn't it?", "note": "dry", "gap": 0.35},
+{"id": "ld_touch_1", "who": "ATLAS", "text": "Down. Everything's still attached.", "note": "after a silence", "gap": 0.35},
+{"id": "ld_ramp_1", "who": "ATLAS", "text": "The ramp's yours, Commander. Take your time over the first step. Nobody gets another.", "note": "gentle", "gap": 0.35},
+{"id": "ld_noah_1", "who": "NOAH", "text": "I'd forgotten there was this much sky.", "note": "low, to himself", "gap": 0.6},
+{"id": "ld_up_1", "who": "ATLAS", "text": "Everybody in? Hold on to something that isn't alive.", "note": "brisk", "gap": 0.35},
+{"id": "ld_up_air_1", "who": "ATLAS", "text": "Through the worst of it. You can let go of the chair.", "note": "light", "gap": 0.35},
+{"id": "ld_up_dock_1", "who": "ATLAS", "text": "And there's home, with the lights on. Mind the step.", "note": "warm", "gap": 0.35},
+{"id": "ld_home_full_1", "who": "ATLAS", "text": "A full rack. The lab's going to be unbearable about this.", "note": "delighted", "gap": 0.35},
+{"id": "ld_home_some_1", "who": "ATLAS", "text": "Not a bad haul. I'll have the bench cleared.", "note": "pleased", "gap": 0.35},
+{"id": "ld_home_none_1", "who": "ATLAS", "text": "Nothing in the carriers. Well. You've had some air.", "note": "kind, dry", "gap": 0.35},
+{"id": "ld_turn_living_1", "who": "ATLAS", "text": "The wind's changed its mind, Commander. No hurry yet. I only mention it.", "note": "unhurried", "gap": 0.35},
+{"id": "ld_turn_living_2", "who": "ATLAS", "text": "There's weather getting up over the water. We've time, if we're tidy about it.", "note": "unhurried", "gap": 0.35},
+{"id": "ld_warn_living_1", "who": "ATLAS", "text": "That front's coming ashore. I'd start thinking of the lander with some affection.", "note": "firmer", "gap": 0.35},
+{"id": "ld_warn_living_2", "who": "ATLAS", "text": "The sky's about to become somebody's problem. I'd rather it weren't ours. Start back when you can.", "note": "firmer", "gap": 0.35},
+{"id": "ld_worse_living_1", "who": "ATLAS", "text": "That's quite enough. Back to the lander, please, at whatever you call a run.", "note": "urgent, still polite", "gap": 0.35},
+{"id": "ld_worse_living_2", "who": "ATLAS", "text": "It's here, Commander. Whatever you're holding is the last thing you're taking. Home.", "note": "urgent, still polite", "gap": 0.35},
+{"id": "ld_last_1", "who": "ATLAS", "text": "The lander won't stand much more of this. Nor, I suspect, will you.", "note": "urgent", "gap": 0.35},
+{"id": "ld_last_2", "who": "ATLAS", "text": "I can hold it a little longer. I'd rather not find out how much.", "note": "urgent", "gap": 0.35},
+{"id": "ld_over_1", "who": "ATLAS", "text": "It has to lift, Commander. With you in it, for preference. Now.", "note": "sharp", "gap": 0.35},
+{"id": "ld_turn_ice_1", "who": "ATLAS", "text": "The sun's on its way down, Commander. It'll take the last of the warm with it. I didn't think there was any.", "note": "unhurried", "gap": 0.35},
+{"id": "ld_turn_ice_2", "who": "ATLAS", "text": "The ice has started talking. That's the tide pulling at it. Worth keeping an ear on.", "note": "unhurried", "gap": 0.35},
+{"id": "ld_warn_ice_1", "who": "ATLAS", "text": "The big world's pulling harder. The floor's going to start opinions of its own. Turn round soon.", "note": "firmer", "gap": 0.35},
+{"id": "ld_worse_ice_1", "who": "ATLAS", "text": "The whole plain's shifting. Back to the lander, please, and don't stand on anything that groans.", "note": "urgent, still polite", "gap": 0.35},
+{"id": "ld_turn_ember_1", "who": "ATLAS", "text": "The wind's coming off the day side now. It's bringing the day with it.", "note": "unhurried", "gap": 0.35},
+{"id": "ld_turn_ember_2", "who": "ATLAS", "text": "Warmer. I know. It's about to be a word we miss.", "note": "unhurried", "gap": 0.35},
+{"id": "ld_warn_ember_1", "who": "ATLAS", "text": "There's ash on the way, and it's hot. I'd turn round while you can still see where round is.", "note": "firmer", "gap": 0.35},
+{"id": "ld_worse_ember_1", "who": "ATLAS", "text": "It's coming in like a wall. Lander, Commander. Follow the mark; you won't have your eyes much longer.", "note": "urgent, still polite", "gap": 0.35},
+{"id": "ld_met_storm", "who": "ATLAS", "text": "That was lightning, looking for the tallest thing about. Try not to be it. When the ground prickles, move.", "note": "quick", "gap": 0.35},
+{"id": "ld_met_tide", "who": "ATLAS", "text": "The tide's in earnest. What was a path is about to be a harbour.", "note": "dry", "gap": 0.35},
+{"id": "ld_met_animals", "who": "ATLAS", "text": "There's something out there, Commander. Long legs, and it hunts by noise. I'd put that scanner away.", "note": "low", "gap": 0.35},
+{"id": "ld_met_toxins", "who": "ATLAS", "text": "That haze is alive, and it isn't friendly. Go round it. Holding your breath won't help; you don't have any.", "note": "quick", "gap": 0.35},
+{"id": "ld_met_vents", "who": "ATLAS", "text": "The ground's letting off steam. Quite literally. First it glows, then it goes.", "note": "brisk", "gap": 0.35},
+{"id": "ld_met_quakes", "who": "ATLAS", "text": "The ground moved. It isn't supposed to do that on my watch. When it shivers, be somewhere else.", "note": "brisk", "gap": 0.35},
+{"id": "ld_met_dust", "who": "ATLAS", "text": "Dust, and thickening. Keep the lander's mark in front of you. Your eyes are about to become decorative.", "note": "brisk", "gap": 0.35},
+{"id": "ld_met_cold", "who": "ATLAS", "text": "It's cold enough to make your joints argue. Keep moving, and come in to warm up.", "note": "brisk", "gap": 0.35},
+{"id": "ld_met_thinice", "who": "ATLAS", "text": "That noise was the floor. It's thinner here than I'd like. When it creaks, don't wait to see why.", "note": "low, quick", "gap": 0.35},
+{"id": "ld_warn_bolt_1", "who": "ATLAS", "text": "Prickling. Move.", "note": "quick", "gap": 0.35},
+{"id": "ld_warn_bolt_2", "who": "ATLAS", "text": "There's a charge under you. Elsewhere, please.", "note": "quick", "gap": 0.35},
+{"id": "ld_warn_bolt_3", "who": "ATLAS", "text": "Mind the sparks.", "note": "quick", "gap": 0.35},
+{"id": "ld_warn_vent_1", "who": "ATLAS", "text": "It's going to blow. Step away.", "note": "quick", "gap": 0.35},
+{"id": "ld_warn_vent_2", "who": "ATLAS", "text": "Glowing. Back off.", "note": "quick", "gap": 0.35},
+{"id": "ld_warn_cloud_1", "who": "ATLAS", "text": "More of that haze coming up. Round it, not through it.", "note": "quick", "gap": 0.35},
+{"id": "ld_warn_beast_1", "who": "ATLAS", "text": "It's heard you. Out of its line, quickly.", "note": "low, quick", "gap": 0.35},
+{"id": "ld_warn_beast_2", "who": "ATLAS", "text": "Here it comes. Sideways, Commander. Not back.", "note": "low, quick", "gap": 0.35},
+{"id": "ld_warn_fall_1", "who": "ATLAS", "text": "The ground's about to jump. Get clear.", "note": "quick", "gap": 0.35},
+{"id": "ld_warn_crack_1", "who": "ATLAS", "text": "It's giving way. Off it.", "note": "quick", "gap": 0.35},
+{"id": "ld_warn_crack_2", "who": "ATLAS", "text": "That's going. Move.", "note": "quick", "gap": 0.35},
+{"id": "ld_landed_1", "who": "ATLAS", "text": "That was a landing, in the sense that you've stopped.", "note": "dry", "gap": 0.35},
+{"id": "ld_sting_1", "who": "ATLAS", "text": "It objected. Read it first next time. The scanner's cheaper than your hand.", "note": "mild", "gap": 0.35},
+{"id": "ld_body1_1", "who": "ATLAS", "text": "You've taken a knock. Nothing that won't keep, but I've started a list.", "note": "light", "gap": 0.35},
+{"id": "ld_body2_1", "who": "ATLAS", "text": "Your joints are stiffening, Commander. That's damage, not age. The lander can put it right.", "note": "concerned", "gap": 0.35},
+{"id": "ld_body3_1", "who": "ATLAS", "text": "You're coming apart at the seams, and I do mean the seams. Get under a roof, or get home.", "note": "sharp", "gap": 0.35},
+{"id": "ld_mended_1", "who": "ATLAS", "text": "That's better. Nearly as good as issued.", "note": "pleased", "gap": 0.35},
+{"id": "ld_fell_1", "who": "ATLAS", "text": "Commander? ...No. All right. Leave it there. I'll fetch you the other one.", "note": "very quiet, then practical", "gap": 0.35},
+{"id": "ld_wake_1", "who": "ATLAS", "text": "There you are. New body, same Commander. What you gave the team came home. What you were carrying didn't.", "note": "gentle, brisk", "gap": 0.35},
+{"id": "ld_wake_2", "who": "ATLAS", "text": "Don't look for the join. That's your spare, and a perfectly good one. There are fewer of them now.", "note": "gentle, brisk", "gap": 0.35},
+{"id": "ld_at_arch", "who": "ATLAS", "text": "I've been looking at that from orbit for days. It's rather better from underneath, isn't it?", "note": "quiet", "gap": 0.35},
+{"id": "ld_at_pools", "who": "ATLAS", "text": "Warm water, coming down in steps. The stone builds its own edges. Mind your feet; it's all edges.", "note": "interested", "gap": 0.35},
+{"id": "ld_at_sails", "who": "ATLAS", "text": "They stand broadside to the wind. The wind goes past, and supper stays behind.", "note": "interested", "gap": 0.35},
+{"id": "ld_at_den", "who": "ATLAS", "text": "A roof. Nothing that falls out of the sky will find you in there. I can't vouch for what else might.", "note": "dry", "gap": 0.35},
+{"id": "ld_at_bones", "who": "ATLAS", "text": "Shells. Every one of them was somebody. They all seem to have come here to stop.", "note": "quiet", "gap": 0.35},
+{"id": "ld_at_lookout", "who": "ATLAS", "text": "Best view on the coast, and no one to charge for it. Take a moment. I'll put it down as survey work.", "note": "warm", "gap": 0.35},
+{"id": "ld_read_arch", "who": "ATLAS", "text": "Got it. The sea's been at that since before there were people. It'll be at it afterwards.", "note": "quiet", "gap": 0.35},
+{"id": "ld_read_pools", "who": "ATLAS", "text": "Got it. Each pool's a shade warmer than the one below, with its own tenants, and they don't mix. I know streets like that.", "note": "amused", "gap": 0.35},
+{"id": "ld_read_sails", "who": "ATLAS", "text": "Got it. One foot, no trunk, and a skin thinner than your eyelid. It ought to blow away. It's made a living out of not.", "note": "admiring", "gap": 0.35},
+{"id": "ld_read_den", "who": "ATLAS", "text": "Got it. The lamps in there aren't for you. They're for whatever comes in out of the rain.", "note": "low", "gap": 0.35},
+{"id": "ld_read_bones", "who": "ATLAS", "text": "Got it. They stopped one at a time, over a very long while, all in the one hollow. I've no explanation. I'd rather like one.", "note": "quiet", "gap": 0.35},
+{"id": "ld_read_lookout", "who": "ATLAS", "text": "Got it. From there you can see the weather, the way home, and everything between. That's all a lookout is for.", "note": "warm", "gap": 0.35},
+{"id": "ld_answer", "who": "ATLAS", "text": "There. The scanner calls, and anything worth your while calls back. Hold it on one and it'll tell you more.", "note": "pleased", "gap": 0.35},
+{"id": "ld_deepfind", "who": "ATLAS", "text": "That one's under the rock. Leave it to the team. They've a drill and no imagination.", "note": "dry", "gap": 0.35},
+{"id": "ld_saw_danger_1", "who": "ATLAS", "text": "Handsome, isn't it? It'd have your fingers. Take it at rest, or leave it.", "note": "interested", "gap": 0.35},
+{"id": "ld_saw_danger_2", "who": "ATLAS", "text": "That one bites. Worth having all the same, in a jar, with the lid on.", "note": "interested", "gap": 0.35},
+{"id": "ld_saw_inert_1", "who": "ATLAS", "text": "Nobody home. It grew and it stopped, or it never started. The lab may still care.", "note": "mild", "gap": 0.35},
+{"id": "ld_saw_inert_2", "who": "ATLAS", "text": "No beat at all. I'd keep the carrier for something with a pulse.", "note": "mild", "gap": 0.35},
+{"id": "ld_seen_1", "who": "ATLAS", "text": "Noted.", "note": "brisk", "gap": 0.35},
+{"id": "ld_seen_2", "who": "ATLAS", "text": "On the list.", "note": "brisk", "gap": 0.35},
+{"id": "ld_seen_3", "who": "ATLAS", "text": "I'll write it up nicely.", "note": "brisk", "gap": 0.35},
+{"id": "ld_kind_tide_skin", "who": "ATLAS", "text": "Alive, and very flat about it. It'll fold when you touch it. That isn't a complaint.", "note": "interested", "gap": 0.35},
+{"id": "ld_kind_count_shell", "who": "ATLAS", "text": "They open together. They're counting, and they never lose their place. I find that companionable.", "note": "warm", "gap": 0.35},
+{"id": "ld_kind_night_bell", "who": "ATLAS", "text": "It lights when it thinks nobody's looking. That's one for the Grove, if it'll have us.", "note": "soft", "gap": 0.35},
+{"id": "ld_kind_lean_frond", "who": "ATLAS", "text": "It's leaning towards you. Nobody's leaned towards you in a very long time, Commander.", "note": "soft", "gap": 0.35},
+{"id": "ld_kind_glass_swimmer", "who": "ATLAS", "text": "You can't see them. You can see their shadows. Go slowly, or you won't see those either.", "note": "low", "gap": 0.35},
+{"id": "ld_kind_moor_smoke", "who": "ATLAS", "text": "That isn't smoke. It's looking for somewhere to put down roots. We might offer.", "note": "soft", "gap": 0.35},
+{"id": "ld_kind_ice_choir", "who": "ATLAS", "text": "It's humming. All of it, slightly out of tune. I've turned your ears up. You're welcome.", "note": "soft", "gap": 0.35},
+{"id": "ld_kind_brine_thread", "who": "ATLAS", "text": "It ties itself in knots and then undoes them. I've met committees like that.", "note": "amused", "gap": 0.35},
+{"id": "ld_kind_cold_lamp", "who": "ATLAS", "text": "The colder it gets, the better it burns. Nobody told it that's the wrong way round.", "note": "soft", "gap": 0.35},
+{"id": "ld_kind_ash_seed", "who": "ATLAS", "text": "It's waiting for rain. It hasn't rained here in an age. It's waiting anyway.", "note": "soft", "gap": 0.35},
+{"id": "ld_kind_vent_lace", "who": "ATLAS", "text": "It knits towards anything warm. That would include you. Hold still.", "note": "amused", "gap": 0.35},
+{"id": "ld_kind_shade_film", "who": "ATLAS", "text": "It lives in your shadow. Well, in a shadow. Yours will do.", "note": "amused", "gap": 0.35},
+{"id": "ld_flinch", "who": "ATLAS", "text": "Too soon. Wait for the dark part of the beat, then close your hand.", "note": "gentle", "gap": 0.35},
+{"id": "ld_six", "who": "ATLAS", "text": "Six carriers, and six only. Somebody costed this.", "note": "dry", "gap": 0.35},
+{"id": "ld_first_1", "who": "ATLAS", "text": "And that's one. Nobody's carried anything home from anywhere in a very long time.", "note": "warm", "gap": 0.35},
+{"id": "ld_took_1", "who": "ATLAS", "text": "Good.", "note": "brisk", "gap": 0.35},
+{"id": "ld_took_2", "who": "ATLAS", "text": "Stowed.", "note": "brisk", "gap": 0.35},
+{"id": "ld_took_3", "who": "ATLAS", "text": "That'll do nicely.", "note": "brisk", "gap": 0.35},
+{"id": "ld_took_4", "who": "ATLAS", "text": "Careful hands. The requisition was right about that.", "note": "brisk", "gap": 0.35},
+{"id": "ld_full_1", "who": "ATLAS", "text": "That's all six. Give them to the team, or bring them home.", "note": "brisk", "gap": 0.35},
+{"id": "ld_deep", "who": "ATLAS", "text": "That's as far as you go in that. You don't float. I've checked.", "note": "dry", "gap": 0.35},
+{"id": "ld_crew_dig_1", "who": "ATLAS", "text": "I've sent one of them over. It'll take a while by itself. It'd go quicker with someone to lean on it.", "note": "brisk", "gap": 0.35},
+{"id": "ld_ask_free_1", "who": "ATLAS", "text": "One of the team has its foot under a rock, and is being very polite about it. Could you lend a hand?", "note": "amused", "gap": 0.35},
+{"id": "ld_ask_hold_1", "who": "ATLAS", "text": "They've struck something good, and the drill keeps wandering off. It needs somebody with weight. Are you free?", "note": "brisk", "gap": 0.35},
+{"id": "ld_ask_late_1", "who": "ATLAS", "text": "They've managed. Don't feel bad. Well. A little.", "note": "dry", "gap": 0.35},
+{"id": "ld_dug_1", "who": "ATLAS", "text": "It's up, it's whole, and it's theirs. That one's safe whatever happens to you. I mean that kindly.", "note": "pleased", "gap": 0.35},
+{"id": "ld_handed_1", "who": "ATLAS", "text": "They have it. Whatever the weather does to you now, it can't do to those.", "note": "pleased", "gap": 0.35},
+{"id": "ld_handed_2", "who": "ATLAS", "text": "Safe with the team. You may now be careless. Please don't.", "note": "pleased", "gap": 0.35},
+{"id": "ld_helped_1", "who": "ATLAS", "text": "It says thank you. It clicked, but I know what it meant.", "note": "warm", "gap": 0.35},
+{"id": "ld_idle_living_1", "who": "ATLAS", "text": "I've nothing to add. I just like the sound of that sea.", "note": "soft", "gap": 0.35},
+{"id": "ld_idle_living_2", "who": "ATLAS", "text": "Mild, with a breeze. People used to pay for this.", "note": "soft", "gap": 0.35},
+{"id": "ld_idle_living_3", "who": "ATLAS", "text": "There are big shapes wading, a long way out. They haven't noticed us. I'd like to keep it that way.", "note": "soft", "gap": 0.35},
+{"id": "ld_idle_living_4", "who": "ATLAS", "text": "If you stand still you can hear it growing. So I'm told. I've only got your ears.", "note": "soft", "gap": 0.35},
+{"id": "ld_idle_living_5", "who": "ATLAS", "text": "Take your time. Not much of it. But take it.", "note": "soft", "gap": 0.35},
+{"id": "ld_idle_ice_1", "who": "ATLAS", "text": "No wind, no weather, no sound but you. I've known livelier libraries.", "note": "soft", "gap": 0.35},
+{"id": "ld_idle_ice_2", "who": "ATLAS", "text": "Do look up now and then. You don't often get a sky with an ocean in it.", "note": "soft", "gap": 0.35},
+{"id": "ld_idle_ember_1", "who": "ATLAS", "text": "The sun's been going down here for as long as there's been a here. It never quite gets on with it.", "note": "soft", "gap": 0.35},
+{"id": "ld_idle_ember_2", "who": "ATLAS", "text": "Black glass, all the way to the light. Somebody ought to dust.", "note": "soft", "gap": 0.35},
+{"id": "lk_crawl_1", "who": "ATLAS", "text": "You have the crawler. It's three hands high and afraid of nothing, so one of you should be.", "note": "brisk", "gap": 0.35},
+{"id": "lk_steep_1", "who": "ATLAS", "text": "It won't climb that. It's tried. It's a machine of principle.", "note": "dry", "gap": 0.35},
+{"id": "lk_steep_2", "who": "ATLAS", "text": "Too steep. Round, Commander, not up.", "note": "quick", "gap": 0.35},
+{"id": "lk_deep_1", "who": "ATLAS", "text": "It can't swim. It hasn't been told.", "note": "dry", "gap": 0.35},
+{"id": "lk_low_1", "who": "ATLAS", "text": "A quarter left in the cells. Gentle ground, if you can find it.", "note": "firmer", "gap": 0.35},
+{"id": "lk_drill_1", "who": "ATLAS", "text": "That's the place. Hold it steady; I'll mind the depth.", "note": "brisk", "gap": 0.35},
+{"id": "lk_core_1", "who": "ATLAS", "text": "It's up. The team will carry it from here. They're being very brave about not cheering.", "note": "pleased", "gap": 0.35},
+{"id": "lk_lost_1", "who": "ATLAS", "text": "We've lost the picture. And the crawler, I think. It did rather well.", "note": "quiet", "gap": 0.35},
+{"id": "lk_flat_1", "who": "ATLAS", "text": "The cells are flat. They'll walk out and fetch it. They won't say anything. They'll just look at us.", "note": "dry", "gap": 0.35},
+{"id": "lk_back_1", "who": "ATLAS", "text": "All right. It's theirs again.", "note": "light", "gap": 0.35},
+{"id": "lk_great_1", "who": "ATLAS", "text": "Commander. Stop a moment. Something very large is about to cross in front of you, and it has right of way.", "note": "low", "gap": 0.35},
+{"id": "lk_weather_1", "who": "ATLAS", "text": "The weather's coming in. It won't wait for the crawler.", "note": "firmer", "gap": 0.35},
+{"id": "lk_weather_2", "who": "ATLAS", "text": "That's the front. Quicker would be better.", "note": "firmer", "gap": 0.35},
+{"id": "lk_drone_1", "who": "ATLAS", "text": "You're flying. Two minutes in the cells. Look at a thing, hold it, and I'll write it down.", "note": "cheerful", "gap": 0.35},
+{"id": "lk_marked_1", "who": "ATLAS", "text": "Got it.", "note": "brisk", "gap": 0.35},
+{"id": "lk_marked_2", "who": "ATLAS", "text": "Marked. They'll go straight to it.", "note": "brisk", "gap": 0.35},
+{"id": "lk_marked_3", "who": "ATLAS", "text": "On the list.", "note": "brisk", "gap": 0.35},
+{"id": "lk_peril_1", "who": "ATLAS", "text": "That's one to keep away from. Noted, in red.", "note": "brisk", "gap": 0.35},
+{"id": "lk_peril_2", "who": "ATLAS", "text": "And that. I'd rather they heard it from us.", "note": "brisk", "gap": 0.35},
+{"id": "lk_none_1", "who": "ATLAS", "text": "Nothing marked. It was a nice view, though.", "note": "kind, dry", "gap": 0.35},
+{"id": "lk_home_1", "who": "ATLAS", "text": "Coming back in. That was tidy.", "note": "pleased", "gap": 0.35},
+{"id": "lk_empty_1", "who": "ATLAS", "text": "The cells are empty, and so is the picture. We have what you marked.", "note": "dry", "gap": 0.35},
+{"id": "ld_plume_1", "who": "ATLAS", "text": "That's a geyser we're going through. Fresh sea water, as of a few minutes ago. It'll rattle.", "note": "brisk", "gap": 0.35},
+{"id": "ld_plain_1", "who": "ATLAS", "text": "There it is. No air, no weather, and not one footprint. That last part's about to change.", "note": "pleased", "gap": 0.35},
+{"id": "ld_at_breath_1", "who": "ATLAS", "text": "It breathes. Count between them if you like; I am. There's a sea under us, and that's its only way out.", "note": "quiet", "gap": 0.35},
+{"id": "ld_at_window_1", "who": "ATLAS", "text": "Clear ice, all the way down. It'll hold you. I checked. Then I saw how far down it goes, and checked again.", "note": "dry", "gap": 0.35},
+{"id": "ld_at_floe_1", "who": "ATLAS", "text": "That plate was lying flat once. Something stood it up like a book. It's shelter, if you don't dwell on how it got there.", "note": "dry", "gap": 0.35},
+{"id": "ld_at_teeth_1", "who": "ATLAS", "text": "Nobody planted those. The sun cuts them, a grain at a time, and it isn't finished. They all point the same way. So would you.", "note": "brisk", "gap": 0.35},
+{"id": "ld_at_choir_1", "who": "ATLAS", "text": "Do you hear that? There's no air to hear it with. It's coming up through your boots.", "note": "quiet", "gap": 0.35},
+{"id": "ld_at_rift_1", "who": "ATLAS", "text": "There's a bridge, and it's sound. I'd still walk. If you want to know how deep it is, I'd rather tell you than show you.", "note": "dry", "gap": 0.35},
+{"id": "ld_read_breath_1", "who": "ATLAS", "text": "Got it. Salt, and warm, and something in it that's been eating. The sea down there isn't empty, Commander.", "note": "quiet, pleased", "gap": 0.35},
+{"id": "ld_read_window_1", "who": "ATLAS", "text": "Got it. A sea that never had a sky until you stood on it. The lights are alive. I think they've decided you're weather.", "note": "warm", "gap": 0.35},
+{"id": "ld_read_floe_1", "who": "ATLAS", "text": "Got it. The great world pulls, the ice gives, and this is what giving looks like. It'll lie down again one day. Not today, I think.", "note": "dry", "gap": 0.35},
+{"id": "ld_read_teeth_1", "who": "ATLAS", "text": "Got it. Old snow, cut to blades by nothing but light. It's taken longer than there've been people to be impressed. Mind the points.", "note": "dry", "gap": 0.35},
+{"id": "ld_read_choir_1", "who": "ATLAS", "text": "Got it. No two the same length, so no two the same note. The tide plays them. I couldn't tell you what it's playing.", "note": "quiet", "gap": 0.35},
+{"id": "ld_read_rift_1", "who": "ATLAS", "text": "Got it. Every stripe is a time the sea came up and froze. I've stopped counting. I don't often stop counting.", "note": "dry", "gap": 0.35},
+{"id": "ld_deepone_1", "who": "ATLAS", "text": "Stand still. That isn't a shadow. It's come up to see what's standing on its sky.", "note": "very quiet", "gap": 0.35},
+{"id": "ld_turn_ice_3", "who": "ATLAS", "text": "The sun's going down. When that shadow reaches you it'll get properly cold, and I'd like you in here by then.", "note": "brisk", "gap": 0.35},
+{"id": "ld_idle_ice_3", "who": "ATLAS", "text": "You weigh no more than a good dog out here. Jump, if you like. I shan't mention it.", "note": "dry", "gap": 0.35},
+{"id": "ld_idle_ice_4", "who": "ATLAS", "text": "Anything green in those cracks is alive. It's the only colour this place has ever gone to any trouble over.", "note": "warm", "gap": 0.35},
+{"id": "ld_at_crossing_1", "who": "ATLAS", "text": "That's rock, and it's running. Here it's grown a lid. The lid will hold you. I'd still walk as if it could hear.", "note": "brisk", "gap": 0.35},
+{"id": "ld_at_chimneys_1", "who": "ATLAS", "text": "They built themselves, a mouthful at a time, and they haven't finished talking. Keep out of their aim.", "note": "dry", "gap": 0.35},
+{"id": "ld_at_glass_1", "who": "ATLAS", "text": "Look through the thin edges. That's sunset, seen through stone. It's been going on behind there since before there was anyone to be late for it.", "note": "quiet", "gap": 0.35},
+{"id": "ld_at_tube_1", "who": "ATLAS", "text": "A river used to run in here. It left, and it left the roof on. Decent of it. Nothing will fall on you inside.", "note": "warm", "gap": 0.35},
+{"id": "ld_at_garden_1", "who": "ATLAS", "text": "Those are seeds. They're waiting for rain. I haven't the heart to tell them.", "note": "quiet", "gap": 0.35},
+{"id": "ld_at_edge_1", "who": "ATLAS", "text": "That's as far as night goes. Beyond that line it's noon, and it's always been noon, and nothing out there has ever once cooled down.", "note": "quiet", "gap": 0.35},
+{"id": "ld_read_crossing_1", "who": "ATLAS", "text": "Got it. A skin of glass over something you could forge a ship in. Thicker than it looks. Thicker than most plans I've had.", "note": "dry", "gap": 0.35},
+{"id": "ld_read_chimneys_1", "who": "ATLAS", "text": "Got it. Gas, glass and temper. There's something growing in the warm lee of them. Even here, someone's found a good spot by the fire.", "note": "warm", "gap": 0.35},
+{"id": "ld_read_glass_1", "who": "ATLAS", "text": "Got it. It ran, and it stopped, and it kept the shape of stopping. You could shave with it. Please don't.", "note": "dry", "gap": 0.35},
+{"id": "ld_read_tube_1", "who": "ATLAS", "text": "Got it. The light's never been in here, so everything that minds the light has. They seem to be doing well.", "note": "warm", "gap": 0.35},
+{"id": "ld_read_garden_1", "who": "ATLAS", "text": "Got it. Most are empty. A few aren't. They've been ready for longer than your people have had fire. I find that rather encouraging.", "note": "quiet, warm", "gap": 0.35},
+{"id": "ld_read_edge_1", "who": "ATLAS", "text": "Got it. From here you can see the day coming to nothing, all along the line. It's the best sunset there is. It only has the one.", "note": "quiet", "gap": 0.35},
+{"id": "ld_burnt_1", "who": "ATLAS", "text": "That's molten, Commander. Off it. Now would be good.", "note": "urgent", "gap": 0.35},
+{"id": "ld_burnt_2", "who": "ATLAS", "text": "Not the river. Anywhere but the river.", "note": "urgent", "gap": 0.35},
+{"id": "lk_hot_1", "who": "ATLAS", "text": "Not through that. It has a great many legs, and I'd like to give all of them back.", "note": "dry", "gap": 0.35},
+{"id": "ld_idle_ember_3", "who": "ATLAS", "text": "Those sparks are stones. They're having a better evening than they look.", "note": "dry", "gap": 0.35},
+{"id": "ld_idle_ember_4", "who": "ATLAS", "text": "It's green in the shadows, if you look. Life will put up with almost anything, provided it can do it out of the sun.", "note": "warm", "gap": 0.35},
+{"id": "lk_weather_ice_1", "who": "ATLAS", "text": "The light's going, and the cold comes in right behind it. It won't wait for us.", "note": "through the eye of a machine", "gap": 0.3},
+{"id": "lk_weather_ice_2", "who": "ATLAS", "text": "That's the shadow of the ridge, and it's faster than we are. Quicker would be better.", "note": "through the eye of a machine", "gap": 0.3},
+{"id": "lk_weather_ember_1", "who": "ATLAS", "text": "That's the ash coming in. It won't wait for us.", "note": "through the eye of a machine", "gap": 0.3},
+{"id": "lk_weather_ember_2", "who": "ATLAS", "text": "The sun's gone behind the ash. We're next. Quicker would be better.", "note": "through the eye of a machine", "gap": 0.3}
 ]
