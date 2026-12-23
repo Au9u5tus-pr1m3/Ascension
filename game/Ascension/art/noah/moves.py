@@ -1,7 +1,7 @@
 """Recorded movement on Noah's skeleton. Source: CMU motion capture (mocap.cs.cmu.edu, funded by NSF EIA-0196217; free to use), read by bvh.py.
 Limb directions and hinges come from the recording, lengths from him: his ankles go where the recorded ankles went, scaled to his legs, and
 stay put while a foot carries weight. All clips look along +Z here and are turned to the game's -Z when they are packed."""
-import sys,base64; from shape import *
+import sys,base64; from shape import *; from scipy.spatial import cKDTree
 MOCAP=os.environ.get('MOCAP','/home/claude/mocap'); sys.path.insert(0,MOCAP)
 CG=np.diag([-1.,1,-1]); T=lambda m:np.swapaxes(m,-1,-2)
 def quats(m):
@@ -32,6 +32,14 @@ class Man:
     def q(s,G,n):
         """turn after rest of a bone from world turns"""
         p=s.g.par[s.i[n]]; pr=G[s.g.n[p]] if p>=0 else None; return T(s.rl(n))@(G[n] if pr is None else T(pr)@G[n])
+    def calm(s,e,flex=((11,25,14),(14,29,16),(17,32,17),(21,34,18)),fan=(-1,.5,2.5,5),thumb=((-.50,.74,.45),(-.20,.93,.31),(-.02,.96,.27))):
+        """a hand that hangs and does nothing: the fingers side by side, each a little more bent than the one before, the thumb lying along the forefinger. Directions are in the axes of the hand: towards the little finger, along the fingers, out of the palm"""
+        g=s.g; k=1 if e=='.L' else -1; H=g.R[s.i['hand'+e]]; A=lambda n:H.T@g.R[s.i[n+e]]; o={}
+        for f in range(4):
+            a=A(f'f{f+2}1'); t=axis(np.array([0,0,1.]),np.arctan2(a[0,1]*k,a[1,1])*k-np.radians(fan[f])*k); o[f'f{f+2}1'+e]=a.T@t@a@eul(flex[f][0]); o[f'f{f+2}2'+e]=eul(flex[f][1]); o[f'f{f+2}3'+e]=eul(flex[f][2])
+        now=np.eye(3); was=np.eye(3)
+        for j in range(3): a=A(f'f1{j+1}'); c=now@was.T@a; t=turn(c[:,1],norm(np.array(thumb[j])*[k,1,1]))@c; o[f'f1{j+1}'+e]=c.T@t; now,was=t,a
+        return o
     def spread(s,G,F):
         """fill in every bone from the main ones: hips spine1-3 chest neck1-2 head clav arm fore hand leg shin foot toes"""
         Q={n:np.broadcast_to(np.eye(3),(F,3,3)).copy() for n in s.g.n}; W={'hips':G['hips']}
@@ -41,7 +49,7 @@ class Man:
             A=G['arm'+e]; Q['fore1'+e]=T(s.rl('fore1'+e))@T(A)@G['fore'+e]; h=T(s.rl('hand'+e))@T(G['fore'+e])@G['hand'+e]; f=T(G['fore'+e])@G['hand'+e]; r=f@T(s.rl('hand'+e)); sw,tw=split(r); Q['fore1'+e]=Q['fore1'+e]@ry(tw*.25); Q['fore2'+e]=T(s.rl('fore2'+e))@ry(tw*.60); Q['hand'+e]=T(s.rl('hand'+e))@T(ry(tw*.85))@f
             H=G['hips']; full=T(s.rl('leg1'+e))@T(H)@G['leg'+e]; sw,tw=split(full); Q['leg1'+e]=sw@ry(tw*.5); Q['leg2'+e]=T(s.rl('leg2'+e))@ry(tw*.5); W_=s.rl('leg1'+e)@sw@T(s.rl('leg1'+e)); Q['hip'+e]=T(s.rl('hip'+e))@part(W_,.5)@s.rl('hip'+e)
             Q['shin1'+e]=T(s.rl('shin1'+e))@T(G['leg'+e])@G['shin'+e]; f=T(G['shin'+e])@G['foot'+e]; r=f@T(s.rl('foot'+e)); sw,tw=split(r); Q['shin2'+e]=T(s.rl('shin2'+e))@ry(tw*.6); Q['foot'+e]=T(s.rl('foot'+e))@T(ry(tw*.6))@f; b=np.radians(G['toe'+e]); x=np.broadcast_to([1.,0,0],(F,3)); Q['toe1'+e]=axis(x,-b); Q['toes'+e]=axis(x,-b)
-            for f_ in '2345': k=int(f_); Q[f'f{f_}1'+e][:]=eul(12+4*k); Q[f'f{f_}2'+e][:]=eul(20+3*k); Q[f'f{f_}3'+e][:]=eul(12)
+            for n,q_ in s.calm(e).items(): Q[n][:]=q_
             Q['lidU'+e][:]=eul(7); Q['lidD'+e][:]=eul(-2)
         return Q
     def fk(s,Q,root):
@@ -51,6 +59,38 @@ class Man:
             if p<0: G[n]=l; P[n]=root
             else: pn=s.g.n[p]; G[n]=G[pn]@l; P[n]=P[pn]+G[pn]@s.g.Tl[i]
         return G,P
+class Room:
+    """his skin, for measuring: how far an arm must hang out to clear his side, and whether a hand lies on his thigh or in it"""
+    def __init__(s,m):
+        from mesh import catmull,tris
+        S1,q1=catmull(len(m.Y),m.Qn); g=m.g; s.m=m; s.Y=S1@m.Y; s.W=np.asarray(S1@g.W); sh=lambda f:sum(s.W[:,i] for i,n in enumerate(g.n) if f(n)); limb=lambda n:n.startswith(('arm','fore','hand','meta')) or n[0]=='f' and n[1].isdigit(); used=np.zeros(len(s.Y),bool); used[np.unique(q1)]=True
+        s.trunk=np.nonzero((sh(lambda n:n in('hips','spine1','spine2','spine3','chest') or n.startswith(('leg','hip')))>.9)&(s.Y[:,1]<1.47)&used)[0]; s.arm={}; s.hand={}
+        for e in ('.L','.R'): a=sh(lambda n:limb(n) and n.endswith(e)); h=sh(lambda n:limb(n) and n.endswith(e) and not n.startswith(('arm','fore'))); s.arm[e]=np.nonzero((a>.9)&(np.linalg.norm(s.Y-g.P[m.i['arm1'+e]],axis=1)>.12)&used)[0]; s.hand[e]=np.nonzero(((h>.9)|(a>.9)&(np.linalg.norm(s.Y-g.P[m.i['hand'+e]],axis=1)<.12))&used)[0]
+        k=np.full(len(s.Y),-1); k[s.trunk]=np.arange(len(s.trunk)); t=k[tris(q1)]; s.T=t[(t>=0).all(1)]
+    def skin(s,G,P,f,idx):
+        g=s.m.g; v=np.zeros((len(idx),3)); w=s.W[idx]
+        for b,n in enumerate(g.n):
+            c=w[:,b]; u=np.nonzero(c>1e-4)[0]
+            if len(u): v[u]+=c[u,None]*((s.Y[idx[u]]-g.P[b])@(G[n][f]@g.R[b].T).T+P[n][f])
+        return v
+    def side(s,G,P,f):
+        v=s.skin(G,P,f,s.trunk); n=np.zeros_like(v); c=np.cross(v[s.T[:,1]]-v[s.T[:,0]],v[s.T[:,2]]-v[s.T[:,0]]); [np.add.at(n,s.T[:,k],c) for k in range(3)]; return v,norm(n),cKDTree(v)
+    @staticmethod
+    def gap(side,v):
+        """the smallest way from these points to his side: below 0 they are in it"""
+        t,n,tr=side; d,j=tr.query(v,distance_upper_bound=.06); m=np.isfinite(d); return ((v[m]-t[j[m]])*n[j[m]]).sum(1).min() if m.any() else .06
+    def need(s,Q,root,air=.007,every=2):
+        """degrees further out, for every frame, the turn being about the line his chest looks along. air: what the muscles stand proud of this simpler skin"""
+        G,P=s.m.fk(Q,root); F=len(root); fr=np.unique(np.r_[np.arange(0,F,every),F-1]); o={e:[] for e in s.arm}
+        for f in fr:
+            sd=s.side(G,P,f); z=G['chest'][f]@s.m.g.R[s.m.i['chest']].T@np.array([0,0,1.])
+            for e,k in (('.L',1),('.R',-1)):
+                v=s.skin(G,P,f,s.arm[e]); c=P['arm1'+e][f]; a=0.
+                while a<26 and s.gap(sd,(v-c)@axis(z,np.radians(a*k)).T+c)<air: a+=1.
+                o[e].append(a)
+        out={}
+        for e in o: x=np.interp(np.arange(F),fr,o[e]); x=np.max([np.roll(np.pad(x,2,'edge'),q)[2:-2] for q in (-1,0,1)],0) if F>4 else x; out[e]=low(x,.22,30)*1.04 if F>8 else x
+        return out
 def bend(H,A,h,l1,l2):
     """two bones from H to A with hinge near h: knee, and how much too far A was"""
     v=A-H; d=np.linalg.norm(v,axis=-1,keepdims=True); m=(l1+l2)*.9985; over=np.maximum(d-m,0); u=v/d; d=np.minimum(d,m); c=(l1*l1+d*d-l2*l2)/(2*l1*d); h=norm(h-u*(h*u).sum(-1,keepdims=True)); side=np.cross(u,h); k=H+u*(l1*c)+side*(l1*np.sqrt(np.maximum(1-c*c,0))); return k,h,H+u*d,over
@@ -73,8 +113,11 @@ def take(man_,c,**o):
         sh=T(R('Spine1'))@R(S_+'Shoulder'); drop=axis([0,0,1.],np.radians(-o.get('drop',8.)*k)); G['clav'+e]=ch@part(sh,.5*calm)@drop@r('clav'+e)
         # the arm: its line and the plane it bends in
         a,b,w=X(S_+'Arm'),X(S_+'ForeArm'),X(S_+'Hand'); u,l=norm(b-a),norm(w-b); fr=T(R('Spine1')); u,l=[np.einsum('fab,fbc,fc->fa',ch,fr,v) for v in (u,l)]; hT=np.einsum('fab,fbc,c->fa',ch,fr@R(S_+'Arm'),np.array([0,-1.*k,0])); x=np.cross(u,l); s_=np.linalg.norm(x,axis=1); kk=smooth(.10,.32,s_)[:,None]; h=norm(norm(x)*kk+norm(hT)*(1-kk)); h=norm(low(h,.12,f))
-        out=axis(np.einsum('fab,b->fa',ch,np.array([0,0,1.])),np.full(F,np.radians(arms*k))); u,l,h=[np.einsum('fab,fb->fa',out,v) for v in (u,l,h)]
-        fl=np.arccos(np.clip((u*l).sum(1),-1,1)); more=np.radians(o.get('elbow',6.)); h=norm(h-u*(h*u).sum(1,keepdims=True)); l=np.einsum('fab,fb->fa',axis(h,np.maximum(fl,0)+more),u) if o.get('elbow',6.) is not None else l; G['arm'+e]=frame(u,h); G['fore'+e]=frame(l,h); pr=o.get('palm',28.); G['hand'+e]=G['fore'+e]@HAND0[e]@eul(0,pr*k,0)@eul(6,0,0)
+        # the upper arm goes out as far as his side asks for, the forearm only a third of that way: it hangs, and he does not carry barrels
+        zc=np.einsum('fab,b->fa',ch,np.array([0,0,1.])); extra=np.interp(np.linspace(0,1,F),np.linspace(0,1,len(o['room'][e])),o['room'][e]) if 'room' in o else np.zeros(F); go=lambda a,v:np.einsum('fab,fb->fa',axis(zc,np.radians(a*k)),v); u,h=go(arms+extra,u),go(arms+extra,h); l=go(arms+extra*.30,l); x=np.cross(u,l); q_=smooth(.10,.30,np.linalg.norm(x,axis=1))[:,None]; h=norm(h-u*(h*u).sum(1,keepdims=True)); h=norm(norm(x)*q_+h*(1-q_))
+        if 'hang' in o:      # standing at ease the arms hang: turned back about the shoulders until they are so many degrees before the plumb line, the elbows so much bent, and what the man of the recording moved stays
+            uc=np.einsum('fba,fb->fa',ch,u); pt=np.degrees(np.arctan2(uc[:,2],-uc[:,1])).mean(); tn=np.einsum('fab,bc,fdc->fad',ch,axis([1.,0,0],np.radians(pt-o['hang'])),ch); u,l,h=[np.einsum('fab,fb->fa',tn,v) for v in (u,l,h)]
+        fl=np.arccos(np.clip((u*l).sum(1),-1,1)); fl=(fl-fl.mean())*.6+np.radians(o['bent']) if 'bent' in o else fl; more=np.radians(o.get('elbow',6.)); h=norm(h-u*(h*u).sum(1,keepdims=True)); l=np.einsum('fab,fb->fa',axis(h,np.maximum(fl,0)+more),u) if o.get('elbow',6.) is not None else l; G['arm'+e]=frame(u,h); G['fore'+e]=frame(l,h); pr=o.get('palm',28.); G['hand'+e]=G['fore'+e]@HAND0[e]@eul(0,pr*k,0)@eul(6,0,0)
     # legs: his ankle follows the recorded one on the scale of his legs
     src=np.linalg.norm(c.offset[c.i['LeftLeg']])+np.linalg.norm(c.offset[c.i['LeftFoot']]); L=man_.L; k=(L['leg']+L['shin'])/src; hc=(X('LeftUpLeg')+X('RightUpLeg'))/2; low_a=level(c); hc=hc.copy(); hipm=(g.P[I_['leg1.L']]+g.P[I_['leg1.R']])/2-g.P[I_['hips']]; hipm=g.R[I_['hips']].T@hipm; C=hc*k; C[:,1]=(hc[:,1]-low_a)*k+man_.ankle+o.get('high',0.); con=[]; ank=[]; yaw=[]
     for e,S_ in (('.L','Left'),('.R','Right')):
@@ -87,7 +130,7 @@ def take(man_,c,**o):
             mid=A[run[len(run)//4:max(len(run)*3//4,len(run)//4+1)]].mean(0); off[run]=(mid-A[run])*[1,0,1]; w[run]=1
         full=w>0; ii=np.arange(F)
         if full.any(): off=np.stack([np.interp(ii,ii[full],off[full,q_]) for q_ in range(3)],1); ww=low(np.maximum(w,low(w,.18,f)),.10,f)[:,None]; ank[j]=A+low(off,.05,f)*np.clip(ww,0,1)
-    Hp=C-np.einsum('fab,b->fa',G['hips'],hipm); over=np.zeros(F)
+    Hp=C-np.einsum('fab,b->fa',G['hips'],hipm); over=np.zeros(F); Hp[:,2]-=o.get('back',0.); Hp[:,1]+=o.get('tall',0.)
     for _ in range(3):
         need=np.zeros(F)
         for j,e in enumerate(('.L','.R')):
@@ -118,7 +161,7 @@ def packed(m,d,loop_,**kw):
     g=m.g; F=len(d['root']); q=np.stack([quats((CG@g.R[i] if g.par[i]<0 else g.Rl[i])@d['Q'][n]) for i,n in enumerate(g.n)],1); o=dict(frames=F,fps=d['fps'],loop=loop_,turn=base64.b64encode((q*32767).round().astype('<i2').tobytes()).decode(),root=base64.b64encode((d['root']*[-1,1,-1]).astype('<f4').tobytes()).decode(),extra=base64.b64encode(d['con'].astype('<f4').tobytes()).decode()); o.update(kw); return o
 # ------------------------------------------------------------------ stances: built by hand, measured against his own skin
 Xa=np.array([1.,0,0]); one=lambda m:np.asarray(m,float)[None]
-def stance(m,hip,tilt=0,back=(0,0,0,0),neck=(0,0,0),feet=None,knees=None,hands=None,elbows=None,drop=8.,fingers=None,arm=(6.,4.,14.)):
+def stance(m,hip,tilt=0,back=(0,0,0,0),neck=(0,0,0),feet=None,knees=None,hands=None,elbows=None,drop=8.,fingers=None,arm=(12.,4.,14.)):
     """hip: place of the hips bone. tilt: degrees the hips lean forward; back, neck: degrees added by spine1-3 and chest, neck1-2 and head.
     feet: {'.L':(ankle, yaw out, pitch: heel up is positive)}, knees: way the knee points, hands: {'.L':(wrist, along the fingers, out of the palm)}, arm: hanging arm (out, forward, elbow)"""
     g=m.g; i=m.i; G={}; a=tilt; r=lambda n:g.R[i[n]]; Rx=lambda d:axis(Xa,np.radians(float(d))); G['hips']=one(Rx(a)@r('hips'))
@@ -140,16 +183,30 @@ def stance(m,hip,tilt=0,back=(0,0,0,0),neck=(0,0,0),feet=None,knees=None,hands=N
         for n,(b,mid,end) in (fingers or {}).items(): Q[f'f{n}1'+e][:]=eul(b); Q[f'f{n}2'+e][:]=eul(mid); Q[f'f{n}3'+e][:]=eul(end)
     return dict(Q=Q,root=hip[None],con=np.array([[1.,1.]]),fps=30.)
 FLAT={n:(4,8,6) for n in '2345'}
+def wide(m,make,out,sides=('.L','.R')):
+    """a stance whose arms hang: as far out as his side asks for"""
+    d=make(out); n=m.room.need(d['Q'],d['root']); more=max(float(n[e][0]) for e in sides); print('   hanging arms: %.0f and %.0f more'%(out,more)); return make(out+more) if more>0 else d
+def lay_on(m,make,at):
+    """at: {'.L': [wrist, along the fingers, out of the palm]}. Lifts each wrist against its palm until the hand lies on his thigh, and swings the elbow out until the arm is clear of his side"""
+    at={e:[np.array(v[0],float),*v[1:]] for e,v in at.items()}; out={e:.7 for e in at}
+    for r in range(14):
+        d=make(at,{e:(out[e]*(1 if e=='.L' else -1),-.55,-.5) for e in at}); G,P=m.fk(d['Q'],d['root']); sd=m.room.side(G,P,0); done=True
+        for e in at:
+            g_=m.room.gap(sd,m.room.skin(G,P,0,m.room.hand[e])); a_=m.room.gap(sd,m.room.skin(G,P,0,np.setdiff1d(m.room.arm[e],m.room.hand[e])))
+            if g_<.0035: at[e][0]=at[e][0]-norm(np.array(at[e][2],float))*min(.0045-g_,.03); done=False
+            elif a_<.008 and out[e]<3.: out[e]+=.25; done=False
+        if done: break
+    print('   laid on:',{e:(np.round(v[0],3).tolist(),round(out[e],2)) for e,v in at.items()},'hand %.1f mm, arm %.1f mm'%(g_*1e3,a_*1e3)); return d
 def stances(m):
     d={}; an=m.ankle; two=lambda f:{'.L':f(1),'.R':f(-1)}; seat=lambda fy,fz,yaw=7,pit=0:two(lambda k:((.115*k,fy+an,fz),yaw,pit))
-    d['sit']=stance(m,(0,.108,.0),-14,(2,3,3,2),(4,4,0),seat(-.455,.455),two(lambda k:(.10*k,1,.8)),two(lambda k:((.155*k,.165,.300),(-.22*k,-.28,1),(-.12*k,-1,-.2))),two(lambda k:(.7*k,-.55,-.5)),fingers=FLAT)
-    d['ride']=stance(m,(0,.110,-.015),-24,(3,3,3,2),(6,6,3),two(lambda k:((.115*k,-.255,.655),6,-10)),two(lambda k:(.09*k,1,.6)),two(lambda k:((.165*k,.175,.285),(-.20*k,-.20,1),(-.12*k,-1,-.2))),two(lambda k:(.7*k,-.55,-.5)),fingers=FLAT)      # laid back in the bridge chair, heels on its plate
+    d['sit']=lay_on(m,lambda h,el:stance(m,(0,.108,.0),-14,(2,3,3,2),(4,4,0),seat(-.455,.455),two(lambda k:(.10*k,1,.8)),h,el,fingers=FLAT),two(lambda k:((.155*k,.165,.300),(-.22*k,-.28,1),(-.12*k,-1,-.2))))
+    d['ride']=lay_on(m,lambda h,el:stance(m,(0,.110,-.015),-24,(3,3,3,2),(6,6,3),two(lambda k:((.115*k,-.255,.655),6,-10)),two(lambda k:(.09*k,1,.6)),h,el,fingers=FLAT),two(lambda k:((.165*k,.175,.285),(-.20*k,-.20,1),(-.12*k,-1,-.2))))      # laid back in the bridge chair, heels on its plate
     d['sit_edge']=stance(m,(0,.108,.05),4,(4,4,3,1),(-4,-5,-6),seat(-.54,.47,6),two(lambda k:(.10*k,1,.8)),two(lambda k:((.285*k,.055,.02),(.15*k,-.10,1),(-.05*k,-1,-.05))),two(lambda k:(.6*k,-.1,-1)),fingers=FLAT)
     lay=axis(Xa,np.radians(-90.)); d['lie']=stance(m,(0,.105,-.10),-90,(1,2,2,1),(9,10,5),two(lambda k:((.125*k,.068,.846),18,26,lay)),two(lambda k:(.15*k,1,.1)),two(lambda k:((.325*k,.045,-.150),(.03*k,-.03,1),(.12*k,-1,0))),two(lambda k:(1*k,-.15,.1)),fingers={n:(14,20,10) for n in '2345'})
     d['table']=stance(m,(0,1.015,-.10),17,(5,5,4,3),(3,4,6),two(lambda k:((.135*k,an,-.02-.05*k),7,0)),two(lambda k:(.1*k,0,1)),two(lambda k:((.30*k,.965,.395),(-.10*k,-.05,1),(0,-1,0))),two(lambda k:(.8*k,-.5,-.6)),fingers=FLAT)
     d['crouch']=stance(m,(0,.400,-.10),18,(8,8,6,4),(-8,-8,-10),{'.L':((.135,an,.13),10,0),'.R':((-.135,an+.050,-.13),12,24,None,24)},two(lambda k:(.32*k,.9,1)),two(lambda k:((.17*k,.50,.40),(-.3*k,-.45,1),(-.4*k,-1,-.3))),two(lambda k:(1*k,-.6,-.1)))
-    d['kneel']=stance(m,(0,.560,-.06),5,(4,5,4,2),(-3,-4,-6),{'.L':((.13,an,.34),8,0),'.R':((-.115,.150,-.470),4,76,None,62)},{'.L':(.14,1,.9),'.R':(-.06,-.1,1)},{'.L':((.15,.595,.36),(-.25,-.35,1),(0,-1,-.3))},two(lambda k:(.8*k,-.6,-.4)),arm=(7.,6.,24.))
-    d['pod']=stance(m,(0,1.046,.0),-3,(1,1,1,0),(0,0,0),two(lambda k:((.105*k,an,.0),7,0)),two(lambda k:(.08*k,0,1)),arm=(7.,2.,18.)); return d
+    kn=lambda out:lay_on(m,lambda h,el:stance(m,(0,.560,-.06),5,(4,5,4,2),(-3,-4,-6),{'.L':((.13,an,.34),8,0),'.R':((-.115,.150,-.470),4,76,None,62)},{'.L':(.14,1,.9),'.R':(-.06,-.1,1)},h,el,arm=(out,6.,24.)),{'.L':((.15,.595,.36),(-.25,-.35,1),(0,-1,-.3))}); d['kneel']=wide(m,kn,12.,('.R',))
+    d['pod']=wide(m,lambda out:stance(m,(0,1.046,.0),-3,(1,1,1,0),(0,0,0),two(lambda k:((.105*k,an,.0),7,0)),two(lambda k:(.08*k,0,1)),arm=(out,2.,18.)),10.); return d
 def lowest(m,d,sel=None):
     g=m.g; q={n:d['Q'][n][0] for n in g.n}; Gw,O=g.fk(q,root=d['root'][0]); Z=g.skin(m.Y,Gw,O); return Z
 
@@ -166,17 +223,17 @@ def strikes(d,side):
     c=d['con'][:,side]>.5; i=np.nonzero(c[1:]&~c[:-1])[0]+1; return [k for k in i if c[k:k+3].all()]
 def gait(m,n,a=.02,b=None,**o):
     """one whole stride, from left foot down to left foot down, as a loop on the spot; plus how fast it goes"""
-    c=bvh(n).cut(a,b).turned(); d=settle(m,resample(take(m,c,**o),30)); s=strikes(d,0); mid=len(d['root'])/2; z=strikes(d,1); pairs=[(x,y) for x in s for y in s if y>x and .5<(y-x)/30<1.8 and sum(x<k<y for k in z)==1]; x,y=min(pairs,key=lambda p:abs((p[0]+p[1])/2-mid)); l=loop(d,x,y-x,o.get('blend',7)); v=l['v']; yw=np.arctan2(v[0],v[2]); R=ry(-yw); r=l['root']@R.T; r-=r[:1]*[1,0,1]; r-=(r.mean(0))*[1,0,1]; l['root']=r; l['Q']=dict(l['Q']); l['Q']['hips']=T(m.rl('hips'))@R@m.rl('hips')@l['Q']['hips']; sp=float(np.hypot(v[0],v[2])); k=strikes(cut(d,x,y+1),1); print(f"{n}: {y-x} frames, {sp:.2f} m/s, other foot down at {k[0]/(y-x) if k else -1:.2f}"); return l,sp
+    c=bvh(n).cut(a,b).turned(); d=resample(take(m,c,**o),30); o=dict(o,room=m.room.need(d["Q"],d["root"])); print("   arms out by at most",{e:round(float(x.max()),1) for e,x in o["room"].items()}); d=settle(m,resample(take(m,c,**o),30)); s=strikes(d,0); mid=len(d['root'])/2; z=strikes(d,1); pairs=[(x,y) for x in s for y in s if y>x and .5<(y-x)/30<1.8 and sum(x<k<y for k in z)==1]; x,y=min(pairs,key=lambda p:abs((p[0]+p[1])/2-mid)); l=loop(d,x,y-x,o.get('blend',7)); v=l['v']; yw=np.arctan2(v[0],v[2]); R=ry(-yw); r=l['root']@R.T; r-=r[:1]*[1,0,1]; r-=(r.mean(0))*[1,0,1]; l['root']=r; l['Q']=dict(l['Q']); l['Q']['hips']=T(m.rl('hips'))@R@m.rl('hips')@l['Q']['hips']; sp=float(np.hypot(v[0],v[2])); k=strikes(cut(d,x,y+1),1); print(f"{n}: {y-x} frames, {sp:.2f} m/s, other foot down at {k[0]/(y-x) if k else -1:.2f}"); return l,sp
 def main():
-    m=Man(); c={}
-    for name,n,o in (('slow','08_04',dict(lean=1.,head=2.,arms=8.)),('walk','08_01',dict(lean=1.5,head=1.,arms=9.)),('brisk','07_12',dict(lean=2.,head=0.,arms=9.)),('jog','35_17',dict(lean=3.,head=0.,drop=6.,upright=.55,blend=5,arms=8.))): d,sp=gait(m,n,**o); c[name]=packed(m,d,True,speed=sp)
+    m=Man(); m.room=Room(m); c={}
+    for name,n,o in (('slow','08_04',dict(lean=1.,head=2.,arms=7.)),('walk','08_01',dict(lean=1.5,head=1.,arms=7.)),('brisk','07_12',dict(lean=2.,head=0.,arms=8.)),('jog','35_17',dict(lean=3.,head=0.,drop=6.,upright=.55,blend=5,arms=9.))): d,sp=gait(m,n,**o); c[name]=packed(m,d,True,speed=sp)
     # standing: a man shifting his weight, a third as much, on feet that never move
-    k=bvh('77_02').cut(.5,7.2).turned(); d=resample(take(m,k,calm=.45,vmax=9.,lean=1.,head=0.,arms=4.,elbow=8.),30); F=len(d['root']); d=loop(d,24,F-26,24); c['idle']=packed(m,d,True,speed=0.)
+    k=bvh('77_02').cut(.5,7.2).turned(); o=dict(calm=.45,vmax=9.,lean=-1.,head=0.,arms=6.,elbow=0.,hang=1.,bent=19.,back=.072,tall=.026); d=resample(take(m,k,**o),30); r=m.room.need(d['Q'],d['root'],every=6); r={e:np.full(len(x),np.percentile(x,85)) for e,x in r.items()}; print('   standing: arms out by',{e:round(float(x[0]),1) for e,x in r.items()}); d=resample(take(m,k,room=r,**o),30); F=len(d['root']); d=loop(d,24,F-26,24); c['idle']=packed(m,d,True,speed=0.)
     for n,d in stances(m).items(): c[n]=packed(m,d,False)
     g=m.g; Y=m.Y; q=portrait(g); one_={k:np.asarray(v)[None] for k,v in {n:q.get(n,np.eye(3)) for n in g.n}.items()}; c['portrait']=packed(m,dict(Q=one_,root=still(g,q,Y)[None],con=np.ones((1,2)),fps=30.),False)
     out=os.path.join(os.environ.get('GAME',os.path.join(HERE,'..','..')),'assets/models/props/noah_moves.json'); json.dump({'credit':'Movement: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu, funded by NSF EIA-0196217','bones':[n.replace('.','_') for n in g.n],'clips':c},open(out,'w')); print(out,os.path.getsize(out)//1024,'KB',{k:v['frames'] for k,v in c.items()})
 def still(g,q,Y): Gw,O=g.fk(q); Z=g.skin(Y,Gw,O); return g.P[0]-[0,Z[:,1].min(),0]
 def portrait(g):
     q=relaxed(g); q['neck2']=eul(8*.45); q['head']=eul(8*.55)
-    for s in ('.L','.R'): q['lidU'+s]=eul(9); q['lidD'+s]=eul(-3)
+    for s in ('.L','.R'): q['lidU'+s]=eul(10.5); q['lidD'+s]=eul(-1)
     return q

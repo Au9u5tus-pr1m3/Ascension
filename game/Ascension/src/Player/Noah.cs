@@ -71,7 +71,7 @@ public partial class Noah : CharacterBody3D
     }
     /// <summary>How far his eyes travel when he bows or lifts his head: they turn about the root of his neck, a hand's breadth behind and below them.</summary>
     public static Vector3 Nod(float pitch) { float a = pitch < 0 ? -pitch * 0.82f : -pitch * 0.35f, c = Mathf.Cos(a), s = Mathf.Sin(a); return new Vector3(0, 0.155f * c - 0.095f * s - 0.155f, -(0.095f * c + 0.155f * s - 0.095f)); }
-    float _outside, _room = 1, _aside = 1; readonly SphereShape3D _ball = new() { Radius = 0.13f };
+    float _outside, _room = 1, _aside = 1; readonly SphereShape3D _ball = new() { Radius = 0.13f }, _bead = new() { Radius = 0.085f };
     /// <summary>The camera behind him: over his right shoulder, and as far back as the room lets it.</summary>
     Transform3D Outside(Basis look, Vector3 shake) { var head = GlobalTransformInterpolatedOrigin + new Vector3(0, 1.60f, 0); var side = new Basis(Vector3.Up, _yaw).X; var pivot = head + side * (Aside * _aside) + new Vector3(0, 0.07f, 0); return new Transform3D(look, pivot + look.Z * (Away * _room) + shake); }
     const float Aside = 0.42f, Away = 1.85f;
@@ -80,6 +80,8 @@ public partial class Noah : CharacterBody3D
         // how far the way is free: first out past the shoulder, then back. It comes in at once and goes out slowly
         _outside = Mathf.MoveToward(_outside, Behind ? 1 : 0, d / 0.45f); if (_outside <= 0 || !IsInsideTree()) { _room = _aside = 1; return; } float Free(Vector3 from, Vector3 way) { var q = new PhysicsShapeQueryParameters3D { Shape = _ball, Transform = new Transform3D(Basis.Identity, from), Motion = way, CollisionMask = 1, Exclude = [GetRid()] }; var o = GetWorld3D().DirectSpaceState.CastMotion(q); return o.Length > 0 ? o[0] : 1; }
         var head = GlobalTransformInterpolatedOrigin + new Vector3(0, 1.67f, 0); var side = new Basis(Vector3.Up, _yaw).X; float a = Free(head, side * Aside); _aside = a < _aside ? a : Mathf.Lerp(_aside, a, 1 - Mathf.Exp(-d * 4)); float r = Free(head + side * (Aside * _aside), Basis.FromEuler(new Vector3(_pitch, _yaw, 0)).Z * Away); _room = r < _room ? r : Mathf.Lerp(_room, r, 1 - Mathf.Exp(-d * 3.5f));
+        // a cast does not see what it begins in, a closing gate or a turning ring: so look once more at the place itself, and come nearer until it is free
+        for (int i = 0; i < 6 && _room > 0.05f; i++) { var q = new PhysicsShapeQueryParameters3D { Shape = _bead, Transform = new Transform3D(Basis.Identity, Outside(Basis.FromEuler(new Vector3(_pitch, _yaw, 0)), Vector3.Zero).Origin), CollisionMask = 1, Exclude = [GetRid()] }; if (GetWorld3D().DirectSpaceState.IntersectShape(q, 1).Count == 0) break; _room *= 0.7f; }
     }
     Vector3 GlobalTransformInterpolatedOrigin => IsInsideTree() ? GetGlobalTransformInterpolated().Origin : Position;
 
@@ -131,7 +133,8 @@ public partial class Noah : CharacterBody3D
         if (HasControl && Input.IsActionJustPressed(Nm.Of("behind"))) Behind = !Behind; Room(d); _busy = _station == null ? 0 : _busy + d;
         if (_station == null) { Eye.GlobalTransform = EyeHome; Eye.Fov = Mathf.Lerp(Eye.Fov, BaseFov, 1 - Mathf.Exp(-d * 6)); }
         // from outside he is seen whole; at a job, once the camera has come in, only the arm that works
-        Body.Unseen = _outside > 0.001f && _station == null && Eye.GlobalPosition.DistanceTo(Body.Head.Origin) < 0.55f;      // pressed against a wall, the camera looks past him and not through him
+        // pressed against a wall, the camera looks past him and not through him: he fades as it comes close, and comes back as it draws off
+        float near = Eye.GlobalPosition.DistanceTo(Body.Head.Origin); Body.Veil = _outside <= 0.001f || _station != null ? 0 : near < 0.34f ? 1 : Mathf.MoveToward(Body.Veil, 1 - Mathf.SmoothStep(0.48f, 0.90f, near), d * 6);
         if (NoahBody.Real && Body.Stance is "" or "stand") Body.Whole = Body.Stance == "stand" ? Body.Whole : _outside > 0 && _busy < 0.4f && Eye.GlobalPosition.DistanceTo(Body.Head.Origin) > 0.36f; Lamp.At = NoahBody.Real && _outside > 0.5f && _station == null ? new Transform3D(Basis.FromEuler(new Vector3(_pitch * 0.6f, _yaw, 0)), Body.Head.Origin) : null;
         Aim();
     }

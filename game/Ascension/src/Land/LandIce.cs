@@ -21,7 +21,7 @@ public partial class LandIce : Node3D
         AddChild(new MeshInstance3D { Name = "Plume", Mesh = new BoxMesh { Size = new Vector3(w, High, w) }, MaterialOverride = _plume, Position = _vent + new Vector3(0, High / 2, 0), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         // fine ice falls all about it, seen only where the star catches it
         var pm = new ParticleProcessMaterial { EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box, EmissionBoxExtents = new Vector3(13, 5, 13), Direction = Vector3.Down, Spread = 12, InitialVelocityMin = 0.25f, InitialVelocityMax = 0.6f, Gravity = new Vector3(0, -0.05f, 0), ScaleMin = 0.4f, ScaleMax = 1.5f, TurbulenceEnabled = true, TurbulenceNoiseStrength = 0.12f, TurbulenceNoiseScale = 3 }; var mat = L.Make("mote"); mat.SetShaderParameter(Nm.Of("tint"), new Vector3(0.75f, 0.90f, 1.0f)); _glint = new GpuParticles3D { Amount = 900, Lifetime = 7, Preprocess = 7, ProcessMaterial = pm, DrawPass1 = new QuadMesh { Size = Vector2.One * 0.022f, Material = mat }, VisibilityAabb = new Aabb(new Vector3(-20, -12, -20), new Vector3(40, 24, 40)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off }; AddChild(_glint);
-        if (Sfx.I.Find("land_breath") is { } s) { if (s is AudioStreamOggVorbis o) o.Loop = true; _roar = new AudioStreamPlayer3D { Stream = s, UnitSize = 22, MaxDistance = 420, VolumeDb = -8, Bus = "Fx", AttenuationFilterCutoffHz = 5000, Position = _vent + new Vector3(0, 4, 0) }; AddChild(_roar); _roar.Play((float)_r.RandfRange(0, 6)); }
+        if (Sfx.I.Endless("land_breath") is { } s) { _roar = new AudioStreamPlayer3D { Stream = s, UnitSize = 22, MaxDistance = 420, VolumeDb = -8, Bus = "Fx", AttenuationFilterCutoffHz = 5000, Position = _vent + new Vector3(0, 4, 0) }; AddChild(_roar); _roar.Play((float)_r.RandfRange(0, 6)); }
     }
     void Breathe(float d, Vector3 eye)
     {
@@ -51,7 +51,7 @@ public partial class LandIce : Node3D
 
     // ------------------------------------------------ the choir, and the ice itself
     AudioStreamPlayer3D? _sing; Vector3 _choir; float _boom = 9; public float Singing { get; private set; }
-    void Choir() { if (R.Marks.Find(m => m.What == "choir") is not { } m) return; _choir = new Vector3(m.X, m.Y + 1.5f, m.Z); if (Sfx.I.Find("land_choir") is { } s) { if (s is AudioStreamOggVorbis o) o.Loop = true; _sing = new AudioStreamPlayer3D { Stream = s, UnitSize = 9, MaxDistance = 160, VolumeDb = -4, Bus = "Fx", Position = _choir }; AddChild(_sing); _sing.Play(); } }
+    void Choir() { if (R.Marks.Find(m => m.What == "choir") is not { } m) return; _choir = new Vector3(m.X, m.Y + 1.5f, m.Z); if (Sfx.I.Endless("land_choir") is { } s) { _sing = new AudioStreamPlayer3D { Stream = s, UnitSize = 9, MaxDistance = 160, VolumeDb = -4, Bus = "Fx", Position = _choir }; AddChild(_sing); _sing.Play(); } }
 
     public void Step(float d, Vector3 eye, Vector3 feet, bool there)
     {

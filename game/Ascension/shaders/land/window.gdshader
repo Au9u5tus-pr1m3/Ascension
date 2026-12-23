@@ -25,10 +25,10 @@ void fragment() {
 	cracks *= mix(0.45, 1.0, ease(0.3, 1.0, edge)); vec3 white = vec3(0.30, 0.56, 0.64);
 	// towards its edge it clouds over and becomes ground
 	float rim = ease(0.86, 1.02, edge); float cave = open_sky(P); lit = star_on(P, dist);
-	float F = 0.02 + 0.98 * pow(1.0 - max(dot(N, -V), 0.0), 5.0); vec3 Rf = reflect(V, N); Rf.y = abs(Rf.y); RADIANCE = vec4(globe_in(Rf, 0.06) + vec3(0.0010, 0.0014, 0.0022) * land_star_col.g, 1.0);
+	float F = 0.02 + 0.98 * pow(max(1.0 - max(dot(N, -V), 0.0), 0.0), 5.0); vec3 Rf = reflect(V, N); Rf.y = abs(Rf.y); RADIANCE = vec4(globe_in(Rf, 0.06) + vec3(0.0010, 0.0014, 0.0022) * land_star_col.g, 1.0);
 	ALBEDO = white * clamp(cracks, 0.0, 1.0) * 0.55 + DEEP * 0.3; EMISSION = (col * (1.0 - 0.6 * clamp(cracks, 0.0, 1.0)) + glow * (1.0 - 0.5 * clamp(cracks, 0.0, 1.0))) * (1.0 - F) + called(P); ROUGHNESS = mix(0.045, 0.20, nz.a * 0.5 + rim * 0.4); SPECULAR = 0.5; AO = cave; NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.0)).xyz); FOG = air_to(P, CAMERA_POSITION_WORLD); ALPHA = 1.0 - rim;
 }
 void light() {
 	float nl = max(dot(NORMAL, LIGHT), 0.0), att = ATTENUATION * (LIGHT_IS_DIRECTIONAL ? lit : 1.0); vec3 h = normalize(VIEW + LIGHT); float nv = max(dot(NORMAL, VIEW), 0.02), nh = max(dot(NORMAL, h), 0.0), lh = max(dot(LIGHT, h), 0.0), a = max(ROUGHNESS * ROUGHNESS, 0.020);
-	DIFFUSE_LIGHT += LIGHT_COLOR / PI * att * (0.25 + 0.75 * nl); SPECULAR_LIGHT += LIGHT_COLOR / PI * att * nl * min(ggx(nh, a) * smith(nl, nv, a) * PI, 24.0) * (0.02 + 0.98 * pow(1.0 - lh, 5.0)) * SPECULAR_AMOUNT;
+	DIFFUSE_LIGHT += LIGHT_COLOR / PI * att * (0.25 + 0.75 * nl); SPECULAR_LIGHT += LIGHT_COLOR / PI * att * nl * min(ggx(nh, a) * smith(nl, nv, a) * PI, 24.0) * (0.02 + 0.98 * pow(max(1.0 - lh, 0.0), 5.0)) * SPECULAR_AMOUNT;
 }

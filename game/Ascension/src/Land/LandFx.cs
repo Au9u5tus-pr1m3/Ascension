@@ -108,7 +108,7 @@ public partial class LandFx : Node3D
     // ------------------------------------------------ each frame
     public void Step(float d, Vector3 feet)
     {
-        _t += d; if (_pr >= 0) { _pr += d * PulseSpeed; float k = 1 - _pr / _pfar; if (k <= 0) { _pr = -1; L.Pulse = default; } else L.Pulse = new Vector4(L.Pulse.X, L.Pulse.Y, _pr, Mathf.Min(1, k * 1.6f)); }
+        _t += d; if (_pr >= 0) { _pr += d * PulseSpeed; float k = 1 - _pr / _pfar; if (k <= 0) { _pr = -1; L.Pulse = default; } else L.Pulse = new Vector4(L.Pulse.X, L.Pulse.Y, _pr, Mathf.Min(1, k * 1.6f) * (World.Burning ? 0.6f : 1) * Mathf.Clamp(1.1f * Gfx.Brightness / Mathf.Max(0.1f, World.Env.TonemapExposure), 0.3f, 1)); } /* in the dark his eyes are open: the ring is then as much fainter as they are wider */
         _shake = Mathf.MoveToward(_shake, 0, d * (0.012f + _shake * 1.6f)); if (World.Ice is { Felt: null } ice) ice.Felt = k => _shake = Mathf.Max(_shake, k); if (World.Fire is { Felt: null } fire) fire.Felt = k => _shake = Mathf.Max(_shake, k); Shake = _shake + 0.0016f * Mathf.Max(0, L.Wind - 0.7f); _flash = Mathf.MoveToward(_flash, 0, d * 5); L.Flash = _flash; var eye = GetViewport().GetCamera3D()?.GlobalPosition ?? feet;
         // rain and grit go with the eye
         bool roof = Visit != null && Visit.Covered; Rain_(_rain, L.Rain * (roof ? 0 : 1), eye + new Vector3(0, 7, 0), new Vector3(L.WindWay.X * L.Wind * 0.42f, -1, L.WindWay.Y * L.Wind * 0.42f)); Rain_(_grit, World.Airless ? L.Murk * 0.6f : Mathf.Clamp((L.Wind - 0.45f) * 1.4f + L.Murk * 0.5f, 0, 1) * (roof ? 0.3f : 1), eye - new Vector3(L.WindWay.X, 0, L.WindWay.Y) * 7, new Vector3(L.WindWay.X, 0.02f, L.WindWay.Y));

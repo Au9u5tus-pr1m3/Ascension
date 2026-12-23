@@ -45,12 +45,12 @@ void fragment() {
 	// thin fires far off on the night side, along old cracks
 	if (dist > 380.0) { float ln = ease(0.018, 0.0, abs(nk.r - 0.5)) * ease(0.50, 0.64, nk.b) + 0.7 * ease(0.022, 0.0, abs(nb.r - 0.5)) * ease(0.58, 0.70, nk.a); glow += molten(0.34 + 0.3 * nz.r) * ln * ease(380.0, 900.0, dist) * 0.42 * (cone.w > 0.0 ? ease(cone.w * 0.9, cone.w * 1.3, length(p - cone.xy)) : 1.0); if (cone.w > 0.0) { vec2 th = threads(P); glow += molten(th.x) * ease(0.05, 0.3, th.x) * 1.15 + FIRE * th.y * (0.05 + col) * 0.9; } }
 	float in_ = max(dot(N, fl.xyz) * 0.72 + 0.28, 0.0) * (1.0 - onlid * 0.4); float open = open_sky(P), cave = mix(0.55, 1.0, ease(0.05, 0.5, hgt)); fuzz = green; glassy = gl; lit = star_on(P, dist);
-	vec3 R = reflect(V, N); float sheen = pow(max(dot(R, normalize(fl.xyz * vec3(1.0, 0.25, 1.0))), 0.0), mix(26.0, 4.0, rgh)) * (0.04 + 0.96 * pow(1.0 - max(dot(N, -V), 0.0), 5.0)) * (1.0 - rgh);
+	vec3 R = reflect(V, N); float sheen = pow(max(dot(R, normalize(fl.xyz * vec3(1.0, 0.25, 1.0))), 0.0), mix(26.0, 4.0, rgh)) * (0.04 + 0.96 * pow(max(1.0 - max(dot(N, -V), 0.0), 0.0), 5.0)) * (1.0 - rgh);
 	ALBEDO = col; ROUGHNESS = rgh; METALLIC = 0.0; SPECULAR = 0.55; AO = min(open, 1.0) * cave; AO_LIGHT_AFFECT = 0.0; NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.0)).xyz); FOG = air_to(P, CAMERA_POSITION_WORLD);
 	EMISSION = called(P) + glow + col * cloud_light(N, AO) + FIRE * fl.w * (col * in_ * cave * 1.5 + sheen * 1.6) + vec3(0.36, 0.60, 0.075) * 0.012 * green * ease(0.35, 0.8, hgt) * (0.7 + 0.3 * sin(land_clock * 0.6 + p.x * 0.7 + nz.r * 9.0));
 	if (dbg > 0) { ALBEDO = vec3(0.0); FOG = vec4(0.0); SPECULAR = 0.0; EMISSION = dbg == 1 ? vec3(w[1], w[0], w[5]) : dbg == 2 ? N0 * 0.5 + 0.5 : dbg == 3 ? vec3(w[2], w[3], w[4]) : vec3(fl.w); }
 }
 void light() {
 	float nl = max(dot(NORMAL, LIGHT), 0.0), att = ATTENUATION * (LIGHT_IS_DIRECTIONAL ? lit : 1.0); vec3 h = normalize(VIEW + LIGHT); float nv = max(dot(NORMAL, VIEW), 0.02), nh = max(dot(NORMAL, h), 0.0), lh = max(dot(LIGHT, h), 0.0), a = max(ROUGHNESS * ROUGHNESS, 0.018), through = pow(max(dot(-LIGHT, VIEW), 0.0), 3.0) * 0.55 + 0.12; DIFFUSE_LIGHT += LIGHT_COLOR / PI * att * (nl + fuzz * through * ease(-0.5, 0.4, dot(NORMAL, LIGHT)));
-	SPECULAR_LIGHT += LIGHT_COLOR / PI * att * nl * min(ggx(nh, a) * smith(nl, nv, a) * PI, 34.0) * (0.045 + 0.955 * pow(1.0 - lh, 5.0)) * SPECULAR_AMOUNT;
+	SPECULAR_LIGHT += LIGHT_COLOR / PI * att * nl * min(ggx(nh, a) * smith(nl, nv, a) * PI, 34.0) * (0.045 + 0.955 * pow(max(1.0 - lh, 0.0), 5.0)) * SPECULAR_AMOUNT;
 }

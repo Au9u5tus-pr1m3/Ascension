@@ -26,7 +26,7 @@ def calm(name, lufs, takes=3, valley=-9, hiss=9, press=(), air=None):
     if c is None: return
     fn = c["fn"]; c.update(lufs=lufs, fn=lambda q, fn=fn: long_(fn, q, takes, valley, hiss, press, air=air))
 # ---- beds: what is under everything
-calm("bed_spine", -35, 3, -10, 10); calm("bed_flank", -38, 3, -11, 14, ((392, 5), (587, 6))); calm("bed_core", -34, 3, -9, 8, ((2244, 8),)); calm("bed_bridge", -45, 3, -9, 15, ((880, 5),), (700, 6)); calm("bed_cabin", -46, 2, -8, 14)
+calm("bed_spine", -35, 3, -10, 10); calm("bed_flank", -38, 3, -11, 14, ((392, 5), (587, 6))); calm("bed_core", -34, 3, -9, 8, ((2244, 8),)); calm("bed_bridge", -45, 3, -9, 15, ((588, 9), (880, 8)), (700, 6)); calm("bed_cabin", -46, 2, -8, 14)
 calm("bed_grove_empty", -37, 3, -9, 8); calm("bed_grove_alive", -32, 3, -5, 4); calm("bed_pod", -36, 2, -6, 8, ((4588, 9),))
 # ---- machines: heard beside them, and not all the time
 calm("hum_archive", -34, 3, -7, 12, (), (900, 9)); calm("hum_fibre", -36, 3, -10, 10, ((331, 12), (589, 16), (885, 17), (1178, 14), (1470, 15), (1762, 20), (2350, 20), (2643, 18), (2940, 18), (3524, 18), (4405, 16), (4699, 16), (5286, 16))); calm("hum_gyro", -31, 3, -8, 6); calm("hum_switchgear", -34, 3, -8, 8, ((299.5, 10), (400, 6), (500, 6), (601, 14), (700, 8), (800, 11), (900, 8))); calm("hum_coil", -32, 3, -10, 6, ((185, 6), (331, 7)))

@@ -79,5 +79,5 @@ void fragment() {
 void light() {
 	float nl = max(dot(NORMAL, LIGHT), 0.0), att = ATTENUATION * (LIGHT_IS_DIRECTIONAL ? lit : 1.0); vec3 h = normalize(VIEW + LIGHT); float nv = max(dot(NORMAL, VIEW), 0.02), nh = max(dot(NORMAL, h), 0.0), lh = max(dot(LIGHT, h), 0.0), a = max(ROUGHNESS * ROUGHNESS, 0.002);
 	float through = pow(max(dot(-LIGHT, VIEW), 0.0), 3.0) * 0.55 + 0.12, soft = fuzz * through * ease(-0.5, 0.4, dot(NORMAL, LIGHT)); DIFFUSE_LIGHT += LIGHT_COLOR / PI * att * (nl * (1.0 - 0.35 * fuzz) + soft);
-	SPECULAR_LIGHT += LIGHT_COLOR / PI * att * nl * min(ggx(nh, a) * smith(nl, nv, a) * PI, 60.0) * (0.04 + 0.96 * pow(1.0 - lh, 5.0)) * SPECULAR_AMOUNT * (1.0 - 0.7 * fuzz);
+	SPECULAR_LIGHT += LIGHT_COLOR / PI * att * nl * min(ggx(nh, a) * smith(nl, nv, a) * PI, 60.0) * (0.04 + 0.96 * pow(max(1.0 - lh, 0.0), 5.0)) * SPECULAR_AMOUNT * (1.0 - 0.7 * fuzz);
 }

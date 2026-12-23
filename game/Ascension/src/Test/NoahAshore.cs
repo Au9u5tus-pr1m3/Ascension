@@ -13,6 +13,14 @@ public partial class NoahAshore : Node
     async Task Wait(double s) { double t = 0; while (t < s) { await Frame(); t += GetProcessDeltaTime(); } }
     async Task<bool> Until(Func<bool> f, double most) { double t = 0; while (!f()) { await Frame(); t += GetProcessDeltaTime(); if (t > most) return false; } return true; }
     async Task Take(string name) { await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/ash_{name}.jpg"); Shot.I.Log($"ashore {name}: storm {LandWorld.I?.Look.Storm:0.00} dark {LandWorld.I?.Look.Dark:0.00} rain {LandWorld.I?.Look.Rain:0.00}, his own lights {NoahBody.Ashore:0.0}, hand there {N.Body.HandThere(true)}"); }
+    /// <summary>--ashore pod, with --play 1 --stage Waking: time stands still while his hand is up in the pod, and every lamp that reaches it goes out once: which one makes which light?</summary>
+    async Task Pod()
+    {
+        await Until(() => N.Body.Stance == "pod" && N.Body.HandThere(false), 90); await Wait(double.Parse(Shot.I.Arg("after", "4"), System.Globalization.CultureInfo.InvariantCulture)); Engine.TimeScale = 0; var hand = N.Body.Head.Origin + N.Body.Head.Basis.Z * -0.3f; var all = new List<Light3D>(); void Find(Node n) { if (n is Light3D l && l.IsVisibleInTree() && l.LightEnergy > 0.001f && (l.LightCullMask & NoahBody.Seen) != 0 && (l is DirectionalLight3D || l.GlobalPosition.DistanceTo(hand) < 6)) all.Add(l); foreach (var c in n.GetChildren()) Find(c); } Find(GetTree().Root);
+        async Task Still(string name) { for (int i = 0; i < 24; i++) await Frame(); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/pl_{name}.jpg"); }
+        await Still("00_all"); int k = 1; foreach (var l in all) { Shot.I.Log($"[podlight] {k:00} {l.GetPath()} {l.GetType().Name} energy {l.LightEnergy:0.000} shadow {l.ShadowEnabled} from the hand {l.GlobalPosition - hand:0.00} colour {l.LightColor.ToHtml(false)}"); l.Visible = false; await Still($"{k++:00}"); l.Visible = true; }
+        Engine.TimeScale = 1; Shot.I.Log("POD DONE"); Shot.I.SaveLog("res://captures/play.png");
+    }
     public override void _Process(double delta)
     {
         if (!_out) return; var turn = new Basis(Vector3.Up, N.Look.X); var eye = N.GlobalPosition + new Vector3(0, NoahBody.EyeHeight, 0);
@@ -22,6 +30,7 @@ public partial class NoahAshore : Node
     {
         try
         {
+            if (Shot.I.Arg("ashore") == "pod") { await Pod(); GetTree().Quit(); return; }
             await Until(() => LandVisit.I != null && LandWorld.I != null && N.HasControl, 90); await Wait(2); var w = LandWorld.I!; float x = 2, z = 15;
             foreach (var (when, share) in new[] { ("sun", 0f), ("storm", 0.8f) })
             {

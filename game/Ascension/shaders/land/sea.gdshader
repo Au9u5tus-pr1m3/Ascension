@@ -32,7 +32,7 @@ void fragment() {
 	vec3 a = sheet(wave_s, p / 72.0, 1.0, 0.0, false), b = sheet(wave_s, p / 17.3 + 0.37, 2.0, 0.0, false), c = sheet(wave_s, mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6)) * p / 5.1, 3.6, 0.0, false); vec2 sl = (a.rg - 0.5) * mix(0.35, 1.0, calm) + (b.rg - 0.5) * 0.75 * ease(700.0, 90.0, dist) * mix(0.55, 1.0, calm) + (c.rg - 0.5) * 0.42 * ease(120.0, 20.0, dist); sl *= wave_k.z * (0.45 + 0.55 * land_sea.y);
 	float s0 = to_shore(p); vec3 br = breaker(p, s0, dep); vec2 gs = vec2(to_shore(p + vec2(1.5, 0.0)) - to_shore(p - vec2(1.5, 0.0)), to_shore(p + vec2(0.0, 1.5)) - to_shore(p - vec2(0.0, 1.5))) / 3.0; sl += gs * br.x * -0.35 * ease(0.2, 1.5, dep);
 	vec3 V = normalize(CAMERA_POSITION_WORLD - pos); vec3 N = normalize(vec3(-sl.x, 1.0, -sl.y)); if (dot(N, V) < 0.02) N = normalize(N + V * (0.03 - dot(N, V)));
-	float nv = max(dot(N, V), 0.0), rough = mix(0.07, 0.24, ease(60.0, 2400.0, dist)), F = 0.02 + 0.98 * pow(1.0 - nv, 5.0) * mix(1.0, 0.72, ease(100.0, 3000.0, dist));
+	float nv = max(dot(N, V), 0.0), rough = mix(0.07, 0.24, ease(60.0, 2400.0, dist)), F = 0.02 + 0.98 * pow(max(1.0 - nv, 0.0), 5.0) * mix(1.0, 0.72, ease(100.0, 3000.0, dist));
 	// through it
 	vec3 under = seen_at(SCREEN_UV, INV_PROJECTION_MATRIX); float thick = max(length(under) - length(VERTEX), 0.0); vec2 bend = (VIEW_MATRIX * vec4(N - vec3(0.0, 1.0, 0.0), 0.0)).xy * 0.09 * clamp(thick, 0.0, 2.0) / (1.0 + dist * 0.12); vec2 uv = clamp(SCREEN_UV + bend, vec2(0.001), vec2(0.999)); vec3 u2 = seen_at(uv, INV_PROJECTION_MATRIX); float t2 = length(u2) - length(VERTEX); if (t2 < 0.0) { uv = SCREEN_UV; t2 = thick; }
 	vec3 T = exp(-swallow * min(t2, 60.0)), through = textureLod(screen, uv, 0.0).rgb * T; float mud = 1.0 - exp(-t2 * 0.55);
@@ -47,5 +47,5 @@ void fragment() {
 }
 void light() {
 	float att = ATTENUATION * (LIGHT_IS_DIRECTIONAL ? lit : 1.0), nl = max(dot(NORMAL, LIGHT), 0.0); vec3 h = normalize(VIEW + LIGHT); float nh = max(dot(NORMAL, h), 0.0), lh = max(dot(LIGHT, h), 0.0), a = max(ROUGHNESS * ROUGHNESS, 0.004), nv = max(dot(NORMAL, VIEW), 0.03);
-	DIFFUSE_LIGHT += LIGHT_COLOR / PI * att * (0.30 + 0.70 * nl); SPECULAR_LIGHT += LIGHT_COLOR / PI * att * nl * min(ggx(nh, a) * smith(nl, nv, a) * PI, 220.0) * (0.02 + 0.98 * pow(1.0 - lh, 5.0));
+	DIFFUSE_LIGHT += LIGHT_COLOR / PI * att * (0.30 + 0.70 * nl); SPECULAR_LIGHT += LIGHT_COLOR / PI * att * nl * min(ggx(nh, a) * smith(nl, nv, a) * PI, 220.0) * (0.02 + 0.98 * pow(max(1.0 - lh, 0.0), 5.0));
 }

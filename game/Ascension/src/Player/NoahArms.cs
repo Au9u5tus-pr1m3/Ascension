@@ -57,8 +57,8 @@ public partial class NoahBody
         // breath: slower when he rests
         float rate = lying ? 0.19f : 0.24f + 0.16f * Mathf.Clamp(_speed / 3.3f, 0, 1); _breath += rate * d; float w = Mathf.Sin(_breath * Mathf.Tau), deep = lying ? 1.5f : 1; r.Nudge(r.Spine3, NoahRig.About(right, 0.006f * w * deep)); r.Nudge(r.Chest, NoahRig.About(right, 0.008f * w * deep)); r.Solve(); r.Nudge(r.Neck1, NoahRig.About(right, -0.012f * w * deep)); for (int s = 0; s < 2; s++) r.Nudge(r.Clav[s], NoahRig.About(ChestTurn(r) * Vector3.Back, (s == 0 ? -1 : 1) * 0.010f * w * deep)); r.Solve();
         // lids
-        _blink -= d; if (_blink < 0) _blink = (float)GD.RandRange(2.4, 6.5); float b = _blink < 0.16f ? Mathf.Sin(_blink / 0.16f * Mathf.Pi) : 0; _shut = Mathf.Max(1 - _eyes, b * (_eyes > 0.5f ? 1 : 0)); float down = Mathf.Clamp(-_lookPitch * 14, -6, 9);
-        for (int s = 0; s < 2; s++) { r.Q[r.LidU[s]] = r.RestTurn[r.LidU[s]] * NoahRig.Rx(Mathf.Lerp(9 + down, 45, _shut)); r.Q[r.LidD[s]] = r.RestTurn[r.LidD[s]] * NoahRig.Rx(Mathf.Lerp(-2, -7, _shut)); }
+        _blink -= d; if (_blink < 0) _blink = (float)GD.RandRange(2.4, 6.5); float b = _blink < 0.16f ? Mathf.Sin(_blink / 0.16f * Mathf.Pi) : 0; _shut = Mathf.Max(1 - _eyes, b * (_eyes > 0.5f ? 1 : 0)); float down = Mathf.Clamp(-_lookPitch * 7, -3, 5);
+        for (int s = 0; s < 2; s++) { r.Q[r.LidU[s]] = r.RestTurn[r.LidU[s]] * NoahRig.Rx(Mathf.Lerp(10.5f + down, 42.5f, _shut)); r.Q[r.LidD[s]] = r.RestTurn[r.LidD[s]] * NoahRig.Rx(Mathf.Lerp(-1, -3.5f, _shut)); }
     }
 
     Vector3 EyeMiddle(NoahRig r) => r.P[r.Head] + HeadFree(r) * ((_eyeAt[0] + _eyeAt[1]) * 0.5f - r.RestP[r.Head]);
@@ -123,11 +123,12 @@ public partial class NoahBody
         }
     }
 
+    // a closing lid cuts the corner over the ball, so the ball gives way a little behind it
     void Eyeballs(NoahRig r, Transform3D fig)
     {
         var t = HeadFree(r); for (int s = 0; s < 2; s++) if (_eyeM[s] is { } e)
         {
-            var o = r.P[r.Head] + t * (_eyeAt[s] - r.RestP[r.Head]); float y, x; if (_look is { } lp) { var v = (t.Inverse() * (fig.AffineInverse() * lp - o)).Normalized(); y = Mathf.Atan2(-v.X, -v.Z); x = Mathf.Asin(Mathf.Clamp(v.Y, -1, 1)); }
+            var o = r.P[r.Head] + t * (_eyeAt[s] - r.RestP[r.Head] + new Vector3(0, 0, 0.0017f * _shut)); float y, x; if (_look is { } lp) { var v = (t.Inverse() * (fig.AffineInverse() * lp - o)).Normalized(); y = Mathf.Atan2(-v.X, -v.Z); x = Mathf.Asin(Mathf.Clamp(v.Y, -1, 1)); }
             else { double k = _clock * 0.7; y = 0.05f * Mathf.Sign(Mathf.Sin((float)k * 1.7f)) * Mathf.Abs(Mathf.Sin((float)k * 0.61f)); x = 0.02f * Mathf.Sign(Mathf.Sin((float)k * 1.1f)); }
             e.Transform = new Transform3D(new Basis(t * new Quaternion(Vector3.Up, Mathf.Clamp(y, -0.6f, 0.6f)) * new Quaternion(Vector3.Right, Mathf.Clamp(x, -0.45f, 0.4f))), o);
         }

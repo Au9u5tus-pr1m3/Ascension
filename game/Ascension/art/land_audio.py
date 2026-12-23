@@ -57,8 +57,8 @@ def land_storm(c):
 def land_drone(c):
     r = rng("drone"); n = loopn(14); t = tt(n); D = n / SR; y = np.zeros((2, n))
     for i in range(4):
-        f = round((88 + 2.7 * i + r.uniform(-.5, .5)) * D) / D; p = (-.7, .7, -.35, .35)[i]; s = sum(np.sin(2 * np.pi * (f * k * t + r.random())) * k ** -.9 * np.exp(-((np.log2(f * k / 330)) / 1.7) ** 2) for k in range(1, 22)); y += np.stack([s * (1 - max(p, 0) * .6), s * (1 + min(p, 0) * .6)])
-    a = unit(cnoise(n, [(200, -30), (600, -12), (1400, -3), (2600, 0), (5000, -8), (9000, -22)], r, 2)); return tone(unit(y) + .34 * a * (1 + .3 * np.sin(2 * np.pi * round(177 * D) / D * t)), SOFT, .35, circ=True)
+        f = 84 + 5.3 * i + r.uniform(-1.5, 1.5); q = f * (1 + .022 * wander(n, .15, 1.6, r)); q *= round(q.sum() / SR) / (q.sum() / SR); ph = np.cumsum(q) / SR; p = (-.7, .7, -.35, .35)[i]; s = sum(np.sin(2 * np.pi * (k * ph + r.random())) * k ** -.8 * np.exp(-((np.log2(f * k / 250)) / 1.3) ** 2) * (1 + .5 * wander(n, .4, 5, r)) for k in range(1, 13)); y += np.stack([s * (1 - max(p, 0) * .6), s * (1 + min(p, 0) * .6)])
+    a = unit(cnoise(n, [(200, -30), (600, -12), (1400, -3), (2600, 0), (5000, -8), (9000, -22)], r, 2)); return tone(.62 * unit(y) + .42 * a * (1 + .2 * np.sin(2 * np.pi * round(177 * D) / D * t)), SOFT, .35, circ=True)
 @snd("land_life", "bed", -35, ch=2, loop=True, note="Small life close by: wet ticks, slow bubbles, a glassy breath now and then.")
 def land_life(c):
     r = rng("life"); n = loopn(34); y = np.zeros((2, n))
@@ -176,7 +176,7 @@ def hit_crack(c): r = rng(c["name"]); return air(seq(3.6, (0, 1, _crack(r, 22)),
 def belt(c): r = rng("belt"); return finish(seq(1.6, (0, .5, rail(r, .7, [(0, .2), (.4, 1.2), (.7, .3)], .06, 260)), (.72, .9, clunk(r, 1.2, .0006, .003, .1, .4, low=.4)), (.92, 1, clunk(r, 1.4, .0006, .003, .1, .4, low=.4)), (1.05, .25, whine(r, .35, [(0, 3), (.15, 26), (.35, 2)], band=(300, 2600)))), "tube", -16, CLOSE, .4)
 @snd("land_ramp", "door", -18, win=.5, note="4.4 s. Bolts, hydraulics, the ramp goes down and its toe folds out onto the ground.")
 def ramp_(c): r = rng("ramp"); return finish(seq(5.4, (0, .8, clunk(r, 4, .001, .008, .2, .7, low=.9)), (.10, .5, gas(r, 1.4, .9, 1500, 1.6, whoomp=.5, sweep=-.6)), (.30, .35, whine(r, 3.6, [(0, 2), (.5, 22), (3.0, 24), (3.6, 2)], (1, 7, 13), (.5, 1, .3), (110, 1700), .03)), (.30, .55, rail(r, 3.6, [(0, 0), (.6, .7), (3.0, .8), (3.6, 0)], 3, 50, grit=.15)), (2.5, .4, creak(r, .8, [(0, 20), (.4, 52), (.8, 24)], beam(140, r, 8, .4), .0012)), (3.95, 1.2, clunk(r, 7, .002, .012, .2, 1.0, low=1.3)), (4.35, .8, clunk(r, 3.4, .0012, .007, .14, .6, low=.6)), (4.45, .4, top(grains(r, .3, 700, 300, 2400) * decay(ns(.3), .2)))), "tube", -14, FULL, .45)
-@snd("land_touch", "flight", -13, win=.5, note="Four legs take the weight: a long soft blow, then everything settling.")
+@snd("land_touch", "flight", -19, win=.5, note="Four legs take the weight: a long soft blow, then everything settling.")
 def touch(c): r = rng("touch"); return finish(seq(5.0, (0, 1.3, boom(r, 38, .7, 1.8)), (.02, .8, clunk(r, 8, .003, .018, .3, 1.4, low=1.4)), (.05, .6, gas(r, 2.0, 1.3, 800, 1.7, whoomp=.4, on=.05, sweep=-.6)), (.30, .6, creak(r, 1.2, [(0, 30), (.4, 18), (1.2, 8)], join(plate(2.4, 1.6, .03, r, 2200, (6, .012)), beam(90, r, 8, .7)), .002)), (.55, .5, clunk(r, 4, .002, .008, .2, .7, low=.8)), (1.5, .3, clunk(r, 1.6, .001, .004, .14, .5, low=.3)), (2.3, .22, clunk(r, 1.1, .001, .004, .12, .4, low=.2)), (3.2, .2, creak(r, .6, [(0, 12), (.6, 5)], beam(150, r, 7, .5), .002))), "tube", -14, FULL, .45)
 @snd("land_entry", "flight", -14, ch=2, win=.6, note="9 s. The first air: a hiss, a roar, and the frame taking it up.", q=.6)
 def entry(c):
@@ -209,7 +209,7 @@ def land_ice(c):
     return tone(inroom(seq(5.6, *parts), "vast", -5, 1), OPEN, .3)
 @snd("land_hush", "bed", -36, ch=2, loop=True, note="No air to carry anything: his own suit, and the slow strain of the moon coming up through his boots.")
 def land_hush(c):
-    r = rng("hush"); n = loopn(30); g = wander(n, .04, .3, r); t = tt(n); I = lambda q: np.interp(q, t, g); y = paint(n, lambda q, f: (1 + .5 * I(q)) ** 2 * hump(f, 52 * 2 ** (.3 * I(q)), .7) + .20 * hump(f, 190, .5) + .035 * hump(f, 1300, .6), r, 2, 4096, True); return tone(y, UNDER, .3, circ=True)
+    r = rng("hush"); n = loopn(30); g = wander(n, .04, .3, r); t = tt(n); I = lambda q: np.interp(q, t, g); y = paint(n, lambda q, f: (1 + .5 * I(q)) ** 2 * hump(f, 52 * 2 ** (.3 * I(q)), .7) + .20 * hump(f, 190, .5) + .008 * hump(f, 1100, .6), r, 2, 4096, True); return tone(y, UNDER, .3, circ=True)
 @snd("land_breath", "bed", -24, loop=True, note="The great vent, between its breaths: a throat of ice with a gale in it.")
 def land_breath(c):
     r = rng("breath"); n = loopn(18); t = tt(n); g = wander(n, .1, .9, r); I = lambda q, v: np.interp(q, t, v); y = paint(n, lambda q, f: (1 + .5 * I(q, g)) ** 2 * (hump(f, 88, .8) + .75 * hump(f, 240 * 2 ** (.4 * I(q, g)), .7) + .30 * hump(f, 900 * 2 ** (.5 * I(q, g)), 1.0) + .10 * hump(f, 3600, 1.2)), r, 1, 2048, True)

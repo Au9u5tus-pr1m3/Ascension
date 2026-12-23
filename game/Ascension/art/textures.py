@@ -78,7 +78,7 @@ fine = np.clip(hairs(900, 1, 20, 220) + 0.8 * hairs(140, 2, 150, 620, 2.4, 0.3) 
 for _ in range(4): fine = np.clip(fine * (np.percentile(coarse, 98.6) / max(1e-3, np.percentile(fine, 98.6))), 0, 1)       # as many of them stand out as before
 flakes = blur(chips(2600, 5), 0.7); spk = norm(0.55 * norm(fbm(32, 5, 90)) + 0.6 * flakes); row = cv2.resize(np.pad(norm(streak), ((2, 2), (2, 2)), 'wrap'), None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)[4:-4, 4:-4]
 save('tex_masks.png', np.dstack([blot, fine, spk, np.clip(row, 0, 1)]))
-save('tex_scratch_n.png', normal(-fine * 1.0 - flakes * 1.1 + 0.55 * fbm(24, 5, 33) + 0.35 * fbm(6, 4, 35), 4.4))
+save('tex_scratch_n.png', normal(-fine * 0.55 - flakes * 0.8 + 0.55 * fbm(24, 5, 33) + 0.35 * fbm(6, 4, 35), 4.4))
 N = 1024
 save('pat_cast_n.png', normal(norm(fbm(40, 5, 120, 0.7)) + 0.5 * norm(fbm(12, 4, 140)), 2.6))
 

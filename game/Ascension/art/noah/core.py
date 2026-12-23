@@ -49,7 +49,7 @@ def meet(cs,a,b,wb=.35):
 def resample(p,n,smooth_=2):
     from scipy.interpolate import splprep,splev
     s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]; tck,u=splprep(p.T,s=len(p)*(smooth_*1e-3)**2,k=3); f=np.linspace(0,1,400); q=np.array(splev(f,tck)).T; s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; t=np.interp(np.linspace(0,s[-1],n),s,f); return np.array(splev(t,tck)).T
-def dome(X,top_=.012,back=.031,wide=.012,full=.055,crown=.15):
+def dome(X,top_=.012,back=.031,wide=.012,full=.095,crown=.09):
     """Sweep the skull up and back, more behind than in front, less towards the sides."""
     b=pick(570,716); yb,zb=X[b,1],X[b,2]; c=np.array([0,yb+.012,zb-.098]); v=X[HV]-c; ph=np.degrees(np.arctan2(v[:,1],v[:,2])); ph=np.where(ph<-90,ph+360,ph); r=np.hypot(v[:,1],v[:,2])
     a=np.interp(ph,[-90,8,25,45,65,90,115,140,165,185,205,225,245,270],[0,0,.004,.011,.0165,top_+.002,top_+.006,back*.84,back*.98,back,back*.74,back*.36,.004,0]); w=(1-.42*np.clip(np.abs(v[:,0])/.078,0,1.1)**2)*smooth(.02,.055,r)

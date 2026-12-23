@@ -5,8 +5,8 @@ def place(P,ref):
     """Model frame to metres on the floor: the head small, the body large, the neck between."""
     s0,yn,h0,h1,b0=ref; P=np.asarray(P,float); B_=P*SB+[0,b0,0]; Hh=(P-h0)*SH+h1; u=P[...,1]+.45*np.clip(P[...,2],-.07,.15)    # the band leans with the jaw: the chin is all head, the nape is neck
     w=smooth(top-.306,top-.196,u)[...,None]; return B_*(1-w)+Hh*w
-def whole():
-    X,Qn,cs,info=build(); nv=info['nv']; D=D_['bodyshift'].astype(float); keep=smooth(top-.30,top-.36,X[:nv,1])[:,None]; X=X.copy(); X[:nv]+=D*keep
+def whole(lean=False):
+    X,Qn,cs,info=build(); nv=info['nv']; D=D_['bodyshift_lean' if lean else 'bodyshift'].astype(float); keep=smooth(top-.30,top-.36,X[:nv,1])[:,None]; X=X.copy(); X[:nv]+=D*keep
     # no nipples, no navel: let the skin close over them
     a=adjacency(len(X),Qn); nip=np.array([int(D_['nip']),mir[int(D_['nip'])]]); nav=int(D_['nav'])
     used=np.unique(Qn); cen=np.vstack([X[nip],X[[nav]]]); dd=np.linalg.norm(X[:,None]-cen[None],axis=2)/np.array([.030,.030,.034]); m=np.zeros(len(X)); m[used]=smooth(1.,.45,dd[used].min(1))

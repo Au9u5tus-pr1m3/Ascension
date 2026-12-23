@@ -114,12 +114,19 @@ public partial class ShellTest : Node3D
             GetTree().ProcessFrame -= P0; RenderingServer.FramePreDraw -= P1; RenderingServer.FramePostDraw -= P2; n.Drive = null; n.DriveHurry = false; all.Sort(); double sum = all.Sum();
             Say_($"{(hurry ? "hurrying" : "walking")} {way[0]} to {way[^1]}: {(Time.GetTicksUsec() - begun) / 1e6:0} s, {all.Count} frames, {all.Count / (sum / 1000):0} a second, middle {all[all.Count / 2]:0.0} ms, slowest in a hundred {all[(int)(all.Count * 0.99)]:0.0} ms, longest {slow:0.0} ms in {slowAt}, stood still {stood:0.0} s");
             Say_($"   garbage: {(GC.GetTotalAllocatedBytes() - eaten) / 1e6 / (sum / 1000):0.0} MB a second, collected {GC.CollectionCount(0) - gcs} times, {gc - gcAll:0} ms in all, longest pause {gcMost:0.0} ms, at most {finish:0} things to finish at once");
-            if (litter != null) { litter.Dispose(); Say_($"   what it was, in KB a hundred frames: " + string.Join(", ", litter.Of.OrderByDescending(x => x.Value).Take(24).Select(x => $"{x.Key.Replace("System.", "")} {x.Value / 1024.0 / all.Count * 100:0}"))); }
+            if (litter != null) { litter.Dispose(); Say_($"   things of the engine that wait to be swept up, by kind: " + string.Join(", ", Things().OrderByDescending(x => x.Value).Take(16).Select(x => $"{x.Key} {x.Value}"))); Say_($"   what it was, in KB a hundred frames: " + string.Join(", ", litter.Of.OrderByDescending(x => x.Value).Take(24).Select(x => $"{x.Key.Replace("System.", "")} {x.Value / 1024.0 / all.Count * 100:0}"))); }
             foreach (var (_, w) in slows.OrderByDescending(x => x.Item1).Take(14)) Say_("   " + w);
             foreach (var g in gates) Say_($"   door {g.Way.A} | {g.Way.B}: longest frame near it {worst[g]:0.0} ms, open {open.GetValueOrDefault(g, -1):0.00} as he went through{(open.GetValueOrDefault(g, -1) < 0.98f ? "   PROBLEM" : "")}");
         }
     }
 
+    /// <summary>Every engine object that C# holds or has let go of since the last round of the collector, counted by kind.</summary>
+    static Dictionary<string, int> Things()
+    {
+        var n = new Dictionary<string, int>(); if (typeof(GodotObject).Assembly.GetType("Godot.DisposablesTracker") is not { } t) return n;
+        foreach (var f in t.GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)) if (f.GetValue(null) is System.Collections.IDictionary d) foreach (var k in d.Keys) { var a = new object?[] { null }; if (k.GetType().GetMethod("TryGetTarget")?.Invoke(k, a) is true && a[0] is { } o) { var name = o.GetType().Name; n[name] = n.GetValueOrDefault(name) + 1; } else n["gone"] = n.GetValueOrDefault("gone") + 1; }
+        return n;
+    }
     /// <summary>"--litter 1": which kinds of things the scripts make and throw away. The runtime tells at every hundred kilobytes what it was just making, so this is a sample.</summary>
     sealed class Litter : System.Diagnostics.Tracing.EventListener
     {

@@ -57,7 +57,12 @@ public partial class NoahBody : Node3D
     /// <summary>Where his eyes are, in the world, looking along -Z: the way his head lies on its own, before he turns it to look at something.</summary>
     public Transform3D Head { get; private set; } = Transform3D.Identity;
     /// <summary>True while a camera is so close that he would only be in its way.</summary>
-    public bool Unseen;
+    public bool Unseen => _veil > 0.985f;
+    /// <summary>How far he is faded out, 0 to 1. When a wall pushes the camera up to his head it looks past him, not through him.</summary>
+    public float Veil { get => _veil; set { value = Mathf.Clamp(value, 0, 1); if (value == _veil) return; _veil = value; if (_skin != null) _skin.Veil = value; } }
+    float _veil;
+    /// <summary>Which skin he wears: a, b or c (NoahLook).</summary>
+    public char Tone { set => _skin?.Wear(value); }
     /// <summary>True: head and all, for a camera outside him. False: seen from his own eyes.</summary>
     public bool Whole { get => _whole; set => _whole = value; }
 
@@ -84,18 +89,18 @@ public partial class NoahBody : Node3D
     // a warm one from the front that models him, a cool one from behind that wakes the pearl, and the amber behind his jaw on neck and shoulder
     void Lights()
     {
-        _stage = new Node3D { Name = "Lights", TopLevel = true }; AddChild(_stage); _key = new SpotLight3D { Position = new Vector3(-1.25f, 1.75f, -1.75f), SpotRange = 5.5f, SpotAngle = 34, SpotAngleAttenuation = 0.6f, SpotAttenuation = 0.7f, LightColor = new Color("#ffe1c8"), LightSize = 0.22f, LightSpecular = 0.8f, ShadowEnabled = true, ShadowCasterMask = Seen, ShadowBias = 0.03f, ShadowNormalBias = 0.7f, LightVolumetricFogEnergy = 0, LightCullMask = Him }; _stage.AddChild(_key); _key.Basis = Basis.LookingAt(new Vector3(0, 0.12f, 0) - _key.Position);
+        _stage = new Node3D { Name = "Lights", TopLevel = true }; AddChild(_stage); _key = new SpotLight3D { Position = new Vector3(-1.25f, 1.75f, -1.75f), SpotRange = 5.5f, SpotAngle = 34, SpotAngleAttenuation = 0.6f, SpotAttenuation = 0.7f, LightColor = new Color("#fff1e8"), LightSize = 0.22f, LightSpecular = 0.8f, ShadowEnabled = true, ShadowCasterMask = Seen, ShadowBias = 0.03f, ShadowNormalBias = 0.7f, ShadowOpacity = 0.72f, ShadowBlur = 2.2f, LightVolumetricFogEnergy = 0, LightCullMask = Him }; _stage.AddChild(_key); _key.Basis = Basis.LookingAt(new Vector3(0, 0.12f, 0) - _key.Position);
         OmniLight3D Add(Vector3 at, string c, float range, float spec) { var o = new OmniLight3D { Position = at, LightColor = new Color(c), OmniRange = range, OmniAttenuation = 0.9f, LightSpecular = spec, LightVolumetricFogEnergy = 0, LightCullMask = Him, ShadowEnabled = false }; _stage.AddChild(o); return o; }
-        _rim = Add(new Vector3(1.15f, 1.35f, 1.55f), "#efe2e4", 4.2f, 1f); _soft = Add(new Vector3(0.9f, 0.2f, -1.7f), "#f2cdb2", 3.6f, 0.2f); for (int s = 0; s < 2; s++) _amber[s] = Add(Vector3.Zero, "#ff8a26", 0.34f, 0.3f);
+        _rim = Add(new Vector3(1.15f, 1.35f, 1.55f), "#ffe8d8", 4.2f, 0.45f); _soft = Add(new Vector3(1.55f, 1.15f, -1.35f), "#f2e2d6", 4.2f, 0.8f); for (int s = 0; s < 2; s++) _amber[s] = Add(Vector3.Zero, "#ff8a26", 0.20f, 0.3f);
     }
     /// <summary>How much of his own light he keeps on the ground, where the sun and the sky light him: only enough for the strands to show in a storm.</summary>
     public static float Ashore = 1; int _where = -1;
     void Lit(NoahRig r, Transform3D fig)
     {
         var up = fig.Basis; float yaw = up.GetEuler().Y; _stage.GlobalTransform = new Transform3D(new Basis(Vector3.Up, yaw), fig * r.Hips); var land = LandWorld.I; int where = Stance == "pod" ? 0 : land == null ? 1 : 2;
-        if (where != _where) { _where = where; foreach (var m in Skins) { m.SetShaderParameter(Nm.Of("cap"), where == 0 ? 9f : where == 1 ? 0.90f : 0.80f); m.SetShaderParameter(Nm.Of("sky"), where == 2 ? 0.75f : 1f); } }
-        float k = Fill * (where == 0 ? 1 : where == 1 ? 0.8f : Ashore * (0.10f + 0.12f * Mathf.Max(land!.Look.Storm, land.Look.Dark))); _key.LightEnergy = 1.5f * k; _rim.LightEnergy = 0.5f * k; _soft.LightEnergy = 0.28f * k;
-        for (int s = 0; s < 2; s++) { var t = HeadFree(r); _amber[s].GlobalPosition = fig * (r.P[r.Head] + t * (new Vector3(s == 0 ? -0.088f : 0.088f, 1.655f, -0.045f) - r.RestP[r.Head])); _amber[s].LightEnergy = 0.10f * (1 + _strain); }
+        if (where != _where) { _where = where; _soft.Position = where == 0 ? new Vector3(0.9f, 0.2f, -1.7f) : new Vector3(1.55f, 1.15f, -1.35f); _rim.LightColor = new Color(where == 0 ? "#cfdbea" : "#ffe8d8"); foreach (var m in Skins) { m.SetShaderParameter(Nm.Of("cap"), where == 0 ? 9f : where == 1 ? 0.78f : 0.80f); m.SetShaderParameter(Nm.Of("sky"), where == 2 ? 0.75f : 1f); } }
+        float k = Fill * (where == 0 ? 1 : where == 1 ? 0.68f : Ashore * (0.10f + 0.12f * Mathf.Max(land!.Look.Storm, land.Look.Dark))); _key.LightEnergy = 1.5f * k; _rim.LightEnergy = (where == 0 ? 1.05f : 0.95f) * k; _soft.LightEnergy = (where == 0 ? 0.28f : 0.66f) * k;
+        for (int s = 0; s < 2; s++) { var t = HeadFree(r); _amber[s].GlobalPosition = fig * (r.P[r.Head] + t * (new Vector3(s == 0 ? -0.088f : 0.088f, 1.655f, -0.045f) - r.RestP[r.Head])); _amber[s].LightEnergy = 0.05f * _strain; }
     }
     static T? Find<T>(Node n) where T : Node { if (n is T t) return t; foreach (var c in n.GetChildren()) if (Find<T>(c) is { } r) return r; return null; }
     static IEnumerable<T> All<T>(Node n) where T : Node { if (n is T t) yield return t; foreach (var c in n.GetChildren()) foreach (var r in All<T>(c)) yield return r; }

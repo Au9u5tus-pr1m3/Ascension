@@ -57,9 +57,13 @@ public partial class NoahBody
         r.Hips = hips;
     }
 
+    RayCast3D? _ray;
+    /// <summary>What lies under this point? Asked for each foot in every frame, always with the same feeler: a question made anew each time leaves a dozen things a frame to be swept up.</summary>
     bool Floor(Vector3 at, float high, float low, out Vector3 hit, out Vector3 up)
     {
-        hit = at; up = Vector3.Up; if (!IsInsideTree() || GetWorld3D() is not { } w) return false; var q = PhysicsRayQueryParameters3D.Create(at + Vector3.Up * high, at - Vector3.Up * low, Footing); var o = w.DirectSpaceState.IntersectRay(q); if (o.Count == 0) { q.CollisionMask = 1; o = w.DirectSpaceState.IntersectRay(q); } if (o.Count == 0) return false; hit = (Vector3)o["position"]; up = (Vector3)o["normal"]; return up.Y > 0.5f;
+        hit = at; up = Vector3.Up; if (!IsInsideTree()) return false; if (_ray == null) AddChild(_ray = new RayCast3D { Name = "floor_feeler", Enabled = false, TopLevel = true, PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off });
+        _ray.GlobalTransform = new Transform3D(Basis.Identity, at + Vector3.Up * high); _ray.TargetPosition = new Vector3(0, -high - low, 0); _ray.CollisionMask = Footing; _ray.ForceRaycastUpdate(); if (!_ray.IsColliding()) { _ray.CollisionMask = 1; _ray.ForceRaycastUpdate(); if (!_ray.IsColliding()) return false; }
+        hit = _ray.GetCollisionPoint(); up = _ray.GetCollisionNormal(); return up.Y > 0.5f;
     }
 
     /// <summary>Set both feet on the ground, let the hips down as far as they must go, and bend the legs to fit.</summary>
@@ -68,7 +72,7 @@ public partial class NoahBody
         var inv = fig.AffineInverse(); var ankle = new Vector3[2]; var turn = new Quaternion[2]; var hinge = new Vector3[2]; float low = 0; bool idle = _gait < 0.06f && _air < 0.2f; var way = new Quaternion(Vector3.Up, _heading); float yaw = fig.Basis.GetEuler().Y;
         for (int s = 0; s < 2; s++)
         {
-            var f = _foot[s]; float c = (s == 0 ? _conL : _conR) * (1 - Mathf.Min(1, _air * 2)); var a = way * r.P[r.Foot[s]]; var g = way * r.G[r.Foot[s]]; if (_gait < 1) { a = r.P[r.Foot[s]].Lerp(a, _gait); g = NoahRig.Mix(r.G[r.Foot[s]], g, _gait); } hinge[s] = way * (r.G[r.Shin1[s]] * Vector3.Right); float lift = a.Y - r.FootHigh; var home = fig * new Vector3(a.X, 0, a.Z); var toe = fig.Basis.GetRotationQuaternion() * (g * Vector3.Up); float ty = Mathf.Atan2(-toe.X, -toe.Z);
+            var f = _foot[s]; float c = (s == 0 ? _conL : _conR) * (1 - Mathf.Min(1, _air * 2)); var a = way * r.P[r.Foot[s]]; var g = way * r.G[r.Foot[s]]; if (_gait < 1) { a = r.P[r.Foot[s]].Lerp(a, _gait); g = NoahRig.Mix(r.G[r.Foot[s]], g, _gait); } hinge[s] = way * (r.G[r.Shin1[s]] * Vector3.Right); Closer(ref a, ref g, ref hinge[s]); float lift = a.Y - r.FootHigh; var home = fig * new Vector3(a.X, 0, a.Z); var toe = fig.Basis.GetRotationQuaternion() * (g * Vector3.Up); float ty = Mathf.Atan2(-toe.X, -toe.Z);
             if (f.Step < 1)      // a step on the spot, to stand comfortably again
             {
                 f.Step = Mathf.Min(1, f.Step + d / f.Took); float k = Ease(f.Step); var at = f.From.Lerp(home, k); f.Off = at - home; f.OffYaw = Mathf.AngleDifference(ty, Mathf.LerpAngle(f.FromYaw, ty, k)); lift += Mathf.Sin(k * Mathf.Pi) * 0.055f; c = 0; f.Down = false; if (!idle) f.Step = 1; if (f.Step >= 1) { f.Down = true; f.At = home; f.Yaw = ty; f.Known = false; Stepped?.Invoke(s == 0, home, 0.25f); }

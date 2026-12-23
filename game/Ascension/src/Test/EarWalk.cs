@@ -11,7 +11,7 @@ namespace Ascension;
 /// </summary>
 public partial class EarWalk : Node
 {
-    static readonly string[] Buses = { "Master", "Music", "Ship", "Fx", "Ui" }; readonly System.Text.StringBuilder _log = new(); ulong _t0; string _place = ""; Stage _stage = (Stage)(-1); bool _on;
+    static readonly string[] Buses = { "Master", "Music", "Ship", "Fx", "Ui" }; readonly System.Text.StringBuilder _log = new(); readonly AudioEffectRecord?[] _rec = new AudioEffectRecord?[5]; ulong _t0; string _place = ""; Stage _stage = (Stage)(-1); bool _on;
     async Task Frame() { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (!IsInsideTree()) throw new OperationCanceledException(); }
     async Task Wait(double s) { ulong t = Time.GetTicksMsec(); while (Time.GetTicksMsec() - t < s * 1000) await Frame(); }
     double Now => (Time.GetTicksMsec() - _t0) / 1000.0;
@@ -20,6 +20,14 @@ public partial class EarWalk : Node
     {
         if (!_on) return; if (Ark.I is { } a && a.Here != _place) { _place = a.Here; Mark("@" + _place); } if (Game.I.Stage != _stage) { _stage = Game.I.Stage; Mark("#" + _stage); }
     }
+    /// <summary>Also when the scripted player ends the game before the time is up.</summary>
+    public override void _ExitTree() { if (_on) { Mark("left"); Save(); } }
+    void Save()
+    {
+        _on = false; Sfx.Told = null; Sfx.Deaf = null; string name = Shot.I.Arg("ears"), to = Shot.I.Arg("out") is { Length: > 0 } o ? o : ProjectSettings.GlobalizePath("res://captures");
+        for (int i = 0; i < Buses.Length; i++) if (_rec[i] is { } x) { x.SetRecordingActive(false); x.GetRecording()?.SaveToWav($"{to}/ears_{name}_{Buses[i]}.wav"); }
+        File.WriteAllText($"{to}/ears_{name}.txt", _log.ToString());
+    }
     static List<Vector3> Along(string key)
     {
         var m = Ark.I!.Places[key]; var xf = m.GlobalTransform; var l = new List<Vector3>(); if (m.Mark("path") is { } p && p.Props.TryGetValue("pts", out var pts)) foreach (var q in pts.EnumerateArray()) l.Add(xf * new Vector3((float)q[0].GetDouble(), 0, (float)q[1].GetDouble()));
@@ -27,13 +35,13 @@ public partial class EarWalk : Node
     }
     public override async void _Ready()
     {
-        string name = Shot.I.Arg("ears"), to = Shot.I.Arg("out") is { Length: > 0 } o ? o : ProjectSettings.GlobalizePath("res://captures"); var rec = new AudioEffectRecord[Buses.Length]; double secs = Shot.F(Shot.I.Arg("secs", "100")), after = Shot.F(Shot.I.Arg("after", "0")); bool walk = Shot.I.Arg("way") != "";
+        var rec = _rec; double secs = Shot.F(Shot.I.Arg("secs", "100")), after = Shot.F(Shot.I.Arg("after", "0")); bool walk = Shot.I.Arg("way") != "";
         try
         {
             ulong w0 = Time.GetTicksMsec(); while (!(Noah.I != null && Ark.I is { } a && a.Here != "" && (!walk || Noah.I.HasControl)) && Time.GetTicksMsec() - w0 < 90000) await Frame(); await Wait(walk ? 2.5 : after); if (walk) { Sfx.I.Music("", 0.1f); Say.I.Clear(); if (Shot.I.Arg("steps") == "") Sfx.Deaf = c => c.StartsWith("step_") || c.StartsWith("cloth"); }
-            for (int i = 0; i < Buses.Length; i++) { rec[i] = new AudioEffectRecord { Format = AudioStreamWav.FormatEnum.Format16Bits }; AudioServer.AddBusEffect(AudioServer.GetBusIndex(Buses[i]), rec[i]); }
+            for (int i = 0; i < Buses.Length; i++) { var x = rec[i] = new AudioEffectRecord { Format = AudioStreamWav.FormatEnum.Format16Bits }; AudioServer.AddBusEffect(AudioServer.GetBusIndex(Buses[i]), x); }
             var way = new List<Vector3>(); if (walk) { var keys = Shot.I.Arg("way").Split(','); var at = Along(keys[0])[0]; foreach (var k in keys) { var l = Along(k); if (l.Count > 1 && l[^1].DistanceTo(at) < l[0].DistanceTo(at)) l.Reverse(); int from = 0; for (int i = 1; i < l.Count; i++) if (l[i].DistanceTo(at) < l[from].DistanceTo(at)) from = i; way.AddRange(l.Skip(from)); at = way[^1]; } Noah.I!.Place(way[0] + new Vector3(0, 0.03f, 0), 0); await Wait(3.5); }
-            _t0 = Time.GetTicksMsec(); _on = true; for (int i = 0; i < Buses.Length; i++) { _log.AppendLine($"gain {Buses[i]}={Mix.Now(Buses[i]):0.0}"); rec[i].SetRecordingActive(true); } Sfx.Told = (cue, db, where) => _log.AppendLine($"  {Now:0.00} . {cue} {db:0} dB, {where}");
+            _t0 = Time.GetTicksMsec(); _on = true; for (int i = 0; i < Buses.Length; i++) { _log.AppendLine($"gain {Buses[i]}={Mix.Now(Buses[i]):0.0}"); rec[i]!.SetRecordingActive(true); } Sfx.Told = (cue, db, where) => _log.AppendLine($"  {Now:0.00} . {cue} {db:0} dB, {where}");
             if (!walk) await Wait(secs);
             else
             {
@@ -47,7 +55,6 @@ public partial class EarWalk : Node
         }
         catch (OperationCanceledException) { return; }
         catch (Exception e) { Mark("PROBLEM " + e); }
-        _on = false; Sfx.Told = null; Sfx.Deaf = null; for (int i = 0; i < Buses.Length; i++) if (rec[i] is { } x) { x.SetRecordingActive(false); x.GetRecording()?.SaveToWav($"{to}/ears_{name}_{Buses[i]}.wav"); }
-        File.WriteAllText($"{to}/ears_{name}.txt", _log.ToString()); GetTree().Quit();
+        Save(); GetTree().Quit();
     }
 }

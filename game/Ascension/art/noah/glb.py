@@ -18,8 +18,9 @@ def write(path,parts,bones,extra):
         return mi[n]
     def prim(m,d,skin):
         at={'POSITION':put((d['p']*C).astype('<f4'),'VEC3',5126,34962,mm=True),'NORMAL':put((d['n']*C).astype('<f4'),'VEC3',5126,34962),'TANGENT':put(np.c_[d['t']*C,np.ones(len(d['p']))].astype('<f4'),'VEC4',5126,34962),'TEXCOORD_0':put(d['uv'].astype('<f4'),'VEC2',5126,34962)}
+        if 'f2' in d and m=='noah_skin_head': at['TEXCOORD_1']=put(d['f2'].astype('<f4'),'VEC2',5126,34962)
         if 'c' in d: at['COLOR_0']=put(np.clip(d['c']*255+.5,0,255).astype('u1'),'VEC4',5121,34962,True)
-        if skin: at['JOINTS_0']=put(d['j'].astype('u1'),'VEC4',5121,34962); at['WEIGHTS_0']=put(d['w'].astype('<f4'),'VEC4',5126,34962)
+        if skin: at.update({f'JOINTS_{k}':put(d['j'][:,4*k:4*k+4].astype('u1'),'VEC4',5121,34962) for k in (0,1)}); at.update({f'WEIGHTS_{k}':put(d['w'][:,4*k:4*k+4].astype('<f4'),'VEC4',5126,34962) for k in (0,1)})
         return {'attributes':at,'indices':put(d['f'].astype('<u4').ravel(),'SCALAR',5125,34963),'material':mat(m)}
     names,par,P,R=bones; P=P*C; Rg=np.einsum('i,bij->bij',C,R); nodes=[]; nb=len(names)
     def quat_(m):

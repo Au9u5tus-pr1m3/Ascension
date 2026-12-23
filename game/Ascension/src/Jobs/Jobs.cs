@@ -87,7 +87,7 @@ public abstract partial class JobStation : Station
     protected int Nearest(IEnumerable<(int id, Vector3 at)> places, float reach) { int best = -1; float bd = reach * GetViewport().GetVisibleRect().Size.Y / 1080f; foreach (var (id, at) in places) if (OnScreen(at) is { } p && p.DistanceTo(Pointer) < bd) { bd = p.DistanceTo(Pointer); best = id; } return best; }
     protected Vector3? Ray(Plane p) => p.IntersectsRay(Cam.ProjectRayOrigin(Pointer), Cam.ProjectRayNormal(Pointer));
     // ---- his own hand on the thing he works
-    Transform3D _hand; bool _handOn, _handLeft;
+    Transform3D _hand; bool _handOn, _handLeft, _holds;
     /// <summary>Hands are placed by the wrist, but what touches a thing is the palm, a fingertip, or finger and thumb. back: which way the back of his hand looks. The hand lies in line with the arm
     /// that carries it, or the fingers go the way they are told.</summary>
     Transform3D Wrist(Vector3 at, Vector3 back, bool left, float along, float below, Vector3? fingers)
@@ -112,13 +112,14 @@ public abstract partial class JobStation : Station
         var o = _overview.Origin; ViewAt = _overview with { Origin = o.Lerp(_leanAt + (o - _leanAt).Normalized() * near, Ease(_leanK)) };
     }
     protected float Leaned => _leanK;
-    /// <summary>His hand goes to this place and stays with it. From one thing to the next it lifts off and travels; it never jumps.</summary>
-    protected void HandOn(Transform3D want, string pose, float press, float d, bool left, float quick = 15)
+    /// <summary>His hand goes to this place and stays with it. From one thing to the next it lifts off and travels; it never jumps. feel: what his palm sounds like when it closes on the thing.</summary>
+    protected void HandOn(Transform3D want, string pose, float press, float d, bool left, float quick = 15, string feel = "", float db = -12)
     {
         if (!_handOn || left != _handLeft) _hand = want; _handOn = true; _handLeft = left; float k = 1 - Mathf.Exp(-d * quick), far = _hand.Origin.DistanceTo(want.Origin);
         _hand = new Transform3D(new Basis(_hand.Basis.GetRotationQuaternion().Normalized().Slerp(want.Basis.GetRotationQuaternion().Normalized(), k)), _hand.Origin.Lerp(want.Origin, k)); var h = _hand; h.Origin += (Cam.GlobalPosition - h.Origin).Normalized() * Mathf.Min(0.07f, far * 0.45f); Noah.I.Hand.With(left, h, far > 0.09f ? "open" : pose); Noah.I.Hand.Press = far > 0.09f ? 0 : press;
+        bool holds = pose != "open" && (_holds ? far < 0.16f : far < 0.07f && Noah.I.Hand.There); if (holds == _holds) return; _holds = holds; if (holds && feel != "") Sfx.I.Play(feel, db + Rand(-2.5f, 1.5f), Rand(0.93f, 1.07f));
     }
-    protected void HandOff() { _handOn = false; Noah.I.Hand.Rest(); }
+    protected void HandOff() { _handOn = _holds = false; Noah.I.Hand.Rest(); }
     public string HandsNow => Hands;
     static readonly Random R = new(); protected static float Rand(float a, float b) => a + (b - a) * (float)R.NextDouble(); protected static int RandInt(int a, int b) => R.Next(a, b);
     protected static float Ease(float t) { t = Mathf.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }

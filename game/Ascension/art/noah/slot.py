@@ -3,9 +3,12 @@ Drawn as angle round the neck (0 in front, 90 at his side) and height, because t
 from muscle import *
 from scipy.spatial import cKDTree
 from scipy.interpolate import CubicSpline
-OUT=np.array([(102,170.5),(92,171.3),(81,171.3),(72,170.7),(66.5,169.5),(64,168.0),(64.5,166.6),(66.5,165.3),(69.5,164.2),(73.5,164.2),(79.5,165.2),(88,166.5),(97,167.6),(104.5,168.9)])
+OUT=np.array([(103,170.4),(94,171.2),(86,171.3),(78.5,170.7),(74,169.5),(71.6,168.0),(71.4,166.7),(72.4,165.4),(74.0,164.1),(75.6,163.0),(78,163.9),(83,165.3),(90,166.7),(98,167.8),(104,169.0)])
 RAD=.062
 def unroll(p,side): zc=.026+(p[:,1]-1.67)*.06; return np.stack([np.arctan2(p[:,0]*side,p[:,2]-zc)*RAD,p[:,1]],1)
+def across(p,side):
+    """0 at the front edge of the slot, 1 at its back edge, by height"""
+    o=np.stack([np.radians(OUT[:,0])*RAD,OUT[:,1]/100],1); n=len(o); c=CubicSpline(np.arange(n+1),np.vstack([o,o[:1]]),bc_type='periodic')(np.linspace(0,n,1200,endpoint=False)); a=unroll(p,side); ys=np.linspace(c[:,1].min()+.0006,c[:,1].max()-.0006,80); lo,hi=np.array([[c[np.abs(c[:,1]-y)<.0012,0].min(),c[np.abs(c[:,1]-y)<.0012,0].max()] for y in ys]).T; x0,x1=np.interp(a[:,1],ys,lo),np.interp(a[:,1],ys,hi); return np.clip((a[:,0]-x0)/np.maximum(x1-x0,1e-4),0,1)
 def cut(P,Q1,side,bar=None):
     bar=np.zeros(len(P),bool) if bar is None else np.r_[bar,np.zeros(len(P)-len(bar),bool)]
     o=np.stack([np.radians(OUT[:,0])*RAD,OUT[:,1]/100],1); n=len(o); u=np.arange(n+1); c=CubicSpline(u,np.vstack([o,o[:1]]),bc_type='periodic')(np.linspace(0,n,400,endpoint=False)); N=vnormals(P,tris(Q1)); A=unroll(P,side)

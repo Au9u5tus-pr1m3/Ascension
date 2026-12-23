@@ -22,7 +22,7 @@ public partial class HeatJob : JobStation
         {
             _away = 0;      // he turns the rim with it as far as his wrist goes, then lets go and takes a new hold further back
             if (_re > 0) { _re = Mathf.Max(0, _re - d / 0.2f); _swing = Mathf.Lerp(_reTo, _reFrom, Ease(_re)); } else { _swing -= (_v[_on] - before) * Mathf.Tau * HeatExchange.Turns; if (Mathf.Abs(_swing) > 0.56f) { _re = 1; _reFrom = _swing; _reTo = -Mathf.Sign(_swing) * 0.5f; } }
-            var (at, away) = G.RimAt(_on, _swing); var me = G.Face(_on).Basis.Z; var h = Grip(at, away * 0.8f + me * 0.55f, _on <= 2); h.Origin += (away + me).Normalized() * (0.034f * Mathf.Sin(_re * Mathf.Pi)); HandOn(h, _re > 0.3f ? "open" : "grip", turn != 0 ? 1 : 0.2f, d, _on <= 2, 26);
+            var (at, away) = G.RimAt(_on, _swing); var me = G.Face(_on).Basis.Z; var h = Grip(at, away * 0.8f + me * 0.55f, _on <= 2); h.Origin += (away + me).Normalized() * (0.034f * Mathf.Sin(_re * Mathf.Pi)); HandOn(h, _re > 0.3f ? "open" : "grip", turn != 0 ? 1 : 0.2f, d, _on <= 2, 26, "palm_steel", -13);
         }
         else if ((_away += d) > 0.6f) HandOff();
         if (Auto) for (int i = 1; i <= 5; i++) _v[i] = Mathf.Clamp(_v[i] + (_h[i] - 0.5f) * d * 2.4f, 0.02f, 1);

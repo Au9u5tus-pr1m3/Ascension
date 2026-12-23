@@ -8,7 +8,7 @@ public partial class SwitchgearJob : JobStation
 {
     public override Job Kind => Job.Switchgear; public override string UseName => "switchgear"; public override float Torch => Mathf.Lerp(0.85f, 0.45f, Leaned); protected override string Hands => "Drag a lever up or down. Isolator off first, then one breaker home, then isolator on";
     protected override (string, string, string) Words => ("jb_switch_how", "jb_switch_engines", "jb_switch_engines");
-    Switchgear G => (Switchgear)Stop; int _on = -1, _drag = -1, _arcs; float _iso = 1, _isoWant = 1; readonly float[] _c = new float[4], _v = new float[4]; readonly Vector3[] _g = new Vector3[4]; float _still, _kick, _took, _stay; int _step, _held; float _wait; bool _ask;
+    Switchgear G => (Switchgear)Stop; int _on = -1, _drag = -1, _arcs; float _iso = 1, _isoWant = 1; readonly float[] _c = new float[4], _v = new float[4]; readonly Vector3[] _g = new Vector3[4]; float _still, _kick, _took, _stay, _grasp; int _step, _held; float _wait; bool _ask;
     static readonly string[] Names = { "Isolator", "Engines", "Sensors", "Lab" }, Subs = { "", "stop with more fuel left", "clearer scans, sooner", "samples read in half the time" };
 
     protected override void Start() { _arcs = 0; _iso = _isoWant = 1; _drag = _held = -1; _still = _took = _stay = 0; _step = 0; _ask = false; for (int i = 1; i <= 3; i++) { _c[i] = G.Closed(i); _v[i] = 0; var f = Frame(i, _c[i]); _g[i] = f.AffineInverse() * G.Grip(i).Origin; } }
@@ -22,7 +22,7 @@ public partial class SwitchgearJob : JobStation
         if (_drag < 0) { int was = _on; _on = Nearest(spots, 110); if (_on != was && _on >= 0) Sfx.I.Play("ui_move", -20, 1, "Ui"); if (_ask || _iso != _isoWant) { } else if (Clicked && _on == 0) Take(0); else if (Clicked && _on > 0) { _drag = _on; Take(_on); } } else if (!Holding && !Auto) _drag = -1;
         if (Input.IsActionJustPressed(Nm.Of("confirm")) && _on >= 0) { if (_on == 0) { if (!_ask && _iso == _isoWant) Take(0); } else _v[_on] = _c[_on] > 0.5f ? -2.4f : 2.4f; }
         // his hand gets there first, then the thing moves
-        _took += d; bool there = Noah.I.Hand.There && Leaned > 0.8f || _took > 0.75f; if (_ask && there) { _ask = false; Toggle(); }
+        _took += d; _grasp = Noah.I.Hand.There && Leaned > 0.8f ? _grasp + d : 0; bool there = _grasp > 0.13f || _took > 0.85f; if (_ask && there) { _ask = false; Toggle(); }      // a hand closes before it pulls
         _iso = Mathf.MoveToward(_iso, _isoWant, d * 2.2f); G.SetIsolator(_iso); _kick = Mathf.Max(0, _kick - d * 3);
         for (int i = 1; i <= 3; i++)
         {
@@ -34,7 +34,7 @@ public partial class SwitchgearJob : JobStation
         bool work = _drag > 0 || _ask || _iso != _isoWant; _stay = work ? 0.45f : Mathf.Max(0, _stay - d); if (_held >= 0 && _stay > 0 && !Auto)
         {
             var at = _held == 0 ? Iso : At(_held, _c[_held]); var me = (Cam.GlobalPosition - at).Normalized(); bool left = Lefty(at); LeanTo(at, 0.66f, d);
-            HandOn(_held == 0 ? Grip(at + me * 0.03f, me + Vector3.Up * 0.25f, left, Vector3.Up * 0.8f) : Grip(at, Vector3.Up + me * 0.6f, left), _held == 0 ? "grip" : "lever", work ? 0.7f : 0.1f, d, left, 24);
+            HandOn(_held == 0 ? Grip(at + me * 0.03f, me + Vector3.Up * 0.25f, left, Vector3.Up * 0.8f) : Grip(at, Vector3.Up + me * 0.6f, left), _held == 0 ? "grip" : "lever", work ? 0.7f : 0.1f, d, left, 24, "palm_rubber", -9);
         }
         else { LeanTo(null, 0.66f, d); HandOff(); }
         int shut = Enumerable.Range(1, 3).Count(i => _c[i] > 0.97f), moving = Enumerable.Range(1, 3).Count(i => _c[i] is > 0.1f and < 0.97f); bool set = _iso > 0.98f && _isoWant > 0.5f && shut == 1 && moving == 0 && _touched; _still = set ? _still + d : 0; if (_still > 0.9f) { int w = Enumerable.Range(1, 3).First(i => _c[i] > 0.97f); Game.I.S.Jobs.Power = (PowerRoute)w; Finish(Math.Max(0.4, 1 - 0.25 * _arcs), new[] { "", "jb_switch_engines", "jb_switch_sensors", "jb_switch_lab" }[w]); }

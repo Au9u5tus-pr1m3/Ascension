@@ -72,6 +72,25 @@ def step_soft(c):
         add(y, unit(press) * .032, t0, g); add(y, unit(ring(plate(1.1, .8, .03, r, 900, (60, .06), c=3200), .2, pulse(.009))) * .03, t0, g)
     y = weight(y, 120, 2, .25); return inroom(lp(y, 5200, 1), "pad", -12)
 
+def _fingers(r, lo, hi):
+    """When the palm lands and when the fingers follow, and how hard each of them does."""
+    k = r.integers(lo, hi); t = np.sort(r.uniform(.014, .085, k)); return [(.010, 1.)] + [(.010 + a, r.uniform(.12, .42)) for a in t]
+@cue("palm_rubber", "detail", -26, takes=7, win=.1, db=-9, note="His palm closes round a rubber grip: a dull pat, the fingers after it, the rubber giving a little.")
+def palm_rubber(c):
+    from audio_mech import creak
+    r = rng(c["name"]); n = ns(.40); y = np.zeros(n); own = r.uniform(.86, 1.18)
+    for t0, g in _fingers(r, 2, 5): add(y, top(conv(contact(r, r.uniform(.0034, .0058), .0014, .006, 9, .13), bank(own * np.array([128, 226, 378, 640.]) * r.uniform(.94, 1.06, 4), np.array([.055, .040, .026, .016]), np.array([.62, .80, .62, .34]), .14))), t0, .8 * g)
+    rub = paint(ns(.17), lambda t, f: np.exp(-((t - .05) / .032) ** 2) * hump(f, 720 * own, 1.0), r, 1, 512) * (1 + .5 * wander(ns(.17), 20, 90, r)); add(y, top(rub), r.uniform(.015, .04), r.uniform(.05, .13))
+    z = creak(r, .11, [(0, r.uniform(30, 50)), (.05, r.uniform(70, 110)), (.11, 30)], (own * np.array([310., 520, 880]), np.array([.02, .015, .01]), np.array([1, .6, .3])), .0018, .3)[:ns(.11)]
+    if r.random() < .6: add(y, top(z) * np.sin(np.pi * np.arange(len(z)) / len(z)), r.uniform(.05, .09), r.uniform(.02, .06))      # rubber gives
+    return inroom(lp(y, 2400, 1), "tube", -15, tail=.25)
+@cue("palm_steel", "detail", -26, takes=9, win=.1, db=-13, note="His palm lets go of a steel rim and takes a new hold: a soft tap, one finger after another, the rim ringing under his hand and stopped by it.")
+def palm_steel(c):
+    r = rng(c["name"]); n = ns(.40); y = np.zeros(n); own = r.uniform(.82, 1.22); m = own * np.array([172, 655, 1130, 1760, 2590, 3700.]) * r.uniform(.96, 1.04, 6)
+    for t0, g in _fingers(r, 2, 5): add(y, top(conv(contact(r, r.uniform(.0014, .0027), .0006, .005, 9, .14), bank(m * r.uniform(.995, 1.005, 6), np.array([.050, .060, .048, .036, .026, .018]) * r.uniform(.7, 1.3), np.array([.42, .60, .55, .36, .20, .10]) * r.uniform(.5, 1.3, 6), .16))), t0, .8 * g)
+    slip = paint(ns(.12), lambda t, f: np.exp(-((t - .03) / .02) ** 2) * hump(f, 1500 * own, .9), r, 1, 256); add(y, top(slip), r.uniform(.0, .02), r.uniform(.03, .08))
+    return inroom(lp(y, 5200, 1), "tube", -14, tail=.25)
+
 @cue("servo_hand", "detail", -17, takes=5, db=-12, note="Fingers and wrist: several tiny motors that start and stop at different moments.")
 def servo_hand(c):
     r = rng(c["name"]); dur = r.uniform(.32, .62); n = ns(dur + .12); y = np.zeros(n)

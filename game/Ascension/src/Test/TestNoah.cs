@@ -14,7 +14,7 @@ public partial class TestNoah : Node3D
     NoahBody _b = null!; Camera3D _cam = null!; BodyLamp _lamp = null!; float _t; static readonly Vector3 Spot = new(0, 0, 3.2f);
     public override void _Ready()
     {
-        AddChild(new WorldEnvironment { Environment = Gfx.Interior() }); if (Shot.I.Arg("module", "gyroscope") is { Length: > 0 } m && m != "none") AddChild(ArkModule.Create(m));
+        Hud.I.Clean = true; AddChild(new WorldEnvironment { Environment = Gfx.Interior() }); if (Shot.I.Arg("module", "gyroscope") is { Length: > 0 } m && m != "none") AddChild(ArkModule.Create(m));
         _b = new NoahBody { Name = "Body", Whole = true }; AddChild(_b); _b.Take(Shot.I.Arg("stance", "stand"), new Transform3D(new Basis(Vector3.Up, Mathf.Pi), Spot), 0.01f);
         _cam = new Camera3D { Near = 0.03f, Far = 4000, Fov = 40 }; AddChild(_cam); _cam.MakeCurrent(); _cam.LookAtFromPosition(Spot + new Vector3(0.7f, 1.5f, 3.2f), Spot + new Vector3(0, 1.0f, 0)); _lamp = new BodyLamp(); _cam.AddChild(_lamp);
         if (Shot.I.Arg("studio") != "") { AddChild(Light(new Vector3(1.6f, 2.6f, 2.2f), 2.4f, "#ffe9d2")); AddChild(Light(new Vector3(-2.4f, 1.6f, -1.6f), 2.6f, "#ffb070")); AddChild(Light(new Vector3(-1.8f, 2.2f, 2.0f), 0.6f, "#bcd0ff")); }
@@ -31,10 +31,13 @@ public partial class TestNoah : Node3D
             // anything written name=value sets a number or a colour (#rrggbb) of his skin for this picture and the ones after it; lights=1.5 dims or lifts the studio
             foreach (var kv in p.Where(x => x.Contains('=')).Select(x => x.Split('=')))
             {
+                if (kv[0] == "skin") { _b.Tone = kv[1][0]; continue; }
                 if (kv[0] == "lights") { foreach (var l in GetChildren().OfType<SpotLight3D>()) l.LightEnergy = (float)l.GetMeta(Nm.Of("e"), l.LightEnergy) * (float)Shot.F(kv[1]); continue; }
                 foreach (var m in _b.Skins) m.SetShaderParameter(kv[0], kv[1].StartsWith('#') ? new Color(kv[1]) : (float)Shot.F(kv[1]));
             }
-            p = p.Where(x => !x.Contains('=')).ToArray(); _b.LookAt(p[3].Contains("look") ? Spot + V(p[0]) : null); if (p.Length > 4) _b.Take(p[4], new Transform3D(new Basis(Vector3.Up, Mathf.Pi), Spot + (p[4] is "sit" ? Vector3.Up * 0.455f : p[4] is "ride" or "sit_edge" ? Vector3.Up * 0.54f : p[4] is "lie" ? Vector3.Up * 0.05f : Vector3.Zero)), 0.01f); _lamp.Level = p.Length > 5 ? (float)Shot.F(p[5]) : 1; _cam.Fov = (float)Shot.F(p[2]); if (p[3].StartsWith("fp")) { var v = V(p[0]); float pi = Mathf.DegToRad(v.X), ya = Mathf.DegToRad(v.Y); var home = new Basis(Vector3.Up, Mathf.Pi); _b.Whole = false; _cam.CullMask &= ~BowMirror.Seen; _cam.GlobalTransform = new Transform3D(home * Basis.FromEuler(new Vector3(pi, ya, 0)), Spot + new Vector3(0, NoahBody.EyeHeight, 0) + home * new Basis(Vector3.Up, ya) * Noah.Nod(pi)); } else { _b.Whole = true; _cam.LookAtFromPosition(Spot + V(p[0]), Spot + V(p[1])); } _cam.ResetPhysicsInterpolation(); await Wait(0.45); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/{p[3]}.jpg");
+            p = p.Where(x => !x.Contains('=')).ToArray(); _b.LookAt(p[3].Contains("look") ? Spot + V(p[0]) : null); _b.Eyes = p[3].Contains("shut") ? 0 : p[3].Contains("half") ? 0.5f : 1; if (p.Length > 4) _b.Take(p[4], new Transform3D(new Basis(Vector3.Up, Mathf.Pi), Spot + (p[4] is "sit" ? Vector3.Up * 0.455f : p[4] is "ride" or "sit_edge" ? Vector3.Up * 0.54f : p[4] is "lie" ? Vector3.Up * 0.05f : Vector3.Zero)), 0.01f); _lamp.Level = p.Length > 5 ? (float)Shot.F(p[5]) : 1; _cam.Fov = (float)Shot.F(p[2]); if (p[3].StartsWith("fp")) { var v = V(p[0]); float pi = Mathf.DegToRad(v.X), ya = Mathf.DegToRad(v.Y); var home = new Basis(Vector3.Up, Mathf.Pi); _b.Whole = false; _cam.CullMask &= ~BowMirror.Seen; _cam.GlobalTransform = new Transform3D(home * Basis.FromEuler(new Vector3(pi, ya, 0)), Spot + new Vector3(0, NoahBody.EyeHeight, 0) + home * new Basis(Vector3.Up, ya) * Noah.Nod(pi)); } else { _b.Whole = true; _cam.LookAtFromPosition(Spot + V(p[0]), Spot + V(p[1])); } _cam.ResetPhysicsInterpolation(); await Wait(0.45);
+            if (Shot.I.Arg("tones") is { Length: > 0 } tones) { Engine.TimeScale = 0.001; foreach (char c in tones) { _b.Tone = c; for (int i = 0; i < 26; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/{p[3]}_{c}.jpg"); } Engine.TimeScale = 1; continue; }
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/{p[3]}.jpg");
         }
         Shot.I.SaveLog("res://captures/looks.png"); Shot.I.Log("TOUR DONE"); GetTree().Quit();
     }

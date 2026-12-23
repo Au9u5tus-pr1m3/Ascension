@@ -18,5 +18,5 @@ vec3 hue(float t, float gold) {
 void light() {
 	float nl = dot(NORMAL, LIGHT), att = ATTENUATION * (LIGHT_IS_DIRECTIONAL ? lit : 1.0), vl = max(dot(-VIEW, LIGHT), 0.0); vec3 h = normalize(VIEW + LIGHT); float nh = max(dot(NORMAL, h), 0.0), lh = max(dot(LIGHT, h), 0.0), nv = max(dot(NORMAL, VIEW), 0.05), a = max(ROUGHNESS * ROUGHNESS, 0.02);
 	float front = max(nl, 0.0) * (1.0 - 0.45 * soft_) + soft_ * 0.45 * ease(-0.7, 1.0, nl); float back = max(-nl, 0.0) * 0.62 + 0.18 * soft_ + pow(vl, 5.0) * 0.85;
-	DIFFUSE_LIGHT += LIGHT_COLOR / PI * att * (vec3(front) + glow_through * back / max(ALBEDO, vec3(0.02))); SPECULAR_LIGHT += LIGHT_COLOR / PI * att * max(nl, 0.0) * min(ggx(nh, a) * smith(max(nl, 0.0), nv, a) * PI, 12.0) * (0.04 + 0.96 * pow(1.0 - lh, 5.0)) * SPECULAR_AMOUNT;
+	DIFFUSE_LIGHT += LIGHT_COLOR / PI * att * (vec3(front) + glow_through * back / max(ALBEDO, vec3(0.02))); SPECULAR_LIGHT += LIGHT_COLOR / PI * att * max(nl, 0.0) * min(ggx(nh, a) * smith(max(nl, 0.0), nv, a) * PI, 12.0) * (0.04 + 0.96 * pow(max(1.0 - lh, 0.0), 5.0)) * SPECULAR_AMOUNT;
 }

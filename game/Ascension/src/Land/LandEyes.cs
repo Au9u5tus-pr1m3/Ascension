@@ -161,10 +161,17 @@ public partial class LandScout : LandEyes
     }
     public override void Start() { base.Start(); LandSign.Goal("Mark what is worth a crew's while", "And every danger you can find"); LandSign.Hint("W A S D  fly where you look     Space  up     Hold click  mark     E  bring it back"); LandTalk.Now("lk_drone"); _hum = World.Airless ? Sfx.I.Bed("land_rush", -30, "Fx") : Sfx.I.Bed("land_drone", -14, "Fx") ?? Sfx.I.Bed("land_rush", -22, "Fx"); }
     public override void _ExitTree() { base._ExitTree(); if (_hum != null && IsInstanceValid(_hum)) _hum.QueueFree(); }
+    // four small motors work harder when it flies faster, climbs, or has the wind against it. The same note for two minutes would be a howl
+    float _work, _workSet = -1;
+    void Rotors(float d)
+    {
+        if (_hum == null || !IsInstanceValid(_hum)) return; float want = _over ? 0.1f : Mathf.Clamp(0.12f + 0.62f * _v.Length() / D.Drone.Speed + 0.05f * Mathf.Max(0, _v.Y) + 0.3f * Mathf.Max(0, Run.Wind - 0.35f), 0, 1.2f);
+        _work = Mathf.Lerp(_work, want, 1 - Mathf.Exp(-d * 2.2f)); if (Mathf.Abs(_work - _workSet) < 0.012f) return; _workSet = _work; _hum.PitchScale = 0.86f + 0.28f * _work; _hum.VolumeDb = (World.Airless ? -34 : -19) + 7 * _work;
+    }
 
     public override void _Process(double delta)
     {
-        float d = (float)delta; See(d); if (!Live) { Look(d); return; } Run.Step(d, new LandSense { X = _at.X, Y = _at.Y, Z = _at.Z, Speed = 0, Aboard = true }); Weather(d); Fx.Step(d, _at); World.Look.Feet = _at; if (!_over) { Fly(d); Marking(d); } Look(d); _charge = 1 - (float)((Run.Time - _began) / Seconds); Sight.Charge = Mathf.Max(0, _charge);
+        float d = (float)delta; See(d); if (!Live) { Look(d); return; } Run.Step(d, new LandSense { X = _at.X, Y = _at.Y, Z = _at.Z, Speed = 0, Aboard = true }); Weather(d); Fx.Step(d, _at); World.Look.Feet = _at; if (!_over) { Fly(d); Marking(d); } Rotors(d); Look(d); _charge = 1 - (float)((Run.Time - _began) / Seconds); Sight.Charge = Mathf.Max(0, _charge);
         if (_over) return; if (_charge <= 0) _ = Finish(false); else if (LandKeys.Leave) _ = Finish(true);
     }
     void Fly(float d)

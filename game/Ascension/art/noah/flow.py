@@ -25,7 +25,7 @@ def flow(B):
     H=norm(H-N*(H*N).sum(1,keepdims=True))
     chin=np.exp(-(((Rm-np.array([0,1.655,.142]))/np.array([.022,.018,.02]))**2).sum(1)); v=np.stack([np.zeros(n),-np.ones(n),np.zeros(n)],1); H=norm(H*(1-chin[:,None])+v*chin[:,None])
     F=norm(F0*(1-hd[:,None])+H*hd[:,None])
-    st=Strokes(Z,B['ZN'],B['arm'],B['leg']); lines_=[p for p in B['paths'] if len(p[1])>1]+[(r,)+st.path(r,t)+(w*1e-3,18.,'g') for r,t,w in GUIDE]
+    st=Strokes(Z,B['ZN'],B['arm'],B['leg'],B['ref']); lines_=[p for p in B['paths'] if len(p[1])>1]+[(r,)+st.path(r,t)+(w*1e-3,18.,'g') for r,t,w in GUIDE]
     for reg,c,cn,w,h,kd in lines_:
         dd,ii=tr.query(c); ii=left[ii]; P=R[ii]; t=np.gradient(P,axis=0); wt=max(w,.008)*1.15
         for s in (1,-1):
@@ -36,4 +36,12 @@ def flow(B):
     x,y_,z=F.T; F2=F.copy()
     for _ in range(40): G=A2@F2; F2=norm(.45*F2+.55*G); F2=norm(F2-N*(F2*N).sum(1,keepdims=True))
     F=lead(np.stack([x*x,y_*y_,z*z,x*y_,x*z,y_*z],1)*(.35+np.clip(den,0,2))[:,None],F2,N,A2)
-    bad=~np.isfinite(F).all(1)|(np.linalg.norm(F,axis=1)<.5); F[bad]=norm(np.cross(N[bad],[.3,.2,.9])); return F
+    bad=~np.isfinite(F).all(1)|(np.linalg.norm(F,axis=1)<.5); F[bad]=norm(np.cross(N[bad],[.3,.2,.9])); return one_way(B,F)
+def one_way(B,F):
+    """a strand has no front and no back, but the picture card wants one: each half of him is turned until neighbours agree, and the other half is its mirror. Keeps in B['turn'] how far it is to the few lines where the way still turns round"""
+    from scipy.sparse.csgraph import minimum_spanning_tree,breadth_first_order,connected_components
+    R,q=B['R'],B['q2']; n=len(R); E=np.vstack([q[:,[0,1]],q[:,[1,2]],q[:,[2,3]],q[:,[3,0]]]); E=np.unique(np.sort(E,1),axis=0); L=R[:,0]>-1e-5; e=E[L[E].all(1)]; w=1.0001-np.abs((F[e[:,0]]*F[e[:,1]]).sum(1)); T_=minimum_spanning_tree(sparse.csr_matrix((w,(e[:,0],e[:,1])),(n,n))); T_=T_+T_.T; k,l=connected_components(T_,directed=False); s=np.ones(n); cnt=np.bincount(l)
+    for c in np.nonzero(cnt>1)[0]:
+        o,p=breadth_first_order(T_,np.nonzero(l==c)[0][0],directed=False)
+        for v in o[1:]: s[v]=s[p[v]]*(1 if F[v]@F[p[v]]>=0 else -1)
+    F=F*s[:,None]; i=np.nonzero(L)[0]; r=np.nonzero(~L)[0]; F[r]=F[i[cKDTree(R[i]).query(R[r]*M)[1]]]*M; b=(F[E[:,0]]*F[E[:,1]]).sum(1)<0; B['turn']=cKDTree((R[E[b,0]]+R[E[b,1]])/2).query(R)[0] if b.any() else np.ones(n); print('the way turns round at',int(b.sum()),'edges'); return F

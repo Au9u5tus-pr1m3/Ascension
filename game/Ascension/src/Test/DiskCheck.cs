@@ -9,7 +9,9 @@ public static class DiskCheck
 
     public static void Run()
     {
-        var root = ProjectSettings.GlobalizePath("user://"); Shot.I.Log($"disk: {Drives()}"); Shot.I.Log(Memory()); Shot.I.Log($"disk: this game keeps its files in {root}"); List(root);
+        var root = ProjectSettings.GlobalizePath("user://"); Shot.I.Log($"disk: {Drives()}"); Shot.I.Log(Memory());
+        // our own programs only: is a test of ours still running that nobody waits for?
+        foreach (var p in System.Diagnostics.Process.GetProcesses().Where(p => p.ProcessName.Contains("godot", StringComparison.OrdinalIgnoreCase) || p.ProcessName.Contains("ascension", StringComparison.OrdinalIgnoreCase))) { string t = ""; try { t = $"since {p.StartTime:HH:mm:ss}, {p.TotalProcessorTime.TotalSeconds:0} s of work, {p.WorkingSet64 / 1048576} MB"; } catch { } Shot.I.Log($"ours: {p.Id} {p.ProcessName} {t}{(p.Id == System.Environment.ProcessId ? " (this one)" : "")}"); } Shot.I.Log($"disk: this game keeps its files in {root}"); List(root);
     }
 
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] struct Mem { public uint Length, Load; public ulong Total, Free, CommitTotal, CommitFree, VTotal, VFree, Ext; }

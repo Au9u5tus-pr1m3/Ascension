@@ -64,7 +64,7 @@ void fragment() {
 	if (dbg > 0) { ALBEDO = vec3(0.0); FOG = vec4(0.0); SPECULAR = 0.0; RADIANCE = vec4(0.0); EMISSION = dbg == 1 ? vec3(w[1], w[0], w[5]) : dbg == 2 ? N0 * 0.5 + 0.5 : vec3(w[2], w[3], w[4]); }
 }
 void light() {
-	float nl0 = dot(NORMAL, LIGHT), nl = max(nl0, 0.0), att = ATTENUATION * (LIGHT_IS_DIRECTIONAL ? lit : 1.0); vec3 h = normalize(VIEW + LIGHT); float nv = max(dot(NORMAL, VIEW), 0.02), nh = max(dot(NORMAL, h), 0.0), lh = max(dot(LIGHT, h), 0.0), a = max(ROUGHNESS * ROUGHNESS, 0.003), F = 0.02 + 0.98 * pow(1.0 - lh, 5.0);
+	float nl0 = dot(NORMAL, LIGHT), nl = max(nl0, 0.0), att = ATTENUATION * (LIGHT_IS_DIRECTIONAL ? lit : 1.0); vec3 h = normalize(VIEW + LIGHT); float nv = max(dot(NORMAL, VIEW), 0.02), nh = max(dot(NORMAL, h), 0.0), lh = max(dot(LIGHT, h), 0.0), a = max(ROUGHNESS * ROUGHNESS, 0.003), F = 0.02 + 0.98 * pow(max(1.0 - lh, 0.0), 5.0);
 	// some of the light goes in and comes out again blue, also a little round the corner
 	float in_ = (1.0 - fuzz) * mix(0.20, 0.17, clear_), round_ = ease(-0.60, 0.70, nl0); DIFFUSE_LIGHT += LIGHT_COLOR / PI * att * (nl * (1.0 - in_ * 0.6) + in_ * round_ * INNER * (0.55 + 0.45 * pow(max(dot(-LIGHT, VIEW), 0.0), 3.0)) / max(ALBEDO, vec3(0.06)));
 	float s = min(ggx(nh, max(a, 0.024)) * smith(nl, nv, max(a, 0.024)) * PI, 13.0) * F; if (LIGHT_IS_DIRECTIONAL && frosty > 0.05) { float d = away; if (d < 60.0) s += frosty * grains(pos.xz, normalize((INV_VIEW_MATRIX * vec4(h, 0.0)).xyz), Nw, d) * 26.0 * ease(60.0, 25.0, d); } SPECULAR_LIGHT += LIGHT_COLOR / PI * att * nl * s * SPECULAR_AMOUNT;

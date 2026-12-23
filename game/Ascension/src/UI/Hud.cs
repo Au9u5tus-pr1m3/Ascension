@@ -131,7 +131,7 @@ public partial class Hud : CanvasLayer
     public override void _Process(double delta)
     {
         float d = (float)delta;
-        _bars = Mathf.MoveToward(_bars, _barsTo, d * 0.8f); float up = Mathf.Max(Lift, Choose.IsOpen ? 470 : 0); if (_lift != up) { _lift = Mathf.MoveToward(_lift, up, d * 900); _speaker.OffsetTop = -176 - _lift; _speaker.OffsetBottom = -150 - _lift; _caption.OffsetTop = -150 - _lift; _caption.OffsetBottom = -50 - _lift; }
+        _bars = Mathf.MoveToward(_bars, _barsTo, d * 0.8f); float up = Mathf.Max(Lift, Choose.IsOpen ? 560 : 0); if (_lift != up) { _lift = Mathf.MoveToward(_lift, up, d * 900); _speaker.OffsetTop = -176 - _lift; _speaker.OffsetBottom = -150 - _lift; _caption.OffsetTop = -150 - _lift; _caption.OffsetBottom = -50 - _lift; }
         var size = GetViewport().GetVisibleRect().Size;
         float h = Mathf.SmoothStep(0, 1, _bars) * Mathf.Max(0, (size.Y - size.X / 2.39f) * 0.5f);
         _barTop.Position = Vector2.Zero; _barTop.Size = new Vector2(size.X, h);

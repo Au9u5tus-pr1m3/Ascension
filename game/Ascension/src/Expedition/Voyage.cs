@@ -7,7 +7,7 @@ namespace Ascension;
 public partial class Expedition
 {
     // ---------------------------------------------------------------- 5. launch
-    const float TurnTime = 17f, BurnTime = 62f;
+    const float TurnTime = 17f, BurnTime = 44f;
     async Task Launch()
     {
         if (_cold) { Stand(Stage.Launch); await Arrive("glass_bridge", OnBridge, 0); }
@@ -26,10 +26,10 @@ public partial class Expedition
         Space.Turn = 1; sight.Target = Space.GateDirection; sight.Sub = $"dead ahead, {Gate4.RangeAu:0} AU"; _ = Later(9, () => { if (IsInstanceValid(sight)) sight.Finish(); }); await Wait(0.6); Say.Queue("la_ahead"); await Wait(0.8); if (Fleet.I is { } fl) fl.Burn = 1; await Wait(1.8);     // the others go first
 
         // Only then do the engines push. It starts as a lean and never stops growing.
-        Fly.Ignite(); S.Clock.DaysPerSecond = 0.012; Sfx.I.Music("mus_cruise", 20, -9, true); var plan = Plan; _ = Later(9, () => Say.Queue("la_shake")); _ = Later(33, () => Say.Queue("la_bye")); _ = Later(BurnTime - 6, () => Say.Queue("la_cut"));
+        Fly.Ignite(); S.Clock.DaysPerSecond = 0.012; Sfx.I.Music("mus_cruise", 20, -9, true); var plan = Plan; _ = Later(7, () => Say.Queue("la_shake")); _ = Later(21, () => Say.Queue("la_bye")); _ = Later(BurnTime - 6, () => Say.Queue("la_cut"));
         await Over(BurnTime, k =>
         {
-            float s = k * BurnTime, build = Mathf.Clamp((s - 3.5f) / 17f, 0, 1); Fly.Thrust = Mathf.Lerp(0.14f, 1f, build * build * (3 - 2 * build)) * (0.93f + 0.07f * Mathf.Sin(s * 0.9f)); Space.Away = SpaceView.Flown(Mathf.Clamp((s - 3.0f) / (BurnTime - 3f), 0, 1));
+            float s = k * BurnTime, build = Mathf.Clamp((s - 3.0f) / 14f, 0, 1); Fly.Thrust = Mathf.Lerp(0.14f, 1f, build * build * (3 - 2 * build)) * (0.93f + 0.07f * Mathf.Sin(s * 0.9f)); Space.Away = SpaceView.Flown(Mathf.Clamp((s - 3.0f) / (BurnTime - 3f), 0, 1));
             H.Press = 0.075f * Fly.Thrust; H.Wide = 5f * build; S.Stores.Fuel = fuel0 - plan.Fuel * 0.55 * k;
         });
         Fly.Cut(); if (Fleet.I is { } fl2) fl2.Burn = 0; H.Press = -0.03f; _ = Settle(2.5f); Space.SetMode(SpaceView.Mode.Cruise); S.Clock.DaysPerSecond = 0; Hud.I.Bars(0); await Wait(4.0); await Say.Line("la_quiet"); H.Strapped = false; H.ResetSwitches(); Hud.I.Clean = false; Say.Queue("la_up"); S.FlightProgress = 0.01; Open.Clear();

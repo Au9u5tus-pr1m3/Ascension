@@ -11,7 +11,8 @@ namespace Ascension;
 /// </summary>
 public sealed partial class LandHud : Control
 {
-    public LandRun Run = null!; public Func<Vector3> Feet = () => Vector3.Zero; public Func<float> Yaw = () => 0; public LandMap? Map; public float Shown = 1; float _a, _t, _bodyFlash, _slotFlash, _warn; int _slot = -1;
+    public LandRun Run = null!; public Func<Vector3> Feet = () => Vector3.Zero; public Func<float> Yaw = () => 0; public LandMap? Map; public float Shown = 1; float _a, _t, _bodyFlash, _slotFlash, _warn, _tell; int _slot = -1; /// <summary>The first minute and a half on the ground: every sign says what it is.</summary>
+    bool Early => Machine == How.OnFoot && Run.Time < 90;
     /// <summary>A mark on something in the world. Far ones shrink to a point and a distance.</summary>
     public sealed class Mark { public Vector3 At; public string Text = "", Sub = ""; public Color Tint = Hud.Amber; public double Until = double.MaxValue; public bool Always, Way; public float A; /* for a find: -1 not judged, 0 nothing, 1 to 3 worth taking */ public int Worth = -1; public bool Find, Bites; public int Shape; /* 0 bracket, 1 diamond, 2 house, 3 crew */ }
     public readonly List<Mark> Marks = new();
@@ -61,7 +62,7 @@ public sealed partial class LandHud : Control
                 case 3: DrawArc(p, 6 * u, 0, Mathf.Tau, 20, col, 1.6f * u, true); for (int i = 0; i < 6; i++) { var q = Vector2.FromAngle(i * Mathf.Tau / 6 + 0.5f); DrawLine(p + q * 7 * u, p + q * 12 * u, col, 1.4f * u, true); } break;
                 default: Worth_(m, p, r, a, col, near, u); break;
             }
-            if (m.Text != "" && (near > 0.02f || m.Always)) Say_(Hud.SansBold, p + new Vector2(20 * u, 0), m.Text, 17, C(Hud.Pale, a)); if (away > 4 && (!m.Find || m.Text != "" || away > 20)) Say_(Hud.Mono, p + new Vector2(20 * u, (m.Text != "" && (near > 0.02f || m.Always) ? 18 : 5) * u), m.Sub != "" ? $"{away:0} m · {m.Sub}" : $"{away:0} m", 13, C(Hud.Dim, a));
+            bool told = near > 0.02f || m.Always || Early && m.Shape == 3; if (m.Text != "" && told) Say_(Hud.SansBold, p + new Vector2(20 * u, 0), m.Text, 17, C(Hud.Pale, a)); if (away > 4 && (!m.Find || m.Text != "" || away > 20)) Say_(Hud.Mono, p + new Vector2(20 * u, (m.Text != "" && told ? 18 : 5) * u), m.Sub != "" ? $"{away:0} m · {m.Sub}" : $"{away:0} m", 13, C(Hud.Dim, a));
         }
     }
 
@@ -78,6 +79,8 @@ public sealed partial class LandHud : Control
     void Body(float u)
     {
         var c = new Vector2(96, Size.Y / u - 104) * u; float r = 40 * u, b = Run.Body; var tint = Hud.Pale.Lerp(Hud.Alert, Mathf.Clamp((0.62f - b) / 0.45f, 0, 1)); float beat = b < 0.3f ? 0.6f + 0.4f * Mathf.Sin(_t * 7) : 1; DrawCircle(c, 53 * u, new Color(0.01f, 0.009f, 0.008f, 0.34f * _a)); const int N = 24; for (int i = 0; i < N; i++) { float s = -Mathf.Pi / 2 + i * Mathf.Tau / N, f = Mathf.Clamp(b * N - i, 0, 1); DrawArc(c, r, s + 0.035f, s + Mathf.Tau / N - 0.035f, 5, C(tint, _a * (0.14f + 0.8f * f * beat)), (3.4f + 1.6f * _bodyFlash) * u, true); }
+        // what the two of them are, while he is new here and whenever one of them changes
+        if (Machine == How.OnFoot) { _tell = Mathf.MoveToward(_tell, Early || _bodyFlash > 0 || Run.Jet < 0.98f || b < 0.98f ? 1 : 0, (float)GetProcessDeltaTime() * (_bodyFlash > 0 ? 6 : 0.8f)); if (_tell > 0.01f) { Say_(Hud.Sans, c + new Vector2(64, -5) * u, "Body", 16, C(tint, 0.85f * _tell * _a)); Say_(Hud.Sans, c + new Vector2(64, 17) * u, "Jets", 16, C(Run.Jet < 0.25f ? Hud.Alert : Hud.Amber, 0.85f * _tell * _a)); } }
         if (_bodyFlash > 0) DrawArc(c, r + (1 - _bodyFlash) * 26 * u, 0, Mathf.Tau, 48, C(Hud.Alert, _bodyFlash * 0.7f * _a), 2 * u, true);
         if (Machine == How.OnFoot) { for (int k = -1; k <= 1; k += 2) { float h = 34 * u, x = c.X + k * 8 * u; DrawLine(new Vector2(x, c.Y + h / 2), new Vector2(x, c.Y - h / 2), C(Hud.Dim, 0.25f * _a), 5 * u, true); DrawLine(new Vector2(x, c.Y + h / 2), new Vector2(x, c.Y + h / 2 - h * Run.Jet), C(Run.Jet < 0.25f ? Hud.Alert : Hud.Amber, 0.85f * _a), 5 * u, true); } return; }
         // a machine: what is left in its cells

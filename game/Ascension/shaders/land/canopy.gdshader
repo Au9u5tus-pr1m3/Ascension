@@ -7,7 +7,7 @@ varying vec3 o; varying vec3 n; varying vec3 w; varying vec3 e;
 void vertex() { o = VERTEX; n = NORMAL; w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; e = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz; }
 float drop(vec2 p, float t, out vec2 s) { vec2 i = floor(p), f = fract(p) - 0.5; float h = fract(sin(dot(i, vec2(12.9898, 78.233))) * 43758.5453), k = fract(h * 57.0 + t * (0.15 + 0.2 * h)); vec2 c = (vec2(h, fract(h * 31.0)) - 0.5) * 0.6; float r = 0.10 + 0.16 * fract(h * 91.0), d = length((f - c) * vec2(1.0, 0.75)); s = (f - c) / r; return ease(r, r * 0.72, d) * (1.0 - k) * step(0.35, fract(h * 17.0)); }
 void fragment() {
-	vec3 V = normalize(o - e), N = normalize(n); if (dot(N, V) > 0.0) N = -N; float f = pow(1.0 - abs(dot(N, V)), 4.0); vec2 q = abs(N.y) > 0.6 ? o.xz : abs(N.x) > 0.5 ? o.zy : o.xy; float t = land_clock * flow; vec4 m = texture(masks, q * 0.45);
+	vec3 V = normalize(o - e), N = normalize(n); if (dot(N, V) > 0.0) N = -N; float f = pow(max(1.0 - abs(dot(N, V)), 0.0), 4.0); vec2 q = abs(N.y) > 0.6 ? o.xz : abs(N.x) > 0.5 ? o.zy : o.xy; float t = land_clock * flow; vec4 m = texture(masks, q * 0.45);
 	vec3 c = shine * (0.04 + 0.5 * f); float a = 0.02 + 0.10 * f; c += shine * 0.35 * m.r * 0.25; a += 0.03 * m.r;
 	// fire: sheets that run back from the nose, white where they are thick
 	if (fire > 0.001) {

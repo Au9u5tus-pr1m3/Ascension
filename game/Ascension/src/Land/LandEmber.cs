@@ -27,7 +27,7 @@ public partial class LandEmber : Node3D
     }
     void Voice()
     {
-        if (Sfx.I.Find("land_lava") is { } s_) { if (s_ is AudioStreamOggVorbis ov) ov.Loop = true; _hum = new AudioStreamPlayer3D { Stream = s_, UnitSize = 9, MaxDistance = 190, VolumeDb = 0, Bus = "Fx", AttenuationFilterCutoffHz = 6000 }; AddChild(_hum); _hum.Play(); }
+        if (Sfx.I.Endless("land_lava") is { } s_) { _hum = new AudioStreamPlayer3D { Stream = s_, UnitSize = 9, MaxDistance = 190, VolumeDb = 0, Bus = "Fx", AttenuationFilterCutoffHz = 6000 }; AddChild(_hum); _hum.Play(); }
     }
     static (float A, float D) Along((float X, float Z)[] p, float x, float z) { float best = 1e9f, len = 0, a = 0, d = 0; for (int i = 0; i < p.Length - 1; i++) { float ux = p[i + 1].X - p[i].X, uz = p[i + 1].Z - p[i].Z, l = MathF.Sqrt(ux * ux + uz * uz), q = Relief.Clamp01(((x - p[i].X) * ux + (z - p[i].Z) * uz) / (l * l)), dx = x - p[i].X - ux * q, dz = z - p[i].Z - uz * q, e = dx * dx + dz * dz; if (e < best) { best = e; a = len + q * l; d = MathF.Sqrt(e) * MathF.Sign(ux * dz - uz * dx); } len += l; } return (a, d); }
     /// <summary>The point of the river nearest to him.</summary>
