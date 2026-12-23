@@ -33,6 +33,8 @@ public partial class GroveEnding : Node
     static NoahBody? Body => NoahBody.Real ? Noah.I?.Body : null; Node3D? _vial, _seed; OmniLight3D? _shine; static readonly Color Living = new(0.62f, 0.95f, 0.30f);
     /// <summary>In the Grove's own measure: the soil just inside the rim of the vessel, where he stands for it, up to where the unseen wall lets him and then right up to the rail, with his right shoulder before the place, and where he looks. From where he is offered it his arm does not reach.</summary>
     static readonly Vector3 Soil = new(-3.45f, 0.963f, 14.06f), Rail = new(-2.78f, 0, 14.285f), Close = new(-2.96f, 0, 14.285f), Eyes = new(-3.45f, 0.99f, 14.27f);
+    /// <summary>The middle of the vessel, where the first green comes up (the soil's own starting point), and where his eyes rest while it does.</summary>
+    static readonly Vector3 Middle = new(-3.92f, 0.99f, 14.26f), Wait = new(-4.02f, 1.10f, 14.22f);
 
     /// <summary>He takes it out when he is told where it goes, and holds it up before him on the way.</summary>
     void TakeVial()
@@ -69,10 +71,14 @@ public partial class GroveEnding : Node
             float e = Ease(k); if (_seed != null) { _seed.Position = home + new Vector3(0, -0.018f * e, 0); _seed.Scale = Vector3.One * Mathf.Max(0.02f, 1 - Mathf.Clamp(e * 1.6f, 0, 1)); }
             if (_shine != null) { _shine.Position = new Vector3(0, 0.07f - 0.13f * e, 0); _shine.LightEnergy = lit * (1 - Mathf.Clamp((k - 0.6f) / 0.4f, 0, 1)); } spark.LightEnergy = 0.7f * Mathf.Clamp((k - 0.4f) / 0.6f, 0, 1);
         });
-        if (_seed != null) _seed.Visible = false; var fade = spark.CreateTween(); fade.TweenInterval(6); fade.TweenProperty(spark, "light_energy", 0f, 6); fade.TweenCallback(Callable.From(spark.QueueFree)); await Over(0.5f, _ => { });
-        // and the empty glass goes away
-        await Over(0.7f, k => b.HandTo(false, Over_(0.14f * Ease(k)), "grip", 0.05f)); b.Hold(false, vial, "low"); b.HandTo(false, null, "rest", 0.6f); await close; await Shift(n, back, 0.9f); n.SetPhysicsProcess(true); b.Hold(false, null); vial.QueueFree(); _vial = null;
+        if (_seed != null) _seed.Visible = false; await Over(0.5f, _ => { });
+        // the empty glass goes away, and the light runs on under the soil to the middle, where the first green will come up. His eyes go with it
+        await Over(0.7f, k => b.HandTo(false, Over_(0.14f * Ease(k)), "grip", 0.05f)); b.Hold(false, vial, "low"); b.HandTo(false, null, "rest", 0.6f);
+        var mid = _grove.GlobalTransform * Middle; var run = spark.CreateTween(); run.TweenProperty(spark, "global_position", mid, 2.6f / Say.Pace).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut); run.Parallel().TweenProperty(spark, "light_energy", 1.0f, 2.6f / Say.Pace); run.TweenInterval(7); run.TweenProperty(spark, "light_energy", 0f, 6); run.TweenCallback(Callable.From(spark.QueueFree));
+        var look = Follow(n, eyes, _grove.GlobalTransform * Wait, 2.8f); await close; await Shift(n, back, 0.9f); n.SetPhysicsProcess(true); await look; b.Hold(false, null); vial.QueueFree(); _vial = null;
     }
+    /// <summary>His eyes go from one place to another and stay on it.</summary>
+    async Task Follow(Noah n, Vector3 a, Vector3 to, float s) { for (float t = 0; t < 1;) { float d = await Frame(); t = Mathf.Min(1, t + d / s); Gaze(n, a.Lerp(to, Ease(t)), d * 6); } }
     /// <summary>What grows depends on what was brought back: more kinds and more knowledge give a fuller Grove.</summary>
     public async Task Grow()
     {

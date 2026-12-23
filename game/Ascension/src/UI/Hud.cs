@@ -16,7 +16,7 @@ public partial class Hud : CanvasLayer
     ColorRect _fade = null!, _barTop = null!, _barBottom = null!;
     Label _dot = null!, _promptKey = null!, _promptText = null!, _objective = null!, _objectiveSub = null!, _speaker = null!, _caption = null!, _toast = null!, _clock = null!, _clockSub = null!, _hint = null!;
     HBoxContainer _prompt = null!;
-    VBoxContainer _objBox = null!, _clockBox = null!;
+    VBoxContainer _objBox = null!, _clockBox = null!; TextureRect _objShade = null!, _clockShade = null!;
     float _bars, _barsTo, _toastTime, _lift;
     /// <summary>Moves captions up by this much (at 1080 lines), to clear something drawn low in the picture.</summary>
     public float Lift { get; set; }
@@ -46,12 +46,13 @@ public partial class Hud : CanvasLayer
         _promptKey.AddThemeStyleboxOverride("normal", key);
         _promptText = Text("", Sans, 21, Pale, _prompt); _prompt.Visible = false;
 
+        _objShade = Corner(false); _clockShade = Corner(true);
         _objBox = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore }; _root.AddChild(_objBox); _objBox.Position = new Vector2(56, 48);
-        _objective = Text("", SansBold, 24, Pale, _objBox); _objectiveSub = Text("", Sans, 18, Dim, _objBox); _objBox.Modulate = Colors.Transparent;
+        _objective = Text("", SansBold, 24, Pale, _objBox); _objectiveSub = Text("", Sans, 18, Pale with { A = 0.80f }, _objBox); _objBox.Modulate = Colors.Transparent;
 
         _clockBox = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore }; _root.AddChild(_clockBox);
         _clockBox.AnchorLeft = _clockBox.AnchorRight = 1; _clockBox.OffsetLeft = -656; _clockBox.OffsetRight = -56; _clockBox.OffsetTop = 46; _clockBox.OffsetBottom = 200;
-        _clock = Text("", Mono, 18, Pale, _clockBox); _clockSub = Text("", Mono, 15, Dim, _clockBox);
+        _clock = Text("", Mono, 18, Pale, _clockBox); _clockSub = Text("", Mono, 15, Pale with { A = 0.76f }, _clockBox);
         _clock.HorizontalAlignment = _clockSub.HorizontalAlignment = HorizontalAlignment.Right;
 
         _speaker = Text("", SansBold, 17, Amber); Place(_speaker, 0.5f, 1f, -560, -176, 1120, 26, HorizontalAlignment.Center);
@@ -83,6 +84,13 @@ public partial class Hud : CanvasLayer
 
     static GradientTexture2D? _shadeX, _shadeY;
     static GradientTexture2D Shade(bool down) { var g = new Gradient { InterpolationMode = Gradient.InterpolationModeEnum.Cubic, Offsets = new[] { 0f, 0.35f, 0.7f, 1f }, Colors = new[] { new Color(1, 1, 1, 1), new Color(1, 1, 1, 0.80f), new Color(1, 1, 1, 0.26f), new Color(1, 1, 1, 0) } }; return new GradientTexture2D { Gradient = g, Width = down ? 4 : 256, Height = down ? 256 : 4, FillFrom = Vector2.Zero, FillTo = down ? new Vector2(0, 1) : new Vector2(1, 0) }; }
+    /// <summary>A soft dark corner behind the task and behind the clock, so that both can be read before white panels.</summary>
+    TextureRect Corner(bool right)
+    {
+        var g = new Gradient { InterpolationMode = Gradient.InterpolationModeEnum.Cubic, Offsets = new[] { 0f, 0.5f, 1f }, Colors = new[] { new Color(0.008f, 0.007f, 0.006f, 1), new Color(0.008f, 0.007f, 0.006f, 0.84f), new Color(0.008f, 0.007f, 0.006f, 0) } };
+        var t = new TextureRect { MouseFilter = Control.MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale, Texture = new GradientTexture2D { Gradient = g, Width = 256, Height = 128, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(right ? 1 : 0, 0), FillTo = new Vector2(right ? 0 : 1, 0) } };
+        _root.AddChild(t); t.AnchorLeft = t.AnchorRight = right ? 1 : 0; t.OffsetLeft = right ? -620 : 0; t.OffsetRight = right ? 0 : 660; t.OffsetTop = 0; t.OffsetBottom = 220; return t;
+    }
     /// <summary>A smooth dark edge behind writing, from the left side or from the top.</summary>
     public static void ShadeLeft(Control c, float width, float a) { _shadeX ??= Shade(false); c.DrawTextureRect(_shadeX, new Rect2(0, 0, width, c.Size.Y), false, new Color(0.008f, 0.007f, 0.006f, a)); }
     public static void ShadeTop(Control c, float height, float a) { _shadeY ??= Shade(true); c.DrawTextureRect(_shadeY, new Rect2(0, 0, c.Size.X, height), false, new Color(0, 0, 0, a)); }
@@ -137,7 +145,7 @@ public partial class Hud : CanvasLayer
         _barTop.Position = Vector2.Zero; _barTop.Size = new Vector2(size.X, h);
         _barBottom.Position = new Vector2(0, size.Y - h); _barBottom.Size = new Vector2(size.X, h);
         _toastTime -= d; _toast.Modulate = new Color(1, 1, 1, Mathf.Clamp(_toastTime, 0, 1));
-        bool bare = Clean || Veil; _dot.Visible = ShowDot && !bare; _objBox.Visible = !bare; _clockBox.Visible = ShowClock && !bare; _hint.Visible = !bare;
+        bool bare = Clean || Veil; _dot.Visible = ShowDot && !bare; _objBox.Visible = !bare; _clockBox.Visible = ShowClock && !bare; _objShade.Visible = !bare; _objShade.Modulate = new Color(1, 1, 1, 0.72f * _objBox.Modulate.A); _clockShade.Visible = _clockBox.Visible; _clockShade.Modulate = new Color(1, 1, 1, 0.58f * _clockBox.Modulate.A); _hint.Visible = !bare;
         if (bare) _prompt.Visible = false;
     }
 }

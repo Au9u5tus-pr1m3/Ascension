@@ -39,7 +39,7 @@ public partial class Sleeper : Station
     async Task Night()
     {
         // if they are in the middle of a talk he hears it out first, lying there (Space goes on to the next line)
-        Say.I.MaySkip = true; while (Say.I.Busy) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); Say.I.MaySkip = false;
+        if (Say.I.Busy) { Say.I.MaySkip = true; Hud.I.Hint("Space  next line"); while (Say.I.Busy) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); Say.I.MaySkip = false; Hud.I.Hint(""); }
         Say.I.Queue("sl_down"); _wake = false; _why = ""; var c = Game.I.S.Clock; Hud.I.Clean = true; Hud.I.AddChild(_lids = new Lids()); await Hold(1.6);
         await Over(1.3f, k => Shut(0.62f * Soft(k))); await Over(0.7f, k => Shut(0.62f - 0.34f * Soft(k))); await Hold(0.5); await Over(1.5f, k => Shut(0.28f + 0.72f * Soft(k))); await Hold(0.9);
         // the weeks, from beside the bed

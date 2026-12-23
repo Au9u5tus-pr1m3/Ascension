@@ -28,9 +28,9 @@ public sealed class LandLook
 
     public LandLook()
     {
-        if (_globals) return; var had = RenderingServer.GlobalShaderParameterGetList(); foreach (var (n, t) in Shared) if (!had.Contains(n)) RenderingServer.GlobalShaderParameterAdd(n, t, t == RenderingServer.GlobalShaderParameterType.Float ? 0f : new Vector4());
-        // they lie in one table with every part of the ship that has numbers of its own. If that is full there is no star and no air here, and the ground burns white: say so, and try again next time
-        had = RenderingServer.GlobalShaderParameterGetList(); _globals = true; foreach (var (n, _) in Shared) if (!had.Contains(n)) { _globals = false; GD.PushError($"[land] no room for {n}: make limits/global_shader_variables/buffer_size larger"); Shot.I?.Log($"PROBLEM no room for {n} in the table of global values"); }
+        // they lie in one table with every part of the ship that has numbers of its own (limits/global_shader_variables/buffer_size). If that is full there is no star and no air here, the ground burns white,
+        // and the engine writes "Failed allocating global variable". It does not tell a running game what is in the table, so nothing can be asked here
+        if (_globals) return; _globals = true; foreach (var (n, t) in Shared) RenderingServer.GlobalShaderParameterAdd(n, t, t == RenderingServer.GlobalShaderParameterType.Float ? 0f : new Vector4());
     }
 
     /// <summary>A material from one of the shaders for the ground, with the light and air already in it.</summary>

@@ -3,11 +3,11 @@
 Read this first, then `CLAUDE.md`, `AGENTS.md`, `tracking/STATE.md` and `tracking/REVIEW.md`. A copy of this file is in the Ascension project on claude.ai as `claude/HANDOVER.md`.
 
 ## Where things stand
-**Claude builds the game.** On 23 Dec 2026 Praj asked for the first expedition to be rebuilt from nothing; the first build was delivered that morning. He played 47 minutes of it, as far as the survey, and sent a long list. **The second build answers that list and went to him the same day at 18:43** (`Claude Build\Ascension_v2` on his PC, started by `Play Ascension.bat`). His words and what became of each: `tracking/REVIEW.md`. The rules that came out of it: `docs/design/second-pass-decisions.md`. What is in it and how it was tested: `tracking/STATE.md`. Who built what: `docs/build/PASS2.md`. **The third pass is under way** (`docs/build/PASS3.md`): Noah's face, ice moon and ember world on foot, frame times, sound, and a strict look through everything.
+**Claude builds the game.** On 23 Dec 2026 Praj asked for the first expedition to be rebuilt from nothing; the first build was delivered that morning. He played 47 minutes of it, as far as the survey, and sent a long list. The second build answered that list (18:43 the same day). He played it from 21:05 to 21:13, through the film and the pod, and it stopped there. At 21:03 he sent a turnaround picture that decides how Noah looks. **The third build** has that Noah, half the memory, all three worlds on foot and a long list of repairs (`Claude Build\Ascension_v3` on his PC, started by `Play Ascension.bat`). His words and what became of each: `tracking/REVIEW.md`. The rules that came out of it: `docs/design/second-pass-decisions.md`. What is in it and how it was tested: `tracking/STATE.md`. Who built what: `docs/build/PASS2.md` and `PASS3.md`; how Noah was made: `docs/build/NOAH_LOOK.md`.
 
 Branch `claude/first-expedition`, game in `game/Ascension/`. `main` and `codex/helios-first-light` hold Astra's version and stay untouched unless Praj says otherwise.
 
-**Next:** his feedback on the second build goes into `tracking/REVIEW.md` first, then fix what he names, then ask what comes next.
+**Next:** his feedback on the third build goes into `tracking/REVIEW.md` first, then fix what he names, then ask what comes next.
 
 ## Working on the build
 - `docs/build/PLAN.md` is the map of the project, `docs/build/MODULES.md` says how a stop of the ship is made (and that the crawlers' footing has to be measured again after a stop changes), `game/Ascension/data/cues.md` lists the sounds.
@@ -16,6 +16,8 @@ Branch `claude/first-expedition`, game in `game/Ascension/`. `main` and `codex/h
   - `-- --scene scenes/ark.tscn --stage Waking --play 1 --hands 1 --caps 0` plays the whole expedition by itself. Look for PROBLEM and STUCK in `captures/live.log`.
   - `-- --scene scenes/ark.tscn --stage Free --uses all --caps 0` goes to every prompt in the ship, presses E and comes out again.
   - `-- --saves Praj` with a save copied to `user://snap_Praj.json` opens it from the title.
+  - `-- --scene scenes/ark.tscn --stage Cruise --clumsy 200 --seed 3 --caps 0` presses anything at any time for 200 seconds of game time, goes to things and uses them, and then wants to walk on. It says PROBLEM when the game no longer lets him. Every stage passes it with two seeds.
+  - `--says 1` lists each line Atlas says with the place he is in; `--pace walk` lets the script walk instead of run, so that one sees which lines fit on the way.
 - With pictures: `--stage Cruise --chair 1` (sit, ride, stand, call the chair back), `--stage Cruise --bed 1` (lie down, sleep, wake, get up), `scenes/test_bow.tscn --views ...` (a list of camera places), `--perf 1` (what a frame costs at every stop).
 - On the PC: `docs/build/PC_REVIEW.md`. Models, textures and compile checks run in the Linux shell there; the container is slow. `ex2.py "Folder"` in `Claude Build` exports the Windows game straight into that folder in about a minute.
 
@@ -24,7 +26,10 @@ Branch `claude/first-expedition`, game in `game/Ascension/`. `main` and `codex/h
 - **Where two places overlap, `Ark.Locate(p, keep)` must keep the one he is in**, or a room vanishes round him and he falls out of the world.
 - **The engine frees a sound's old settings two frames after they change**, and the sound thread may still be reading them when frames are only a millisecond or two long. That ends the game without a word (seen once headless). Hence the cap of 200 frames a second in `Shot.cs`.
 - `Sfx` shares sound files: never mark a shared file as looping; that was the wind Praj heard in the survey.
-- One C# file saved half done stops everybody's compile. Build right after saving.
+- One C# file saved half done stops everybody's compile. Build right after saving, with `tools/build.sh`: plain `dotnet build` leaves a file out when it was saved while another compile was running.
+- **Parts of the ship with numbers of their own (heat, frost, lamp level) and the light and air of a landing site share one table in the engine.** When it is full, what comes last reads the numbers of others: the ground of the ember world burned white. It holds 8,192 now (`buffer_size` in `project.godot`), and the ship uses about 4,500.
+- **Godot 4.8 keeps a taken-apart copy of every surface program in main memory, 3 GB in this game.** `src/Slim.cs` empties what makes it do so. The first start after a store was made lighter takes a minute, so a build has to ship a pipeline cache made from the light store (`RELEASE.md`).
+- "Asked for" in Windows also counts what lies on the graphics card (about 2.9 GB here): look at "in use" and at the block list (`--mem 2 --blocks 9`).
 
 - **`stop_project` stops whatever runs, whoever started it**, and a lock on the graphics card runs out. Look with `tools/mine.sh` first.
 - **The first start of a build works out thousands of small programs for the graphics card:** 26 s of black before the film, 43 s before the pod. So a build ships them: play the exported game once with a fresh data folder (`--exe ../Ascension_vN/Ascension.exe --data ../test_vN`), film, ship, table, landing, then copy `shader_cache` and `vulkan` from there into `Ascension_vN/warm`. `Play Ascension.bat` puts them beside the saves. Check it with another fresh folder that holds only `warm`.

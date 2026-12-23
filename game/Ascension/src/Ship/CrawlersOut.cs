@@ -17,9 +17,10 @@ public partial class CrawlersOut : Node3D
     sealed class Line { public Vector3[] P = [], N = []; public float[][] W = []; public int Last => P.Length - 1; public readonly Track?[] Way = new Track?[2]; }
     enum Do { Think, Walk, Work, Rest, Hold }
     /// <summary>One robot and the piece of a line that is its own.</summary>
-    sealed class Hand { public Crawler Body = null!; public Line? On; public int At, To, From, Till; public Do Now; public float Wait; public bool Back; }
+    sealed class Hand { public Crawler Body = null!; public SpotLight3D Lamp = null!; public Line? On; public int At, To, From, Till; public Do Now; public float Wait; public bool Back; }
 
     readonly List<Hand> _hands = new(); readonly Dictionary<string, Line[]> _lines = new(); readonly Random _r = new(); WeldFx _fx = null!; string _site = "";
+    const float Bright = 0.55f;
     float Rnd(float a, float b) => a + (float)_r.NextDouble() * (b - a);
     /// <summary>For tests: every robot outside that can be seen now.</summary>
     public IEnumerable<Crawler> All => _site == "" ? [] : _hands.Where(h => h.On != null).Select(h => h.Body);
@@ -40,6 +41,8 @@ public partial class CrawlersOut : Node3D
         {
             var b = new Crawler { Auto = false, Fx = _fx, Room = "outside", Pace = Rnd(0.24f, 0.33f) }; AddChild(b); _hands.Add(new Hand { Body = b });
             foreach (var n in b.FindChildren("*", "MeshInstance3D", true, false)) if (n is MeshInstance3D m) m.Layers |= Exterior.Skin;      // the lamps on the hull light nothing else
+            // a lamp under its chin: the plate it stands on is as black as the sky, and without this it seems to float
+            b.AddChild(_hands[i].Lamp = new SpotLight3D { Name = "Lamp", Position = new Vector3(0, 0.24f, -0.33f), Rotation = new Vector3(Mathf.DegToRad(-48), 0, 0), LightColor = new Color("#ffe0bc"), LightEnergy = Bright, SpotRange = 3.4f, SpotAttenuation = 1.1f, SpotAngle = 62, SpotAngleAttenuation = 0.9f, LightSpecular = 0.3f, LightVolumetricFogEnergy = 0, ShadowEnabled = false });
         }
     }
 
@@ -102,6 +105,7 @@ public partial class CrawlersOut : Node3D
                 case Do.Work when !b.Working: h.Now = Do.Rest; h.Wait = Rnd(0.6f, 3); break;
                 case Do.Rest or Do.Think when h.Wait <= 0: Walk(h); break;
             }
+            h.Lamp.LightEnergy = Mathf.MoveToward(h.Lamp.LightEnergy, h.Now == Do.Hold ? 0.12f : Bright, d * 0.4f);
             b.Watch = Noah.I?.Eye.GlobalPosition; b.Tick(d);      // through the glass it sees him too, when he is close enough
         }
     }

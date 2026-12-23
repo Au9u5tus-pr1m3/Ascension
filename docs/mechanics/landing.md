@@ -57,4 +57,4 @@ One landing is one site: a craft, about 500 metres of ground, six carriers and a
 ## How it grows
 A new place needs four things: a class that makes the ground from a seed and places its landmarks (`src/Core/Land`, one file per world), the surfaces and shapes for it, a list of what stands where, and its lines for Atlas. Ride, walking, scanner, finds, team, dangers, body, drone and crawler work on it as they are.
 
-The light and the air of the ground are values that all shaders share (`land_star`, `land_haze` and eleven more). They lie in one table with every part of the ship that has numbers of its own (`limits/global_shader_variables/buffer_size` in `project.godot`). If that table is full, the ground burns white; the log then says `PROBLEM no room for land_star`.
+The light and the air of the ground are values that all shaders share (`land_star`, `land_haze` and eleven more). They lie in one table with every part of the ship that has numbers of its own (`limits/global_shader_variables/buffer_size` in `project.godot`). If that table is full, the ground burns white; the engine's log then says `Failed allocating global variable 'land_star'`.

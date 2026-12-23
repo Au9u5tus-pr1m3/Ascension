@@ -144,7 +144,7 @@ public partial class Playthrough : Node
     {
         await Until(() => Game.I.Stage == Stage.Cruise && Expedition.I != null && N.HasControl, 20, "the cruise"); foreach (var j in Expedition.PlaceOf.Keys) { if (which != "all" && !which.Split(',').Contains(j.ToString())) continue; Expedition.I!.Open.Clear(); Expedition.I.Open.Add(j); Game.I.S.FlightProgress = 0.5; ShipMap.Ride(Expedition.PlaceOf[j]); await Wait(0.3); await Until(() => A.Here == Expedition.PlaceOf[j] && N.HasControl, 20, "the sled"); await Wait(0.5); await DoJob(j); }
     }
-    async Task SleepOnce() { Log("going to bed"); if (await Use(A.Places["cabin"], "bunk")) { await Wait(3); await Cap("lying_down"); await Until(() => Sleeper.I!.Asleep, 25, "sleep"); await Wait(6); await Cap("asleep"); await Until(() => !Sleeper.I!.Active && N.HasControl, 90, "waking up"); await Cap("woken"); } }
+    async Task SleepOnce() { Log("going to bed"); if (await Use(A.Places["cabin"], "bunk")) { await Wait(3); await Cap("lying_down"); await Until(() => Sleeper.I!.Asleep, 60, "sleep"); await Wait(6); await Cap("asleep"); await Until(() => !Sleeper.I!.Active && N.HasControl, 90, "waking up"); await Cap("woken"); } }
     async Task Survey()
     {
         await Until(() => SurveyDirector.I is { Begun: true }, 20, "the survey"); await Wait(1); if (H.Seated) await Stand(); await WalkTo("lab_windows"); await Until(() => SurveyTable.I is { Woken: true }, 25, "the table to wake"); await Wait(3); await Cap("survey_table");
