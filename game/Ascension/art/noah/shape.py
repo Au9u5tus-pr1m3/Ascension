@@ -68,7 +68,7 @@ def likeness(Y):
     Y=Y.copy(); f=smooth(.045,.085,Y[:,2])*(np.abs(Y[:,0])<.10); h=np.clip(Y[:,1],1.5,1.9); s=smooth(.026,.042,np.abs(Y[:,0])); Y[:,1]+=f*(PchipInterpolator(LIFT[:,0],LIFT[:,1])(h)*(1-s)+PchipInterpolator(JAW[:,0],JAW[:,1])(h)*s); y,z=Y[:,1],Y[:,2]; w=smooth(.058,.030,z)*smooth(1.585,1.645,y)*smooth(1.722,1.698,y)*(np.abs(Y[:,0])<.10); Y[:,0]*=1+.075*w; x,y,z=np.abs(Y[:,0]),Y[:,1],Y[:,2]; sg=np.sign(Y[:,0])
     j=smooth(1.625,1.650,y)*smooth(1.705,1.680,y)*smooth(.015,.045,z)*smooth(.025,.045,x)*(x<.10); Y[:,0]*=1-.035*j                                    # a jaw a little narrower
     c=np.exp(-((x-.049)/.016)**2-((y-1.694)/.019)**2-((z-.092)/.032)**2); Y[:,0]-=sg*.0016*c; Y[:,2]-=.0009*c
-    a=np.degrees(np.arctan2(np.abs(Y[:,0]),Y[:,2]-.026)); r=np.hypot(Y[:,0],Y[:,2]-.026); b=.0058*smooth(58,84,a)*smooth(142,112,a)*smooth(1.638,1.668,Y[:,1])*smooth(1.731,1.704,Y[:,1])*(r<.10); Y[:,0]+=Y[:,0]/np.maximum(r,1e-6)*b; Y[:,2]+=(Y[:,2]-.026)/np.maximum(r,1e-6)*b      # the neck is fuller below the ear, so pale skin runs behind the slot
+    a=np.degrees(np.arctan2(np.abs(Y[:,0]),Y[:,2]-.026)); r=np.hypot(Y[:,0],Y[:,2]-.026); b=.0*smooth(58,84,a)*smooth(142,112,a)*smooth(1.638,1.668,Y[:,1])*smooth(1.731,1.704,Y[:,1])*(r<.10); Y[:,0]+=Y[:,0]/np.maximum(r,1e-6)*b; Y[:,2]+=(Y[:,2]-.026)/np.maximum(r,1e-6)*b      # the neck is fuller below the ear, so pale skin runs behind the slot
     Y[:,1]+=.0011*np.exp(-((np.abs(Y[:,0])-.0245)/.008)**2-((Y[:,1]-1.6872)/.006)**2)*(Y[:,2]>.09); return Y      # the corners of the mouth a breath higher: he is calm, not cross      # and hollow under the cheekbone
 # half the width of the trunk at every height (m), from the side round to the back: the lats, one sweep from the armpit to the waist
 SWEEP=np.array([(1.06,.1420),(1.10,.1400),(1.14,.1375),(1.18,.1390),(1.22,.1480),(1.26,.1620),(1.30,.1775),(1.34,.1920),(1.38,.2040),(1.42,.2110),(1.46,.2110),(1.50,.2050)])
@@ -90,7 +90,14 @@ def sweep(R,W,g,rise):
         if r==0: first=half
         f=PchipInterpolator(hs,k)(np.clip(y,hs[0],hs[-1])); an=np.degrees(np.arctan2(np.abs(R[:,0]),R[:,2]+.012)); lobe=smooth(56,88,an)*smooth(1.05,1.10,y)*smooth(1.56,1.49,y)*(1-smooth(.15,.75,arm))*(1-smooth(.2,.8,leg)); m=(y>1.05)&(y<1.57); R[m,0]*=(1+(f-1)*lobe)[m]
     print('V, cm    ',' '.join('%.2f:%.1f>%.1f'%(h,200*a,200*b) for h,a,b in list(zip(hs,first,half))[::4])); return R
-def man(lean=False):
+def man():
+    """the man of Praj's turnaround: the strong body, brought to the bones and outlines of the picture by fit.py. g.old turns places on his new head into the ones the older tables know (slot, face paint, cameras), g.new turns them back"""
+    Y,Qn,cs,info,g=man0(); f=np.load(HERE+'/fit.npz'); g.P=f['P'].copy(); g.tail=f['tail'].copy(); g.Tl=np.array([g.R[p].T@(g.P[i]-g.P[p]) if p>=0 else g.P[i] for i,p in enumerate(g.par)]); e0,e1,sc=f['eye0'],f['eye1'],float(f['scale']); g.e0,g.e1,g.sc=e0,e1,sc; Z=f['Y'].astype(float)
+    # an ear is two skins three millimetres apart: drawn to an outline it turns inside out. So it is the old ear in one piece, and only its root follows the new skull
+    q=Qn[len(QO):]; own=np.setdiff1d(q,Qn[:len(QO)]); root=np.setdiff1d(q,own); X=g.new(Y); d=np.zeros_like(X); d[root]=Z[root]-X[root]; import scipy.sparse as sp; e=np.vstack([q[:,[0,1]],q[:,[1,2]],q[:,[2,3]],q[:,[3,0]]]); e=np.vstack([e,e[:,::-1]]); n=len(X); A=sp.csr_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(n,n)); A.data[:]=1; A=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A
+    for _ in range(900): d[own]=(A@d)[own]
+    Z[own]=X[own]+d[own]; return Z,Qn,cs,info,g
+def man0(lean=False):
     Y,Qn,cs,info=whole(lean); extra=len(Y)-info['nv']; g=Rig.__new__(Rig); g.n,g.par,g.P,g.R,g.mh,g.tail=bones(Y,G); g.i={n:i for i,n in enumerate(g.n)}; g.W=weights(info['nv'],g.n,g.mh,extra); g.Rl=np.array([g.R[p].T@g.R[i] if p>=0 else g.R[i] for i,p in enumerate(g.par)]); h0=g.P[g.i['head']].copy(); Y=slim(Y,g,LEAN if lean else SHAPE)
     Y=seat_lids(almond(Y),EYE)
     c=np.array([0,g.P[g.i['neck1']][1],0]); u=Y[:,1]-c[1]; w=smooth(.075,.0,u)*smooth(-.145,-.015,u)*np.exp(-(Y[:,0]/.078)**2)*smooth(-.01,.035,Y[:,2]); Y[:,1]-=.014*w      # the notch lies lower than the shoulders

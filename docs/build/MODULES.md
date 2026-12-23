@@ -30,6 +30,11 @@
 ## After you build a stop: finish what ends in the air
 `$BPY art/pipe_ends.py art/mod_X.py` (a few seconds; `--look` only lists). It runs the script of the stop, looks at it from the path as he does, and writes `assets/models/ark/<id>_ends.glb`, which `ArkModule.Ends()` hangs into the stop: every pipe that stops in the air goes on into the nearest wall, cabinets with a bare side get a screwed cover, plain blocks get a face, and slots in a wall where nothing was built are filled. The stop's own model and its crawler ports are not touched. **Run it again after every change to the stop**, or the pieces stand where the pipes used to be. `art/bow_sill.py` does the same for the last frame of the glass bridge.
 
+Three smaller finishers work the same way and must be run again when their model is rebuilt:
+- `art/bow_sill.py` writes `glass_bridge_ends.glb`: the cross bar at the foot of the last frame of the glass bow.
+- `art/grove_rails.py` writes `grove_ends.glb`: the hand rails in both narrow ways into the Grove, run through all frames and held at each.
+- `art/lander_clean.py` changes `assets/models/land/lander.glb` itself: takes out the thin plate edges he would see through the window, and draws two rails on to the nose bar.
+
 ## After you build a stop: measure it for the crawlers
 The crawlers walk on ways that are worked out beforehand from the real triangles of each stop, every footfall of them, and the ports they climb out of are real holes in the model. **A stop that is built again has no holes and its old ways no longer fit**, so this has to run once after the last change. Until it has, the game leaves that stop's ports out by itself, and robots there may touch things. It only looks at stops that have changed since it last ran, so it does no harm to run it too often.
 

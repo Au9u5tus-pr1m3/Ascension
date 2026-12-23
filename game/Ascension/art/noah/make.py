@@ -20,16 +20,7 @@ def layout(U,isl):
 GAIN=1.35      # how high the muscles stand: 1 was the lean man
 def build_all():
     t=time.time(); Y,Qn,cs,info,g=man(); Yl,_,_,_,gl=man(True); nq0=len(QO); isl=islands(); U0,mt0=layout(UV[QT],isl); U0=U0[Kf]; mt0=mt0[Kf]
-    # texture places for the shells: a strip each, rim along the top
-    def strip(nr,x,y,w,h,flip):
-        u=[]
-        for r in range(17):
-            for i in range(24): a,b=i/24,(i+1)/24; c=[(a,r/20),(b,r/20),(b,(r+1)/20),(a,(r+1)/20)]; u.append(c[::-1] if flip else c)
-        for r in range(6):
-            for c_ in range(6): p=[(.86+c_*.022,.86+r*.022),(.86+(c_+1)*.022,.86+r*.022),(.86+(c_+1)*.022,.86+(r+1)*.022),(.86+c_*.022,.86+(r+1)*.022)]; u.append(p[::-1] if flip else p)
-        return np.array(u)*[w,h]+[x,y]
-    e1=np.array([(R1[0],R1[1])]); q1L=Qn[nq0:nq0+info['qL']]; q1R=Qn[nq0+info['qL']:]; fL=(q1L[0][0]!=R1[0]); fR=(q1R[0][0]!=mir[R1[0]])
-    U0=np.vstack([U0,strip(17,.435,.010,.20,.20,fL),strip(17,.645,.010,.20,.20,fR)]); mt0=np.r_[mt0,np.zeros(len(Qn)-nq0,int)]; src=np.r_[Kf,np.full(len(Qn)-nq0,-1)]
+    UA,ma=layout(UV[QT],isl); U0=np.vstack([U0,UA[EL],UA[ER]]); mt0=np.r_[mt0,ma[EL],ma[ER]]; src=np.r_[Kf,EL,ER]
     S1,q1=catmull(len(Y),Qn); P=S1@Y; Pl=S1@Yl; W=np.asarray(S1@g.W); U1=quad_uv_split(U0); m1=np.repeat(mt0,4); f0=np.repeat(np.arange(len(Qn)),4)
     bar=np.zeros(len(P),bool); bar[np.unique(q1[f0>=nq0])]=True; bar0=bar.copy(); bar[np.unique(q1[f0<nq0])]=False
     for side in (1,-1):

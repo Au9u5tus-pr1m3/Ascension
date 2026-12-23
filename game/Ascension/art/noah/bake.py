@@ -5,8 +5,8 @@ TEX=os.environ.get('GAME',HERE+'/../..')+'/assets/textures/noah/'; os.makedirs(T
 def norm01(x,k=2.2): x=(x-x.mean())/(x.std()+1e-9); return np.clip(x/(2*k)+.5,0,1).astype(np.float32)
 class Sheet:
     """one skin unrolled: for every covered texel its triangle and place in it"""
-    def __init__(s,parts,mat,size):
-        s.size=size; ds=[d for l in parts.values() for m,d in l if m==mat]; o=np.r_[0,np.cumsum([len(d['p']) for d in ds])]; s.f=np.vstack([d['f']+k for d,k in zip(ds,o)]).astype(np.int32); s.a={k:np.vstack([d[k] for d in ds]).astype(np.float32) for k in 'pntx'}; s.uv=np.vstack([d['uv'] for d in ds]); p=np.c_[s.uv*size,np.ones(len(s.uv))].astype(np.float32)
+    def __init__(s,parts,mat,size,keys='pntx'):
+        s.size=size; ds=[d for l in parts.values() for m,d in l if m==mat]; o=np.r_[0,np.cumsum([len(d['p']) for d in ds])]; s.f=np.vstack([d['f']+k for d,k in zip(ds,o)]).astype(np.int32); s.a={k:np.vstack([d[k] for d in ds]).astype(np.float32) for k in keys}; s.uv=np.vstack([d['uv'] for d in ds]); p=np.c_[s.uv*size,np.ones(len(s.uv))].astype(np.float32)
         z=np.zeros(size*size,np.float32); i=np.zeros(size*size,np.int32); b=np.zeros(size*size*2,np.float32); mesh._c.raster(size,size,len(s.f),np.ascontiguousarray(s.f),np.ascontiguousarray(p),0,0,z,i,b); del z; s.ok=(i>=0).reshape(size,size); s.i=i[i>=0]; s.b=b.reshape(-1,2)[i>=0]; del i,b
         s.pad=ndi.distance_transform_edt(~s.ok,return_distances=False,return_indices=True).astype(np.int16)
     def get(s,k): t=s.f[s.i]; a=s.a[k]; u,v=s.b[:,:1],s.b[:,1:]; return a[t[:,0]]*u+a[t[:,1]]*v+a[t[:,2]]*(1-u-v)
@@ -21,39 +21,32 @@ class Face(Sheet):
         s.size=size; ds=[d for m,d in parts['noah_head'] if m=='noah_skin_head']; o=np.r_[0,np.cumsum([len(d['p']) for d in ds])]; f=np.vstack([d['f']+k for d,k in zip(ds,o)]).astype(np.int32); s.a={k:np.vstack([d[k] for d in ds]).astype(np.float32) for k in 'pn'}; s.uv=np.vstack([d['f2'] for d in ds]); s.f=f[(np.abs(s.uv[f][:,:,0]-.5)<.62).all(1)]; q=s.a['p']; p=np.c_[s.uv*size,1-np.hypot(q[:,0],q[:,2]-.045)].astype(np.float32)      # the outermost skin wins over what lies behind it
         z=np.zeros(size*size,np.float32); i=np.zeros(size*size,np.int32); b=np.zeros(size*size*2,np.float32); mesh._c.raster(size,size,len(s.f),np.ascontiguousarray(s.f),np.ascontiguousarray(p),0,0,z,i,b); s.ok=(i>=0).reshape(size,size); s.i=i[i>=0]; s.b=b.reshape(-1,2)[i>=0]; s.pad=ndi.distance_transform_edt(~s.ok,return_distances=False,return_indices=True).astype(np.int16)
 def paint(s,B,name):
-    """the colour of his face over the pearl: rose on the lips, a shadow under the brow hairs, dark lash lines, warm eye hollows. Drawn in the portrait, thrown on through its camera"""
+    """the darks of his face, over the fibre: two brows, each one dark shape and no hair, deep sockets, the line of the lashes, lips hardly darker than the rest. Drawn in the portrait, thrown on through its camera"""
+    from scipy.interpolate import PchipInterpolator as Curve
     k=3; w,h=1122*k,1402*k; blank=lambda:np.zeros((h,w),np.float32); P=lambda pts:np.round(np.array(pts)*k*16).astype(np.int32); cam=B['cs'][0]; p=s.get('p').astype(np.float64); q=p*np.where(p[:,:1]>0,mesh_mirror,1.); px,_=proj(cam,q); px=(px*k).astype(np.float32); at=lambda im:ndi.map_coordinates(im,[px[:,1],px[:,0]],order=1,mode='constant')
-    face=(p[:,1]>1.62)&(p[:,2]>.075); near=lambda y0,y1:np.where(face,np.clip(np.minimum(p[:,1]-y0,y1-p[:,1])/.003,0,1),0)[:,None]; col=np.ones((len(p),3),np.float32)
-    # own: how far a colour is its own (hair) and not a shade on the skin (0). The tints were mixed on a white ground and he is no longer white
-    def lay(m,tint,a=1.,own=.4): nonlocal col; m=np.clip(m,0,1)[:,None]*a; col=col*(1-m)+col*np.minimum(np.array(tint,np.float32)/GROUND**own,1)*m
-    lip=blank(); cv2.fillPoly(lip,[P(LIPS)],1.,shift=4); lip=cv2.GaussianBlur(lip,(0,0),1.9*k); up=blank(); cv2.fillPoly(up,[P(LIPLINE+[(670,560),(528,560)])],1.,shift=4); up=cv2.GaussianBlur(up,(0,0),.8*k); L_=at(lip)*near(1.655,1.712)[:,0]; U_=at(up); lay(L_*U_,(.62,.415,.385),own=.8); lay(L_*(1-U_),(.88,.62,.64),own=.8); ln=blank(); cv2.polylines(ln,[P(LIPLINE)],False,1.,int(1.6*k),shift=4); ln=cv2.GaussianBlur(ln,(0,0),1.1*k); ln*=np.interp(np.arange(w)/k,[537,566],[0,1]).astype(np.float32)[None]; lay(at(ln)*1.5*near(1.655,1.712)[:,0],(.36,.22,.19),own=.8)
-    # the brows: soft shade first, then every hair drawn as a stroke, so they stay soft from near and far
-    br=np.array(BROW,float); u=np.linspace(0,1,120); t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(br,axis=0),axis=1))]; t/=t[-1]; from scipy.interpolate import PchipInterpolator as PI_; bx,by=PI_(t,br[:,0])(u),PI_(t,br[:,1])(u); tx,ty=np.gradient(bx),np.gradient(by); tl=np.hypot(tx,ty); tx/=tl; ty/=tl; wd=np.interp(u,[0,.10,.40,.75,.93,1],[6.8,10.2,10.6,8.4,4.2,.9]); b=blank()
-    for x,y,r in zip(bx,by,wd): cv2.circle(b,(int(x*k),int(y*k)),int(r*.60*k),1.,-1)
-    b=cv2.GaussianBlur(b,(0,0),3.2*k)*np.float32(.80); hs=np.zeros((h,w),np.uint8); hl=hs.copy(); rng=np.random.default_rng(7)
-    for n_ in range(5200):
-        a=rng.beta(1.05,1.2); n=int(a*119); v=rng.uniform(-1,1); v=np.sign(v)*abs(v)**.80*1.06; x,y=bx[n]+ty[n]*v*wd[n],by[n]-tx[n]*v*wd[n]; rise=np.interp(a,[0,.10,.3,.6,1],[1.25,.85,.50,.22,.02])-.35*v*np.interp(a,[0,.4,1],[.4,1,1])+rng.normal(0,.09); L=rng.uniform(17,30)*np.interp(a,[0,.15,1],[.65,1,.7]); h=np.linspace(0,1,7); g=rise*(1-.65*h); dx=np.cumsum(np.cos(g)*tx[n]+np.sin(g)*ty[n])*L/7; dy=np.cumsum(np.cos(g)*ty[n]-np.sin(g)*tx[n])*L/7
-        cv2.polylines(hs if n_<4100 else hl,[P(np.stack([x+dx,y+dy],1))],False,float(255*rng.uniform(.35,1.)*np.interp(a,[0,.08,.9,1],[.45,1,1,.6])),2 if rng.random()<.6 else 1,cv2.LINE_AA,shift=4)
-    b=1-(1-np.clip(b,0,1))*(1-cv2.GaussianBlur(hs.astype(np.float32)/255,(0,0),.30*k)*.85); b*=np.interp(np.arange(w)/k,[543,599],[1,.20]).astype(np.float32)[None]; lay(at(b)*near(1.735,1.80)[:,0],(.150,.115,.090),.92,1.); lay(at(cv2.GaussianBlur(hl.astype(np.float32)/255,(0,0),.30*k))*at(b)*near(1.735,1.80)[:,0],(.33,.26,.21),.75,1.)
+    face=(p[:,1]>1.62)&(p[:,2]>.075); near=lambda y0,y1:np.where(face,np.clip(np.minimum(p[:,1]-y0,y1-p[:,1])/.003,0,1),0); col=np.ones((len(p),3),np.float32)
+    def lay(m,tint,a=1.): nonlocal col; m=np.clip(m,0,1)[:,None]*a; col=col*(1-m+m*np.array(tint,np.float32))
+    lip=blank(); cv2.fillPoly(lip,[P(LIPS)],1.,shift=4); lip=cv2.GaussianBlur(lip,(0,0),2.6*k); up=blank(); cv2.fillPoly(up,[P(LIPLINE+[(670,560),(528,560)])],1.,shift=4); up=cv2.GaussianBlur(up,(0,0),.8*k); L_=at(lip)*near(1.655,1.712); U_=at(up); lay(L_*U_,(.70,.60,.55)); lay(L_*(1-U_),(.97,.89,.85))
+    ln=blank(); cv2.polylines(ln,[P(LIPLINE)],False,1.,int(1.9*k),shift=4); ln=cv2.GaussianBlur(ln,(0,0),1.2*k); ln*=np.interp(np.arange(w)/k,[533,556],[0,1]).astype(np.float32)[None]; lay(at(ln)*1.6*near(1.655,1.712),(.13,.085,.065))
+    # a brow: full and blunt towards the nose, thin and falling towards the temple, its lower edge sharper than its upper
+    br=np.array(BROW,float); u=np.linspace(0,1,160); t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(br,axis=0),axis=1))]; t/=t[-1]; bx,by=Curve(t,br[:,0])(u),Curve(t,br[:,1])(u)+np.interp(u,[0,.3,1],[3.5,3.0,.5]); tx,ty=np.gradient(bx),np.gradient(by); tl=np.hypot(tx,ty); tx/=tl; ty/=tl; wd=np.interp(u,[0,.06,.35,.70,.92,1],[6.5,9.6,10.4,8.0,3.6,1.0]); a_=np.stack([bx+ty*wd,by-tx*wd],1); b_=np.stack([bx-ty*wd,by+tx*wd],1); b=blank(); cv2.fillPoly(b,[P(np.r_[a_,b_[::-1]])],1.,shift=4); b=.55*cv2.GaussianBlur(b,(0,0),2.2*k)+.45*cv2.GaussianBlur(b,(0,0),4.6*k); lay(at(b)*near(1.735,1.80)*1.12,(.115,.082,.066))
     # the eyes: measured from the lid margins, so it goes along when the lids move. Distances in millimetres
     for sd,(ce,mg) in zip((1,-1),B['lids']):
         M_=(B['Y'][mg]-ce)*[sd,1,1]*1e3; a_,b_=M_[np.argmin(M_[:,0])],M_[np.argmax(M_[:,0])]; mid=lambda x:np.interp(x,[a_[0],b_[0]],[a_[1],b_[1]]); up_=M_[M_[:,1]>=mid(M_[:,0])]; lo_=M_[M_[:,1]<=mid(M_[:,0])]; up_=up_[np.argsort(up_[:,0])]; lo_=lo_[np.argsort(lo_[:,0])]
-        i=np.nonzero(np.linalg.norm(p-ce,axis=1)<.045)[0]; d=(p[i]-ce)*[sd,1,1]*1e3; f=d[:,2]>-6; i,d=i[f],d[f]; x,y=d[:,0],d[:,1]; g=lambda q,r:np.exp(-(q/r)**2); S_=lambda a,b,q:smooth(a,b,q); m=np.zeros(len(p),np.float32); c_=lambda P_:P_[:,0:2][np.r_[0,np.nonzero(np.diff(P_[:,0])>.05)[0]+1]]
+        i=np.nonzero(np.linalg.norm(p-ce,axis=1)<.045)[0]; d=(p[i]-ce)*[sd,1,1]*1e3; f=d[:,2]>-6; i,d=i[f],d[f]; x,y=d[:,0],d[:,1]; g=lambda q,r:np.exp(-(q/r)**2); S_=smooth; m=np.zeros(len(p),np.float32); c_=lambda P_:P_[:,0:2][np.r_[0,np.nonzero(np.diff(P_[:,0])>.05)[0]+1]]
         # how far each point lies from the lid margin, all the way round, and whether it belongs to the upper or the lower lid: so nothing ends in a straight edge
         xs=np.linspace(a_[0],b_[0],400); U_,D_=c_(up_),c_(lo_); lu,ll=np.interp(xs,U_[:,0],U_[:,1]),np.interp(xs,D_[:,0],D_[:,1]); lu,ll=[ndi.gaussian_filter1d(l,14,mode='nearest') for l in (lu,ll)]; yu,yl=np.interp(x,xs,lu),np.interp(x,xs,ll); inn=(x>a_[0])&(x<b_[0])&(y<yu)&(y>yl); D=cKDTree(np.r_[np.c_[xs,lu],np.c_[xs,ll]]).query(np.c_[x,y])[0]; D[inn]=0
-        U=S_(-1.6,1.6,y-mid(x)-np.clip(x-b_[0],0,8)*.12); mx=S_(a_[0]-1,a_[0]+6,x); W_=S_(a_[0]-7,a_[0]+2,x)
-        def put(q,tint,a=1.,own=.5): m[:]=0; m[i]=np.clip(q,0,1); lay(m,tint,a,own)
-        put(S_(13,2,D)*U*W_,(.80,.70,.635)); put(S_(7.0,2.0,D)*U*W_*S_(b_[0]+8,b_[0]-1,x),(.68,.575,.51)); put(g(D-6.4,.8)*U*mx*S_(b_[0]+4,b_[0]-3,x),(.64,.52,.45))
-        put(S_(11,1,D)*(1-U)*W_,(.70,.565,.50)); put(g(D-1.6,.7)*(1-U)*mx,(.50,.38,.33),.8); put((D<.7)*(1-U)*(y<mid(x))*mx,(1.,.80,.755))
-        put(g(np.maximum(D-.28,0),.42)*U*S_(a_[0]-.5,a_[0]+4,x)*S_(b_[0]+6,b_[0]+1,x),(.070,.047,.037),.97,1.); put(g(np.hypot(x-a_[0]-.2,y-a_[1]),3.4),(.42,.27,.23)); put(g(np.hypot((x-b_[0]-1.2)/1.7,y-b_[1]-.5),2.4),(.45,.34,.29))
-    # the hollows of the face, faint: under the cheekbone, beside the nose, under the lip and the chin
-    ax=np.abs(p[:,0]); h=lambda x,y,z,rx,ry,rz:np.exp(-((ax-x)/rx)**2-((p[:,1]-y)/ry)**2-((p[:,2]-z)/rz)**2); lay(h(.050,1.692,.090,.017,.019,.035),(.955,.93,.91)); lay(h(.0150,1.724,.143,.0055,.022,.024),(.92,.875,.85)); lay(h(.0,1.6755,.146,.015,.0036,.02),(.88,.82,.79)); lay(h(.031,1.752,.128,.007,.012,.02)*0,(1,1,1))
+        U=S_(-1.6,1.6,y-mid(x)-np.clip(x-b_[0],0,8)*.12); mx=S_(a_[0]-1,a_[0]+6,x); W_=S_(a_[0]-9,a_[0]+1,x)
+        def put(q,tint,a=1.): m[:]=0; m[i]=np.clip(q,0,1); lay(m,tint,a)
+        put(S_(15,2,D)*U*W_,(.60,.51,.46)); put(S_(7.5,1.5,D)*U*W_*S_(b_[0]+9,b_[0]-1,x),(.52,.43,.38)); put(S_(13,1,D)*(1-U)*W_,(.66,.56,.51)); put(S_(4.5,.5,D)*(1-U)*mx,(.55,.45,.40)); put(g(D-7.5,1.1)*(1-U)*mx*S_(b_[0]+2,b_[0]-6,x),(.80,.73,.69))
+        put(g(np.maximum(D-.45,0),.60)*U*S_(a_[0]-.5,a_[0]+3,x)*S_(b_[0]+6,b_[0]+1,x),(.085,.058,.046),.97); put(g(np.maximum(D-.1,0),.45)*(1-U)*mx,(.22,.16,.13),.9); put(g(np.hypot(x-a_[0]-.2,y-a_[1]),4.4),(.30,.22,.19)); put(g(np.hypot((x-b_[0]-1.2)/1.7,y-b_[1]-.5),2.6),(.36,.28,.24))
+    # the hollows of the face: under the cheekbone, beside the nose, under it, under the lip, and the crease from nose to mouth
+    ax=np.abs(p[:,0]); H_=lambda x,y,z,rx,ry,rz:np.exp(-((ax-x)/rx)**2-((p[:,1]-y)/ry)**2-((p[:,2]-z)/rz)**2); lay(H_(.050,1.692,.090,.017,.021,.035),(.80,.755,.725)); lay(H_(.0150,1.724,.143,.0055,.024,.024),(.80,.74,.70)); lay(H_(.0,1.6755,.146,.016,.0040,.02),(.74,.68,.64)); lay(H_(.0,1.7075,.155,.014,.0042,.016),(.62,.54,.49))
     # and all of it fades before the sheet ends, or its edge would show as a line on his cheek
-    fu=np.arctan2(p[:,0],p[:,2]-.045)*.105/.22+.5; fv=(1.835-p[:,1])/.22; edge_=(smooth(.01,.13,fu)*smooth(.99,.87,fu)*smooth(.0,.06,fv)*smooth(1.,.94,fv)).astype(np.float32)[:,None]; col=1-(1-col)*edge_
-    im=np.zeros((s.size,s.size,3),np.uint8)
+    fu=np.arctan2(p[:,0],p[:,2]-.045)*.105/.22+.5; fv=(1.835-p[:,1])/.22; edge_=(smooth(.01,.13,fu)*smooth(.99,.87,fu)*smooth(.0,.06,fv)*smooth(1.,.94,fv)).astype(np.float32)[:,None]; col=1-(1-col)*edge_; im=np.zeros((s.size,s.size,3),np.uint8)
     for ch in range(3): im[:,:,2-ch]=s.full(np.clip(col[:,ch],0,1)**(1/2.2)*255+.5,np.uint8)
     im[:6]=im[-6:]=255; im[:,:6]=im[:,-6:]=255; cv2.imwrite(f'{TEX}{name}_c.png',im); print('   painted',flush=True)      # white all round: everything that is not his face reads the border
-mesh_mirror=np.array([-1.,1,1]); GROUND=np.array([1.20,1.05,.96],np.float32)
+mesh_mirror=np.array([-1.,1,1])
 STEEP=.4      # the steepest slope the slope sheet can hold
 class Norm:
     """brings a layer to 0..1 about its own middle, and remembers how, so that the sheet next door can do exactly the same"""

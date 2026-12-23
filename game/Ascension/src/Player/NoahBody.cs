@@ -61,8 +61,6 @@ public partial class NoahBody : Node3D
     /// <summary>How far he is faded out, 0 to 1. When a wall pushes the camera up to his head it looks past him, not through him.</summary>
     public float Veil { get => _veil; set { value = Mathf.Clamp(value, 0, 1); if (value == _veil) return; _veil = value; if (_skin != null) _skin.Veil = value; } }
     float _veil;
-    /// <summary>Which skin he wears: a, b or c (NoahLook).</summary>
-    public char Tone { set => _skin?.Wear(value); }
     /// <summary>True: head and all, for a camera outside him. False: seen from his own eyes.</summary>
     public bool Whole { get => _whole; set => _whole = value; }
 
@@ -175,12 +173,12 @@ public partial class NoahBody : Node3D
     /// <summary>Where his shoulder is while he reaches for a wrist place w, both as the eye sees them: his own, leaning in as far as it takes while it stays out of the picture, or else just beyond the edge.</summary>
     bool ShoulderAt(NoahRig r, Vector3 w, float side, bool shown, out Vector3 S, out bool aside)
     {
-        float full = r.UpperArm + r.ForeArm; S = new Vector3(side * 0.205f, -0.235f, 0.07f); aside = false; float over = w.DistanceTo(S) - full * 0.93f; if (over <= 0) return true; var to = (w - S).Normalized(); if (over <= 0.22f) { S += to * over; return true; }
+        float full = r.UpperArm + r.ForeArm; S = new Vector3(side * 0.195f, -0.257f, 0.077f); aside = false; float over = w.DistanceTo(S) - full * 0.93f; if (over <= 0) return true; var to = (w - S).Normalized(); if (over <= 0.22f) { S += to * over; return true; }
         var v = GetViewport().GetVisibleRect().Size; float tv = Mathf.Tan(Mathf.DegToRad(GetViewport().GetCamera3D()?.Fov ?? 60) / 2), th = tv * v.X / Mathf.Max(1, v.Y); if (over < 0.55f && Clear(S + to * over, side, tv, th) > (shown ? 0.05f : 0.08f)) { S += to * over; return true; }
         aside = true; var like = (new Vector3(0.55f * side, -0.70f, 0.46f).Normalized() - to).Normalized(); foreach (float k in shown ? new[] { 0.80f, 0.88f, 0.96f, 0.985f } : new[] { 0.80f, 0.88f, 0.955f }) if (Beside(w, side, tv, th, full * k, shown ? 0.04f : 0.07f, like, out S)) return true; return false;
     }
     /// <summary>For a job: where his shoulder will be when that hand reaches for this place in the world, so the hand can lie in line with the arm.</summary>
-    public Vector3 Shoulder(bool left, Vector3 wrist) { if (_rig is not { } r || GetViewport()?.GetCamera3D() is not { } c) return wrist; var cam = c.GlobalTransform; return ShoulderAt(r, cam.AffineInverse() * wrist, left ? -1 : 1, true, out var S, out _) ? cam * S : cam * new Vector3(left ? -0.205f : 0.205f, -0.235f, 0.07f); }
+    public Vector3 Shoulder(bool left, Vector3 wrist) { if (_rig is not { } r || GetViewport()?.GetCamera3D() is not { } c) return wrist; var cam = c.GlobalTransform; return ShoulderAt(r, cam.AffineInverse() * wrist, left ? -1 : 1, true, out var S, out _) ? cam * S : cam * new Vector3(left ? -0.195f : 0.195f, -0.257f, 0.077f); }
     /// <summary>How far a point lies outside the picture on his own side or below it, in metres; less than nothing inside.</summary>
     static float Clear(Vector3 p, float side, float tv, float th) { float z = -p.Z, away = Mathf.Max((side * p.X - th * z) / Mathf.Sqrt(1 + th * th), (-p.Y - tv * z) / Mathf.Sqrt(1 + tv * tv)); return z < -0.05f ? Mathf.Max(away, -z) : away; }
     /// <summary>A place for his shoulder, one arm's length from the wrist and out of the picture: beyond the edge on his own side or below it, as near as may be to the way his arm would come.</summary>

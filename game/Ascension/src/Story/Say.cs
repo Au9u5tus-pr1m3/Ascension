@@ -31,7 +31,7 @@ public partial class Say : Node
     {
         I = this; ProcessMode = ProcessModeEnum.Always;
         _voice = new AudioStreamPlayer { Bus = "Voice" }; AddChild(_voice);
-        foreach (var file in new[] { "lines.json", "lines_survey.json", "lines_jobs.json", "lines_ship.json" }) LoadFile("res://data/" + file);
+        foreach (var file in new[] { "lines.json", "lines_survey.json", "lines_jobs.json", "lines_ship.json", "lines_land.json" }) LoadFile("res://data/" + file);
     }
 
     void LoadFile(string path)

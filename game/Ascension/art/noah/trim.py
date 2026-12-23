@@ -89,7 +89,11 @@ def ports(B,sk,c):
     return join(parts),at
 def gold(B,sk,cam):
     T2=tris(B['q2']); R=B['R']; sel=T2[(R[T2].mean(1)[:,1]>1.66)&(R[T2].mean(1)[:,0]<.01)]; parts=[]; pxm=None; curves=[]
-    def throw(p): o_,d_=ray(cam,0,EC(*p)); h_,_=hit(o_,d_,R,sel); return h_
+    vs_=np.unique(sel)
+    def throw(p):
+        o_,d_=ray(cam,0,EC(*p)); h_,_=hit(o_,d_,R,sel)
+        if h_ is None: r_=R[vs_]-o_; a_=r_@d_; h_=R[vs_[np.argmin(np.linalg.norm(r_-a_[:,None]*d_,axis=1)+.02*(a_-a_.min()))]]      # past the edge of the head: the nearest skin
+        return h_
     fpx=1402/2/np.tan(np.radians(cam.fov)/2)
     for pts,(a,b,c) in GOLD:
         p=np.array(pts,float); q=np.array([throw(x) for x in smooth_curve(np.c_[p,np.zeros(len(p))],max(len(p)*4,8))[0][:,:2]]); L=np.linalg.norm(np.diff(q,axis=0),axis=1).sum(); n=max(6,int(L/.0011)); q,_=smooth_curve(q[::2] if len(q)>12 else q,n); d=np.linalg.norm(q-cam.eye,axis=1)/fpx/2.6; u=np.linspace(0,1,n); w=np.interp(u,[0,.5,1],[a,b,c])*d*.5*1.05; w*=1.80*np.clip(np.minimum(u,1-u)*L/.0016,.35,1)**.5; parts.append(wire(sk,q,w,w*.80,sides=6)); curves.append(sk.at(q)[0])
@@ -111,7 +115,7 @@ def hairs(B,sk,cam,eyes):
     def strand(p0,d0,d1,L,w,n0,W0,lift):
         k=len(V_)*0+sum(len(x) for x in V_); t=np.linspace(0,1,5)[:,None]; q=p0+(d0*(t-t*t*.5)+d1*(t*t*.5))*L+n0*(lift*np.sin(t*np.pi*.8)*L+.00012); tg=norm(np.gradient(q,axis=0)); b=norm(np.cross(tg,n0)); ww=w*(1-t**1.6*.92); v=np.stack([q-b*ww,q+b*ww],1).reshape(-1,3); f=[]
         for i in range(4): a=k+2*i; f+=[(a,a+1,a+3),(a,a+3,a+2)]
-        V_.append(v); N_.append(np.repeat(norm(n0+.35*b*0)[None],10,0)); F_.extend(f); W_.append(np.repeat(W0[None],10,0)); Tn.append(np.repeat(tg,2,0))
+        V_.append(v); N_.append(np.repeat(norm(n0)[None],10,0)); F_.extend(f); W_.append(np.repeat(W0[None],10,0)); Tn.append(np.repeat(tg,2,0))
     g=B['g']
     for s,(ce,mg) in zip((1,-1),eyes):
         P=B['Y'][mg]; x=P[:,0]*s; a,b=P[np.argmin(x)],P[np.argmax(x)]; mid=np.interp(x,[a[0]*s,b[0]*s],[a[1],b[1]]); up_=P[P[:,1]>=mid]; lo_=P[P[:,1]<=mid]      # upper and lower lid meet where the corners are

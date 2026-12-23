@@ -3,7 +3,7 @@
 FOLDER is a shader_cache, or a folder that has one in it (Ascension_vN/warm). Every file is rewritten in place, once; what is light already, or of another
 kind, stays as it is. Why: see src/Slim.cs. Needs nothing but Python.
 
-    python3 art/slim_cache.py "../../Claude Build/Ascension_v3/warm"
+    python3 slim_cache.py Ascension_v3/warm          on Praj's PC, in the folder "Claude Build", where a copy of this file lies
 """
 import struct, sys, os, glob
 # variants that this game never asks for, by their place in the second kind of file; the same list as in src/Slim.cs
@@ -33,5 +33,8 @@ if __name__ == '__main__':
     l = [f for f in glob.glob(os.path.join(sys.argv[1], '**', '*.cache'), recursive=True) if 'SceneForwardClusteredShaderRD' in f]; a = z = done = 0
     for f in l:
         d = open(f, 'rb').read(); t = trim(d); a += len(d); z += len(t or d)
-        if t: done += 1; open(f + '.new', 'wb').write(t); os.replace(f + '.new', f)
+        if t: done += 1; open(f, 'wb').write(t)
     print(f'{done} of {len(l)} stored surfaces made lighter, {a / 1048576:.0f} MB to {z / 1048576:.0f}')
+    # the engine throws a pipeline cache away at the start when its head does not fit its length. That happens when it was saved while pipelines were still being built and the game was then stopped
+    for f in glob.glob(os.path.join(sys.argv[1], '**', 'vulkan', '*.cache'), recursive=True):
+        size = os.path.getsize(f); magic, held = struct.unpack('<2I', open(f, 'rb').read(8)); print(f'pipeline cache {size / 1048576:.0f} MB: ' + ('whole' if magic == 869 and held + 48 == size else 'CUT OFF, the next start builds everything again: play once more and let the game close by itself'))

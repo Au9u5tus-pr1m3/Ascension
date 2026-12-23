@@ -60,6 +60,8 @@ def turn(a,b):
     """shortest rotation taking direction a to b"""
     a,b=norm(a),norm(b); v=np.cross(a,b); s=np.linalg.norm(v); return np.eye(3) if s<1e-9 else rot(v,np.degrees(np.arctan2(s,a@b)))
 class Rig:
+    def old(s,p): return s.e0+(np.asarray(p,float)-s.e1)/s.sc      # places on his head as the older tables know them, and back
+    def new(s,p): return s.e1+(np.asarray(p,float)-s.e0)*s.sc
     def __init__(s,V,G,extra=0):
         s.n,s.par,s.P,s.R,s.mh,s.tail=bones(V,G); s.i={n:i for i,n in enumerate(s.n)}; s.nv=len(V); s.W=weights(s.nv-extra,s.n,s.mh,extra); s.loc=np.array([s.P[i]-s.P[p] if p>=0 else s.P[i] for i,p in enumerate(s.par)])
         s.Rl=np.array([s.R[p].T@s.R[i] if p>=0 else s.R[i] for i,p in enumerate(s.par)]); s.Tl=np.array([s.R[p].T@(s.P[i]-s.P[p]) if p>=0 else s.P[i] for i,p in enumerate(s.par)])

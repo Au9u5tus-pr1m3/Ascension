@@ -20,7 +20,7 @@ public partial class CrawlersOut : Node3D
     sealed class Hand { public Crawler Body = null!; public SpotLight3D Lamp = null!; public Line? On; public int At, To, From, Till; public Do Now; public float Wait; public bool Back; }
 
     readonly List<Hand> _hands = new(); readonly Dictionary<string, Line[]> _lines = new(); readonly Random _r = new(); WeldFx _fx = null!; string _site = "";
-    const float Bright = 0.55f;
+    const float Bright = 0.42f;
     float Rnd(float a, float b) => a + (float)_r.NextDouble() * (b - a);
     /// <summary>For tests: every robot outside that can be seen now.</summary>
     public IEnumerable<Crawler> All => _site == "" ? [] : _hands.Where(h => h.On != null).Select(h => h.Body);
@@ -43,6 +43,7 @@ public partial class CrawlersOut : Node3D
             foreach (var n in b.FindChildren("*", "MeshInstance3D", true, false)) if (n is MeshInstance3D m) m.Layers |= Exterior.Skin;      // the lamps on the hull light nothing else
             // a lamp under its chin: the plate it stands on is as black as the sky, and without this it seems to float
             b.AddChild(_hands[i].Lamp = new SpotLight3D { Name = "Lamp", Position = new Vector3(0, 0.24f, -0.33f), Rotation = new Vector3(Mathf.DegToRad(-48), 0, 0), LightColor = new Color("#ffe0bc"), LightEnergy = Bright, SpotRange = 3.4f, SpotAttenuation = 1.1f, SpotAngle = 62, SpotAngleAttenuation = 0.9f, LightSpecular = 0.3f, LightVolumetricFogEnergy = 0, ShadowEnabled = false });
+            b.AddChild(new OmniLight3D { Name = "Spill", Position = new Vector3(0, 0.60f, -0.05f), LightColor = new Color("#ffe0bc"), LightEnergy = 0.07f, OmniRange = 1.1f, OmniAttenuation = 1.1f, LightSpecular = 0.3f, LightVolumetricFogEnergy = 0, ShadowEnabled = false });      // what the lamp throws back: on the night side it would be a black shape behind its own light
         }
     }
 

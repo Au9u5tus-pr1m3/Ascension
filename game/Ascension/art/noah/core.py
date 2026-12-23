@@ -91,4 +91,7 @@ def shell(X,Qs,loop,side):
     rings=np.r_[np.repeat(np.arange(1,len(new)+1),n),np.full(len(ext),len(new)+1)]; ang=np.r_[np.tile(np.arange(n)/n,len(new)),np.zeros(len(ext))]
     return V2,quads,rings,ang
 def build():
+    # human ears (Praj, 23 Dec): the faces inside the ear loop come back, no shells
+    X,cs=dome(D_['head'].astype(float),top_=.012,back=.031,wide=.012,full=.090,crown=.085),cams(); return X,np.vstack([QO,Q[EL],Q[ER]]),cs,dict(nv=len(X),n1=len(X),qL=len(EL),qR=len(ER))
+def build_shell():
     X,cs=D_['head'].astype(float),cams(); X=dome(X); X,rim=ears(X,cs); nv=len(X); X1,q1,r1,a1=shell(X,QO,np.array(R1),1); lR=mir[np.array(R1)]; X2,q2,r2,a2=shell(X1,QO,lR,-1); return X2,np.vstack([QO,q1,q2]),cs,dict(nv=nv,n1=len(X1),ringL=r1,ringR=r2,qL=len(q1),qR=len(q2))

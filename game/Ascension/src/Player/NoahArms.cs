@@ -58,7 +58,7 @@ public partial class NoahBody
         float rate = lying ? 0.19f : 0.24f + 0.16f * Mathf.Clamp(_speed / 3.3f, 0, 1); _breath += rate * d; float w = Mathf.Sin(_breath * Mathf.Tau), deep = lying ? 1.5f : 1; r.Nudge(r.Spine3, NoahRig.About(right, 0.006f * w * deep)); r.Nudge(r.Chest, NoahRig.About(right, 0.008f * w * deep)); r.Solve(); r.Nudge(r.Neck1, NoahRig.About(right, -0.012f * w * deep)); for (int s = 0; s < 2; s++) r.Nudge(r.Clav[s], NoahRig.About(ChestTurn(r) * Vector3.Back, (s == 0 ? -1 : 1) * 0.010f * w * deep)); r.Solve();
         // lids
         _blink -= d; if (_blink < 0) _blink = (float)GD.RandRange(2.4, 6.5); float b = _blink < 0.16f ? Mathf.Sin(_blink / 0.16f * Mathf.Pi) : 0; _shut = Mathf.Max(1 - _eyes, b * (_eyes > 0.5f ? 1 : 0)); float down = Mathf.Clamp(-_lookPitch * 7, -3, 5);
-        for (int s = 0; s < 2; s++) { r.Q[r.LidU[s]] = r.RestTurn[r.LidU[s]] * NoahRig.Rx(Mathf.Lerp(10.5f + down, 42.5f, _shut)); r.Q[r.LidD[s]] = r.RestTurn[r.LidD[s]] * NoahRig.Rx(Mathf.Lerp(-1, -3.5f, _shut)); }
+        for (int s = 0; s < 2; s++) { r.Q[r.LidU[s]] = r.RestTurn[r.LidU[s]] * NoahRig.Rx(Mathf.Lerp(13.5f + down, 42.5f, _shut)); r.Q[r.LidD[s]] = r.RestTurn[r.LidD[s]] * NoahRig.Rx(Mathf.Lerp(-1, -3.5f, _shut)); }
     }
 
     Vector3 EyeMiddle(NoahRig r) => r.P[r.Head] + HeadFree(r) * ((_eyeAt[0] + _eyeAt[1]) * 0.5f - r.RestP[r.Head]);

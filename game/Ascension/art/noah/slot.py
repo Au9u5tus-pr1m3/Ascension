@@ -3,7 +3,7 @@ Drawn as angle round the neck (0 in front, 90 at his side) and height, because t
 from muscle import *
 from scipy.spatial import cKDTree
 from scipy.interpolate import CubicSpline
-OUT=np.array([(103,170.4),(94,171.2),(86,171.3),(78.5,170.7),(74,169.5),(71.6,168.0),(71.4,166.7),(72.4,165.4),(74.0,164.1),(75.6,163.0),(78,163.9),(83,165.3),(90,166.7),(98,167.8),(104,169.0)])
+OUT=np.array([(103,170.4),(94,171.2),(86,171.3),(78.5,170.7),(74,169.5),(71.6,168.0),(71.4,166.7),(72.4,165.4),(74.0,164.1),(75.6,163.0),(78,163.9),(83,165.3),(90,166.7),(98,167.8),(104,169.0)]); OUT=np.stack([88+(OUT[:,0]-88)*.52-(170.5-OUT[:,1])*1.45,OUT[:,1]],1)      # a wedge that leans forward as it runs down
 RAD=.062
 def unroll(p,side): zc=.026+(p[:,1]-1.67)*.06; return np.stack([np.arctan2(p[:,0]*side,p[:,2]-zc)*RAD,p[:,1]],1)
 def across(p,side):

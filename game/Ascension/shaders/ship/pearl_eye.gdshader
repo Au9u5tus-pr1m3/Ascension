@@ -1,11 +1,11 @@
 // Noah's eye: one ball. The iris lies a little way down under the clear front, so it moves against the edge as he looks round.
-// Grey-brown at the rim, amber only near the pupil and in the lower half, where the front gathers the light. The rest of the ball is never white: it lies in the shade of lid and lashes.
+// Amber from the rim inwards, brightest in the lower half, where the front gathers the light, and lit a little from inside. The rest of the ball is dark: no white looks out of him.
 shader_type spatial;
 render_mode cull_back;
 uniform float radius = 0.0144;
-uniform float iris = 0.0062;
+uniform float iris = 0.0056;
 uniform float pupil = 0.33;
-uniform float alive = 0.012;
+uniform float alive = 0.30;
 uniform float shut = 0.0;       // how far the lids are down: less light gets in
 uniform float veil = 0.0;       // faded out in fine grain, when the camera has to come close to his head
 varying vec3 at;
@@ -18,10 +18,10 @@ void fragment() {
 	vec2 q = at.xy + r.xy * abs((at.z - plane) / max(abs(r.z), 0.08)); bool front = at.z < -radius * 0.86; float rad = length(front ? q : at.xy) / iris, ang = atan(q.y, q.x) / TAU + 0.5, up = q.y / iris;
 	// fibres: fine and coarse, wavering as they run out
 	float w = 0.35 * sin(rad * 9.0 + ang * 25.0) * 0.02, f = n1((ang + w) * 130.0) * 0.55 + n1((ang - w) * 53.0 + 7.0) * 0.45;
-	vec3 c = mix(vec3(0.075, 0.056, 0.042), vec3(0.155, 0.118, 0.088), f); float amber = smoothstep(0.92, 0.46, rad) * mix(0.12, 1.0, smoothstep(0.55, -0.45, up)) * (0.40 + 0.75 * f);
-	c = mix(c, vec3(0.45, 0.190, 0.036), clamp(amber, 0.0, 1.0)) + vec3(0.21, 0.10, 0.025) * pow(clamp(amber, 0.0, 1.0), 3.0) * smoothstep(0.1, -0.7, up);
-	c *= mix(1.0, 0.42, smoothstep(0.80, 1.02, rad)); c *= smoothstep(pupil - 0.03, pupil + 0.06, rad);
-	float white = smoothstep(0.96, 1.08, rad); vec3 sc = vec3(0.300, 0.258, 0.234) * mix(vec3(1.0), vec3(0.80, 0.62, 0.56), smoothstep(0.55, 1.0, length(at.xy) / radius));
+	vec3 c = mix(vec3(0.070, 0.022, 0.005), vec3(0.260, 0.085, 0.014), f); float amber = smoothstep(1.00, 0.52, rad) * mix(0.42, 1.0, smoothstep(0.60, -0.40, up)) * (0.45 + 0.75 * f);
+	c = mix(c, vec3(0.690, 0.225, 0.022), clamp(amber, 0.0, 1.0)) + vec3(0.30, 0.13, 0.022) * pow(clamp(amber, 0.0, 1.0), 3.0) * smoothstep(0.1, -0.7, up);
+	c *= mix(1.0, 0.24, smoothstep(0.70, 1.02, rad)); c *= smoothstep(pupil - 0.03, pupil + 0.06, rad);
+	float white = smoothstep(0.96, 1.08, rad); vec3 sc = vec3(0.098, 0.077, 0.064) * mix(vec3(1.0), vec3(0.80, 0.62, 0.56), smoothstep(0.55, 1.0, length(at.xy) / radius));
 	float lid = mix(0.34, 1.0, smoothstep(0.0040, -0.0012, at.y)) * mix(0.80, 1.0, smoothstep(0.0140, 0.0100, abs(at.x))) * mix(0.60, 1.0, smoothstep(-0.0058, -0.0036, at.y));      // the shade of the upper lid and its lashes, and a little of the lower
 	c = mix(c, sc, white) * lid * (1.0 - shut);
 	ALBEDO = c; ROUGHNESS = front ? 0.10 : 0.24; SPECULAR = 0.5; EMISSION = mix(c, vec3(0.0), white) * alive * lid; AO = lid; AO_LIGHT_AFFECT = 0.35;
