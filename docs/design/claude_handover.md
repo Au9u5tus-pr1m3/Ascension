@@ -3,11 +3,11 @@
 Read this first, then `CLAUDE.md`, `AGENTS.md`, `tracking/STATE.md` and `tracking/REVIEW.md`. A copy of this file is in the Ascension project on claude.ai as `claude/HANDOVER.md`.
 
 ## Where things stand
-**Claude builds the game.** On 23 Dec 2026 Praj asked for the first expedition to be rebuilt from nothing; it was delivered that morning. He played 47 minutes of it, as far as the survey, and sent a long list. **The second pass answers that list.** His words and what became of each: `tracking/REVIEW.md`. The rules that came out of it: `docs/design/second-pass-decisions.md`. The plan and who built what: `docs/build/PASS2.md`. What is in the build now, how it was tested and what is rough: `tracking/STATE.md`.
+**Claude builds the game.** On 23 Dec 2026 Praj asked for the first expedition to be rebuilt from nothing; the first build was delivered that morning. He played 47 minutes of it, as far as the survey, and sent a long list. **The second build answers that list and went to him the same day at 18:43** (`Claude Build\Ascension_v2` on his PC, started by `Play Ascension.bat`). His words and what became of each: `tracking/REVIEW.md`. The rules that came out of it: `docs/design/second-pass-decisions.md`. What is in it and how it was tested: `tracking/STATE.md`. Who built what: `docs/build/PASS2.md`. **The third pass is under way** (`docs/build/PASS3.md`): Noah's face, ice moon and ember world on foot, frame times, sound, and a strict look through everything.
 
 Branch `claude/first-expedition`, game in `game/Ascension/`. `main` and `codex/helios-first-light` hold Astra's version and stay untouched unless Praj says otherwise.
 
-**Next:** his feedback on the second pass goes into `tracking/REVIEW.md` first, then fix what he names, then ask what comes next.
+**Next:** his feedback on the second build goes into `tracking/REVIEW.md` first, then fix what he names, then ask what comes next.
 
 ## Working on the build
 - `docs/build/PLAN.md` is the map of the project, `docs/build/MODULES.md` says how a stop of the ship is made (and that the crawlers' footing has to be measured again after a stop changes), `game/Ascension/data/cues.md` lists the sounds.
@@ -25,6 +25,11 @@ Branch `claude/first-expedition`, game in `game/Ascension/`. `main` and `codex/h
 - **The engine frees a sound's old settings two frames after they change**, and the sound thread may still be reading them when frames are only a millisecond or two long. That ends the game without a word (seen once headless). Hence the cap of 200 frames a second in `Shot.cs`.
 - `Sfx` shares sound files: never mark a shared file as looping; that was the wind Praj heard in the survey.
 - One C# file saved half done stops everybody's compile. Build right after saving.
+
+- **`stop_project` stops whatever runs, whoever started it**, and a lock on the graphics card runs out. Look with `tools/mine.sh` first.
+- **The first start of a build works out thousands of small programs for the graphics card:** 26 s of black before the film, 43 s before the pod. So a build ships them: play the exported game once with a fresh data folder (`--exe ../Ascension_vN/Ascension.exe --data ../test_vN`), film, ship, table, landing, then copy `shader_cache` and `vulkan` from there into `Ascension_vN/warm`. `Play Ascension.bat` puts them beside the saves. Check it with another fresh folder that holds only `warm`.
+- The test launcher cuts its line at spaces: no spaces in a build's folder name. Test scenes are not in the exported game; tests that must run there hang on `scenes/ark.tscn` (`--trip 1` for a landing, `--perf 1`, `--saves`).
+- Copying files by date (`cp -u`) leaves old ones behind; `tools/mirror.py` compares what is in them.
 
 ## Drive C on Praj's PC
 It is nearly full. The Linux workspace of the Claude app keeps its disk there and never shrinks by itself: keep big work off that disk (about 1.5 GB is free inside it). The game started from `Play Ascension.bat` keeps everything on D. The `project_*` folders and `sync` in `Claude Build` are working copies (about 25 GB) that can go when nobody is building; ask Praj before deleting anything.
