@@ -34,6 +34,8 @@ public partial class ArkModule : Node3D
     readonly Dictionary<string, Node3D> _parts = new();
     readonly List<Light3D> _lights = new();
 
+    /// <summary>Models stay in memory once read, so going back to the title and carrying on is quick.</summary>
+    static readonly Dictionary<string, PackedScene> Kept = new();
     static Dictionary<string, Type>? _types;
     public static ArkModule Create(string id)
     {
@@ -45,7 +47,8 @@ public partial class ArkModule : Node3D
     public override void _Ready()
     {
         var path = $"res://assets/models/ark/{Id}.glb";
-        if (ResourceLoader.Exists(path) && GD.Load<PackedScene>(path) is { } p)
+        if (!Kept.TryGetValue(path, out var p) && ResourceLoader.Exists(path)) { p = GD.Load<PackedScene>(path); if (p != null) Kept[path] = p; }
+        if (p != null)
         {
             Model = p.Instantiate<Node3D>(); AddChild(Model); Mats.Dress(Model); Index(Model);
         }

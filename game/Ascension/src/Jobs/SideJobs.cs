@@ -7,30 +7,38 @@ namespace Ascension;
 public partial class HeatJob : JobStation
 {
     public override Job Kind => Job.HeatExchange; public override string UseName => "heat"; protected override string Hands => "Hold left on a wheel to open it, right to close it. Open one and the others get less";
-    protected override (string, string, string) Words => ("jb_heat_how", "jb_heat_good", "jb_heat_fair"); protected override float Lift => 80;
+    protected override (string, string, string) Words => ("jb_heat_how", "jb_heat_good", "jb_heat_fair");
     HeatExchange G => (HeatExchange)Stop; const float Long = 42; readonly float[] _v = new float[6], _h = new float[6], _phase = new float[6]; int _on = -1; float _red, _t, _puff; int _last = -1; AudioStreamPlayer? _warn;
     protected override void Start() { _t = _red = 0; G.Held = true; for (int i = 1; i <= 5; i++) { _v[i] = 0.25f; _h[i] = 0.30f + 0.05f * i % 0.2f; _phase[i] = Rand(0, 6.28f); } }
     protected override void Closing() { base.Closing(); G.Held = false; }
-    float Load(int i) => Mathf.Lerp(0.16f, 0.44f, Ease(_t / (Long * 0.75f))) * (1 + 0.55f * Mathf.Sin(_t * (0.16f + 0.02f * i) + _phase[i]));
+    Vector3 Hub(int i) => G.Wheel(i)?.GlobalPosition ?? G.HandAt(i).Origin;
+    float Load(int i) => Mathf.Lerp(0.15f, 0.245f, Ease(_t / (Long * 0.8f))) * (1 + 0.5f * Mathf.Sin(_t * (0.16f + 0.02f * i) + _phase[i]));
     protected override void Do(float d)
     {
-        _t += d; int was = _on; int near = Nearest(Enumerable.Range(1, 5).Select(i => (i, G.HandAt(i).Origin)), 130); if (!Holding && !HoldingAlt) _on = near; if (_on != was && _on > 0) Sfx.I.Play("ui_move", -20, 1, "Ui"); float turn = _on > 0 ? (Holding ? 1 : 0) - (HoldingAlt ? 1 : 0) : 0;
-        if (_on > 0 && turn != 0) { float b = _v[_on]; _v[_on] = Mathf.Clamp(_v[_on] + turn * d * 0.55f, 0, 1); if ((int)(b * 6) != (int)(_v[_on] * 6)) Sfx.I.At("valve_turn", G, -8, 0.95f + 0.1f * _v[_on]); if (_v[_on] is 0 or 1 && b is not (0 or 1)) Sfx.I.At("valve_seat", G, -6); } if (_on > 0) { Noah.I.Hand.Reach(G.HandAt(_on), "grip"); Noah.I.Hand.Press = turn != 0 ? 1 : 0.2f; } else Noah.I.Hand.Rest();
+        _t += d; int was = _on; int near = Nearest(Enumerable.Range(1, 5).Select(i => (i, Hub(i))), 130); if (!Holding && !HoldingAlt) _on = near; if (_on != was && _on > 0) Sfx.I.Play("ui_move", -20, 1, "Ui"); float turn = _on > 0 ? (Holding ? 1 : 0) - (HoldingAlt ? 1 : 0) : 0;
+        if (_on > 0 && turn != 0) { float b = _v[_on]; _v[_on] = Mathf.Clamp(_v[_on] + turn * d * 0.72f, 0, 1); if ((int)(b * 6) != (int)(_v[_on] * 6)) Sfx.I.At("valve_turn", G, -8, 0.95f + 0.1f * _v[_on]); if (_v[_on] is 0 or 1 && b is not (0 or 1)) Sfx.I.At("valve_seat", G, -6); } if (_on > 0) { Noah.I.Hand.Reach(G.HandAt(_on), "grip"); Noah.I.Hand.Press = turn != 0 ? 1 : 0.2f; } else Noah.I.Hand.Rest();
         if (Auto) for (int i = 1; i <= 5; i++) _v[i] = Mathf.Clamp(_v[i] + (_h[i] - 0.5f) * d * 2.4f, 0.02f, 1);
         float sum = 0; for (int i = 1; i <= 5; i++) sum += _v[i]; float share = Mathf.Min(1, 1.9f / Mathf.Max(0.01f, sum)); bool red = false;
         for (int i = 1; i <= 5; i++) { float flow = _v[i] * share; _h[i] = Mathf.Clamp(_h[i] + (Load(i) - flow * (0.42f + 0.72f * _h[i])) * d * 0.52f, 0.03f, 1.2f); G.SetValve(i, _v[i]); G.SetHeat(i, _h[i]); if (_h[i] > 0.85f) { red = true; _red += d * (_h[i] > 1.05f ? 1.6f : 1); } if (_h[i] > 1.12f && _puff <= 0) { _puff = 2.5f; G.Vent(); _h[i] -= 0.12f; if (Flight.I != null) Flight.I.Jolt = 0.002f; } } _puff -= d;
-        for (int i = 0; i < HeatExchange.Net.Length && i < 6; i++) { float q = HeatExchange.Net[i].From.Max(k => _h[Mathf.Clamp(k, 1, 5)]); G.SetDuct(HeatExchange.Net[i].To, Mathf.Clamp((q - 0.35f) * 1.6f, 0, 1.6f)); } G.SetDuct(1, Mathf.Clamp((_h[1] - 0.35f) * 1.6f, 0, 1.6f));
+        for (int i = 0; i < HeatExchange.Net.Length && i < 6; i++) { float q = HeatExchange.Net[i].From.Max(k => _h[Mathf.Clamp(k, 1, 5)]); G.SetDuct(HeatExchange.Net[i].To, Mathf.Clamp((q - 0.38f) * 0.85f, 0, 0.75f)); } G.SetDuct(1, Mathf.Clamp((_h[1] - 0.38f) * 0.85f, 0, 0.75f));
         if (red && _last != (int)(_t * 1.4f)) { _last = (int)(_t * 1.4f); Sfx.I.Play("ui_tick", -8, 0.7f, "Ui"); } if (_t >= Long / (Auto ? 2f : 1)) Finish(Mathf.Clamp(1 - _red / 16f, 0.08f, 1));
     }
     protected override TestHands.Next? Coach()
     {
         int hot = 1, cold = 1; for (int i = 2; i <= 5; i++) { if (_h[i] > _h[hot]) hot = i; if (_h[i] - _v[i] * 0.3f < _h[cold] - _v[cold] * 0.3f) cold = i; }
-        if (_h[hot] > 0.55f && _v[hot] < 0.95f) return new(TestHands.Act.Hold, Go(OnScreen(G.HandAt(hot).Origin))); if (_h[cold] < 0.35f && _v[cold] > 0.12f) return new(TestHands.Act.HoldAlt, Go(OnScreen(G.HandAt(cold).Origin))); return new(TestHands.Act.Move, Go(OnScreen(G.HandAt(hot).Origin)));
+        if (_h[hot] > 0.58f && _v[hot] < 0.9f) return new(TestHands.Act.Hold, Go(OnScreen(Hub(hot)))); if (_v[cold] > 0.2f && _h[cold] < (_h[hot] > 0.58f ? 0.6f : 0.4f)) return new(TestHands.Act.HoldAlt, Go(OnScreen(Hub(cold)))); return new(TestHands.Act.Move, Go(OnScreen(Hub(hot))));
     }
     public override void Paint(JobSheet s)
     {
-        float u = s.U; for (int i = 1; i <= 5; i++) if (OnScreen(G.HandAt(i).Origin) is { } p) { bool on = _on == i; float h = _h[i]; var c = h > 0.85f ? Hud.Alert : h > 0.65f ? Hud.Amber : Hud.Pale; s.Ring(p, 40, Hud.Pale with { A = 0.18f }, 5, 0.125f, 0.75f); s.Ring(p, 40, c with { A = on ? 1 : 0.85f }, 5, 0.125f, 0.75f * Mathf.Min(1, h / 1.2f)); s.Ring(p, 40, Hud.Alert with { A = 0.5f }, 2, 0.125f + 0.75f * 0.85f / 1.2f, 0.75f * 0.35f / 1.2f); s.Ring(p, 30, Hud.Pale with { A = on ? 0.9f : 0.4f }, 2, 0.125f, 0.75f * _v[i]); if (on) s.Left(p + new Vector2(54, 6) * u, $"{_v[i] * 100:0}% open", 18, Hud.Amber); if (h > 0.85f) s.Ring(p, 48 + 8 * Mathf.PosMod(T * 1.5f, 1), Hud.Alert with { A = 1 - Mathf.PosMod(T * 1.5f, 1) }, 2); }
-        s.Bar(new Vector2(s.Size.X / 2, s.Size.Y - 108 * u), 420, _t / Long, Hud.Amber); s.Centre(new Vector2(s.Size.X / 2, s.Size.Y - 122 * u), "Warming up", 17, Hud.Dim);
+        float u = s.U; for (int i = 1; i <= 5; i++)
+        {
+            var hub = Hub(i); if (OnScreen(hub) is not { } p) continue; bool on = _on == i; float h = _h[i], R = (OnScreen(hub + Cam.GlobalBasis.X * 0.150f) is { } e ? e.DistanceTo(p) : 60 * u) / u + 16; var c = h > 0.85f ? Hud.Alert : h > 0.65f ? Hud.Amber : Hud.Pale;
+            // a dial round the wheel: how hot the loop is, with the red end marked
+            s.Ring(p, R, new Color(0.01f, 0.009f, 0.008f, 0.62f), 15, 0.625f, 0.75f); s.Ring(p, R, Hud.Alert with { A = 0.42f }, 7, 0.625f + 0.75f * 0.85f / 1.2f, 0.75f * 0.35f / 1.2f); s.Ring(p, R, c with { A = on ? 1 : 0.9f }, 7, 0.625f, 0.75f * Mathf.Min(1, h / 1.2f)); if (on) s.Ring(p, R + 11, Hud.Amber with { A = 0.85f }, 2, 0.625f, 0.75f);
+            if (h > 0.85f) s.Ring(p, R + 12 + 14 * Mathf.PosMod(T * 1.5f, 1), Hud.Alert with { A = 1 - Mathf.PosMod(T * 1.5f, 1) }, 3);
+            var foot = p + new Vector2(0, (R + 4) * u); s.Back(new Rect2(foot - new Vector2(46, 17) * u, new Vector2(92, on ? 46 : 26) * u), 0.6f); s.Centre(foot + new Vector2(0, 4) * u, $"{180 + h * 520:0}°", 20, c, true); if (on) s.Centre(foot + new Vector2(0, 24) * u, $"{_v[i] * 100:0}% open", 15, Hud.Pale);
+        }
+        s.Centre(new Vector2(s.Size.X / 2, 120 * u), "Warming up", 17, Hud.Pale); s.Bar(new Vector2(s.Size.X / 2, 134 * u), 420, _t / Long, Hud.Amber);
     }
 }
 
@@ -76,41 +84,58 @@ public partial class AirlockJob : JobStation
 {
     public override Job Kind => Job.Airlock; public override string UseName => "airlock"; protected override string Hands => _near ? "Hold and draw the torch round the rim. Steady: too slow burns it, too quick leaves it thin" : "Click on the hull to send the crawler there. Take it to the leak";
     protected override (string, string, string) Words => ("jb_air_how", "jb_air_good", "jb_air_fair"); protected override float Lift => _near ? 60 : 0;
-    Airlock G => (Airlock)Stop; Crawler? _c; WeldFx? _fx; Transform3D _hole; bool _near; const int Seg = 48; const float Rim = 0.17f; readonly float[] _bead = new float[Seg]; float _ang; bool _lit; float _leak, _robot, _arrive; GpuParticles3D? _jet; Vector3 _camTo, _camAt; AudioStreamPlayer? _weld; Vector3 _go;
-    float Y(float x) { (float x, float y)[] t = { (-5.35f, -1.4467f), (-6f, -1.5935f), (-6.8f, -1.7881f), (-7.6f, -1.998f), (-8.4f, -2.2233f), (-8.8f, -2.34f) }; for (int i = 0; i < t.Length - 1; i++) if (x >= t[i + 1].x) return Mathf.Lerp(t[i].y, t[i + 1].y, Mathf.Clamp((t[i].x - x) / (t[i].x - t[i + 1].x), 0, 1)); return t[^1].y; }
+    Airlock G => (Airlock)Stop; Crawler? _c; WeldFx? _fx; Transform3D _hole; bool _near; const int Seg = 48; const float Rim = 0.17f; readonly float[] _bead = new float[Seg]; float _ang, _seam; bool _lit, _placed; float _leak, _robot, _arrive; GpuParticles3D? _jet; Node3D? _tear; Vector3 _camTo, _camAt; AudioStreamPlayer? _weld; Vector3 _go;
+    /// <summary>Height of the outer skin at x, read from the markers the model carries, so the two can never drift apart.</summary>
+    (float x, float y)[]? _skin; float Y(float x)
+    {
+        var t = _skin ??= G.Markers.Values.Where(m => m.Name.StartsWith("way_hull_") || m.Name.StartsWith("weld_hull_")).Select(m => (m.At.Origin.X, m.At.Origin.Y - 0.022f)).OrderByDescending(p => p.X).ToArray(); if (t.Length < 2) return -0.8f;
+        for (int i = 0; i < t.Length - 1; i++) if (x >= t[i + 1].x) return t[i].x - t[i + 1].x < 0.001f ? t[i].y : Mathf.Lerp(t[i].y, t[i + 1].y, Mathf.Clamp((t[i].x - x) / (t[i].x - t[i + 1].x), 0, 1)); return t[^1].y;
+    }
     Vector3 N(float x) => new Vector3(-(Y(x - 0.1f) - Y(x + 0.1f)) / -0.2f, 1, 0).Normalized();
     Vector3 W(Vector3 local) => G.GlobalTransform * local; Vector3 L(Vector3 world) => G.GlobalTransform.AffineInverse() * world;
     public override void Begin() { if (Active) return; base.Begin(); }
     protected override void Start()
     {
-        _near = false; _lit = false; _leak = 0; _robot = 0; _arrive = 0; Array.Clear(_bead); var spots = new[] { new Vector3(-7.9f, 0, 6.2f), new Vector3(-7.3f, 0, 8.7f), new Vector3(-8.2f, 0, 7.7f) }; var h = spots[RandInt(0, 3)]; h.Y = Y(h.X); var n = N(h.X); _hole = G.GlobalTransform * new Transform3D(Basis.LookingAt(Vector3.Forward, n), h); G.Outside = true; G.CrawlLid = 1;
+        _near = false; _lit = _placed = false; if (_c != null) _c.Aside = Vector3.Zero; _leak = 0; _robot = 0; _arrive = 0; Array.Clear(_bead); var spots = new[] { new Vector3(-7.9f, 0, 6.2f), new Vector3(-7.3f, 0, 8.7f), new Vector3(-8.2f, 0, 7.7f) }; var h = spots[RandInt(0, 3)]; h.Y = Y(h.X); var n = N(h.X); _hole = G.GlobalTransform * new Transform3D(Basis.LookingAt(Vector3.Forward, n), h); G.Outside = true; G.CrawlLid = 1;
         if (_c == null) { _fx = new WeldFx(); G.AddChild(_fx); _c = new Crawler { Fx = _fx, Pace = 0.75f }; G.AddChild(_c); } _c.Visible = true; var s = new Vector3(-5.5f, 0, 6.9f); s.Y = Y(s.X); _c.Place(W(s), G.GlobalBasis * N(s.X), G.GlobalBasis * Vector3.Left); _c.Settle();
         _camAt = W(new Vector3(-4.9f, 0.55f, 7.1f)); _camTo = W(new Vector3(-6.6f, -1.7f, 7.0f)); ViewAt = new Transform3D(Basis.LookingAt((_camTo - _camAt).Normalized(), Vector3.Up), _camAt); ViewFov = 58;
         _jet ??= Jet(); _jet.GlobalTransform = _hole; _jet.Emitting = true; _jet.Visible = true;
+        if (_tear == null)
+        {
+            _tear = new Node3D(); G.AddChild(_tear); _tear.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = Rim * 0.93f, BottomRadius = Rim * 0.93f, Height = 0.012f, RadialSegments = 40 }, MaterialOverride = Mats.Get("black") });
+            for (int i = 0; i < 26; i++) { float a = i / 26f * Mathf.Tau + Rand(-0.05f, 0.05f), l = Rand(0.012f, 0.032f); _tear.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(l, 0.003f, 0.040f) }, MaterialOverride = Mats.Get("hull"), Transform = new Transform3D(new Basis(Vector3.Up, -a) * new Basis(Vector3.Back, Rand(0.25f, 0.95f)), new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (Rim * 0.95f) + Vector3.Up * 0.012f) }); }
+        }
+        _tear.GlobalTransform = _hole; _tear.Visible = true;
     }
     static Texture2D Puff() => new GradientTexture2D { Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.5f), FillTo = new Vector2(1f, 0.5f), Width = 64, Height = 64, Gradient = new Gradient { Offsets = new[] { 0f, 0.35f, 1f }, Colors = new[] { new Color(1, 1, 1, 1), new Color(1, 1, 1, 0.35f), new Color(1, 1, 1, 0) } } };
     GpuParticles3D Jet() { var p = new GpuParticles3D { Amount = 220, Lifetime = 1.1, LocalCoords = false, ProcessMaterial = new ParticleProcessMaterial { Direction = Vector3.Up, Spread = 9, InitialVelocityMin = 1.6f, InitialVelocityMax = 3.2f, Gravity = Vector3.Zero, ScaleMin = 0.4f, ScaleMax = 1.4f, Color = new Color(0.85f, 0.92f, 1f, 0.16f) }, DrawPass1 = new QuadMesh { Size = Vector2.One * 0.10f, Material = new StandardMaterial3D { BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, VertexColorUseAsAlbedo = true, BlendMode = BaseMaterial3D.BlendModeEnum.Add, AlbedoTexture = Puff() } } }; G.AddChild(p); return p; }
     protected override void Closing() { base.Closing(); G.Outside = false; G.CrawlLid = 0; Torch(false); _weld?.QueueFree(); _weld = null; if (_jet != null) _jet.Emitting = false; if (_c != null) { _c.Stand(); _c.Visible = Over; } }
     void Torch(bool on) { if (on == _lit) return; _lit = on; if (on) { Sfx.I.Play("weld_start", -4); _weld ??= Sfx.I.Bed("weld_loop", -6, "Fx"); } else { Sfx.I.Play("weld_stop", -6); _weld?.QueueFree(); _weld = null; _c?.Stand(); } }
     void Send(Vector3 to) { if (_c == null) return; var l = L(to); l.X = Mathf.Clamp(l.X, -8.6f, -5.4f); l.Z = Mathf.Clamp(l.Z, 5.0f, 9.3f); var a = L(_c.Spot); var t = new Track(); int n = Mathf.Max(3, (int)(a.DistanceTo(l) / 0.25f)); for (int i = 0; i <= n; i++) { var p = a.Lerp(l, i / (float)n); p.Y = Y(p.X); t.Add(W(p), G.GlobalBasis * N(p.X)); } _go = W(l with { Y = Y(l.X) }); _c.Walk(t); }
+    /// <summary>Metal goes down fast; once a stretch is whole it only cooks if he lingers.</summary>
+    void Lay(int k, float heat) => _bead[k] = Mathf.Min(2f, _bead[k] + heat * (_bead[k] < 0.8f ? 1 : 0.30f));
     Vector3 RimAt(float a) => _hole * (new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * Rim);
     protected override void Do(float d)
     {
         if (_c == null) { Finish(0.5); return; } var up = _hole.Basis.Y; var focus = _near ? _hole.Origin : _c.Spot.Lerp(_hole.Origin, 0.35f); _camTo = _camTo.Lerp(focus, 1 - Mathf.Exp(-d * 2.2f)); var want = _near ? _hole.Origin + up * 0.95f + G.GlobalBasis * new Vector3(0.62f, 0, 0.12f) : W(new Vector3(-4.9f, 0.55f, 7.1f)).Lerp(_c.Spot + up * 1.9f + G.GlobalBasis * new Vector3(1.5f, 0, 0), 0.5f); _camAt = _camAt.Lerp(want, 1 - Mathf.Exp(-d * 1.8f)); ViewAt = new Transform3D(Basis.LookingAt((_camTo - _camAt).Normalized(), Vector3.Up), _camAt); ViewFov = Mathf.Lerp(ViewFov, _near ? 44 : 58, 1 - Mathf.Exp(-d * 2));
         float to = L(_c.Spot).DistanceTo(L(_hole.Origin)); if (!_near) { if (Auto && _c.Arrived) Send(_hole.Origin + G.GlobalBasis * new Vector3(0.42f, 0, 0)); if (Clicked && Ray(new Plane(up, _hole.Origin)) is { } hit) { Send(hit); Sfx.I.Play("ui_select", -14, 1.2f, "Ui"); _c.Chirp(); } _arrive = to < 0.75f && _c.Arrived ? _arrive + d : 0; if (_arrive > 0.25f) { _near = true; Sfx.I.Play("ui_lock", -8, 1, "Ui"); _c.Chirp(-4); } return; }
-        bool on = Holding; float a; if (Auto) { _robot += d * 2.1f; a = _robot; on = true; } else if (Ray(new Plane(up, _hole.Origin)) is { } h) { var q = _hole.AffineInverse() * h; a = Mathf.Atan2(q.Z, q.X); float r = new Vector2(q.X, q.Z).Length(); on &= r > Rim * 0.45f && r < Rim * 1.8f; } else { a = _ang; on = false; }
-        Torch(on); if (on) { float move = Mathf.AngleDifference(_ang, a); if (Mathf.Abs(move) < 0.6f) { int steps = Mathf.Max(1, (int)(Mathf.Abs(move) / (Mathf.Tau / Seg)) + 1); for (int i = 0; i < steps; i++) { int k = Mathf.PosMod((int)((_ang + move * (i + 1f) / steps) / Mathf.Tau * Seg), Seg); _bead[k] = Mathf.Min(1.7f, _bead[k] + d / steps * 5.2f); _bead[(k + 1) % Seg] = Mathf.Min(1.7f, _bead[(k + 1) % Seg] + d / steps * 1.6f); } } if (_c.Now != Crawler.Mode.Weld || _c.Arrived && T % 0.5f < d) _c.Work(Crawler.Mode.Weld, RimAt(a), up, _hole.Basis * new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a)), 1.2f); } _ang = a;
-        int full = _bead.Count(b => b >= 0.8f); if (_jet != null) _jet.AmountRatio = Mathf.Clamp(1 - full / (float)Seg, 0.02f, 1); if (full >= Seg) { float burnt = _bead.Average(b => Mathf.Max(0, b - 1.15f)); if (_jet != null) _jet.Emitting = false; Finish(Mathf.Clamp(1.05f - burnt * 1.6f, 0.3f, 1)); }
+        // the crawler circles the hole after the pointer, and welds where its arm really is
+        bool on = Holding; float want_ = _ang; if (Auto) { _robot += d * 1.3f; want_ = _robot; on = true; } else if (Ray(new Plane(up, _hole.Origin)) is { } h) { var q = _hole.AffineInverse() * h; want_ = Mathf.Atan2(q.Z, q.X); float r = new Vector2(q.X, q.Z).Length(); on &= r > Rim * 0.4f && r < Rim * 2.0f; } else on = false;
+        if (!_placed) { _placed = true; var q = _hole.AffineInverse() * _c.Spot; _ang = Mathf.Atan2(q.Z, q.X); }
+        float gap = Mathf.AngleDifference(_ang, want_), move = on ? Mathf.Clamp(gap, -1.75f * d, 1.75f * d) : 0, a = _ang + move; if (Mathf.Abs(gap) > 1.2f) on = on && !_lit && Mathf.Abs(gap) < 0.4f; if (Holding && !on && Mathf.Abs(gap) > 0.4f) a = _ang + Mathf.Clamp(gap, -2.4f * d, 2.4f * d);
+        Torch(on); if (on) { int steps = Mathf.Max(1, (int)(Mathf.Abs(move) / (Mathf.Tau / Seg)) + 1); for (int i = 0; i < steps; i++) { int k = Mathf.PosMod((int)((_ang + move * (i + 1f) / steps) / Mathf.Tau * Seg), Seg); Lay(k, d / steps * 6.4f); Lay((k + 1) % Seg, d / steps * 1.6f); } var along = _hole.Basis * new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a)); _seam -= d; if (_c.Now != Crawler.Mode.Weld || _seam <= 0) { _seam = 0.40f; _c.Work(Crawler.Mode.Weld, RimAt(a), up, along, 1.2f); } else _c.Follow(RimAt(a), along); }
+        _ang = a; var round = _hole.Basis * new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); _c.AsideSpeed = 1.1f; _c.Aside = _hole.Origin + round * (Rim + 0.235f) - _c.Spot; _c.Face(-round);
+        int full = _bead.Count(b => b >= 0.8f); if (_jet != null) _jet.AmountRatio = Mathf.Clamp(1 - full / (float)Seg, 0.02f, 1); if (full >= Seg) { float burnt = _bead.Average(b => Mathf.Max(0, b - 1.2f)); if (_jet != null) _jet.Emitting = false; Finish(Mathf.Clamp(1.05f - burnt * 1.6f, 0.3f, 1)); }
     }
     protected override TestHands.Next? Coach()
     {
         if (_c == null) return null; if (!_near) return _c.Arrived && _arrive <= 0 ? new(TestHands.Act.Click, Go(OnScreen(_hole.Origin + G.GlobalBasis * new Vector3(0.42f, 0, 0)))) : null;
-        int k = 0; float ahead = 0; for (int i = 0; i < Seg; i++) { int q = Mathf.PosMod((int)(_ang / Mathf.Tau * Seg) + i, Seg); if (_bead[q] < 0.85f) { k = q; ahead = i; break; } } float to = Test!.Down ? _ang + Mathf.Min(0.30f, ahead / Seg * Mathf.Tau + 0.10f) : (k + 0.5f) / Seg * Mathf.Tau; return new(TestHands.Act.Drag, Go(OnScreen(RimAt((k + 0.5f) / Seg * Mathf.Tau))), Go(OnScreen(RimAt(to))));
+        int k = 0; float ahead = 0; for (int i = 0; i < Seg; i++) { int q = Mathf.PosMod((int)(_ang / Mathf.Tau * Seg) + i, Seg); if (_bead[q] < 0.85f) { k = q; ahead = i; break; } } float to = Test!.Down ? _ang + Mathf.Min(0.11f, ahead / Seg * Mathf.Tau + 0.10f) : (k + 0.5f) / Seg * Mathf.Tau; return new(TestHands.Act.Drag, Go(OnScreen(RimAt((k + 0.5f) / Seg * Mathf.Tau))), Go(OnScreen(RimAt(to))));
     }
     public override void Paint(JobSheet s)
     {
         float u = s.U; if (!_near) { if (OnScreen(_hole.Origin) is { } p) s.Tag(p, "Leak", $"{L(_c!.Spot).DistanceTo(L(_hole.Origin)):0.0} m", true); if (!_c!.Arrived && OnScreen(_go) is { } g) s.Ring(g, 10 + 6 * Mathf.Sin(T * 8), Hud.Pale with { A = 0.6f }, 1.6f); return; }
-        for (int i = 0; i < Seg; i++) { float b = _bead[i]; var c = b < 0.8f ? Hud.Amber with { A = 0.25f + 0.6f * b / 0.8f } : b < 1.15f ? new Color(1f, 0.95f, 0.85f) : Hud.Alert; if (OnScreen(RimAt(i / (float)Seg * Mathf.Tau)) is { } a && OnScreen(RimAt((i + 1f) / Seg * Mathf.Tau)) is { } q) s.DrawLine(a, q, c, (b < 0.8f ? 3 : 6) * u, true); }
+        for (int i = 0; i < Seg; i++) { float b = _bead[i]; var c = b < 0.8f ? Hud.Amber with { A = 0.25f + 0.6f * b / 0.8f } : b < 1.2f ? new Color(1f, 0.95f, 0.85f) : Hud.Alert; if (OnScreen(RimAt(i / (float)Seg * Mathf.Tau)) is { } a && OnScreen(RimAt((i + 1f) / Seg * Mathf.Tau)) is { } q) s.DrawLine(a, q, c, (b < 0.8f ? 3 : 6) * u, true); }
         s.Bar(new Vector2(s.Size.X / 2, s.Size.Y - 104 * u), 360, _bead.Count(b => b >= 0.8f) / (float)Seg, Hud.Amber);
     }
 }

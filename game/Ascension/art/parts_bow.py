@@ -23,6 +23,16 @@ def hoop(R, w, h, seg=96, b=0): return loop_lathe([(R - w, -h / 2), (R, -h / 2),
 def _head(r): return lathe([(r, 0), (r, r * .62), (r * .86, r * .78), (r * .56, r * .78), (r * .52, r * .28), (0, r * .28)], 10, 0)      # socket head, a third of the triangles of the spine's
 def tick(w, h): return dot(round(w, 4), round(h, 4))        # an engraved, filled mark: one flat face
 
+def hush(m, where):
+    """Take the shadow from every still piece whose middle passes the test: things the lamps never throw onto anything. Call before finish() or fine()."""
+    for n, p in m.parts.items():
+        if n.startswith(('mv_', 'glow_')) or n.endswith('-colonly'): continue
+        for mt, l in p.by.items():
+            for t in l:
+                lo, hi = t[0].V.min(0), t[0].V.max(0); d = np.sort(hi - lo)
+                if mt == 'black' or (len(t[0].T) < 500 and d[1] > .5): continue        # walls, floors and roofs keep their shadow, or the sun leaks in
+                if where((lo + hi) / 2, d): quiet(t[0])
+    return m
 def fine(m):
     """Move small fittings of the still parts into parts called fine_glass_*: nothing with 'glass' in its name gets a shadow, so the lamps skip them (as finish() does for the long stops)."""
     big = small = 0
@@ -31,7 +41,7 @@ def fine(m):
         for mt in list(p.by):
             keep = []
             for t in p.by[mt]:
-                d = np.sort(t[0].V.max(0) - t[0].V.min(0)); f_ = mt != 'black' and (len(t[0].T) <= 18 or d[2] < .075 or (d[1] < .042 and d[2] < .5) or (d[0] < .031 and mt != 'dark')); (q.by.setdefault(mt, []) if f_ else keep).append(t); small += len(t[0].T) * f_; big += len(t[0].T) * (not f_)
+                d = np.sort(t[0].V.max(0) - t[0].V.min(0)); f_ = mt != 'black' and (id(t[0]) in QUIET or len(t[0].T) <= 18 or d[2] < .075 or (d[1] < .042 and d[2] < .5) or (d[0] < .031 and mt != 'dark')); (q.by.setdefault(mt, []) if f_ else keep).append(t); small += len(t[0].T) * f_; big += len(t[0].T) * (not f_)
             if keep: p.by[mt] = keep
             else: p.by.pop(mt)
         if q.by: m.parts['fine_glass_' + n] = q
@@ -101,7 +111,7 @@ def _nutty(r): return lathe([(0, 0), (r, 0), (r, r * .5), (r * .85, r * .65), (r
 def toggle(f, at, up=True, k=1.0, tip='steel'):
     g = f.sub(at); g.add(lathe([(0, 0), (.0125 * k, 0), (.0125 * k, .0015), (.004, .0015)], 14, 0), 'gun', R=LZ); g.add(_nutty(.0098 * k), 'steel', (0, 0, .0012), R=LZ); a = 24 if up else -24; h = g.sub((0, 0, .006 * k), rot=(-a, 0, 0)); h.add(lathe([(.0022 * k, 0), (.0030 * k, .010 * k), (.0044 * k, .026 * k), (.0048 * k, .031 * k), (.0030 * k, .0345 * k), (0, .0350 * k)], 9, 0), tip, R=LZ)
 def jewel(f, at, r=.0075, lit=True, col='glow_amber'):
-    f.add(lathe([(r * .92, .0045), (r * 1.10, .0055), (r * 1.42, .0035), (r * 1.46, 0)][::-1], 14, 0), 'chrome', at, R=LZ); f.add(ball(r, 12, .7, 90, 180), col if lit else 'amber', np.asarray(at, float) + [0, 0, .001], R=LZ)
+    f.add(lathe([(r * .92, .0045), (r * 1.10, .0055), (r * 1.42, .0035), (r * 1.46, 0)][::-1], 9, 0), 'chrome', at, R=LZ); f.add(ball(r, 9, .7, 90, 180), col if lit else 'amber', np.asarray(at, float) + [0, 0, .001], R=LZ)
 def keys(f, nx, ny, at, w=.026, h=.020, gap=.006, lit=True):
     """A block of keys with lit faces."""
     cx, cy = (nx - 1) / 2, (ny - 1) / 2; f.add(plate(nx * (w + gap) + gap, ny * (h + gap) + gap, .004, .003, .001, 1), 'black', np.asarray(at, float) + [0, 0, .0005])
@@ -112,7 +122,7 @@ def slider(f, L, at, v=.5, rot=0, cap='steel'):
     for i in range(9): g.add(tick(.005 if i % 4 else .008, .0014), 'pale', (.0185, (i / 8 - .5) * L, .0036), wear=0)
 def lever(f, at, tilt=20, L=.105, mat='chrome'):
     """A throttle in a slotted quadrant."""
-    g = f.sub(at); g.add(prism([(-.075, 0), (.075, 0), (.062, .024), (.030, .038), (-.030, .038), (-.062, .024)], .046, .004, 3), 'gun', rot=(0, 90, 0), R=None) if False else g.add(prism([(-.075, 0), (.075, 0), (.062, .024), (.030, .038), (-.030, .038), (-.062, .024)], .046, .004, 3), 'gun', R=np.column_stack([[0, 1, 0], [0, 0, 1], [1, 0, 0]])); g.add(rbox(.007, .118, .003, .001, 1), 'black', (0, 0, .0375)); h = g.sub((0, 0, .010), rot=(-tilt, 0, 0))
+    g = f.sub(at); g.add(prism([(-.075, 0), (.075, 0), (.062, .024), (.030, .038), (-.030, .038), (-.062, .024)], .046, .004, 3), 'gun', R=np.column_stack([[0, 1, 0], [0, 0, 1], [1, 0, 0]])); g.add(rbox(.007, .118, .003, .001, 1), 'black', (0, 0, .0375)); h = g.sub((0, 0, .010), rot=(-tilt, 0, 0))
     h.add(plate(.006, .018, L, 0, .0015, 1), 'steel', (0, 0, L / 2)); h.add(lathe([(0, -.030), (.0095, -.030), (.0125, -.026), (.0135, 0), (.0125, .026), (.0095, .030), (0, .030)], 18, .0015, n=1), mat, (0, 0, L + .006), R=LX); [h.add(lathe([(.0128, -.002), (.0142, -.002), (.0142, .002), (.0128, .002)], 18, 0), 'gun', (x, 0, L + .006), R=LX) for x in (-.018, 0, .018)]
     for i in range(7): g.add(tick(.007, .0016), 'glow_amber' if i in (0, 6) else 'pale', (.0275, (i / 6 - .5) * .11, .0022), wear=0)
 def guard(f, at, k=1.0, open_=False):
@@ -167,20 +177,19 @@ def wedge(m, c, s, a0, a1, Rm, fills, seedy=0):
             else: display(b, wb / k * .62, .040, 'level', (x, .010, .006), 'gun'); [jewel(b, (x + q * .026, -.028, .006), .0055, g.random() < .65) for q in (-1, 0, 1)]
         # nose: thick rolled lip, screws, and the line of light under it
         nz = F(m, base + o * -.478 + up * .7075, R=np.column_stack([ex, up, -o])); wn = 2 * (Rm - .478) * math.tan(h); nz.add(rail([(-wn / 2 + .02, 0, .004), (wn / 2 - .02, 0, .004)], .034, .014, .004, 0), 'gun', R=rotm(0, 0, 0)); [nz.add(_head(.0085), 'steel', (x * wn * .40, 0, .010), R=LZ) for x in (-1, 0, 1)]
-        ub = F(m, base + o * -.36 + up * .616, R=np.column_stack([ex, unit(o * .22 + up * -.0),  up * -1.0])) if False else None
         m.add(rail([base + o * -.385 + up * .611 + ex * x for x in (-wn / 2 + .03, wn / 2 - .03)], .030, .016, .003, 0), 'gun'); m.add(rail([base + o * -.385 + up * .602 + ex * x for x in (-wn / 2 + .05, wn / 2 - .05)], .012, .008, .002, 0), 'glow_amber')
         # the leg: raked front with a cover, cooling slots, a cable run, and a lit foot
         q0, q1 = np.array([.05, .17]), np.array([.09, .40]); lw = 2 * (Rm + .07) * math.tan(h); tl = unit(o * (q1 - q0)[0] + up * (q1 - q0)[1]); zl = unit(np.cross(ex, tl)); lg = F(m, base + o * .07 + up * .285, R=np.column_stack([ex, tl, zl])); lg.panel(lw * .52, .185, (-lw * .16, 0, .002), mat='pale' if (i + seedy) % 3 == 0 else 'graphite', t=.012, c=.03, amber=.42 if (i + seedy) % 3 == 1 else 0); lg.vent(lw * .22, .13, (lw * .30, 0, .004))
         m.add(rail([base + o * -.036 + up * .062 + ex * x for x in (-lw / 2 + .05, lw / 2 - .05)], .010, .012, .002, 0), 'glow_amber')
         [m.add(tube([base + o * (-.05 + d * .03) + up * (.560 - d * .012) + ex * (-lw * .5 + .01), base + o * (-.05 + d * .03) + up * (.560 - d * .012) + ex * (lw * .5 - .01)], .009, 8, 0), mt) for d, mt in enumerate(('rubber', 'brass', 'rubber'))]
         # its back, for whoever walks round it
-        bk = F(m, base + o * .41 + up * .92, R=np.column_stack([-ex, up, o])); w2 = 2 * (Rm + .41) * math.tan(h); bk.panel(w2 * .56, .34, (-w2 * .15, 0, .002), mat='graphite' if i % 2 else 'pale', inset=.03, t=.014, amber=.35 if i == 2 else 0); bk.vent(w2 * .22, .26, (w2 * .31, 0, .003)); lo = F(m, base + o * .32 + up * .38, R=np.column_stack([-ex, up, o])); lo.pipe([(-w2 * .42, .12, .03), (-w2 * .1, .12, .03), (0, -.05, .03), (w2 * .42, -.05, .03)], .014, 'brass', .05, 2); lo.pipe([(-w2 * .42, .06, .03), (-w2 * .15, .06, .03), (-w2 * .05, -.11, .03), (w2 * .42, -.11, .03)], .011, 'copper', .05, 2)
+        bk = F(m, base + o * .41 + up * .92, R=np.column_stack([-ex, up, o])); w2 = 2 * (Rm + .41) * math.tan(h); bk.panel(w2 * .56, .34, (-w2 * .15, 0, .002), mat='graphite' if i % 2 else 'pale', inset=.03, t=.014, amber=.35 if i == 2 else 0); bk.vent(w2 * .22, .26, (w2 * .31, 0, .003)); lo = F(m, base + o * .32 + up * .38, R=np.column_stack([-ex, up, o])); lo.pipe([(-w2 * .42, .12, .03), (-w2 * .1, .12, .03), (0, -.05, .03), (w2 * .42, -.05, .03)], .014, 'brass', .05, 1, ends=False, sides=9); lo.pipe([(-w2 * .42, .06, .03), (-w2 * .15, .06, .03), (-w2 * .05, -.11, .03), (w2 * .42, -.11, .03)], .011, 'copper', .05, 1, ends=False, sides=8)
         out.append((base, o, ex, f))
         m.solid(rbox(L * .96, 1.25, .82, 0), base + up * .62, R=np.column_stack([ex, up, -o]))
     # shaped ends with a slot of light
     for a, e in ((math.radians(a0), -1), (math.radians(a1), 1)):
         o = np.array([s * math.sin(a), 0, -math.cos(a)]); up = np.array([0, 1., 0]); ex = np.cross(o, up); sg = e * (1 if (np.cross(o, up) @ (np.array([s * math.cos(a), 0, math.sin(a)]))) > 0 else -1); P = np.array(DESK); ctr = np.array([.0, .60]); P = ctr + (P - ctr) * [1.035, 1.02]; m.add(prism(P, .030, .008, 3), 'gun', np.asarray(c, float) + o * Rm + ex * sg * .016, R=np.column_stack([o, up, ex]))
-        k = F(m, np.asarray(c, float) + o * Rm + ex * sg * .031, R=np.column_stack([o * -sg, up, ex * sg])); k.panel(.34, .15, (sg * -.10, .985 - .04, 0), rot=(0, 0, -sg * math.degrees(th) * 1), mat='pale', t=.012, c=.03) ; k.add(rbox(.012, .24, .008, .002), 'glow_amber', (sg * -.20, .40, .004)); k.add(rbox(.030, .27, .008, .003), 'graphite', (sg * -.20, .40, .001)); k.socks([]) if False else [k.add(_head(.011), 'steel', (sg * -x, y, 0), R=LZ) for x, y in ((-.40, .70), (.36, .76), (.36, 1.10), (.30, .08), (.03, .08), (.12, .50))]
+        k = F(m, np.asarray(c, float) + o * Rm + ex * sg * .031, R=np.column_stack([o * -sg, up, ex * sg])); k.panel(.34, .15, (sg * -.10, .985 - .04, 0), rot=(0, 0, -sg * math.degrees(th) * 1), mat='pale', t=.012, c=.03) ; k.add(rbox(.012, .24, .008, .002), 'glow_amber', (sg * -.20, .40, .004)); k.add(rbox(.030, .27, .008, .003), 'graphite', (sg * -.20, .40, .001)); [k.add(_head(.011), 'steel', (sg * -x, y, 0), R=LZ) for x, y in ((-.40, .70), (.36, .76), (.36, 1.10), (.30, .08), (.03, .08), (.12, .50))]
     return out
 
 def lightbar(m, foot, at, to, along, L=.50, name=None, **k):
@@ -192,7 +201,7 @@ def lightbar(m, foot, at, to, along, L=.50, name=None, **k):
 # ---------------------------------------------------------------- round consoles
 def ringconsole(m, c, R, face=180, tag='', h=.80):
     """A round console sunk like an amphitheatre: the instruments line the inside of the ring and glow across the well. face is where its raised back stands, in degrees from +z."""
-    g = m.rng; c = np.asarray(c, float); up = np.array([0, 1., 0]); at = lambda r, a, y=0: c + [math.sin(a) * r, y, math.cos(a) * r]; n = 12 if R > 1 else 8; hs = h / .80; S = 96 if R > 1 else 72
+    g = m.rng; c = np.asarray(c, float); up = np.array([0, 1., 0]); at = lambda r, a, y=0: c + [math.sin(a) * r, y, math.cos(a) * r]; n = 10 if R > 1 else 7; hs = h / .80; S = 88 if R > 1 else 64
     # foot: a broad plate lying on the glass, with a ring of light let into it
     m.add(loop_lathe([(R * .80, .0), (R * 1.335, .0), (R * 1.350, .008), (R * 1.350, .022), (R * 1.325, .034), (R * .80, .034)], S, .004, n=1), 'graphite', c); m.add(hoop(R * 1.366, .012, .018, S, .004), 'chrome', c + up * .012); m.add(hoop(R * 1.205, .020, .008, S, .002), 'gun', c + up * .035); m.add(hoop(R * 1.200, .010, .008, S, .002), 'glow_amber', c + up * .037)
     for i in range(n * 2): a = (i + .5) / (n * 2) * tau; m.add(_head(.0095), 'steel', at(R * 1.285, a, .034))

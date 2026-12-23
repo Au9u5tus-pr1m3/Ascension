@@ -33,7 +33,7 @@ internal sealed partial class ProFilm : CanvasLayer
         Stage = new SubViewport { OwnWorld3D = true, UseHdr2D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always, HandleInputLocally = false, GuiDisableInput = true, PositionalShadowAtlasSize = Gfx.ShotMode ? 2048 : 6144, PhysicsObjectPicking = false, MeshLodThreshold = 2f };
         Stage.PositionalShadowAtlasQuad0 = Viewport.PositionalShadowAtlasQuadrantSubdiv.Subdiv1; Stage.PositionalShadowAtlasQuad1 = Viewport.PositionalShadowAtlasQuadrantSubdiv.Subdiv4; Stage.PositionalShadowAtlasQuad2 = Viewport.PositionalShadowAtlasQuadrantSubdiv.Subdiv4; Stage.PositionalShadowAtlasQuad3 = Viewport.PositionalShadowAtlasQuadrantSubdiv.Subdiv16;
         if (Gfx.ShotMode) Stage.ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Fxaa;
-        else { Stage.Msaa3D = Gfx.Quality == Gfx.Level.High ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled; Stage.ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Smaa; Stage.Scaling3DMode = Viewport.Scaling3DModeEnum.Fsr; Stage.FsrSharpness = 0.6f; }
+        else { Stage.Msaa3D = Gfx.Quality >= Gfx.Level.High ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled; Stage.ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Smaa; Stage.Scaling3DMode = Viewport.Scaling3DModeEnum.Fsr; Stage.FsrSharpness = 0.6f; }
         AddChild(Stage);
         Eye = new Camera3D { KeepAspect = Camera3D.KeepAspectEnum.Width, Attributes = _lens, Current = true, PhysicsInterpolationMode = Node.PhysicsInterpolationModeEnum.Off }; Stage.AddChild(Eye);
         _titleVp = new SubViewport { TransparentBg = true, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always, GuiDisableInput = true }; AddChild(_titleVp); Titles = new ProTitleCard(); _titleVp.AddChild(Titles);
@@ -51,7 +51,7 @@ internal sealed partial class ProFilm : CanvasLayer
         var vis = GetViewport().GetVisibleRect().Size; float h = Mathf.Min(vis.Y, vis.X / 2.39f); Area = new Rect2(0, (vis.Y - h) * 0.5f, vis.X, h); _screen.Position = Area.Position; _screen.Size = Area.Size;
         var win = GetWindow().Size; float s = win.X / Mathf.Max(vis.X, 1); var px = new Vector2I(Mathf.Max(64, Mathf.RoundToInt(Area.Size.X * s)), Mathf.Max(32, Mathf.RoundToInt(Area.Size.Y * s)));
         if (px == _size && !force) return; _size = px; _cut = true;
-        Stage.Size = px; if (!Gfx.ShotMode) { float budget = Gfx.Quality switch { Gfx.Level.High => 1.75e6f, Gfx.Level.Medium => 1.2e6f, _ => 0.8e6f }; Stage.Scaling3DScale = Mathf.Clamp(Mathf.Sqrt(budget / (px.X * (float)px.Y)), 0.5f, 1f); } _accum.Size = px; _titleVp.Size = px; _halo.Size = new Vector2I(Mathf.Max(16, px.X / 6), Mathf.Max(8, px.Y / 6)); _mix.Size = px; _haloRect.Size = _halo.Size; Titles.Scale = Vector2.One * (px.Y / 1000f); Titles.Size = new Vector2(px.X / (px.Y / 1000f), 1000);
+        Stage.Size = px; if (!Gfx.ShotMode) { float budget = Gfx.Quality switch { Gfx.Level.Ultra => 2.1e6f, Gfx.Level.High => 1.75e6f, Gfx.Level.Medium => 1.2e6f, _ => 0.8e6f }; Stage.Scaling3DScale = Mathf.Clamp(Mathf.Sqrt(budget / (px.X * (float)px.Y)), 0.5f, 1f); } _accum.Size = px; _titleVp.Size = px; _halo.Size = new Vector2I(Mathf.Max(16, px.X / 6), Mathf.Max(8, px.Y / 6)); _mix.Size = px; _haloRect.Size = _halo.Size; Titles.Scale = Vector2.One * (px.Y / 1000f); Titles.Size = new Vector2(px.X / (px.Y / 1000f), 1000);
         _haloMat.SetShaderParameter("px", new Vector2(1f / _halo.Size.X, 1f / _halo.Size.Y)); _grade.SetShaderParameter("aspect", (float)px.X / px.Y); _grade.SetShaderParameter("lines_v", (float)px.Y);
     }
 

@@ -68,6 +68,7 @@ public static class Mats
             case "glass": return Glass(new Color(0.80f, 0.90f, 0.94f), 0.05f, 0.03f);
             case "glass_warm": return Glass(new Color(1f, 0.88f, 0.70f), 0.10f, 0.05f);
             case "glass_frost": return Glass(new Color(0.86f, 0.92f, 0.95f), 0.32f, 0.55f);
+            case "pool": case "life": case "lens": return Get("graphite");      // the Grove dresses these itself
             case "black": return new StandardMaterial3D { AlbedoColor = Colors.Black, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
             case "screen": return new StandardMaterial3D { AlbedoColor = new Color(0.012f, 0.010f, 0.008f), Metallic = 0f, Roughness = 0.12f };
         }

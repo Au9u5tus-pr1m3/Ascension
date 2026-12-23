@@ -143,6 +143,8 @@ public partial class Crawler : Node3D
         Now = how; _work = at; _workN = normal.Normalized(); _along = Flat(along, _workN); _job = 0; _jobTime = seconds; _track = null;
         if (Detail < 2) Fx?.Start(this, how, at, _workN, _along, seconds);
     }
+    /// <summary>Keep working, but at this point now: for a seam that is being drawn by hand.</summary>
+    public void Follow(Vector3 at, Vector3 along) { _work = at; _along = Flat(along, _workN); _job = Mathf.Min(_job, _jobTime * 0.5f); }
     public bool Working => Now is Mode.Weld or Mode.Drill or Mode.Inspect;
     public void Chirp(float db = -8) { if (Detail < 1 && _body != null && Sfx.I != null) Sfx.I.At("crawl_chirp", _body, db, _r.RandfRange(0.9f, 1.15f), 9f); _blink = 0.09f; }
 

@@ -16,6 +16,8 @@ public partial class SpaceView : Node3D
     // ------------------------------------------------ what other code relies on
     /// <summary>The star's light. Shines along its own -Z.</summary>
     public DirectionalLight3D Sun { get; private set; } = null!;
+    /// <summary>Set while Noah is deep in the ship where no window lets the star in: its light and its costly shadows rest.</summary>
+    public bool SunShut;
     public Mode Now { get; protected set; } = Mode.Neptune;
     /// <summary>Main engines, 0 to 1. Drives exhaust glow, star shimmer and the speed of the dust.</summary>
     public float Thrust { get; set; }
@@ -227,7 +229,7 @@ public partial class SpaceView : Node3D
 
     void Light(Vector3 toStar, Color c, float energy)
     {
-        StarDirection = toStar; Sun.LightColor = c; Sun.LightEnergy = energy; Sun.Visible = energy > 0.003f;
+        StarDirection = toStar; Sun.LightColor = c; Sun.LightEnergy = energy; Sun.Visible = energy > 0.003f && !SunShut;
         Sun.Basis = Basis.LookingAt(-toStar, Mathf.Abs(toStar.Y) > 0.98f ? Vector3.Right : Vector3.Up);
     }
 

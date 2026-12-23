@@ -40,7 +40,7 @@ public partial class Shot : Node
     void ForceStage(int s) => Game.I.S.Stage = (Stage)s;
     public override void _Ready()
     {
-        Gfx.Apply(GetViewport(), Gfx.Level.High);
+        Gfx.Apply(GetViewport(), Gfx.Level.High); GetTree().Root.SizeChanged += () => Gfx.Apply(GetTree().Root, Gfx.Quality);
         if (Args.ContainsKey("gpu")) DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         if (Args.TryGetValue("window", out var w)) { DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed); var p = w.Split('x'); DisplayServer.WindowSetSize(new Vector2I(int.Parse(p[0]), int.Parse(p[1]))); }
     }
@@ -91,6 +91,8 @@ public partial class Shot : Node
         path = Real(path);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         if (path.EndsWith(".jpg")) img.SaveJpg(path, 0.92f); else img.SavePng(path);
+        // a picture that is nearly all white means a bad number has got into the light
+        var t = (Image)img.Duplicate(); t.Resize(48, 27, Image.Interpolation.Trilinear); int white = 0; for (int y = 0; y < 27; y++) for (int x = 0; x < 48; x++) if (t.GetPixel(x, y).Luminance > 0.93f) white++; if (white > 48 * 27 * 0.22f) Log($"PROBLEM: {100 * white / (48 * 27)}% of {Path.GetFileName(path)} is white");
         Log($"[shot] {path} at {_t:0.00}s, draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}, tris {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)}, vram {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB, wall {(Time.GetTicksMsec() - _t0) / 1000.0:0.0}s");
     }
 

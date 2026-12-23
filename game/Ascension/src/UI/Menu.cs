@@ -57,7 +57,7 @@ public sealed partial class MenuList : Control
         string Pc(float v) => $"{v * 100:0}%"; Item Vol(string t, Func<float> g, Action<float> s, float max = 1f) => new() { Text = t, Value = () => Pc(g()), Turn = d => { float v = Mathf.Snapped(g() + d * 0.1f, 0.1f); s(v > max + 0.01f ? 0 : Mathf.Clamp(v, 0, max)); Settings.Apply(); } };
         return new()
         {
-            new() { Text = "Graphics", Value = () => new[] { "Low", "Medium", "High" }[Settings.Quality], Turn = d => { Settings.Quality = Mathf.PosMod(Settings.Quality + d, 3); Settings.Apply(); } },
+            new() { Text = "Graphics", Value = () => new[] { "Low", "Medium", "High", "Ultra" }[Mathf.Clamp(Settings.Quality, 0, 3)], Turn = d => { Settings.Quality = Mathf.PosMod(Settings.Quality + d, 4); Settings.Apply(); } },
             new() { Text = "Window", Value = () => Settings.Full ? "Full screen" : "Window", Turn = _ => { Settings.Full = !Settings.Full; Settings.Apply(); } },
             new() { Text = "Brightness", Value = () => Pc(Settings.Bright), Turn = d => { float v = Settings.Bright + d * 0.1f; Settings.Bright = v > 1.61f ? 0.7f : Mathf.Clamp(v, 0.7f, 1.6f); Settings.Apply(); } },
             Vol("Sound", () => Settings.Master, v => Settings.Master = v), Vol("Music", () => Settings.Music, v => Settings.Music = v), Vol("Ship and effects", () => Settings.Fx, v => Settings.Fx = v), Vol("Voices", () => Settings.Voice, v => Settings.Voice = v),

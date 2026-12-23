@@ -33,7 +33,7 @@ for i, R in enumerate(G):
 zs = [0, -3, -6, -9, -12, -15, -18, -20.75, -23.5, -28]; XL = (-2.15, -.62, .62, 2.15)
 def strip(a, b, w=.020): m.part('body'); m.add(rail([np.array(a) + [0, -.006, 0], np.array(b) + [0, -.006, 0]], w, .016, .003, 0), 'chrome')
 for z in zs[1:-1]: strip((-xs(z), 0, z), (xs(z), 0, z))
-for x in XL: z1 = -28 if xs(-28) > abs(x) else -28; strip((x, 0, 0), (x, 0, z1))
+for x in XL: strip((x, 0, 0), (x, 0, -28))
 for z in zs[1:-1]:
     for x in XL: m.part('body'); m.add(lathe([(.034, -.012), (.034, .001), (.030, .004), (0, .004)], 24, .001), 'chrome', (x, 0, z)); m.add(_scr(.011), 'gun', (x, .0035, z))
 m.part('mv_floor_glass')
@@ -87,7 +87,7 @@ for s in (-1, 1):
 lt = F(m, (0, 2.655, -.335), rot=(0, 180, 0)); lt.panel(.86, .17, (0, .0, 0), mat='pale', c=.035); display(lt, .30, .046, 'level', (0, 0, .032), 'gun'); [lt.add(_head(.012), 'steel', (x * .24, 0, .030), R=LZ) for x in (-1, 1)]
 # a great bearing over the door, and four arms that carry the load of the bow out to its corners
 H = np.array([0, 3.78, -.06]); hb = F(m, H, rot=(0, 180, 0)); hb.add(loop_lathe([(.44, -.10), (.80, -.10), (.80, .10), (.74, .16), (.52, .16), (.44, .10)], 96, .016), 'graphite', R=LZ); hb.add(loop_lathe([(.545, .15), (.705, .15), (.690, .195), (.560, .195)], 96, .008), 'steel', R=LZ); hb.add(hoop(.735, .014, .02, 96, .004), 'brass', (0, 0, .165), R=LZ); hb.add(hoop(.53, .010, .014, 96, .002), 'glow_amber', (0, 0, .172), R=LZ); hb.add(lathe([(.46, -.02), (.40, .02), (.40, .09), (.34, .12), (.30, .12)][::-1], 72, .006), 'gun', R=LZ); hb.add(loop_lathe([(.305, .02), (.385, .02), (.385, .085), (.305, .085)], 72, .02), 'winding', R=LZ)
-hb.add(lathe([(0, .14), (.15, .14), (.19, .11), (.19, .0), (0, .0)][::-1], 56, .008), 'graphite', R=LZ); hb.add(lathe([(0, .152), (.10, .150), (.118, .142), (.118, .12), (0, .12)][::-1], 48, .002), 'glow_lamp', R=LZ); [hb.add(rbox(.30, .030, .035, .008), 'gun', (math.cos(a) * .245, math.sin(a) * .245, .115), rot=(0, 0, math.degrees(a))) for a in np.radians([45, 135, 225, 315])]; [hb.add(_head(.018), 'steel', (math.cos(a) * .628, math.sin(a) * .628, .195), R=LZ) for a in np.linspace(0, tau, 20, endpoint=False)]; [hb.add(tube([(math.cos(a) * .035, math.sin(a) * .035 * 0 + (k - 1) * .06, .165), (math.cos(a) * .035 + .0, (k - 1) * .06, .165)], .004, 6, 0), 'gun') for k in () for a in ()]
+hb.add(lathe([(0, .14), (.15, .14), (.19, .11), (.19, .0), (0, .0)][::-1], 56, .008), 'graphite', R=LZ); hb.add(lathe([(0, .152), (.10, .150), (.118, .142), (.118, .12), (0, .12)][::-1], 48, .002), 'glow_lamp', R=LZ); [hb.add(rbox(.30, .030, .035, .008), 'gun', (math.cos(a) * .245, math.sin(a) * .245, .115), rot=(0, 0, math.degrees(a))) for a in np.radians([45, 135, 225, 315])]; [hb.add(_head(.018), 'steel', (math.cos(a) * .628, math.sin(a) * .628, .195), R=LZ) for a in np.linspace(0, tau, 20, endpoint=False)]
 [hb.add(rail([(-.125, y, .162), (.125, y, .162)], .012, .012, .003, 0), 'gun') for y in (-.06, 0, .06)]
 def arm(a, b, w0=.36, w1=.24, mat='pale', z=-.16):
     a, b = np.array([a[0], a[1], z]), np.array([b[0], b[1], z]); y = unit(b - a); zz = np.array([0, 0, -1.]); f = F(m, a, R=np.column_stack([np.cross(y, zz), y, zz])); L = np.linalg.norm(b - a); f.add(prism([(-w0 / 2, 0), (w0 / 2, 0), (w1 / 2, L), (-w1 / 2, L)], .13, .016, 3), mat); f.add(prism([(-w0 / 2 - .03, .02), (w0 / 2 + .03, .02), (w1 / 2 + .03, L - .02), (-w1 / 2 - .03, L - .02)], .05, .010, 2), 'gun', (0, 0, -.03))
@@ -105,7 +105,7 @@ for s in (-1, 1):
         f.panel(w * .52, .30, (-w * .18, .31, .152), mat='graphite' if i else 'pale', inset=.03, t=.014, amber=.35 if i else 0, c=.04); f.vent(w * .26, .25, (w * .27, .31, .155)); sl = F(m, (s * x, .632, -.202), rot=(0, 180, 0)).sub(rot=(-24.4, 0, 0)); display(sl, w * .26, .090, 'bars' if i else 'wave', (-w * .24, 0, .004), 'gun'); keys(sl, 6, 2, (w * .04, 0, .004), .028, .022); [dial(sl, .036, (w * .25 + k * .10, 0, .006)) for k in (0, 1)]; f.add(rail([(-w / 2 + .06, .015, .118), (w / 2 - .06, .015, .118)], .012, .010, .002, 0), 'glow_amber')
         BANKS[(4, 0, 5, 2)[i + (2 if s > 0 else 0)]](Frame(m, (s * x, -.20, -.52), 180), w - .10)
     # what runs between: fat ducts, cable looms, brass lines, all heading for the corners of the glass
-    f = F(m); sb.duct(f, [(s * 1.62, 5.0, -.02), (s * 1.62, 4.86, -.14), (s * 2.9, 3.62, -.14), (s * 4.55, 3.62, -.12)], .115, 'foil', bend=.30, bands=.7, ties=.16, dent=.008)
+    f = F(m); sb.duct(f, [(s * 1.62, 5.0, -.02), (s * 1.62, 4.86, -.14), (s * 2.9, 3.62, -.14), (s * 4.55, 3.62, -.12)], .115, 'foil', bend=.30, bands=.9, ties=.24, dent=.008, sides=24)
     for k in range(5): m.pipe([(s * (1.50 + k * .075), 2.70 + k * .02, -.10 - .015 * (k % 2)), (s * (1.86 + k * .075), 3.02 + k * .05, -.11), (s * (3.4 + k * .06), 3.02 + k * .062, -.11), (s * (4.6 + k * .02), 3.10 + k * .085, -.05)], (.022, .016, .026, .016, .020)[k], ('brass', 'copper', 'steel', 'rubber', 'brass')[k], .16, 2)
     for k in range(7): m.add(tube(hang((s * (.55 + .05 * k), 4.72 - .02 * k, -.16), (s * (2.2 + .30 * k), 4.95 - (.10 * max(0, k - 3)), -.10), .18 + .05 * (k % 3)), .012 + .003 * (k % 2), 8, 0), 'rubber' if k % 3 else 'copper')
     m.lamp((s * 1.46, .205, -.245), 0); m.add(prism(octo(.34, .20, .03), .14, .010), 'gun', (s * 1.46, .205, -.17))

@@ -5,7 +5,7 @@ namespace Ascension;
 /// <summary>Graphics quality in one place. High targets an RTX 4060 at 1440p.</summary>
 public static class Gfx
 {
-    public enum Level { Low, Medium, High }
+    public enum Level { Low, Medium, High, Ultra }
     public static Level Quality { get; private set; } = Level.High;
     /// <summary>True when rendering still pictures on the software renderer.</summary>
     public static bool ShotMode { get; set; }
@@ -26,8 +26,10 @@ public static class Gfx
         vp.ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Disabled;
         vp.Scaling3DMode = Viewport.Scaling3DModeEnum.Fsr2;
         vp.FsrSharpness = 0.35f;
-        vp.Scaling3DScale = level switch { Level.High => 0.77f, Level.Medium => 0.67f, _ => 0.5f };
-        vp.MeshLodThreshold = level == Level.High ? 1f : 2f;
+        // draw about the same number of pixels whatever the screen, and let FSR rebuild the rest
+        var w = DisplayServer.WindowGetSize(); double px = Math.Max(640.0 * 360, (double)w.X * w.Y), want = level switch { Level.Ultra => 2.5e6, Level.High => 1.62e6, Level.Medium => 1.02e6, _ => 0.60e6 }; float s = Shot.I != null && Shot.I.Arg("res") is { Length: > 0 } r ? (float)Shot.F(r) : (float)Math.Sqrt(want / px);
+        vp.Scaling3DScale = Mathf.Clamp(s, 0.5f, 1f);
+        vp.MeshLodThreshold = level switch { Level.Ultra => 0.7f, Level.High => 1f, _ => 2f };
     }
 
     /// <summary>The one look for the inside of the ship. Cinematics start from this too.</summary>

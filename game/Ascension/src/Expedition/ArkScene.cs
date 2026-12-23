@@ -21,7 +21,7 @@ public partial class ArkScene : Node3D
         Fly = new Flight { Name = "Flight" }; AddChild(Fly); Story = new Expedition { Name = "Story", Ark = Ark, Space = Space, Fly = Fly }; AddChild(Story);
         AddChild(new Outside { Name = "Outside" }); AddChild(new Exterior { Name = "Exterior" }); AddChild(new ShipMap { Name = "Map" }); AddChild(new PauseMenu { Name = "Pause" }); AddChild(new Sleeper { Name = "Sleeper" }); AddChild(new Jobs { Name = "Jobs" });
         if (Shot.I.Arg("nocrawl") == "") AddChild(new CrawlerLife { Name = "Crawlers" });
-        Ark.Entered += p => Bed(p); if (Shot.I.Arg("play") != "" && Shot.I.Arg("saves") == "" && Shot.I.Arg("ui") == "") AddChild(new Playthrough { Name = "Playthrough" });
+        Ark.Entered += p => Bed(p); if (Shot.I.Arg("play") != "" && Shot.I.Arg("saves") == "" && Shot.I.Arg("ui") == "" && Shot.I.Arg("perf") == "") AddChild(new Playthrough { Name = "Playthrough" });
         Callable.From(Story.Run).CallDeferred();
     }
 
@@ -35,8 +35,11 @@ public partial class ArkScene : Node3D
 
     public override void _Process(double delta)
     {
+        // starlight only where there is glass, and only as far as can be seen through it
+        bool outside = Outside.I is { On: true }; var here = Ark.Here; bool deep = !outside && here is "mind_archive" or "fibre_arch" or "J2" or "gyroscope" or "switchgear" or "magnetic_spine" or "J3" or "reactor_shield" or "core_p2" or "core_s2" or "fuel_tanks" or "grove"; bool wide = outside || here is "glass_bridge" or "crown" or "approach" or "J1" or "cabin" or "airlock" or "lab_windows" || here.StartsWith("bridge_");
+        if (Space.SunShut != deep) { Space.SunShut = deep; if (deep) Space.Sun.Visible = false; } var split = wide ? DirectionalLight3D.ShadowMode.Parallel4Splits : DirectionalLight3D.ShadowMode.Parallel2Splits; if (Space.Sun.DirectionalShadowMode != split) { Space.Sun.DirectionalShadowMode = split; Space.Sun.DirectionalShadowMaxDistance = wide ? 190 : 46; Space.Sun.DirectionalShadowSplit1 = wide ? 0.06f : 0.22f; }
         // the air is dusty among the machines and clean behind the glass, where the stars have to stay sharp
-        float dust = Outside.I is { On: true } ? 0f : Ark.Here switch { "glass_bridge" or "crown" => 0.0012f, "approach" => 0.010f, "cabin" => 0.012f, _ => Ark.Here.StartsWith("bridge_") ? 0.004f : 0.022f }; _env.VolumetricFogDensity = Mathf.Lerp(_env.VolumetricFogDensity, dust, 1 - Mathf.Exp(-(float)delta * 1.8f)); _env.VolumetricFogEnabled = Gfx.Quality != Gfx.Level.Low && _env.VolumetricFogDensity > 0.0004f;
+        float dust = outside ? 0f : here switch { "glass_bridge" or "crown" => 0.0012f, "approach" => 0.010f, "cabin" => 0.012f, _ => Ark.Here.StartsWith("bridge_") ? 0.004f : 0.022f }; _env.VolumetricFogDensity = Mathf.Lerp(_env.VolumetricFogDensity, dust, 1 - Mathf.Exp(-(float)delta * 1.8f)); _env.VolumetricFogEnabled = Gfx.Quality != Gfx.Level.Low && _env.VolumetricFogDensity > 0.0004f;
         var c = Game.I.S.Clock; var st = Game.I.Stage; bool run = st is Stage.Cruise or Stage.Homeward or Stage.Survey;
         if (run && Noah.I is { } n && !GetTree().Paused)
         {

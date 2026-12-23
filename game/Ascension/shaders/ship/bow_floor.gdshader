@@ -19,8 +19,13 @@ void fragment() {
 	// every pane is laid a hair out of true, so reflections step a little at the joints
 	vec2 uv = vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y) + (vec2(COLOR.b, fract(COLOR.b * 7.31)) - 0.5) * vec2(0.0036, 0.0050) + (vec2(a.r, a.b) - 0.5) * 0.0012;
 	float px = 0.0007 + 0.0010 * smudge; vec3 m = textureLod(mirror, uv, 0.0).rgb * 0.40 + textureLod(mirror, uv + vec2(px, px * 1.6), 0.0).rgb * 0.15 + textureLod(mirror, uv + vec2(-px, px * 1.6), 0.0).rgb * 0.15 + textureLod(mirror, uv + vec2(0.0, -px * 2.4), 0.0).rgb * 0.15 + textureLod(mirror, uv + vec2(0.0, px * 4.0), 0.0).rgb * 0.15;
+	// before the mirror camera has drawn anything its picture is whatever was in memory; one bad number here would whiten the whole room through the reflection probe
+	if (mirror_on < 0.001 || any(isnan(m)) || any(isinf(m))) m = vec3(0.0); m = min(m, vec3(24.0));
 	float k = mix(near_mirror, far_mirror, f) * mix(1.0, 0.72, smudge);
+	// towards the nose the floor clears, so from the chair there is no line where floor meets front glass
+	float front = smoothstep(-27.8, -20.0, lp.z);
 	ALBEDO = vec3(0.0); METALLIC = 0.0; SPECULAR = 0.5 * (1.0 - mirror_on); ROUGHNESS = 0.06 + smudge * 0.10;
 	EMISSION = m * mix(tint * 1.25, vec3(1.0), 0.6) * k * gain * mirror_on + tint * 0.0016 * (0.4 + smudge);
-	ALPHA = clamp(dim + (0.94 - dim) * f * f * 0.75 + smudge * 0.05, 0.0, 0.97);
+	EMISSION *= front;
+	ALPHA = clamp(dim + (0.94 - dim) * f * f * 0.75 + smudge * 0.05, 0.0, 0.97) * front;
 }

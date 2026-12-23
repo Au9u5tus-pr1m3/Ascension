@@ -58,7 +58,7 @@ def node():
         m.solid(rbox(1.5, 3, .2, 0), put((0, 1.5, 1.95)), R=R)
         s_ = m.parts.pop('walls-colonly'); b_ = s_.by['black'].pop(); m.parts['walls-colonly'] = s_; m.parts.setdefault(f'stop_{n}-colonly', Part()).by.setdefault('black', []).append(b_)
     m.solid(Piece([(-2, 0, -2), (2, 0, -2), (2, 0, 2), (-2, 0, 2)], [(0, 1, 2), (0, 2, 3), (0, 2, 1), (0, 3, 2)]))
-    m.add(plate(4.16, 4.16, .08, .1, .01), 'black', (0, 3.08, 0), rot=(90, 0, 0)); m.add(rbox(4.16, .1, 4.16, .01, 1), 'black', (0, -.6, 0)); m.mark('spot_up', (0, H - .10, 0), (-90, 0, 0), energy=2.4, range=4, angle=62, color='#ffe4c4'); m.mark('probe_a', (0, 1.4, 0), size=[4.4, 3.4, 4.4]); fine(indoors(m)).save()
+    m.add(plate(4.16, 4.16, .08, .1, .01), 'black', (0, 3.08, 0), rot=(90, 0, 0)); m.add(rbox(4.16, .1, 4.16, .01, 1), 'black', (0, -.6, 0)); m.mark('spot_up', (0, H - .10, 0), (-90, 0, 0), energy=2.4, range=4, angle=62, color='#ffe4c4'); m.mark('probe_a', (0, 1.4, 0), size=[4.4, 3.4, 4.4]); fine(hush(indoors(m), lambda c, d: (math.hypot(c[0], c[2]) > 1.60 and c[1] > .92) or c[1] > 2.3 or c[1] < -.01)).save()          # niches and dome: lit from inside, no shadows needed
 
 def ell(th, a=1.45, b=1.63, y0=1.05): t = math.radians(th); return np.array([a * math.cos(t), y0 + b * math.sin(t)])
 def hull_bridge():
@@ -77,16 +77,16 @@ def hull_bridge():
         big = q in (0,) or abs(q - 11) < .1 or abs(q - 22) < .1; z = min(max(q, .16), L - .16); m.add(sweep(slim, [p + [0, 0, z] for p in arch]), 'chrome')
         if big:
             m.add(rail([p * [1.02, 1.0, 1] + [0, (p[1] - 1.05) * .03, z] for p in arch], .20, .13, .018, 0), 'graphite'); [m.add(rail([p * [.975, 1, 1] - [0, (p[1] - 1.05) * .035, 0] + [0, 0, z + d] for p in arch], .035, .05, .008, 0), 'gun') for d in (-.075, .075)]
-            for t in np.linspace(T0 + 9, 180 - T0 - 9, 15): c = ell(t); n = -unit([math.cos(math.radians(t)), math.sin(math.radians(t)), 0]); [m.add(_head(.013), 'steel', [c[0] * .975, c[1] - (c[1] - 1.05) * .035, z + d], R=look(n)) for d in ()]; [m.add(_head(.014), 'steel', np.array([c[0], c[1], z]) + n * .058 + [0, 0, d * .0], R=look(n)) for d in (1,)] if False else m.add(_head(.014), 'steel', np.array([c[0] * .995, c[1], z + .104]), R=look((0, 0, 1)))
+            for t in np.linspace(T0 + 9, 180 - T0 - 9, 15): c = ell(t); n = -unit([math.cos(math.radians(t)), math.sin(math.radians(t)), 0]); m.add(_head(.014), 'steel', np.array([c[0] * .995, c[1], z + .104]), R=look((0, 0, 1)))
         for s in (-1, 1):                                       # feet of the ribs, clasped to the sill
             f = F(m, (s * 1.395, .60, z), rot=(0, -90 * s, 0)); f.add(prism(octo(.13 if not big else .30, .15, .03), .08, .010, 3), 'pale' if big else 'gun'); f.add(_head(.016), 'chrome', (0, .0, .040), R=LZ)
     for t in (33,):
         for s in (-1, 1): c = ell(t); n = -unit([math.cos(math.radians(t)) / 1.45 * s, math.sin(math.radians(t)) / 1.63, 0]); m.add(extrude(barprof(.62), (c[0] * s, c[1], .16), (c[0] * s, c[1], L - .16), n), 'chrome')
     # ---- the spine overhead: ducts, a rack of cable, and a line of soft light
     for z0 in np.arange(.02, L - .1, 2.2):
-        z = z0 + 1.1; mt = 'pale' if int(z0 / 2.2) % 3 == 1 else 'graphite'; m.add(prism([(-.20, 2.475), (.20, 2.475), (.33, 2.56), (.36, 2.66), (.30, 2.80), (-.30, 2.80), (-.36, 2.66), (-.33, 2.56)], 2.17, .014, 3), 'graphite', (0, 0, z)); m.add(rail([(0, 2.472, z - .95), (0, 2.472, z + .95)], .17, .014, .004, 0), 'dark'); m.add(rail([(0, 2.465, z - .90), (0, 2.465, z + .90)], .014, .008, .002, 0), 'glow_lamp') if False else None
+        z = z0 + 1.1; mt = 'pale' if int(z0 / 2.2) % 3 == 1 else 'graphite'; m.add(prism([(-.20, 2.475), (.20, 2.475), (.33, 2.56), (.36, 2.66), (.30, 2.80), (-.30, 2.80), (-.36, 2.66), (-.33, 2.56)], 2.17, .014, 3), 'graphite', (0, 0, z)); m.add(rail([(0, 2.472, z - .95), (0, 2.472, z + .95)], .17, .014, .004, 0), 'dark')
         for s in (-1, 1): f = F(m, (s * .345, 2.60, z), R=rotm(0, 90 * s, 0) @ rotm(24, 0, 0)); f.panel(1.10, .10, (-.35, .0, .002), mat=mt, t=.010, c=.02); f.vent(.44, .07, (.62, 0, .004), n=4)
-        for s in (-1, 1): m.add(rail([(s * .125, 2.470, z - .98), (s * .125, 2.470, z + .98)], .012, .008, .002, 0), 'glow_amber' if False else 'steel')
+        for s in (-1, 1): m.add(rail([(s * .125, 2.470, z - .98), (s * .125, 2.470, z + .98)], .012, .008, .002, 0), 'steel')
         [m.add(_head(.010), 'steel', (s * .165, 2.474, z + d), rot=(180, 0, 0)) for s in (-1, 1) for d in (-.95, 0, .95)]
         u = F(m, (0, 2.462, z), R=rotm(90, 0, 0)); u.panel(.15, .62, (0, .55, 0), mat=mt, t=.010, c=.02); u.add(quad(.10, .30), 'scr_level', (0, -.30, .010), rot=(0, 0, 90)) if int(z0 / 2.2) % 3 == 0 else u.panel(.15, .62, (0, -.55, 0), mat='graphite', t=.010, c=.02)
     for x, rr, mt in ((-.42, .024, 'brass'), (.42, .024, 'copper'), (-.475, .014, 'rubber'), (.475, .016, 'steel')): y = ell(math.degrees(math.acos(min(1, abs(x) / 1.45))))[1] - .055; m.add(tube([(x, y, .1), (x, y, L - .1)], rr, 12, 0), mt); [m.add(rbox(.07, .014, .035, .004, 1), 'gun', (x, y - rr * .2, z)) for z in np.arange(1.1, L, 2.2)]
@@ -110,7 +110,7 @@ def hull_bridge():
         m.add(rail([(-.835, -.05, z + d * .06), (-.835, 1.715, z + d * .06), (-.51, 2.205, z + d * .06), (.51, 2.205, z + d * .06), (.835, 1.715, z + d * .06), (.835, -.05, z + d * .06)], .05, .035, .008, .18, 6), 'steel')
     for i, z in enumerate(np.arange(1.1, 21.5, 3.3)): m.lamp(((-1) ** i * .822, .215, z), 90 * (-1) ** i, w=.15, h=.060)
     for z in (5.5, 16.5): m.add(lathe([(0, 0), (.060, 0), (.072, .012), (.072, .05), (0, .05)][::1], 28, .004), 'gun', (0, 2.44, z)); m.add(lathe([(.05, .0), (0, -.004)], 28, 0), 'glow_lamp', (0, 2.438, z), rot=(0, 0, 0)); m.mark('spot_' + 'ab'[z > 9], (0, 2.42, z), (-90, 0, 0), energy=1.6, range=4, angle=62, color='#ffe2c0', fog=.2)
-    m.mark('probe_a', (0, 1.3, 11), size=[4, 4, 23]); finish(m, 4.4)
+    m.mark('probe_a', (0, 1.3, 11), size=[4, 4, 23]); finish(hush(m, lambda c, d: c[1] < .02 or c[1] > 2.2 or (d[0] < .10 and c[1] < .62)), 4.4)
 
 def core_bridge():
     """A grating hung through the ship's core. Great rings carry it; machines stand in the dark on both sides, and far below a barrel of light turns the shaft amber."""
@@ -128,10 +128,10 @@ def core_bridge():
         for i, z in enumerate(np.arange(2.2 if s > 0 else 4.4, 21, 4.4)): m.add(prism(octo(.24, .17, .03), .05, .008), 'gun', (s * .812, .17, z), rot=(0, 90, 0)); m.lamp((s * .795, .17, z), 90 * s, w=.14, h=.07)
     R0 = 3.42; CY = .62                                      # five great rings, one inside the next as you look along
     for k, z in enumerate((3.62, 7.1, 11.0, 14.9, 18.38)):
-        c = np.array([0, CY, z]); m.mark(f'omni_ring{k + 1}', (0, 3.05, z), energy=.55, range=4.4, color='#ffc892'); lf = F(m, (0, CY + R0 - .20, z), R=rotm(90, 0, 0)); lf.add(plate(.46, .16, .04, .03, .008), 'gun'); lf.add(rbox(.34, .05, .012, .003, 1), 'glow_lamp', (0, 0, .020)); m.add(loop_lathe([(R0 - .15, -.17), (R0 + .20, -.17), (R0 + .20, .17), (R0 - .15, .17)], 88, .024, n=1), 'graphite', c, R=LZ); m.add(loop_lathe([(R0 - .20, -.075), (R0 - .14, -.075), (R0 - .14, .075), (R0 - .20, .075)], 88, .012, n=1), 'steel', c, R=LZ); [m.add(hoop(R0 - .135, .016, .020, 88), 'brass', c + [0, 0, d], R=LZ) for d in (-.125, .125)]
+        c = np.array([0, CY, z]); (m.mark(f'omni_ring{k + 1}', (0, 3.05, z), energy=.75, range=5.2, color='#ffc892') if k % 2 == 0 else None); lf = F(m, (0, CY + R0 - .20, z), R=rotm(90, 0, 0)); lf.add(plate(.46, .16, .04, .03, .008), 'gun'); lf.add(rbox(.34, .05, .012, .003, 1), 'glow_lamp', (0, 0, .020)); m.add(loop_lathe([(R0 - .15, -.17), (R0 + .20, -.17), (R0 + .20, .17), (R0 - .15, .17)], 88, .024, n=1), 'graphite', c, R=LZ); m.add(loop_lathe([(R0 - .20, -.075), (R0 - .14, -.075), (R0 - .14, .075), (R0 - .20, .075)], 88, .012, n=1), 'steel', c, R=LZ); [m.add(hoop(R0 - .135, .016, .020, 88), 'brass', c + [0, 0, d], R=LZ) for d in (-.125, .125)]
         for i in range(24):
             a = (i + .5) / 24 * tau; u = np.array([math.cos(a), math.sin(a), 0]); Rf = np.column_stack([np.cross(UP * 0 + [0, 0, 1.], -u), [0, 0, 1.], -u])
-            if i % 3 == 1: m.add(prism(octo(.30, .30, .05), .05, .010), 'pale' if i % 2 else 'gun', c + u * (R0 - .155), R=Rf); [m.add(_head(.017), 'steel', c + u * (R0 - .182) + Rf @ [x, y, 0], R=look(-u)) for x in (-.10, .10) for y in (-.10, .10)]
+            if i % 3 == 1: m.add(prism(octo(.30, .30, .05), .05, .010), 'pale' if i % 2 else 'graphite', c + u * (R0 - .155), R=Rf); [m.add(_head(.017), 'steel', c + u * (R0 - .182) + Rf @ [x, y, 0], R=look(-u)) for x in (-.10, .10) for y in (-.10, .10)]
             else: [m.add(_head(.014), 'steel', c + u * (R0 - .15) + [0, 0, d], R=look(-u)) for d in (-.11, .11)]
         for s in (-1, 1): m.add(rail([c + [s * 3.18, -1.10 - CY + .62, 0], (s * 1.6, -.62, z), (s * .74, -.50, z)], .10, .14, .016, .30, 6), 'graphite'); m.piston((s * 2.95, -1.75, z), (s * .95, -.60, z), .060, rod='chrome')
         m.add(rail([(-.86, -.50, z), (.86, -.50, z)], .12, .12, .014, 0), 'graphite')
@@ -150,7 +150,7 @@ def core_bridge():
             [m.add(tube([o + [math.cos(a) * R * .88, -6.4, math.sin(a) * R * .88], o + [math.cos(a) * R * .88, 4.6, math.sin(a) * R * .88]], .032, 10, 0), 'copper') for a in np.linspace(0, tau, 7, endpoint=False)]
         else:                                                # a column with light behind its slats
             m.add(lathe([(R * .80, -7), (R * .80, 4.9)], 28, 0), 'glow_amber', o); n = 14
-            for i in range(n): a = (i + .5) / n * tau; m.add(rail([o + [math.cos(a) * R * .92, -7, math.sin(a) * R * .92], o + [math.cos(a) * R * .92, 4.9, math.sin(a) * R * .92]], tau * R * .92 / n * .80, .10, .014, 0), 'graphite') if False else m.add(rbox(.11, 11.9, tau * R * .92 / n * .84, .014), 'graphite', o + [math.cos(a) * R * .92, -1.05, math.sin(a) * R * .92], rot=(0, -math.degrees(a), 0))
+            for i in range(n): a = (i + .5) / n * tau; m.add(rbox(.11, 11.9, tau * R * .92 / n * .84, .014), 'graphite', o + [math.cos(a) * R * .92, -1.05, math.sin(a) * R * .92], rot=(0, -math.degrees(a), 0))
             for y in np.arange(-6.4, 4.8, 1.60): flange(y, R * 1.12, 'gun' if int(y * 3) % 2 else 'steel')
     for x, z, kind, R in ((2.45, 5.35, 'tank', .52), (-2.45, 5.35, 'coil', .46), (2.45, 9.05, 'glow', .42), (-2.45, 9.05, 'fins', .54), (2.45, 12.95, 'fins', .54), (-2.45, 12.95, 'glow', .42), (2.45, 16.65, 'coil', .46), (-2.45, 16.65, 'tank', .52)): column(x, z, kind, R)
     for i in range(30):                                      # the crowd behind them
@@ -176,8 +176,8 @@ def core_bridge():
         for a, b, e, h in ((-5.9, -1.24, -7.8, 5.1), (1.24, 5.9, -7.8, 5.1), (-1.24, 1.24, 2.66, 5.1), (-1.24, 1.24, -7.8, -.30)): m.add(plate(b - a, h - e, .06, .02, .008), 'dark', ((a + b) / 2, (e + h) / 2, z))
     portal(m, 0, 1); portal(m, L, -1)
     m.add(rbox(12, .1, L, .02, 1), 'black', (0, -7.8, L / 2)); m.add(rbox(12, .1, L, .02, 1), 'dark', (0, 5.1, L / 2)); [m.mark(f'omni_deep{i}', (s * 1.7, -4.0, z), energy=2.4, range=6.5, color='#ff9a4a') for i, (s, z) in enumerate([(1, 4), (-1, 11), (1, 18)])]
-    for n_, at_, to in (('spot_a', (0, 4.4, 5.4), (.9, -2, 8.4)), ('spot_b', (0, 4.4, 16.6), (-.9, -2, 13.6))): aim(m, n_, at_, to, energy=3, range=11, angle=42); d = unit(np.subtract(to, at_)); m.add(lathe([(0, -.14), (.05, -.14), (.06, -.12), (.06, -.03), (.085, .02), (.085, .05), (.075, .05), (.07, .015), (0, .015)], 32, .004), 'gun', at_, R=look(d)); m.add(lathe([(.066, 0), (0, .004)], 28, 0), 'glow_lamp', np.asarray(at_) + d * .022, R=look(d))
-    m.mark('probe_a', (0, 0, 11), size=[12, 13, 22]); finish(indoors(m), 4.4)
+    for n_, at_, to in (('spot_a', (0, 4.4, 5.4), (.9, -2, 8.4)), ('spot_b', (0, 4.4, 16.6), (-.9, -2, 13.6))): aim(m, n_, at_, to, energy=3, range=11, angle=42, shadow=1 if n_ == 'spot_a' else 0); d = unit(np.subtract(to, at_)); m.add(lathe([(0, -.14), (.05, -.14), (.06, -.12), (.06, -.03), (.085, .02), (.085, .05), (.075, .05), (.07, .015), (0, .015)], 32, .004), 'gun', at_, R=look(d)); m.add(lathe([(.066, 0), (0, .004)], 28, 0), 'glow_lamp', np.asarray(at_) + d * .022, R=look(d))
+    m.mark('probe_a', (0, 0, 11), size=[12, 13, 22]); finish(hush(indoors(m), lambda c, d: abs(c[0]) > 1.75 or c[1] < -.7 or c[1] > 2.9), 4.4)          # the shaft stays without shadows: only the walk throws them
 
 def approach():
     """The short way to the bridge: machinery to starboard, the glass lift to port, and the doors to the glass ahead."""
@@ -215,5 +215,5 @@ def approach():
         m.add(rbox(.024, 2.26, .10, .008), 'rubber', (s * .012, 1.14, .16)); m.body()
     P = [(-1.0, -.05, .30), (-1.0, 1.95, .30), (-.62, 2.42, .30), (.62, 2.42, .30), (1.0, 1.95, .30), (1.0, -.05, .30)]; m.add(rail(P, .16, .24, .022, .1, 4), 'graphite'); m.add(rail([(x * .895, y - (.10 if y > 1 else 0), .385) for x, y, z in P], .05, .03, .008, .09, 4), 'steel'); m.add(rail([(x * .925, y - (.07 if y > 1 else 0), .392) for x, y, z in P], .010, .010, .002, .09, 4), 'glow_amber'); m.add(rail([(x * 1.14, y + (.10 if y > 1 else 0), .34) for x, y, z in P], .24, .10, .014, .1, 4), 'dark')
     for s in (-1, 1): f = F(m, (s * 1.0, 0, .382)); f.panel(.15, .50, (0, 1.32, 0), mat='pale', c=.03); f.panel(.15, .34, (0, .70, 0), mat='graphite', c=.03); [f.add(_head(.014), 'steel', (0, y, 0), R=LZ) for y in (.42, .96, 1.68)]
-    m.mark('use_lift', (-.55, 0, 3.0), (0, 90, 0)); m.mark('lift_pad', c); m.mark('spot_a', (-1.75, 3.4, 3.0), (-90, 0, 0), energy=3, range=5, angle=40); aim(m, 'spot_b', (.0, 3.1, 2.2), (0, .9, .2), energy=1.6, range=4.2, angle=40, color='#ffdcb4', fog=.3); m.mark('probe_a', (-.5, 1.5, 3), size=[5, 4, 6.4]); finish(indoors(m), 3.0)
+    m.mark('use_lift', (-.55, 0, 3.0), (0, 90, 0)); m.mark('lift_pad', c); m.mark('spot_a', (-1.75, 3.4, 3.0), (-90, 0, 0), energy=3, range=5, angle=40); aim(m, 'spot_b', (.0, 3.1, 2.2), (0, .9, .2), energy=1.6, range=4.2, angle=40, color='#ffdcb4', fog=.3); m.mark('probe_a', (-.5, 1.5, 3), size=[5, 4, 6.4]); finish(hush(indoors(m), lambda c, d: c[1] > 2.45 or c[1] < -.05 or abs(c[0]) > 1.6), 3.0)
 for w in which: globals()[w]()
