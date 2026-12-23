@@ -63,6 +63,21 @@ public partial class SaveTour : Node
     }
 }
 
+/// <summary>"--pkeys 1" presses the keys of the prologue the way a person would: stop it, start it, captions off and on, then hold Escape to leave.</summary>
+public partial class FilmKeys : Node
+{
+    static void Key(Godot.Key k, bool down) => Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = k, Keycode = k, Pressed = down });
+    async Task Tap(Godot.Key k) { Key(k, true); await Drive.Wait(this, 0.08); Key(k, false); await Drive.Wait(this, 0.1); }
+    public override async void _Ready()
+    {
+        ProcessMode = ProcessModeEnum.Always; await Drive.Wait(this, 4); Director.I.StartNew(); await Drive.Until(this, () => Prologue.Now is { Rolling: true }, 40, "the film to roll"); await Drive.Wait(this, 3); if (Prologue.Now is not { } p) { Drive.Finish(this, "PROBLEM: no film"); return; }
+        await Tap(Godot.Key.Space); double b = p.T; await Drive.Wait(this, 1.2); double c = p.T; await Drive.Cap(this, "film_paused"); Drive.Log($"space stops it: {c - b:0.00}s went by" + (c - b < 0.05 ? " ok" : " PROBLEM"));
+        await Tap(Godot.Key.Space); await Drive.Wait(this, 1.2); Drive.Log($"space starts it: {p.T - c:0.00}s went by" + (p.T - c > 0.8 ? " ok" : " PROBLEM")); bool s0 = p.Subs; await Tap(Godot.Key.C); bool s1 = p.Subs; await Tap(Godot.Key.C); Drive.Log($"C turns captions {s0}, {s1}, {p.Subs}" + (s0 && !s1 && p.Subs ? " ok" : " PROBLEM"));
+        await Tap(Godot.Key.Escape); await Drive.Wait(this, 0.6); Drive.Log($"a short Escape does nothing: {Prologue.Now == p}" + (Prologue.Now == p ? " ok" : " PROBLEM")); Key(Godot.Key.Escape, true); await Drive.Wait(this, 0.6); await Drive.Cap(this, "film_skip"); await Drive.Wait(this, 1.2); Key(Godot.Key.Escape, false);
+        bool there = await Drive.Until(this, () => ArkScene.I != null && Ark.I is { Here: not "" } && !Director.I.Busy, 40, "the ship"); Drive.Finish(this, $"holding Escape leaves the film: {there}, stage {Game.I.Stage}. FILM KEYS DONE");
+    }
+}
+
 /// <summary>"--loop 8" begins a new game again and again, prologue and all, to catch anything that only goes wrong now and then.</summary>
 public partial class LoopTest : Node
 {
@@ -91,7 +106,7 @@ public partial class UiTour : Node
         foreach (var to in Ark.Map.Where(s => s.Id != "node" && !s.Key.StartsWith("bridge") && !s.Key.StartsWith("core") && s.Key != "cabin_passage" && s.Key != "approach").Select(s => s.Key))
         { ShipMap.Ride(to); await Drive.Wait(this, 3.6); var p = Noah.I.GlobalPosition; await Drive.Wait(this, 0.4); bool ok = (Ark.I.Here == to || (to, Ark.I.Here) is ("crown", "approach") or ("cabin", "cabin_passage") or ("waking_pod", "S1")) && Noah.I.IsOnFloor() && Noah.I.HasControl; Drive.Log($"sled to {to}: at {Ark.I.Here}, {p:0.00}, floor {Noah.I.IsOnFloor()}" + (ok ? " ok" : " PROBLEM")); if (Shot.I.Arg("ui") == "2") await Drive.Cap(this, "stop_" + to); }
         await Drive.Tap(this, "outside"); await Drive.Wait(this, 3); Drive.Log($"outside {Outside.I!.On}" + (Outside.I.On ? " ok" : " PROBLEM")); await Drive.Cap(this, "outside"); Drive.Mouse(new Vector2(700, -60)); await Drive.Wait(this, 1.2); await Drive.Cap(this, "outside_b"); await Drive.Tap(this, "outside"); await Drive.Wait(this, 2); Drive.Log($"back inside {!Outside.I.On}, walks {Noah.I.HasControl}");
-        await Drive.Tap(this, "menu"); await Drive.Wait(this, 1); Drive.Log($"paused {GetTree().Paused}" + (GetTree().Paused ? " ok" : " PROBLEM")); await Drive.Cap(this, "pause"); await Drive.Tap(this, "back"); await Drive.Tap(this, "use"); await Drive.Wait(this, 0.8); await Drive.Cap(this, "pause_settings"); await Drive.Tap(this, "menu"); await Drive.Wait(this, 0.6); Drive.Log($"paused {GetTree().Paused}, walks {Noah.I.HasControl}" + (GetTree().Paused ? " PROBLEM" : " ok"));
+        await Drive.Tap(this, "menu"); await Drive.Wait(this, 1); Drive.Log($"paused {GetTree().Paused}" + (GetTree().Paused ? " ok" : " PROBLEM")); await Drive.Cap(this, "pause"); await Drive.Tap(this, "back"); await Drive.Tap(this, "use"); await Drive.Wait(this, 0.8); await Drive.Cap(this, "pause_settings"); await Drive.Tap(this, "menu"); await Drive.Wait(this, 0.6); await Drive.Tap(this, "menu"); await Drive.Wait(this, 0.8); await Drive.Tap(this, "back"); await Drive.Tap(this, "back"); await Drive.Tap(this, "use"); await Drive.Wait(this, 0.9); await Drive.Cap(this, "pause_controls"); await Drive.Tap(this, "menu"); await Drive.Wait(this, 0.6); Drive.Log($"paused {GetTree().Paused}, walks {Noah.I.HasControl}" + (GetTree().Paused ? " PROBLEM" : " ok"));
         double walked = Noah.I.Walked; Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.W, Pressed = true }); await Drive.Wait(this, 1.2); Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.W, Pressed = false }); Drive.Log($"W walks {Noah.I.Walked - walked:0.0} m" + (Noah.I.Walked - walked > 0.8 ? " ok" : " PROBLEM"));
         Drive.Finish(this, "UI TOUR DONE");
     }

@@ -11,6 +11,7 @@ namespace Ascension;
 public partial class Prologue : Node3D
 {
     public const double Black = 0.8, Dry = 120.4, End = 132.4, Total = 133.0;
+    internal static Prologue? Now; internal double T => _t; internal bool Rolling => _run && !_done; internal bool Subs => _subs;
     internal static float SkipHold; internal static bool PausedNow, Waiting;
     readonly ProFrame _f = new(); ProFilm _film = null!; AudioStreamPlayer _sound = null!; List<ProShot3> _shots = null!; readonly List<(double a, double b, string s)> _cues = new();
     double _t; int _shot = -2; string _cap = ""; bool _run, _paused, _done, _subs = true; double[]? _sheet; int _sheetAt, _sheetWait; string _sheetPath = "";
@@ -155,7 +156,8 @@ public partial class Prologue : Node3D
         if (Shot.I.Args.ContainsKey("after")) GetTree().Root.AddChild(new ProAfter());
         Director.I.AfterPrologue();
     }
-    public override void _ExitTree() { Game.I.HoldClock = false; Hud.I.Clean = false; PKit.Reset(); ProPeople.Reset(); }
+    public override void _EnterTree() => Now = this;
+    public override void _ExitTree() { if (Now == this) Now = null; Game.I.HoldClock = false; Hud.I.Clean = false; PKit.Reset(); ProPeople.Reset(); }
 }
 
 /// <summary>"--at 131 --mute 1 --after name" checks the hand-over: it waits for the next scene, then photographs it and writes down where the player ended up.</summary>

@@ -8,7 +8,7 @@ public partial class Boot : Node
     public override void _Ready()
     {
         if (Shot.I.Args.ContainsKey("idle")) return;
-        if (Shot.I.Arg("saves") != "") GetTree().Root.CallDeferred(Node.MethodName.AddChild, new SaveTour()); if (Shot.I.Arg("perf") != "") GetTree().Root.CallDeferred(Node.MethodName.AddChild, new PerfTour()); if (Shot.I.Arg("loop") != "") GetTree().Root.CallDeferred(Node.MethodName.AddChild, new LoopTest()); if (Shot.I.Arg("ui") != "") GetTree().Root.CallDeferred(Node.MethodName.AddChild, new UiTour());
+        if (Shot.I.Arg("saves") != "") GetTree().Root.CallDeferred(Node.MethodName.AddChild, new SaveTour()); if (Shot.I.Arg("perf") != "") GetTree().Root.CallDeferred(Node.MethodName.AddChild, new PerfTour()); if (Shot.I.Arg("pkeys") != "") GetTree().Root.CallDeferred(Node.MethodName.AddChild, new FilmKeys()); if (Shot.I.Arg("loop") != "") GetTree().Root.CallDeferred(Node.MethodName.AddChild, new LoopTest()); if (Shot.I.Arg("ui") != "") GetTree().Root.CallDeferred(Node.MethodName.AddChild, new UiTour());
         var s = Shot.I.Arg("scene");
         Director.I.Goto(s != "" ? "res://" + s : "res://scenes/title.tscn", 0f, 1.5f);
     }

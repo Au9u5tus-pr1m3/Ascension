@@ -45,7 +45,7 @@ public partial class ArkModule : Node3D
     public override void _Ready()
     {
         var path = $"res://assets/models/ark/{Id}.glb";
-        var p = ResourceLoader.Exists(path) ? Keep.Load<PackedScene>(path) : null;
+        Shot.Doing = "building " + Id; var p = ResourceLoader.Exists(path) ? Keep.Load<PackedScene>(path) : null;
         if (p != null)
         {
             Model = p.Instantiate<Node3D>(); AddChild(Model); Mats.Dress(Model); Index(Model);

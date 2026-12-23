@@ -7,7 +7,7 @@ namespace Ascension;
 public partial class Outside : Node3D
 {
     public static Outside? I { get; private set; } public bool On { get; private set; }
-    Camera3D _cam = null!; float _yaw = 0.7f, _pitch = 0.16f, _dist = 270, _want = 240, _idle; Camera3D? _back; bool _busy, _clean;
+    Camera3D _cam = null!; float _yaw = 0.7f, _pitch = 0.16f, _dist = 325, _want = 295, _idle; Camera3D? _back; bool _busy, _clean;
     public override void _EnterTree() => I = this; public override void _ExitTree() { if (I == this) I = null; }
     public override void _Ready() { _cam = new Camera3D { Fov = 48, Near = 0.5f, Far = 120000 }; AddChild(_cam); }
     static bool Can => Game.I.Stage is > Stage.FirstWalk and not (Stage.Launch or Stage.Braking or Stage.Crossing or Stage.ReturnCrossing) || (Game.I.Stage is Stage.Launch or Stage.Braking && !Hud.I.Clean);

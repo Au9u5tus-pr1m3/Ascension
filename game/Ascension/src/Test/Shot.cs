@@ -14,7 +14,21 @@ public partial class Shot : Node
     public static Shot I { get; private set; } = null!;
     public Dictionary<string, string> Args { get; } = new();
     public bool Active => Args.ContainsKey("shot") || Args.ContainsKey("play") || Args.ContainsKey("views");
-    int _child = -1; double _look; System.Diagnostics.Process? _parent; double _t, _next, _dieAt; int _n; Camera3D? _cam; readonly System.Text.StringBuilder _log = new(); ulong _t0;
+    int _child = -1, _again = 1, _nth; double _childDie; string _exe = ""; string[] _exeArgs = []; double _look; System.Diagnostics.Process? _parent; double _t, _next, _dieAt; int _n; Camera3D? _cam; readonly System.Text.StringBuilder _log = new(); ulong _t0;
+
+    /// <summary>What the game is busy with, for the watcher: if the picture ever freezes in a test, this says where.</summary>
+    public static volatile string Doing = "starting"; static long _beat;
+    void Watch(string to)
+    {
+        var t = new System.Threading.Thread(() =>
+        {
+            long last = -1; int still = 0; while (true)
+            {
+                System.Threading.Thread.Sleep(1000); long b = System.Threading.Interlocked.Read(ref _beat); if (b != last) { last = b; still = 0; continue; }
+                if (++still is 8 or 30 or 90) try { File.AppendAllText(to, $"{DateTime.Now:HH:mm:ss} no new frame for {still}s, after {b} frames. Busy with: {Doing}\n"); } catch { }
+            }
+        }) { IsBackground = true, Name = "watcher" }; t.Start();
+    }
 
     public override void _EnterTree()
     {
@@ -22,6 +36,12 @@ public partial class Shot : Node
         var a = OS.GetCmdlineUserArgs().ToList();
         if (a.Count == 0 && Godot.FileAccess.FileExists("res://autotest.txt")) a = Godot.FileAccess.GetFileAsString("res://autotest.txt").Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).ToList();
         for (int i = 0; i < a.Count; i++) if (a[i].StartsWith("--")) Args[a[i][2..]] = i + 1 < a.Count && !a[i + 1].StartsWith("--") ? a[++i] : "1";
+        if (Args.TryGetValue("kill", out var old))
+        {
+            // stop a game that an earlier test of ours started and that no longer answers
+            try { using var z = System.Diagnostics.Process.GetProcessById(int.Parse(old)); if (z.ProcessName.StartsWith("Ascension")) { z.Kill(); GD.Print($"[shot] stopped {z.ProcessName} {old}"); } else GD.Print($"[shot] {old} is {z.ProcessName}, not ours"); } catch (Exception e) { GD.Print($"[shot] {old}: {e.Message}"); }
+            Args.Clear(); Args["idle"] = "1"; GetTree().CallDeferred(SceneTree.MethodName.Quit); return;
+        }
         if (Args.TryGetValue("exe", out var exe))
         {
             // try the finished, exported game (or "--exe self": this same project) as our own child, wait for it, and end when it does.
@@ -29,9 +49,11 @@ public partial class Shot : Node
             var here = ProjectSettings.GlobalizePath("res://"); var data = Path.GetFullPath(here + Arg("data", "../test_data")); Directory.CreateDirectory(data); OS.SetEnvironment("APPDATA", data);
             var c = new List<string>(); if (exe == "self") c.AddRange(new[] { "--path", here }); c.AddRange(new[] { "--log-file", here + "captures/game.log", "--" });
             for (int i = 0; i < a.Count; i++) { if (a[i] is "--exe" or "--data") { i++; continue; } c.Add(a[i]); } c.AddRange(new[] { "--out", here + "captures", "--parent", System.Environment.ProcessId.ToString() });
-            _child = OS.CreateProcess(exe == "self" ? OS.GetExecutablePath() : here + exe, c.ToArray()); GD.Print($"[shot] started {exe} as {_child}"); Args.Clear(); Args["idle"] = "1"; _t0 = Time.GetTicksMsec(); return;
+            _again = int.Parse(Arg("starts", "1")); int si = c.IndexOf("--starts"); if (si >= 0) c.RemoveRange(si, 2); _exe = exe == "self" ? OS.GetExecutablePath() : here + exe; _exeArgs = c.ToArray(); if (_again > 1) File.WriteAllText(here + "captures/starts.log", "");
+            _child = OS.CreateProcess(_exe, _exeArgs); GD.Print($"[shot] started {exe} as {_child}"); Args.Clear(); Args["idle"] = "1"; _t0 = Time.GetTicksMsec(); _childDie = F(a.SkipWhile(x => x != "--max").Skip(1).FirstOrDefault() ?? "170") + 30; return;
         }
         if (Args.TryGetValue("parent", out var par)) try { _parent = System.Diagnostics.Process.GetProcessById(int.Parse(par)); } catch { GetTree().Quit(); }
+        if (Args.ContainsKey("play")) Watch(Arg("out") is { Length: > 0 } wo ? wo + "/frozen.log" : ProjectSettings.GlobalizePath("res://captures/frozen.log"));
         _dieAt = Args.ContainsKey("gpu") || Args.ContainsKey("play") || Args.ContainsKey("shot") || Args.ContainsKey("views") ? F(Arg("max", "170")) : 0;
         Gfx.ShotMode = (Args.ContainsKey("shot") || Args.ContainsKey("views")) && !Args.ContainsKey("gpu");
         if (Args.TryGetValue("haste", out var h)) Say.Haste = F(h);
@@ -60,7 +82,17 @@ public partial class Shot : Node
 
     public override void _Process(double delta)
     {
-        if (_child > 0 && !OS.IsProcessRunning(_child)) { _child = -1; GD.Print("[shot] the exported game has closed"); GetTree().Quit(); return; }
+        System.Threading.Interlocked.Increment(ref _beat); if (_child > 0 && (Time.GetTicksMsec() - _t0) / 1000.0 > _childDie) { OS.Kill(_child); GD.Print("[shot] the game did not answer any more and was stopped"); }
+        if (_child > 0 && !OS.IsProcessRunning(_child))
+        {
+            _child = -1; var cap = ProjectSettings.GlobalizePath("res://captures/"); if (_exeArgs.Length > 0 && _nth + _again > 1)
+            {
+                // "--starts 12": open and close the game again and again, and write down how each time went
+                _nth++; string end = "closed without a word"; try { end = File.ReadAllLines(cap + "play.log").LastOrDefault(l => l.Trim() != "") ?? end; File.WriteAllText(cap + "play.log", ""); } catch { } File.AppendAllText(cap + "starts.log", $"{DateTime.Now:HH:mm:ss} start {_nth}: {(Time.GetTicksMsec() - _t0) / 1000.0:0}s, {end.Trim()}\n");
+                if (--_again > 0) { _t0 = Time.GetTicksMsec(); _child = OS.CreateProcess(_exe, _exeArgs); return; } File.WriteAllText(cap + "play.log", "STARTS DONE");
+            }
+            GD.Print("[shot] the exported game has closed"); GetTree().Quit(); return;
+        }
         // stopping the run that started this game stops this game too
         if (_parent != null && (_look += delta) > 0.5) { _look = 0; if (_parent.HasExited) { SaveLog("res://captures/play.png"); GetTree().Quit(); return; } }
         // a review run never outlives its welcome on Praj's PC

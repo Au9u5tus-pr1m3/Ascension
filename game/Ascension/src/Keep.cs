@@ -17,7 +17,7 @@ public static class Keep
     public static T? Load<T>(string path) where T : class
     {
         if (_all.TryGetValue(path, out var had) && GodotObject.IsInstanceValid(had)) return had as T;
-        if (GD.Load<Resource>(path) is not { } r) return null;
+        var was = Shot.Doing; Shot.Doing = "reading " + path; var got = GD.Load<Resource>(path); Shot.Doing = was; if (got is not { } r) return null;
         _all[path] = r; (path.Contains("/prologue/") ? _film : _ship).Add(r); return r as T;
     }
 
@@ -29,7 +29,7 @@ public static class Keep
     {
         for (int k = 0; k < 2; k++)
         {
-            Broom.Done = false; Broom.Drop(); GC.Collect(); var t = Time.GetTicksMsec();
+            Shot.Doing = "sweeping " + k; Broom.Done = false; Broom.Drop(); GC.Collect(); Shot.Doing = "waiting for the broom " + k; var t = Time.GetTicksMsec();
             do await n.ToSignal(n.GetTree(), SceneTree.SignalName.ProcessFrame); while (!Broom.Done && Time.GetTicksMsec() - t < 1500);
         }
     }

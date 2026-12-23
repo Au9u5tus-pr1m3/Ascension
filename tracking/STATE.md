@@ -6,7 +6,7 @@
 
 ## In the build
 - Title, settings, saving and carrying on, pause.
-- Prologue as a 3D film (2 min 20 s), with captions, pause and skip.
+- Prologue as a 3D film (2 min 13 s), with captions, pause and skip.
 - Waking in the pod, the walk to the glass bridge, the moving chair, the ear in the crown, choosing the gate and the burn, launch, the cruise, time speed, sleep.
 - The whole ship on foot: 20 stops on one map, 38 crawlers, the sled, the optional view from outside.
 - Six jobs by hand: switchgear, gyroscope, fibre arch, hangar, airlock, heat exchange.

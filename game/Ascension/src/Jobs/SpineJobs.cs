@@ -75,7 +75,7 @@ public partial class GyroJob : JobStation
     {
         float u = s.U; for (int i = 0; i < 3; i++) { var prev = OnScreen(Bead(i, _at[i] - 0.34f)); for (int k = -16; k <= 17; k++) { var q = OnScreen(Bead(i, _at[i] + k * 0.02f)); if (prev is { } a && q is { } b) s.DrawLine(a, b, Hud.Amber with { A = (_on == i || _drag == i ? 0.75f : 0.35f) * (1 - Mathf.Abs(k) / 18f) }, 4 * u, true); prev = q; } if (OnScreen(Bead(i, _at[i])) is { } p) { s.DrawCircle(p, (_drag == i ? 12 : 9) * u, Hud.Amber); s.Ring(p, _on == i || _drag == i ? 24 : 17, Hud.Amber with { A = 0.8f }, 2); } }
         var names = new[] { "Outer ring", "Middle ring", "Inner ring" }; float w = 230 * u, x0 = s.Size.X / 2 - 1.5f * w - 40 * u, y = s.Size.Y - 150 * u; for (int i = 0; i < 3; i++) { float x = x0 + i * (w + 40 * u); var c = _w[i] < 0.05f ? Hud.Pale : Hud.Amber; Vector2? pv = null; for (int k = 0; k < 160; k += 2) { var q = new Vector2(x + k / 160f * w, y - _trace[i, (_head + 1 + k) % 160] * 34 * u); if (pv is { } a) s.DrawLine(a, q, c with { A = 0.25f + 0.65f * k / 160f }, 1.8f * u, true); pv = q; } s.Left(new Vector2(x, y + 52 * u), names[i], 17, _drag == i ? Hud.Amber : Hud.Dim); s.Left(new Vector2(x + w - 60 * u, y + 52 * u), _w[i] < 0.05f ? "still" : $"{_w[i] * 100:0}%", 17, c, Hud.Mono); }
-        if (_used) s.Centre(new Vector2(s.Size.X / 2, s.Size.Y - 88 * u), "E to leave it as it is", 16, Hud.Dim);
+        if (_used) s.Centre(new Vector2(s.Size.X / 2, s.Size.Y - 54 * u), "E to leave it as it is", 16, Hud.Dim);
     }
 }
 

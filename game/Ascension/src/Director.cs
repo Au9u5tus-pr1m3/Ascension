@@ -17,12 +17,12 @@ public partial class Director : Node
         if (fadeOut > 0) await Hud.I.Fade(1, fadeOut); else Hud.I.FadeNow(1);
         Say.I.Clear(); Hud.I.Objective(""); Hud.I.NoPrompt(); Hud.I.Bars(0);
         // leave the old scene first, in the dark, and let all it held be cleaned away before anything new is loaded
-        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); GetTree().UnloadCurrentScene(); if (!scene.Contains("prologue")) Keep.DropFilm(); await Keep.Sweep(this);
-        ResourceLoader.LoadThreadedRequest(scene);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); Shot.Doing = "leaving the old scene"; GetTree().UnloadCurrentScene(); Shot.Doing = "letting the film go"; if (!scene.Contains("prologue")) Keep.DropFilm(); await Keep.Sweep(this);
+        Shot.Doing = "reading " + scene; ResourceLoader.LoadThreadedRequest(scene);
         while (ResourceLoader.LoadThreadedGetStatus(scene) == ResourceLoader.ThreadLoadStatus.InProgress) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        if (ResourceLoader.LoadThreadedGet(scene) is PackedScene p) GetTree().ChangeSceneToPacked(p); else GD.PushError($"Cannot open {scene}");
+        if (ResourceLoader.LoadThreadedGet(scene) is PackedScene p) { Shot.Doing = "opening " + scene; GetTree().ChangeSceneToPacked(p); } else GD.PushError($"Cannot open {scene}");
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        Busy = false;
+        Busy = false; Shot.Doing = "playing " + scene;
         if (fadeIn >= 0) _ = Hud.I.Fade(0, fadeIn);
     }
 
