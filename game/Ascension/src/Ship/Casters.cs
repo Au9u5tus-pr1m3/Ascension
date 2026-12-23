@@ -28,8 +28,11 @@ public static class Casters
     static void Hang(Node n, Dictionary<string, (Mesh M, int Of)> kit, string file)
     {
         foreach (var c in n.GetChildren()) Hang(c, kit, file);
+        // what casts no shadow needs no shape for one: the engine makes a second copy of every shape for that, 340 MB on the card for the whole ship
+        if (n is MeshInstance3D { CastShadow: GeometryInstance3D.ShadowCastingSetting.Off, Mesh: ArrayMesh { ShadowMesh: not null } dim }) dim.ShadowMesh = null;
         if (n is not MeshInstance3D { Mesh: { } mesh } m || m.CastShadow != GeometryInstance3D.ShadowCastingSetting.On || !kit.TryGetValue(m.Name.ToString().TrimSuffix("_back"), out var t) || !Fits(file, m, mesh, t.Of)) return;
         m.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; m.AddChild(new MeshInstance3D { Name = "twin", Mesh = t.M, CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly, Layers = m.Layers, GIMode = GeometryInstance3D.GIModeEnum.Disabled });
+        if (mesh is ArrayMesh own) own.ShadowMesh = null;
     }
 
     // ------------------------------------------------ robots: twenty parts each that all move

@@ -64,8 +64,8 @@ public partial class WakingPod : ArkModule
     /// <summary>The machine arm draws back from the glass and folds itself up under the dome.</summary>
     public async void ArmAway()
     {
-        if (_awayRun) return; _awayRun = true; if (_a2 != null) Sfx.I.At("arm_move", _a2, -3, 0.94f); bool again = false;
-        try { await Over(4.2f, k => { _back = k; if (!again && k > 0.45f) { again = true; if (_a2 != null) Sfx.I.At("arm_move", _a2, -7, 1.04f); } }); } catch (ObjectDisposedException) { }
+        if (_awayRun) return; _awayRun = true; if (_a2 != null) Sfx.I.At("arm_move", _a2, -10, 0.94f); bool again = false;
+        try { await Over(4.2f, k => { _back = k; if (!again && k > 0.45f) { again = true; if (_a2 != null) Sfx.I.At("arm_move", _a2, -14, 1.04f); } }); } catch (ObjectDisposedException) { }
     }
 
     /// <summary>Clears a smeared patch at eye height as his palm crosses.</summary>

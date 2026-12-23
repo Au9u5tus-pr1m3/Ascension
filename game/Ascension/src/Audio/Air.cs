@@ -24,7 +24,7 @@ public partial class Sfx
     /// </summary>
     public void LeaveShip()
     {
-        Air(""); AirLean = 0; foreach (var c in GetChildren()) if (c is AudioStreamPlayer p && p != _musicA && p != _musicB && !p.IsQueuedForDeletion() && (p.Bus != "Ui" || _goes.Contains(p)) && !_air.Exists(a => a.P == p)) Fade(p, 1.2f);
+        Air(""); AirLean = 0; Mix.LetGo(); foreach (var c in GetChildren()) if (c is AudioStreamPlayer p && p != _musicA && p != _musicB && !p.IsQueuedForDeletion() && (p.Bus != "Ui" || _goes.Contains(p)) && !_air.Exists(a => a.P == p)) Fade(p, 1.2f);
     }
     readonly HashSet<AudioStreamPlayer> _goes = new();
 

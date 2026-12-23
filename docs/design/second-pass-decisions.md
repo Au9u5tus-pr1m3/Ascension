@@ -13,6 +13,11 @@ His words are in `tracking/REVIEW.md`, the build plan in `docs/build/PASS2.md`. 
 - He is seen when he sits down, stands up, lies down and sleeps.
 - **His hands hold what he works.** The arm comes in from his own side below the picture, never from the edge with a cut end, and the palm lies round the wheel, bar or handle. What a job asks him to work is within reach of a man who stands there; where it is further off he leans in to it, and where it can never be reached (the great gyroscope) no hand is shown.
 
+## Waking
+- He is not kept standing in the pod while Atlas talks. He learns what year it is and what the work is, about 37 seconds after he has wiped the glass, and may pull the release then. "By who?" (Lumen) follows on the way, once Atlas has told him where to go. The sealed cylinder is told in his own room, where it stands.
+- In the pod and in bed, where he can only listen, Space goes on to the next line.
+- What Atlas says about a place he says on the first walk, or, if he was in the middle of something, the next time it is quiet there.
+
 ## The first flight
 1. Launch: the clamps let go, the side jets swing the ship until the gate stands ahead over the curve of Neptune, the fleet lights its engines and goes, and only then does the Ark push. The ship never moves backwards.
 2. Three jobs, one after another, all on the spine: fibre arch, gyroscope, switchgear.

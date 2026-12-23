@@ -85,7 +85,7 @@ What you bring back decides what grows in the Grove.
 
 ## 9. Waking
 - You open your eyes inside a standing pod. Frost on the glass, one lamp, a machine arm drawing back. Atlas's voice comes from inside your own head.
-- You lift your hand, wipe the glass, release the door and step out. It uses the drafted scene, with the "medical bay" line changed.
+- You lift your hand, wipe the glass, release the door and step out. It uses the drafted scene, with the "medical bay" line changed. You may leave once you know the year and the work; the rest of the talk goes along with you, and what Lumen left you is told in your room (23 Dec, evening).
 
 ## 10. Sound and voices
 Praj's music, plus ship sounds. The ship noise falls away inside the cabin. Atlas and Noah are captions for now; voice files added later play by themselves.

@@ -54,11 +54,11 @@ public partial class PodEyes : Station
     /// <summary>The hand comes up into the light, back first. He turns it over, tries his fingers one by one, small and unsure, and then closes it and opens it as if he had always had it.</summary>
     public async Task LiftHand()
     {
-        _held = "eye"; _pose = "open"; _raised = true; _up = _turned = 0; _shiver = 1; Sfx.I.Play("servo_hand", -4); Sfx.I.Play("cloth", -8); FreeLook = false;
+        _held = "eye"; _pose = "open"; _raised = true; _up = _turned = 0; _shiver = 1; Sfx.I.Play("servo_hand", -11); Sfx.I.Play("cloth", -8); FreeLook = false;
         await Over(2.0f, k => { _up = Ease(k); _look = _look.Lerp(new Vector2(-0.02f, -0.07f), 0.04f); }); await Over(0.5f, _ => { }); _ = Move(0.20f, 1.1f, 0.12f, 0.6f);
-        Sfx.I.Play("servo_hand", -5, 0.95f); await Over(2.7f, k => _turned = 166 * Ease(k)); await Over(0.4f, _ => { });
-        Sfx.I.Play("servo_hand", -11, 1.18f); await Move(0.44f, 0.55f, 0.24f, 0.7f); await Over(0.15f, _ => { }); await Move(0.12f, 0.6f, 0.13f, 0.5f); _shiver = 0.35f; await Over(0.35f, _ => { });
-        Sfx.I.Play("servo_hand", -6, 1.08f); await Move(1, 0.42f, 0.13f); await Over(0.5f, _ => { }); Sfx.I.Play("servo_hand", -7, 1.02f); await Move(0.0f, 0.46f, 0.10f, 0.2f); await Over(0.4f, _ => { }); _shiver = 0.1f; await Move(0.13f, 0.7f, 0.05f, 0.6f); _wave = 0; FreeLook = true;
+        Sfx.I.Play("servo_hand", -12, 0.95f); await Over(2.7f, k => _turned = 166 * Ease(k)); await Over(0.4f, _ => { });
+        Sfx.I.Play("servo_hand", -18, 1.18f); await Move(0.44f, 0.55f, 0.24f, 0.7f); await Over(0.15f, _ => { }); await Move(0.12f, 0.6f, 0.13f, 0.5f); _shiver = 0.35f; await Over(0.35f, _ => { });
+        Sfx.I.Play("servo_hand", -13, 1.08f); await Move(1, 0.42f, 0.13f); await Over(0.5f, _ => { }); Sfx.I.Play("servo_hand", -14, 1.02f); await Move(0.0f, 0.46f, 0.10f, 0.2f); await Over(0.4f, _ => { }); _shiver = 0.1f; await Move(0.13f, 0.7f, 0.05f, 0.6f); _wave = 0; FreeLook = true;
     }
     public async void LowerHand() { if (_hand == null) return; _wave = -1; float u = _up; _ = Move(0.4f, 0.7f, 0.05f); await Over(1.2f, k => _up = u * (1 - Ease(k))); if (!_raised) return; _raised = false; _hand = null; Noah.I?.Body?.Curl(false, null); Noah.I?.Hand.Rest(); }
 
@@ -79,7 +79,7 @@ public partial class PodEyes : Station
     public async Task StepOut()
     {
         FreeLook = false; var a = EyeAt.Origin; var o = OutAt; var b = o.Origin + new Vector3(0, NoahBody.EyeHeight, 0); if (NoahBody.Real) Noah.I.Body.Take("stand", new Transform3D(new Basis(Vector3.Up, EyeAt.Basis.GetEuler().Y), o.Origin), 3.0f / Mathf.Max(0.1f, (float)Say.Pace)); var l0 = _look; bool s1 = false, s2 = false;
-        await Over(3.0f, k => { float e = Ease(k); _off = (b - a) * e + new Vector3(0, -0.05f * Mathf.Sin(k * Mathf.Tau) * (1 - k) - 0.03f * Mathf.Sin(k * Mathf.Pi), 0); _look = l0.Lerp(Vector2.Zero, e); if (k > 0.3f && !s1) { s1 = true; Sfx.I.Play("step_metal", -5, 0.92f); Sfx.I.Play("servo_hand", -10); } if (k > 0.78f && !s2) { s2 = true; Sfx.I.Play("step_metal", -5); } });
+        await Over(3.0f, k => { float e = Ease(k); _off = (b - a) * e + new Vector3(0, -0.05f * Mathf.Sin(k * Mathf.Tau) * (1 - k) - 0.03f * Mathf.Sin(k * Mathf.Pi), 0); _look = l0.Lerp(Vector2.Zero, e); if (k > 0.3f && !s1) { s1 = true; Sfx.I.Play("step_metal", -5, 0.92f); Sfx.I.Play("servo_hand", -17); } if (k > 0.78f && !s2) { s2 = true; Sfx.I.Play("step_metal", -5); } });
         Noah.I.Place(o.Origin + new Vector3(0, 0.02f, 0), Mathf.RadToDeg(EyeAt.Basis.GetEuler().Y), 0); NoahBody.Fill = 1; Noah.I.Body.Free(0.2f); Seconds = 0.05f; Close(); await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); await Over(0.2f, _ => { });
     }
 }

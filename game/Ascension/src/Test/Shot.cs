@@ -122,6 +122,7 @@ public partial class Shot : Node
         }
         // "--mem 2": every two seconds a line in mem.log about where the memory goes. Written at once, so it is there after a crash too
         if (Args.TryGetValue("mem", out var me) && (_mem += delta) > F(me)) { _mem = 0; try { if (_mems++ % int.Parse(Arg("blocks", "15")) == 2) File.AppendAllLines(Real("res://captures/mem.log"), DiskCheck.Blocks().Append(DiskCheck.Slots())); File.AppendAllText(Real("res://captures/mem.log"), $"{DateTime.Now:HH:mm:ss} {GetTree().CurrentScene?.Name} {Game.I?.Stage}: {DiskCheck.Parts()}\n"); } catch { } }
+        if (Args.TryGetValue("weigh", out var wg) && Ark.I is { Here: not "" } && (_weigh += delta) > F(wg)) { _weigh = double.MinValue; Log(DiskCheck.Shapes()); }
         // stopping the run that started this game stops this game too
         if (_parent != null && (_look += delta) > 0.5) { _look = 0; if (_parent.HasExited) { SaveLog("res://captures/play.png"); GetTree().Quit(); return; } }
         // a review run never outlives its welcome on Praj's PC
@@ -143,7 +144,7 @@ public partial class Shot : Node
         if (_n >= count) { SaveLog(path); GetTree().Quit(); }
     }
 
-    double _scan; readonly HashSet<string> _bad = new();
+    double _scan, _weigh; readonly HashSet<string> _bad = new();
     /// <summary>Names anything whose place has turned into nonsense, once each.</summary>
     void Broken(Node n)
     {

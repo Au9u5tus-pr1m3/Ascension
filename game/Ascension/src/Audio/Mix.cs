@@ -16,5 +16,7 @@ public static class Mix
     public static void User(string bus, float share) { if (Of(bus) is not { } b) return; b.User = Mathf.LinearToDb(Mathf.Max(0.0001f, share)); b.Mute = share < 0.01f; Set(b); }
     /// <summary>Hold a bus down by this many decibels (a number below 0) for a reason. 0 lets go of it.</summary>
     public static void Down(string bus, string why, float db) { if (Of(bus) is not { } b) return; if (db > -0.01f) { if (!b.Down.Remove(why)) return; } else { if (b.Down.TryGetValue(why, out var had) && Mathf.Abs(had - db) < 0.05f) return; b.Down[why] = db; } Set(b); }
+    /// <summary>Nobody holds anything down any more: the ship is left behind, perhaps while he stood on the ground or sat by his radio.</summary>
+    public static void LetGo() { foreach (var b in All.Values) { b.Down.Clear(); Set(b); } }
     public static float Now(string bus) => Of(bus) is { } b ? AudioServer.GetBusVolumeDb(b.At) : 0;
 }

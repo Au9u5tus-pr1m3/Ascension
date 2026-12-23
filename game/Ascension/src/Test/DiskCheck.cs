@@ -54,6 +54,20 @@ public static class DiskCheck
         return $"own numbers: {n} parts, room for {room}: " + string.Join(", ", by.OrderByDescending(x => x.Value).Select(x => $"{x.Value} {x.Key}"));
     }
 
+    /// <summary>"--weigh 1": what all shapes in the tree weigh on the card, and how much of it is shapes for shadows that nothing ever draws, because the part casts none itself.</summary>
+    public static string Shapes()
+    {
+        double main = 0, levels = 0, shade = 0, idle = 0; var casts = new HashSet<ulong>(); var all = new Dictionary<ulong, ArrayMesh>();
+        void Walk(Node x) { if (x is GeometryInstance3D g && (x is MeshInstance3D m ? m.Mesh : x is MultiMeshInstance3D q ? q.Multimesh?.Mesh : null) is ArrayMesh a) { all[a.GetInstanceId()] = a; if (g.CastShadow != GeometryInstance3D.ShadowCastingSetting.Off) casts.Add(a.GetInstanceId()); } foreach (var c in x.GetChildren()) Walk(c); }
+        (double Own, double Levels) Of(ArrayMesh a)
+        {
+            double own = 0, lev = 0; for (int i = 0; i < a.GetSurfaceCount(); i++) { var d = RenderingServer.MeshGetSurface(a.GetRid(), i); foreach (var k in new[] { "vertex_data", "attribute_data", "skin_data", "index_data" }) if (d.TryGetValue(k, out var v)) own += v.AsByteArray().Length; if (d.TryGetValue("lods", out var l)) foreach (var q in l.AsGodotArray()) lev += q.AsGodotDictionary()["index_data"].AsByteArray().Length; }
+            return (own / 1048576, lev / 1048576);
+        }
+        Walk(((SceneTree)Engine.GetMainLoop()).Root); foreach (var (id, a) in all) { var (o, l) = Of(a); main += o; levels += l; if (a.ShadowMesh is { } sh) { var (o2, l2) = Of(sh); shade += o2 + l2; if (!casts.Contains(id)) idle += o2 + l2; } }
+        return $"shapes: {all.Count} of them, {main:0} MB, their coarser levels {levels:0} MB, shapes for shadows {shade:0} MB, of these never drawn {idle:0} MB";
+    }
+
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] struct Region { public nint Base, Owner; public uint OwnerProtect; public ushort Partition; public nint Size; public uint State, Protect, Type; }
     [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern nint VirtualQuery(nint at, out Region r, nint size);
     /// <summary>wc: memory the graphics card reads from (Windows calls it write-combined); x: programs written while the game runs; nothing: ordinary memory.</summary>
