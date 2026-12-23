@@ -17,6 +17,8 @@ public sealed partial class LandHud : Control
     public readonly List<Mark> Marks = new();
     /// <summary>Seconds he needs to get back from here, how many he can still stay out, and whether it is time to go.</summary>
     public float Need, Spare; public bool Go;
+    /// <summary>Through whose eyes: a machine has a charge and no carriers. The drone counts what it has marked: finds and dangers.</summary>
+    public How Machine = How.OnFoot; public float Charge = 1; public (int Finds, int Perils) Tally;
     /// <summary>The scanner's card.</summary>
     public Vector3 CardAt; public string CardHead = "", CardKind = ""; public string[] CardLines = Array.Empty<string>(); public float CardWorth, CardRisk; public double CardUntil; float _card;
     /// <summary>Scanner raised: 0 to 1, and how far the reading has got.</summary>
@@ -32,7 +34,7 @@ public sealed partial class LandHud : Control
 
     public override void _Draw()
     {
-        if (_a <= 0.01f || Run == null) return; float u = Size.Y / 1080f; var cam = GetViewport().GetCamera3D(); if (cam == null) return; World(cam, u); Body(u); Carriers(u); Sky(u); if (Map != null) Chart(u); Scanner(cam, u);
+        if (_a <= 0.01f || Run == null) return; float u = Size.Y / 1080f; var cam = GetViewport().GetCamera3D(); if (cam == null) return; World(cam, u); Body(u); if (Machine == How.OnFoot) Carriers(u); else if (Machine == How.Drone) Count(u); Sky(u); if (Map != null) Chart(u); Scanner(cam, u);
     }
 
     void World(Camera3D cam, float u)
@@ -46,6 +48,7 @@ public sealed partial class LandHud : Control
             {
                 case 1: DrawPolyline(new[] { p + new Vector2(0, -r), p + new Vector2(r, 0), p + new Vector2(0, r), p + new Vector2(-r, 0), p + new Vector2(0, -r) }, col, 1.6f * u, true); break;
                 case 2: float hb = Go ? 1.25f + 0.25f * Mathf.Sin(_t * 6) : 1; House(p, 1.15f * hb * u, C(Go ? Hud.Alert : m.Tint, a), 2.2f * u); break;
+                case 4: DrawPolyline(new[] { p + new Vector2(0, -r), p + new Vector2(r * 0.9f, r * 0.7f), p + new Vector2(-r * 0.9f, r * 0.7f), p + new Vector2(0, -r) }, col, 2 * u, true); DrawLine(p + new Vector2(0, -r * 0.35f), p + new Vector2(0, r * 0.22f), col, 2 * u, true); DrawCircle(p + new Vector2(0, r * 0.46f), 1.5f * u, col); break;
                 case 3: DrawArc(p, 6 * u, 0, Mathf.Tau, 20, col, 1.6f * u, true); for (int i = 0; i < 6; i++) { var q = Vector2.FromAngle(i * Mathf.Tau / 6 + 0.5f); DrawLine(p + q * 7 * u, p + q * 12 * u, col, 1.4f * u, true); } break;
                 default: Worth_(m, p, r, a, col, near, u); break;
             }
@@ -67,7 +70,14 @@ public sealed partial class LandHud : Control
     {
         var c = new Vector2(96, Size.Y / u - 104) * u; float r = 40 * u, b = Run.Body; var tint = Hud.Pale.Lerp(Hud.Alert, Mathf.Clamp((0.62f - b) / 0.45f, 0, 1)); float beat = b < 0.3f ? 0.6f + 0.4f * Mathf.Sin(_t * 7) : 1; DrawCircle(c, 53 * u, new Color(0.01f, 0.009f, 0.008f, 0.34f * _a)); const int N = 24; for (int i = 0; i < N; i++) { float s = -Mathf.Pi / 2 + i * Mathf.Tau / N, f = Mathf.Clamp(b * N - i, 0, 1); DrawArc(c, r, s + 0.035f, s + Mathf.Tau / N - 0.035f, 5, C(tint, _a * (0.14f + 0.8f * f * beat)), (3.4f + 1.6f * _bodyFlash) * u, true); }
         if (_bodyFlash > 0) DrawArc(c, r + (1 - _bodyFlash) * 26 * u, 0, Mathf.Tau, 48, C(Hud.Alert, _bodyFlash * 0.7f * _a), 2 * u, true);
-        for (int k = -1; k <= 1; k += 2) { float h = 34 * u, x = c.X + k * 8 * u; DrawLine(new Vector2(x, c.Y + h / 2), new Vector2(x, c.Y - h / 2), C(Hud.Dim, 0.25f * _a), 5 * u, true); DrawLine(new Vector2(x, c.Y + h / 2), new Vector2(x, c.Y + h / 2 - h * Run.Jet), C(Run.Jet < 0.25f ? Hud.Alert : Hud.Amber, 0.85f * _a), 5 * u, true); }
+        if (Machine == How.OnFoot) { for (int k = -1; k <= 1; k += 2) { float h = 34 * u, x = c.X + k * 8 * u; DrawLine(new Vector2(x, c.Y + h / 2), new Vector2(x, c.Y - h / 2), C(Hud.Dim, 0.25f * _a), 5 * u, true); DrawLine(new Vector2(x, c.Y + h / 2), new Vector2(x, c.Y + h / 2 - h * Run.Jet), C(Run.Jet < 0.25f ? Hud.Alert : Hud.Amber, 0.85f * _a), 5 * u, true); } return; }
+        // a machine: what is left in its cells
+        for (int i = 0; i < 5; i++) { bool on = Charge * 5 > i + 0.08f; var col = Charge < 0.25f ? Hud.Alert : Hud.Amber; float part = Mathf.Clamp(Charge * 5 - i, 0, 1); var q = new Rect2(c.X - 13 * u, c.Y + 20 * u - (i + 1) * 9.4f * u, 26 * u, 6.6f * u); DrawRect(q, C(Hud.Dim, 0.25f * _a)); if (on) DrawRect(q with { Size = new Vector2(q.Size.X * part, q.Size.Y) }, C(col, _a * (Charge < 0.25f ? 0.6f + 0.4f * Mathf.Sin(_t * 6) : 0.9f))); }
+    }
+    /// <summary>What the drone has marked: life on the left, dangers on the right.</summary>
+    void Count(float u)
+    {
+        float x = Size.X - 236 * u, y = Size.Y - 96 * u; var g = new Color(0.76f, 0.88f, 0.30f); DrawArc(new Vector2(x, y), 14 * u, 0, Mathf.Tau, 32, C(g, _a), 2.6f * u, true); Say_(Hud.Mono, new Vector2(x + 26 * u, y + 9 * u), $"{Tally.Finds}", 28, C(Hud.Pale, _a)); var p = new Vector2(x + 104 * u, y); DrawPolyline(new[] { p + new Vector2(0, -15) * u, p + new Vector2(14, 11) * u, p + new Vector2(-14, 11) * u, p + new Vector2(0, -15) * u }, C(Hud.Alert, _a), 2.6f * u, true); Say_(Hud.Mono, new Vector2(p.X + 26 * u, y + 9 * u), $"{Tally.Perils}", 28, C(Hud.Pale, _a));
     }
 
     void Carriers(float u)
@@ -96,10 +106,10 @@ public sealed partial class LandHud : Control
     /// </summary>
     void Sky(float u)
     {
-        float w = 470 * u, x0 = Size.X / 2 - w / 2, y = 58 * u, d = Run.Danger, need = (float)(Need / Run.Long); float X(float k) => x0 + w * Mathf.Clamp(k, 0, 1); float beat = Go ? 0.6f + 0.4f * Mathf.Sin(_t * 6) : 1; DrawRect(new Rect2(x0 - 26 * u, y - 25 * u, w + 52 * u, 66 * u), new Color(0.01f, 0.009f, 0.008f, 0.26f * _a));
+        if (Machine != How.OnFoot) Spare = (float)((1 - Run.Danger) * Run.Long); float w = 470 * u, x0 = Size.X / 2 - w / 2, y = 58 * u, d = Run.Danger, need = (float)(Need / Run.Long); float X(float k) => x0 + w * Mathf.Clamp(k, 0, 1); float beat = Go ? 0.6f + 0.4f * Mathf.Sin(_t * 6) : 1; DrawRect(new Rect2(x0 - 26 * u, y - 25 * u, w + 52 * u, 66 * u), new Color(0.01f, 0.009f, 0.008f, 0.26f * _a));
         void Seg(float a, float b, Color c) { if (d > a) DrawLine(new Vector2(X(a), y), new Vector2(X(Mathf.Min(d, b)), y), C(c, 0.22f * _a), 3 * u, true); if (d < b) DrawLine(new Vector2(X(Mathf.Max(a, d)), y), new Vector2(X(b), y), C(c, 0.92f * _a), 5 * u, true); }
         Seg(0, Run.W.Warn, Hud.Pale); Seg(Run.W.Warn + 0.004f, Run.W.Worse, Hud.Amber); Seg(Run.W.Worse + 0.004f, 1, Hud.Alert); Peril(new Vector2(X(Run.W.Worse), y - 17 * u), u, C(Hud.Alert, _a * (d > Run.W.Turn ? 0.75f + 0.25f * Mathf.Sin(_t * 3) : 0.8f)));
-        var now = new Vector2(X(d), y); var col = Go ? Hud.Alert : Spare < 70 ? Hud.Amber : Hud.Pale; if (need > 0.002f) { var h = new Vector2(X(d + need), y); DrawLine(now, h, C(Colors.White, 0.35f * _a), 9 * u, true); DrawCircle(h + new Vector2(0, 0.5f * u), 13 * u, new Color(0.02f, 0.017f, 0.014f, 0.92f * _a)); House(h + new Vector2(0, 1.5f * u), 0.95f * u, C(col, _a * beat), 2.2f * u); }
+        var now = new Vector2(X(d), y); var col = Go ? Hud.Alert : Spare < 70 ? Hud.Amber : Hud.Pale; if (need > 0.002f && Machine == How.OnFoot) { var h = new Vector2(X(d + need), y); DrawLine(now, h, C(Colors.White, 0.35f * _a), 9 * u, true); DrawCircle(h + new Vector2(0, 0.5f * u), 13 * u, new Color(0.02f, 0.017f, 0.014f, 0.92f * _a)); House(h + new Vector2(0, 1.5f * u), 0.95f * u, C(col, _a * beat), 2.2f * u); }
         DrawColoredPolygon(new[] { now + new Vector2(0, -9) * u, now + new Vector2(6, 0) * u, now + new Vector2(0, 9) * u, now + new Vector2(-6, 0) * u }, C(Colors.White, _a)); if (Go) { Say_(Hud.SansBold, new Vector2(x0, y + 33 * u), $"{new Vector2(Feet().X, Feet().Z).Length():0} m", 24, C(Hud.Alert, beat * _a), HorizontalAlignment.Center, w); House(new Vector2(Size.X / 2 - 46 * u, y + 25 * u), 0.9f * u, C(Hud.Alert, beat * _a), 2 * u); }
         else { float t = Mathf.Max(0, Spare); Say_(Hud.Mono, new Vector2(x0, y + 33 * u), $"{(int)(t / 60)}:{(int)(t % 60):00}", 21, C(col, _a), HorizontalAlignment.Center, w); }
         if (_warn > 0) { float k = 1 - _warn; DrawArc(new Vector2(X(Run.W.Worse), y - 17 * u), (12 + 60 * k) * u, 0, Mathf.Tau, 40, C(Hud.Alert, _warn * _a), 2.4f * u, true); }
@@ -146,7 +156,7 @@ public sealed class LandMap
     public ImageTexture Picture = null!; public float Wide = 1024, Span = 120;
     public static LandMap Draw(Relief r, WorldKind kind)
     {
-        const int S = 512; var img = Image.CreateEmpty(S, S, false, Image.Format.Rgba8); var data = new byte[S * S * 4]; Parallel.For(0, S, j => { for (int i = 0; i < S; i++) { float x = (i + 0.5f) * 2 - 512, z = (j + 0.5f) * 2 - 512, y = r.Near(x, z); var (gx, gz) = r.Grade(x, z, 2); float l = Mathf.Clamp((0.62f - gx * 0.55f - gz * 0.55f) / Mathf.Sqrt(1 + gx * gx + gz * gz), 0.05f, 1.2f), line = Mathf.Abs(Mathf.PosMod(y, 6) - 3) > 2.72f ? 1 : 0; Vector3 c; if (r.Sea > -900 && y < r.Sea) { float d = Mathf.Clamp((r.Sea - y) / 10, 0, 1); c = new Vector3(0.085f, 0.105f, 0.115f).Lerp(new Vector3(0.022f, 0.030f, 0.036f), d); } else if (r.Pool(x, z) != null) c = new Vector3(0.30f, 0.34f, 0.35f); else { float t = Mathf.Clamp(y / 60, 0, 1); c = new Vector3(0.20f, 0.165f, 0.125f).Lerp(new Vector3(0.40f, 0.36f, 0.30f), t) * l + new Vector3(0.10f, 0.075f, 0.04f) * line; } int k = (j * S + i) * 4; data[k] = (byte)(255 * Mathf.Clamp(Mathf.Sqrt(c.X), 0, 1)); data[k + 1] = (byte)(255 * Mathf.Clamp(Mathf.Sqrt(c.Y), 0, 1)); data[k + 2] = (byte)(255 * Mathf.Clamp(Mathf.Sqrt(c.Z), 0, 1)); data[k + 3] = 255; } });
+        const int S = 512; var img = Image.CreateEmpty(S, S, false, Image.Format.Rgba8); var data = new byte[S * S * 4]; Parallel.For(0, S, j => { for (int i = 0; i < S; i++) { float x = (i + 0.5f) * 2 - 512, z = (j + 0.5f) * 2 - 512, y = r.Near(x, z); var (gx, gz) = r.Grade(x, z, 2); float l = Mathf.Clamp((0.62f - gx * 0.55f - gz * 0.55f) / Mathf.Sqrt(1 + gx * gx + gz * gz), 0.05f, 1.2f), line = Mathf.Abs(Mathf.PosMod(y, 6) - 3) > 2.72f ? 1 : 0; Vector3 c; if (r.Sea > -900 && y < r.Sea) { float d = Mathf.Clamp((r.Sea - y) / 10, 0, 1); c = new Vector3(0.085f, 0.105f, 0.115f).Lerp(new Vector3(0.022f, 0.030f, 0.036f), d); } else if (r.Pool(x, z) != null) c = new Vector3(0.30f, 0.34f, 0.35f); else if (kind == WorldKind.Ice) { float t = Mathf.Clamp((y + 9) / 20, 0, 1), blue = r.Covered(1, x, z); c = new Vector3(0.115f, 0.165f, 0.20f).Lerp(new Vector3(0.36f, 0.42f, 0.46f), t) * l * (1 - 0.42f * blue); } else { float t = Mathf.Clamp(y / 60, 0, 1); c = new Vector3(0.20f, 0.165f, 0.125f).Lerp(new Vector3(0.40f, 0.36f, 0.30f), t) * l + new Vector3(0.10f, 0.075f, 0.04f) * line; } int k = (j * S + i) * 4; data[k] = (byte)(255 * Mathf.Clamp(Mathf.Sqrt(c.X), 0, 1)); data[k + 1] = (byte)(255 * Mathf.Clamp(Mathf.Sqrt(c.Y), 0, 1)); data[k + 2] = (byte)(255 * Mathf.Clamp(Mathf.Sqrt(c.Z), 0, 1)); data[k + 3] = 255; } });
         foreach (var t in r.Paths) for (int s = 0; s < t.Count; s++) if (s % 6 < 3) for (int a = 0; a < 2; a++) { int i = (int)((t.X[s] + 512) / 2) + a, j = (int)((t.Z[s] + 512) / 2); if (i < 0 || j < 0 || i >= S || j >= S) continue; int k = (j * S + i) * 4; data[k] = 214; data[k + 1] = 150; data[k + 2] = 84; }
         img.SetData(S, S, false, Image.Format.Rgba8, data); return new LandMap { Picture = ImageTexture.CreateFromImage(img) };
     }

@@ -46,6 +46,8 @@ public sealed class Relief
     public float Sea = -1000, Tide;
     /// <summary>Way to the star, flattened to the ground, and its height in radians.</summary>
     public float SunX, SunZ = 1, SunUp = 0.24f;
+    /// <summary>A great world hanging in the sky: way to it, its height and half its width in radians. No width, no world.</summary>
+    public float GlobeX, GlobeZ = 1, GlobeUp, GlobeWide;
 
     public static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
     public static float Ease(float a, float b, float x) { x = Clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); }

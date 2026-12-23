@@ -23,6 +23,10 @@ public partial class Approach
         _pad = Part("mv_lift"); _lid = Part("mv_lift_lid"); _weight = Part("mv_lift_weight"); _wheel = Part("mv_lift_wheel"); _pinion = Part("mv_lift_pinion"); for (int i = 0; i < 3; i++) _stage[i] = Part($"mv_lift_s{i + 1}");
         _pad0 = _pad?.Position ?? new Vector3(-1.75f, 0, 3); _lid0 = _lid?.Position ?? _pad0; _weight0 = _weight?.Position ?? default; foreach (var r in Parts("glow_shaft_")) if (r is MeshInstance3D m) _rings.Add((m, m.Position.Y));
         if (_pad != null) { _lamp = new OmniLight3D { Position = new Vector3(0.12f, 0.9f, 0), OmniRange = 1.9f, LightEnergy = 0, LightColor = new Color("#ffc890"), OmniAttenuation = 1.3f, LightVolumetricFogEnergy = 0, Visible = false }; _pad.AddChild(_lamp); }
+        // the unseen wall round the pad was made to be met from outside; it has to hold him from inside too, or he steps off the back of the pad into the works.
+        // And of the wall along the path a strip as high as a kerb was left across the way in: he would catch his foot on it
+        foreach (var w in FindChildren("*", nameof(CollisionShape3D), true, false)) if (w is CollisionShape3D { Shape: ConcavePolygonShape3D c })
+            { c.Data = c.Data.Chunk(3).Where(t => !t.All(v => Mathf.Abs(v.X + 0.85f) < 0.03f && v.Y < 0.05f && Mathf.Abs(v.Z - 3) < 0.9f)).SelectMany(t => t).ToArray(); c.BackfaceCollision = true; }
         if (AddUse("lift", "Go up to the crown", () => Ride(true), 1.6f) is { } u) u.When = () => Offer(u, true); Pose();
     }
     /// <summary>Is there something to offer here, and what is it called? Not in the moment he has just arrived.</summary>
@@ -97,6 +101,8 @@ public partial class Crown
     readonly Node3D?[] _blade = new Node3D?[10]; Node3D? _rail; readonly List<CollisionShape3D> _bar = new();
     void BuildGate()
     {
+        // the same up here: the unseen wall behind the glass has to hold him from inside, or he walks out of the ship
+        foreach (var w in FindChildren("*", nameof(CollisionShape3D), true, false)) if (w is CollisionShape3D { Shape: ConcavePolygonShape3D c }) c.BackfaceCollision = true;
         for (int i = 0; i < 10; i++) _blade[i] = Part($"mv_iris_{i}"); _rail = Part("mv_gate"); if (_rail == null) return; var b = new StaticBody3D { Name = "gate_bar", Position = _rail.Position }; AddChild(b);
         foreach (float a in new[] { 52f, 90f, 128f }) { float r = Mathf.DegToRad(a); var s = new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(0.62f, 1.15f, 0.06f) }, Position = new Vector3(Mathf.Sin(r) * 0.86f, 0.575f, Mathf.Cos(r) * 0.86f), Rotation = new Vector3(0, r, 0) }; b.AddChild(s); _bar.Add(s); }
         Lift(46, 0);

@@ -859,5 +859,159 @@
   "text": "Black glass, all the way to the light. Somebody ought to dust.",
   "note": "soft",
   "gap": 0.35
+ },
+ {
+  "id": "lk_crawl_1",
+  "who": "ATLAS",
+  "text": "You have the crawler. It's three hands high and afraid of nothing, so one of you should be.",
+  "note": "brisk",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_steep_1",
+  "who": "ATLAS",
+  "text": "It won't climb that. It's tried. It's a machine of principle.",
+  "note": "dry",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_steep_2",
+  "who": "ATLAS",
+  "text": "Too steep. Round, Commander, not up.",
+  "note": "quick",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_deep_1",
+  "who": "ATLAS",
+  "text": "It can't swim. It hasn't been told.",
+  "note": "dry",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_low_1",
+  "who": "ATLAS",
+  "text": "A quarter left in the cells. Gentle ground, if you can find it.",
+  "note": "firmer",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_drill_1",
+  "who": "ATLAS",
+  "text": "That's the place. Hold it steady; I'll mind the depth.",
+  "note": "brisk",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_core_1",
+  "who": "ATLAS",
+  "text": "It's up. The team will carry it from here. They're being very brave about not cheering.",
+  "note": "pleased",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_lost_1",
+  "who": "ATLAS",
+  "text": "We've lost the picture. And the crawler, I think. It did rather well.",
+  "note": "quiet",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_flat_1",
+  "who": "ATLAS",
+  "text": "The cells are flat. They'll walk out and fetch it. They won't say anything. They'll just look at us.",
+  "note": "dry",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_back_1",
+  "who": "ATLAS",
+  "text": "All right. It's theirs again.",
+  "note": "light",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_great_1",
+  "who": "ATLAS",
+  "text": "Commander. Stop a moment. Something very large is about to cross in front of you, and it has right of way.",
+  "note": "low",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_weather_1",
+  "who": "ATLAS",
+  "text": "The weather's coming in. It won't wait for the crawler.",
+  "note": "firmer",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_weather_2",
+  "who": "ATLAS",
+  "text": "That's the front. Quicker would be better.",
+  "note": "firmer",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_drone_1",
+  "who": "ATLAS",
+  "text": "You're flying. Two minutes in the cells. Look at a thing, hold it, and I'll write it down.",
+  "note": "cheerful",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_marked_1",
+  "who": "ATLAS",
+  "text": "Got it.",
+  "note": "brisk",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_marked_2",
+  "who": "ATLAS",
+  "text": "Marked. They'll go straight to it.",
+  "note": "brisk",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_marked_3",
+  "who": "ATLAS",
+  "text": "On the list.",
+  "note": "brisk",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_peril_1",
+  "who": "ATLAS",
+  "text": "That's one to keep away from. Noted, in red.",
+  "note": "brisk",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_peril_2",
+  "who": "ATLAS",
+  "text": "And that. I'd rather they heard it from us.",
+  "note": "brisk",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_none_1",
+  "who": "ATLAS",
+  "text": "Nothing marked. It was a nice view, though.",
+  "note": "kind, dry",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_home_1",
+  "who": "ATLAS",
+  "text": "Coming back in. That was tidy.",
+  "note": "pleased",
+  "gap": 0.35
+ },
+ {
+  "id": "lk_empty_1",
+  "who": "ATLAS",
+  "text": "The cells are empty, and so is the picture. We have what you marked.",
+  "note": "dry",
+  "gap": 0.35
  }
 ]

@@ -4,7 +4,7 @@
 
 The survey is played by hand at the round table in the lab. The world floats over it, 1.3 m across, lit by its own star, with its clouds and storms moving. Everything is done on the globe and on the rim, not in panels. While crews are down he can guide one, fly the scout drone, test samples, keep the ship going, or go down himself (`landing.md`).
 
-> **Changed by Praj on 23 Dec 2026** ("show us in the lab first", "show the landers going down", "make it fun and strategic"). Built the same day in `src/Core/Survey`, `src/Stations/Survey` and `src/Expedition/SurveyStage.cs`. All numbers are in `data/survey_rules.json`.
+> **Changed by Praj on 23 Dec 2026** ("show us in the lab first", "show the landers going down", "make it fun and strategic"). Built the same day in `src/Core/Survey`, `src/Stations/Survey` and `src/Expedition/SurveyStage.cs`. All numbers are in `data/survey_rules.json`, those of the small ground on the table (SUR-28) in `src/Core/Survey/GroundPlay.cs`. So far only scripts have played it, no person.
 
 ## Orbital scans
 - **SUR-01** The player looks at a world in four separate ways: air, heat, radio and the night side. Each is a lens on the left of the rim. He takes one, swings its ring over the globe and lets go. More may be added by research.
@@ -35,10 +35,14 @@ The player always has something to do, and never waits longer than about 40 seco
 - **SUR-21 More scanning.** He can go on looking, land more crews, or take the ship to another world.
 - **SUR-22 Fleet upkeep.** A Harvester can be sent to the giant for fuel, twice at most. Once, while crews are out, the hangar asks for his hands: what he fits there decides what the four craft are good at, and mends them.
 - **SUR-23 Surface events.** A crew calls in with a problem or a discovery and waits for his answer. Events are drawn by the kind of ground; what was looked at beforehand lowers the risk of the choices it helps with. Damage is paid in full whatever he answers.
-- **SUR-24 Guiding a crew.** When a crew calls, he can take their next stretch himself, through their crawler. Finds he reaches go into their cases; a wrecked crawler damages the craft.
-- **SUR-25 The scout drone.** It can fly over a place once, for a little fuel and five days. It finds the dangers and marks what is worth collecting. Crews and he himself find marked things first, and known dangers count for less.
+- **SUR-24 Guiding a crew.** When a crew calls, he can take their next stretch himself, through their crawler. Finds he reaches go into their cases; a wrecked crawler damages the craft. Where the ground of a world is built he looks out of the crawler's own eyes (`landing.md`, LND-42); elsewhere he leads it over the small ground on the table (SUR-28).
+- **SUR-25 The scout drone.** It can fly over a place once, for a little fuel and five days. It finds the dangers and marks what is worth collecting. Crews and he himself find marked things first, and known dangers count for less. He flies it himself: through its own eyes where the ground is built (LND-41), over the small ground on the table elsewhere.
 - **SUR-26 Going down himself.** He takes one of the four craft from the hangar, alone. What he carries home goes to the bench. If he falls, what he carried is lost and he wakes in the pod.
 - **SUR-27 The jar.** When something living takes one of the five places, he turns round from the bench and sees its jar on the table fill.
+- **SUR-28 The place on the table.** For the scout and the crawler the globe goes out and a round piece of the place itself stands up on the table. Whatever nobody has looked at is dark glass with lines of equal height; where light has been, the ground has its own colours.
+  - The scout's light goes where he points and finds whatever it rests on, good or bad. It flies for 42 seconds.
+  - The crawler walks while he holds the button and stands still when he lets go. Beside a find, standing still takes it: two at most. Its charge lasts 75 seconds, and it has to come home.
+  - Every danger that is known lies there as a ring and shows when it is about to strike: walk round it, wait it out, or on thin ice keep moving. In a quake the crawler has to stand still.
 
 ## Risks
 - **SUR-30 Lost Descenders.** Storms, ground or hostile life can damage a craft; one that is damaged already can be lost. The risk at a place depends on its dangers, on the craft, on what is known, and on how long the crew has been pushed. A lost craft is not replaced during a run. Nobody dies: the crew come up as signal.

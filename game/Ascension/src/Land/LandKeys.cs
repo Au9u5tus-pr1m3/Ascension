@@ -16,6 +16,8 @@ public static class LandKeys
     public static bool Jets => Auto ? Jet : Input.IsActionPressed("confirm"); public static bool Drop => Auto ? Once(ref _drop) : Input.IsActionJustPressed("alt");
     /// <summary>He wants to get up from what he is doing.</summary>
     public static bool Stop => Auto ? Once(ref _stop) : Input.IsActionJustPressed("use") || Input.GetVector("left", "right", "fwd", "back").Length() > 0.6f;
+    /// <summary>E, for whoever has nothing else to use here: get out of it.</summary>
+    public static bool Leave => !Auto && Input.IsActionJustPressed("use");
     public static void Clear() { Auto = Scan = Hold = Jet = _click = _drop = _stop = false; } /// <summary>Forget presses that came too early.</summary>
     public static void Clear_() => _click = _drop = _stop = false;
 }
@@ -69,6 +71,8 @@ public partial class LandSign : CanvasLayer
     /// <summary>A key and what it does here. Without one, the thing he looks at gives its own.</summary>
     public static void Ask(string key, string text) { if (I is { } s) (s._k, s._t) = (key, text); }
     public static void NoAsk() => Ask("", "");
+    /// <summary>Its words stand over the black while something is being fetched.</summary>
+    public static void OverBlack(bool on) { if (I is { } s) s.Layer = on ? 55 : 49; }
     public static void Hint(string text) { if (I is { } s && s._hint.Text != text) s._hint.Text = text; }
     public override void _Process(double delta)
     {

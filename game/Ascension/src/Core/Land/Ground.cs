@@ -7,7 +7,14 @@ public static class Ground
 {
     public static Relief Make(ulong seed, WorldKind kind) => Make(seed, kind, "");
     /// <summary>terrain is the survey's name for the ground (tidal_flat, black_coast, ...). An empty name gives the best-known view of that world.</summary>
-    public static Relief Make(ulong seed, WorldKind kind, string terrain) => kind switch { _ => LivingCoast.Make(seed, Coast(terrain)) };
+    public static Relief Make(ulong seed, WorldKind kind, string terrain) => kind switch { WorldKind.Ice => IceMoon.Make(seed, Ice(terrain)), _ => LivingCoast.Make(seed, Coast(terrain)) };
+
+    /// <summary>How each kind of ice differs.</summary>
+    public static IceShape Ice(string t) => t switch
+    {
+        "pressure_ridge" => new() { Ridges = 1.7f, Plate = 54, Gap = 0.8f, Chaos = 1.15f, Frost = 0.45f }, "blue_crevasse" => new() { Gap = 1.7f, Rift = 1.35f, Ridges = 0.8f, Frost = 0.32f }, "brine_pool" => new() { Pools = 6, Breath = 0.8f, Frost = 0.42f, Ridges = 0.8f }, "plume_field" => new() { Breath = 1.3f, Frost = 0.72f, Pools = 2 },
+        "polar_shadow" => new() { Frost = 0.85f, Plate = 74, Gap = 0.8f, Ridges = 0.9f }, "broken_ice" => new() { Plate = 40, Gap = 1.35f, Ridges = 1.2f, Rough = 1.35f, Pools = 5, Chaos = 1.3f }, _ => new(),
+    };
 
     /// <summary>How each kind of coast differs. The bones of the place stay the same; its proportions, water and rock change.</summary>
     public static CoastShape Coast(string t) => t switch

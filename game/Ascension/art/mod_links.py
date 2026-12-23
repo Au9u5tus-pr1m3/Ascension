@@ -79,7 +79,7 @@ def approach():
     m.add(rail([(-.94, 2.40, 1.95), (-.94, 2.40, 4.05)], .24, .22, .018, 0), 'graphite'); hd = F(m, (-.815, 2.40, 3.0), rot=(0, 90, 0)); hd.panel(1.30, .13, (0, 0, .002), mat='pale', c=.03, t=.014); display(hd, .34, .042, 'level', (0, 0, .018), 'gun')
     # ---- the lift: a round pad in a lined shaft, with its winding gear. All of it is in parts_lift.py
     import parts_lift; parts_lift.low(m, c); parts_lift.way_in(m, c)
-    m.solid(lathe([(.86, 0), (.86, 3)], 20, 0, 230), c, rot=(0, 155, 0)); [m.solid(rbox(.3, 3, .3, 0), c + [.75, 1.5, s * .95]) for s in (-1, 1)]; m.solid(lathe([(.8, 0), (0, 0)], 24, 0), c + UP * .001)
+    m.solid(lathe([(.86, 0), (.86, 3)], 20, 0, 230), c, rot=(0, 155, 0)); m.solid(parts_lift.flip(lathe([(.86, 0), (.86, 3)], 20, 0, 230)), c, rot=(0, 155, 0)); [m.solid(rbox(.3, 3, .3, 0), c + [.75, 1.5, s * .95]) for s in (-1, 1)]; m.solid(lathe([(.8, 0), (0, 0)], 24, 0), c + UP * .001)
     # ---- the doors to the glass: two leaves that close on a round lock, with tall slots to see through
     for s in (-1, 1):
         m.part(f'mv_door_{"r" if s > 0 else "l"}', (s * .45, 0, .16)); O = [(0, 0), (.86, 0), (.86, 1.90), (.55, 2.30), (0, 2.30)]; hx0, hx1, hy0, hy1 = .47, .60, .52, 1.78

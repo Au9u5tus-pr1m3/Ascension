@@ -12,8 +12,15 @@ public sealed class GroundPlan
     public sealed class Spot { public Find Find = new(); public float X, Z, Dug; public bool Seen; }
     /// <summary>One danger and how it stands at this moment. Heat is how hard it strikes now, Warn how near the next blow is, both 0 to 1.</summary>
     public sealed class Peril { public Hazard Kind; public float X, Z, Round, VX, VZ, Swell, Every, Clock, Heat, Warn, Look, Rest; public bool Known; }
-    public int Site; public WorldKind World; public string Terrain = ""; public float R = 220, Sea = -1000, Tide, Low, High; public readonly float[] Y = new float[N * N], Pool = new float[N * N]; public readonly byte[] Skin = new byte[N * N * 4];
-    public readonly List<Spot> Spots = new(); public readonly List<Peril> Perils = new(); readonly float[] _cost = new float[N * N];
+    public int Site; public WorldKind World; public string Terrain = ""; public float R = 220, Sea = -1000, Tide, Low, High; public float[] Y { get; private set; } = new float[N * N]; public float[] Pool { get; private set; } = new float[N * N]; public byte[] Skin { get; private set; } = new byte[N * N * 4];
+    /// <summary>How much of each square is small pools, 0 to 1. They are smaller than the squares of this map, so the table paints them as many little basins.</summary>
+    public float[] Basins { get; private set; } = new float[N * N];
+    public readonly List<Spot> Spots = new(); public readonly List<Peril> Perils = new(); float[] _cost = new float[N * N];
+    /// <summary>The same ground once more, with what stands there today: for the crawler after the scout. At once, because only the ground itself takes time to make.</summary>
+    public GroundPlan Again(SiteState s)
+    {
+        var p = new GroundPlan { Site = Site, World = World, Terrain = Terrain, R = R, Sea = Sea, Tide = Tide, Low = Low, High = High, Y = Y, Pool = Pool, Basins = Basins, Skin = Skin, _cost = _cost }; var g = new Rng(Rng.Mix(s.Seed == 0 ? (ulong)s.Id : s.Seed, "again")); foreach (var f in s.Finds) if (Spots.FirstOrDefault(q => q.Find.Id == f.Id) is { } q) p.Spots.Add(new Spot { Find = f, X = q.X, Z = q.Z, Seen = f.Marked }); foreach (var f in s.Finds) if (p.Spots.All(q => q.Find.Id != f.Id)) p.Stand(f, g); p.Place(s); return p;
+    }
 
     public void Ready() => Ways();
     /// <summary>What each step over the ground costs: steep is slow, too steep and too wet is hardly possible.</summary>
@@ -36,11 +43,16 @@ public sealed class GroundPlan
         if (o.World == WorldKind.Living)
         {
             var r = Ground.Make(o.GroundSeed, o.World, s.Terrain); p.Sea = r.Sea; p.Tide = r.Tide; var (finds, _) = LandFinds.Place(r, o, ld, sd); foreach (var f in finds) if (!f.Extra) p.Spots.Add(new Spot { Find = f.Find, X = f.X, Z = f.Z, Seen = f.Find.Marked });
-            float far = p.Spots.Count > 0 ? p.Spots.Max(q => MathF.Sqrt(q.X * q.X + q.Z * q.Z)) : 190; p.R = Math.Clamp(far * 1.16f + 12, 150, 380); p.Each((i, x, z) => { p.Y[i] = r.Near(x, z); p.Pool[i] = r.Pool(x, z) ?? -1000; for (int c = 0; c < 4; c++) p.Skin[i * 4 + c] = (byte)(255 * Relief.Clamp01(r.Covered(c, x, z))); });
+            float far = p.Spots.Count > 0 ? p.Spots.Max(q => MathF.Sqrt(q.X * q.X + q.Z * q.Z)) : 190; p.R = Math.Clamp(far * 1.16f + 12, 150, 380); p.Each((i, x, z) => { p.Y[i] = r.Near(x, z); p.Pool[i] = r.Pool(x, z) ?? -1000; for (int c = 0; c < 4; c++) p.Skin[i * 4 + c] = (byte)(255 * Relief.Clamp01(r.Covered(c, x, z))); int wet = 0; float e = p.R * 2 / (N - 1); for (int b = 0; b < 4; b++) for (int a = 0; a < 4; a++) if (r.Pool(x + (a - 1.5f) * 0.40f * e, z + (b - 1.5f) * 0.40f * e) != null) wet++; p.Basins[i] = wet / 16f; }); p.Settle(); Soften(p.Basins);
         }
         else { p.R = 230; p.Sculpt(o.GroundSeed); }
-        p.Low = 1e9f; p.High = -1e9f; p.Each((i, x, z) => { if (x * x + z * z <= p.R * p.R) { p.Low = Math.Min(p.Low, p.Y[i]); p.High = Math.Max(p.High, p.Y[i]); } }); foreach (var f in s.Finds.OrderBy(f => f.Value)) if (p.Spots.All(q => q.Find.Id != f.Id)) p.Stand(f, g); p.Place(s); p.Ways(); return p;
+        p.Shores(); p.Low = 1e9f; p.High = -1e9f; p.Each((i, x, z) => { if (x * x + z * z <= p.R * p.R) { p.Low = Math.Min(p.Low, p.Y[i]); p.High = Math.Max(p.High, p.Y[i]); } }); foreach (var f in s.Finds.OrderBy(f => f.Value)) if (p.Spots.All(q => q.Find.Id != f.Id)) p.Stand(f, g); p.Place(s); p.Ways(); return p;
     }
+    /// <summary>Single stones and heads of reef are smaller than this map can draw, and would stand there as squares: each height becomes the middle one of the nine round it.</summary>
+    void Settle() { var was = (float[])Y.Clone(); Span<float> v = stackalloc float[9]; for (int j = 1; j < N - 1; j++) for (int i = 1; i < N - 1; i++) { int c = 0; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) v[c++] = was[(j + b) * N + i + a]; v.Sort(); Y[j * N + i] = v[4]; } }
+    static void Soften(float[] m) { var was = (float[])m.Clone(); for (int j = 1; j < N - 1; j++) for (int i = 1; i < N - 1; i++) { int k = j * N + i; m[k] = (was[k] * 2 + was[k - 1] + was[k + 1] + was[k - N] + was[k + N]) / 6; } }
+    /// <summary>The level of a pool is carried one step past its edge, so that its shore is drawn where water and ground meet and not along the squares of the map.</summary>
+    void Shores() { var was = (float[])Pool.Clone(); for (int j = 1; j < N - 1; j++) for (int i = 1; i < N - 1; i++) { int k = j * N + i; if (was[k] > -900) continue; float best = -1000; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) { float v = was[(j + b) * N + i + a]; if (v > -900 && v <= Y[k] + 0.01f) best = Math.Max(best, v); } Pool[k] = best; } }
     void Each(Action<int, float, float> f) { for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) f(j * N + i, (i / (N - 1f) * 2 - 1) * R, (j / (N - 1f) * 2 - 1) * R); }
 
     /// <summary>A spot for a find that has none: the better it is, the farther off, on ground where something can stand.</summary>

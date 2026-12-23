@@ -51,9 +51,10 @@ public sealed class LandRun
     /// <summary>What the sky and the sea do, all 0 to 1 unless said.</summary>
     public float Storm, Wind = 0.3f, Rain, Dark, Murk, Chill; /* -1 to 1 */ public float Tide = -0.35f; public float Jet { get; private set; } = 1; float _jetWait; double _hurtSaid = -99; int _bodyStage;
 
-    public LandRun(LandData d, LandingOrder o)
+    /// <summary>seconds: how long it lasts from beginning to end, when it is not a walk but a look through a machine's eyes.</summary>
+    public LandRun(LandData d, LandingOrder o, double? seconds = null)
     {
-        Data = d; Order = o; W = d.Worlds.TryGetValue(o.World, out var w) ? w : new(); _r = new Rng(Rng.Mix(o.GroundSeed, "run")); double hard = o.Site.Hazards.Count == 0 ? 1 : o.Site.Hazards.Average(h => h.Strength * Swell(h)); _long = W.Minutes * 60 * Math.Clamp(1.32 - 0.32 * hard, 0.82, 1.22) * (o.Fit == CraftFit.LongStay ? 1.18 : 1);
+        Data = d; Order = o; W = d.Worlds.TryGetValue(o.World, out var w) ? w : new(); _r = new Rng(Rng.Mix(o.GroundSeed, "run")); double hard = o.Site.Hazards.Count == 0 ? 1 : o.Site.Hazards.Average(h => h.Strength * Swell(h)); _long = W.Minutes * 60 * Math.Clamp(1.32 - 0.32 * hard, 0.82, 1.22) * (o.Fit == CraftFit.LongStay ? 1.18 : 1); if (seconds is { } sec) _long = sec;
         foreach (var h in o.Site.Hazards) if (d.Hazards.TryGetValue(h.Kind, out var n) && n.Every[0] > 0) _next[h.Kind] = -1;
     }
     /// <summary>How strong a hazard is today, 0.6 to 1.4: the survey says, or else its own slow swell does.</summary>
@@ -76,7 +77,7 @@ public sealed class LandRun
     void Weather(float d, float t)
     {
         float st = Power(Hazard.Storm), td = Power(Hazard.Tide), du = Power(Hazard.Dust), co = Power(Hazard.Cold), an = Power(Hazard.Animals); bool sky = Order.World != WorldKind.Ice; float last = Ease(W.Turn, W.Last, d);
-        Storm = sky ? last * (st > 0 ? Math.Min(1, 0.72f + 0.28f * st) : 0.45f) : 0; Rain = Order.World == WorldKind.Living ? Ease(W.Warn - 0.04f, W.Worse, d) * (st > 0 ? 1 : 0.35f) : 0; Wind = 0.28f + (sky ? 0.95f : 0.25f) * last * (st > 0 ? 1 : 0.6f); Dark = Math.Max(Storm * 0.75f, an > 0 ? 0.55f * last : 0); Murk = Math.Max(du > 0 ? 0.25f + 0.75f * last * Math.Min(1.2f, du) : 0, 0.45f * Rain); Chill = co > 0 ? 0.25f + 0.75f * last : Order.World == WorldKind.Ice ? 0.2f + 0.4f * last : 0;
+        Storm = sky ? last * (st > 0 ? Math.Min(1, 0.72f + 0.28f * st) : 0.45f) : 0; Rain = Order.World == WorldKind.Living ? Ease(W.Warn - 0.04f, W.Worse, d) * (st > 0 ? 1 : 0.35f) : 0; Wind = sky ? 0.28f + 0.95f * last * (st > 0 ? 1 : 0.6f) : 0.06f; Dark = Math.Max(Storm * 0.75f, an > 0 ? 0.55f * last : 0); Murk = Math.Max(du > 0 ? 0.25f + 0.75f * last * Math.Min(1.2f, du) : 0, 0.45f * Rain); Chill = co > 0 ? 0.25f + 0.75f * last : Order.World == WorldKind.Ice ? 0.2f + 0.4f * last : 0;
         Tide = -0.45f + (td > 0 ? 1.45f : 0.75f) * Ease(0.05f, 0.95f, d) + 0.03f * MathF.Sin((float)Time * 0.05f);
     }
 

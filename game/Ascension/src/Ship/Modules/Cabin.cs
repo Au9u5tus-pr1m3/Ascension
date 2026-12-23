@@ -48,14 +48,15 @@ public partial class Cabin : ArkModule
     void Lights()
     {
         T Add<T>(T l, Transform3D at, string col, float e, int of, uint mask, float spec = 1) where T : Light3D { l.Transform = at; l.LightColor = new Color(col); l.LightEnergy = e; l.LightCullMask = mask; l.LightSpecular = spec; l.LightVolumetricFogEnergy = 0; AddChild(l); _lights.Add((l, e, of)); return l; }
+        // only what moves throws a shadow here: the room itself (700,000 triangles in one piece) would else be drawn eight more times for lamps that never light it
         const uint Move = Movers | NoahBody.Seen; var W = Mark("win_mid")!.At; var win = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(125 + 180)), W.Origin);      // shines along its own -Z, into the room
-        var a = Add(new AreaLight3D { AreaSize = new Vector2(8.0f, 2.8f), AreaRange = 9f, ShadowEnabled = true, ShadowBias = 0.05f, ShadowNormalBias = 1.2f }, win, "#8fb8ff", 1.6f, 3, Move);
+        var a = Add(new AreaLight3D { AreaSize = new Vector2(8.0f, 2.8f), AreaRange = 9f, ShadowEnabled = true, ShadowCasterMask = Move, ShadowBias = 0.05f, ShadowNormalBias = 1.2f }, win, "#8fb8ff", 1.6f, 3, Move);
         Add(new AreaLight3D { AreaSize = new Vector2(8.0f, 2.8f), AreaRange = 9f, ShadowEnabled = false }, win, "#8fb8ff", 0.024f, 3, Gleam, 12f);        // on what stands still only the gleam: its light is already there
         if (Mark("case_mid") is { } c) Add(new AreaLight3D { AreaSize = new Vector2(3.9f, 2.3f), AreaRange = 7f, ShadowEnabled = false }, c.At * new Transform3D(new Basis(Vector3.Up, Mathf.Pi), new Vector3(0, 0.2f, 0.05f)), "#ffa552", 0.55f, 1, Move);
-        Add(new OmniLight3D { OmniRange = 7f, OmniAttenuation = 1.0f, ShadowEnabled = true, LightSize = 0.3f, ShadowBias = 0.05f }, new Transform3D(Basis.Identity, new Vector3(-4.7f, 3.15f, 6.2f)), "#ffbe82", 0.75f, 0, Move);
+        Add(new OmniLight3D { OmniRange = 7f, OmniAttenuation = 1.0f, ShadowEnabled = true, ShadowCasterMask = Move, LightSize = 0.3f, ShadowBias = 0.05f }, new Transform3D(Basis.Identity, new Vector3(-4.7f, 3.15f, 6.2f)), "#ffbe82", 0.75f, 0, Move);
         if (Mark("door2") is { } w) Add(new SpotLight3D { SpotRange = 5f, SpotAngle = 50, SpotAngleAttenuation = 0.7f, SpotAttenuation = 0.9f, ShadowEnabled = false }, new Transform3D(Basis.LookingAt(new Vector3(-0.50f, -0.62f, -0.60f)), w.At * new Vector3(0.3f, 3.35f, -2.1f)), "#ffc993", 1.5f, 0, 1 | Move);
         if (Mark("niche") is { } n) Add(new OmniLight3D { OmniRange = 3.4f, OmniAttenuation = 1.2f, ShadowEnabled = false }, n.At, "#ffb672", 0.6f, 2, Move);
-        if (Mark("lamp_chair_at") is { } h && Part("mv_chair") is { } chair) { var s = new SpotLight3D { SpotRange = 2.2f, SpotAngle = 52, SpotAngleAttenuation = 0.8f, LightColor = new Color("#ffc489"), LightEnergy = 0.5f, LightSpecular = 0.3f, LightSize = 0.05f, LightVolumetricFogEnergy = 0.06f, ShadowEnabled = true, ShadowBias = 0.03f }; chair.AddChild(s); s.GlobalTransform = GlobalTransform * h.At; _lights.Add((s, 0.5f, 1)); }
+        if (Mark("lamp_chair_at") is { } h && Part("mv_chair") is { } chair) { var s = new SpotLight3D { SpotRange = 2.2f, SpotAngle = 52, SpotAngleAttenuation = 0.8f, LightColor = new Color("#ffc489"), LightEnergy = 0.5f, LightSpecular = 0.3f, LightSize = 0.05f, LightVolumetricFogEnergy = 0.06f, ShadowEnabled = true, ShadowCasterMask = Move, ShadowBias = 0.03f }; chair.AddChild(s); s.GlobalTransform = GlobalTransform * h.At; _lights.Add((s, 0.5f, 1)); }
     }
 
     // ------------------------------------------------ the sky in the windows

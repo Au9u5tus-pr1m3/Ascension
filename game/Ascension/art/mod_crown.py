@@ -21,7 +21,7 @@ for i in range(14):
         m.panel(.8, .28, f + Y * .18, R=F, mat='graphite', t=.02); (m.lamp(f + Y * .17 + M @ [0, 0, -.02], math.degrees(a) + 0, energy=.9) if i in (2, 8, 11) else None); q = f + Y * .72 + M @ [0, 0, .0]; pf = PF(m, q, R=M @ rotm(0, 180, 0) @ rotm(-35, 0, 0)); pf.add(prism(octo(.86, .37, .03), .06, .012, 3), 'graphite', (0, 0, -.034)); t = tray(pf, .80, .32, (0, 0, -.002), c=.02)
         if i % 2 == 0: scope(t, .095, 'orbit' if i % 4 else 'radar', (-.26, .012, .006)); display(t, .25, .15, 'wave', (.0, .045, .006), 'gun', hood=.018); [bigknob(t, .017, .024, (-.09 + k * .060, -.095, .006), g.uniform(-120, 120), 'chrome' if k % 2 else 'brass', ring=False) for k in range(4)]; [slider(t, .15, (.20 + k * .040, .01, .006), g.uniform(.1, .9)) for k in range(4)]; keys(t, 5, 1, (.26, -.115, .006), .026, .020)
         else: display(t, .30, .17, 'rows', (-.21, .040, .006), 'gun', hood=.018); display(t, .21, .17, 'bars', (.075, .040, .006), 'gun', hood=.018); [dial(t, .037, (.24 + (k % 2) * .095, .085 - (k // 2) * .095, .006)) for k in range(4)]; keys(t, 9, 1, (-.19, -.112, .006), .027, .020); [toggle(t, (.02 + k * .032, -.112, .006), g.random() < .6) for k in range(9)]
-m.solid(lathe([(R0 - .1, 0), (R0 - .1, 2.5)], 40, 0)); m.solid(Piece([(-3, 0, 3), (3, 0, 3), (3, 0, -3), (-3, 0, -3)], [(0, 1, 2), (0, 2, 3), (0, 2, 1), (0, 3, 2)]))
+m.solid(flip(lathe([(R0 - .1, 0), (R0 - .1, 2.5)], 40, 0))); m.solid(Piece([(-3, 0, 3), (3, 0, 3), (3, 0, -3), (-3, 0, -3)], [(0, 1, 2), (0, 2, 3), (0, 2, 1), (0, 3, 2)]))
 # dome: seven tall panes and a crown ring, in bright steel
 N = 14; prof = [(R0 + .12, .95), (R0 + .02, 1.9), (R0 - .45, 2.75), (R0 - 1.35, 3.42), (.62, 3.72)]
 m.part('mv_glass')

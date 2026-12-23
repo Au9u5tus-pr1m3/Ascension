@@ -69,7 +69,7 @@ public partial class LabTable : Node3D
         if (n is MeshInstance3D { Mesh: { } mesh } mi)
         {
             for (int i = 0; i < mesh.GetSurfaceCount(); i++) { var name = mesh.SurfaceGetMaterial(i)?.ResourceName ?? ""; if (name is "mirror" or "store") continue; mi.SetSurfaceOverrideMaterial(i, Mats.Get(name == "glow_star" ? "glow_white" : name == "" ? "graphite" : name)); }
-            mi.GIMode = GeometryInstance3D.GIModeEnum.Disabled; mi.Layers |= Casts; var q = n.Name.ToString(); if (q.StartsWith("f_") || q.StartsWith("glow_") || q.StartsWith("glass_") || q.StartsWith("mv_jar")) mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+            mi.GIMode = GeometryInstance3D.GIModeEnum.Disabled; mi.Layers |= Casts; var q = n.Name.ToString(); if (q.StartsWith("f_") || q.StartsWith("glow_") || q.StartsWith("glass_") || q.StartsWith("mv_jar") || q.StartsWith("mv_gear") || q.StartsWith("mv_pinion")) mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         }
         foreach (var c in n.GetChildren()) Index(c);
     }

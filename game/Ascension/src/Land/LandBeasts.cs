@@ -11,7 +11,9 @@ public partial class LandStrider : Node3D
 {
     sealed class Leg { public MeshInstance3D A = null!, B = null!; public Vector3 Hip, Home, Foot, From, To; public float T = 1, Turn; public int Set; }
     LandWorld _w = null!; readonly List<Leg> _legs = new(); Node3D _body = null!; ShaderMaterial _m = null!; float _high = 2, _speed = 14, _t, _life = 1e9f, _stepTime = 0.16f, _stride = 1.6f, _seen, _wander; Vector3 _at, _way = Vector3.Forward; int _set; float _setT; bool _great; Vector3[] _road = Array.Empty<Vector3>(); int _leg;
-    public Vector3 Where => _at;
+    public Vector3 Where => _at; /// <summary>One of its feet has just come down.</summary>
+    public bool Fell_; /// <summary>How near one may come before it goes to mist, when it is not the usual.</summary>
+    public float Near_ = -1;
 
     /// <summary>A hunter crosses this place after so many seconds, coming from beyond his sight and running on.</summary>
     public static LandStrider Charge(LandWorld w, Vector3 prey, Vector3 at, float after)
@@ -21,9 +23,11 @@ public partial class LandStrider : Node3D
     /// <summary>A great one, walking a road of its own for as long as he is here.</summary>
     public static LandStrider Great(LandWorld w, float high, float speed, params Vector3[] road) => new() { _w = w, _great = true, _high = high, _speed = speed, _road = road, _at = road[0], _way = (road[1] - road[0]).Normalized(), _stepTime = 2.1f, _stride = high * 0.55f };
 
+    /// <summary>A small one that runs round and round where it lives.</summary>
+    public static LandStrider Round(LandWorld w, Vector3 at, float r) { var g = new RandomNumberGenerator(); g.Randomize(); float a0 = g.Randf() * 6.28f; var road = Enumerable.Range(0, 7).Select(i => at + new Vector3(Mathf.Cos(a0 + i * 0.9f), 0, Mathf.Sin(a0 + i * 0.9f)) * r * g.RandfRange(0.6f, 1.2f)).ToArray(); return new LandStrider { _w = w, _high = g.RandfRange(1.6f, 2.3f), _speed = g.RandfRange(6, 9), _road = road, _at = road[0], _way = (road[1] - road[0]).Normalized(), _stepTime = 0.17f, _stride = 2.0f }; }
     public override void _Ready()
     {
-        TopLevel = true; PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _m = _w.Look.Make("beast"); _m.SetShaderParameter("near_out", _great ? 40f : 7f); _body = new Node3D(); AddChild(_body); _body.AddChild(new MeshInstance3D { Mesh = Hull(_great), MaterialOverride = _m, Scale = Vector3.One * _high * (_great ? 0.62f : 1.05f) }); int n = _great ? 6 : 6; float hw = _great ? 0.16f : 0.20f, thick = _great ? 0.030f : 0.042f;
+        TopLevel = true; PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _m = _w.Look.Make("beast"); _m.SetShaderParameter("near_out", Near_ > 0 ? Near_ : _great ? 40f : 7f); _body = new Node3D(); AddChild(_body); _body.AddChild(new MeshInstance3D { Mesh = Hull(_great), MaterialOverride = _m, Scale = Vector3.One * _high * (_great ? 0.62f : 1.05f) }); int n = _great ? 6 : 6; float hw = _great ? 0.16f : 0.20f, thick = _great ? 0.030f : 0.042f;
         for (int i = 0; i < n; i++)
         {
             float s = i % 2 == 0 ? -1 : 1; int row = i / 2; float z = (row - 1) * (_great ? 0.30f : 0.34f); var l = new Leg { Hip = new Vector3(s * hw, _great ? -0.02f : 0, z) * _high, Home = new Vector3(s * (_great ? 0.42f : 0.72f), 0, z * (_great ? 1.7f : 2.0f)) * _high, Set = (i + row) % 2, Turn = s };
@@ -39,7 +43,7 @@ public partial class LandStrider : Node3D
     static ArrayMesh Hull(bool great)
     {
         if (_hull.TryGetValue(great, out var had)) return had; var v = new List<Vector3>(); var ix = new List<int>(); const int A = 14, B = 26; var g = new RandomNumberGenerator { Seed = great ? 5u : 9u };
-        for (int j = 0; j <= B; j++) { float t = j / (float)B, z = Mathf.Lerp(-0.62f, great ? 0.62f : 0.95f, t), fat = Mathf.Pow(Mathf.Sin(Mathf.Pi * Mathf.Pow(t, great ? 0.9f : 0.62f)), 0.75f), w = (great ? 0.30f : 0.17f) * fat + 0.004f, h = (great ? 0.115f : 0.11f) * fat + 0.004f, lift = great ? 0.05f * Mathf.Cos((t - 0.5f) * 3) : 0.10f * t * t - 0.05f * Mathf.Sin(t * 3); for (int i = 0; i < A; i++) { float a = i * Mathf.Tau / A, c = Mathf.Cos(a), s = Mathf.Sin(a); v.Add(new Vector3(c * w, s * h * (s > 0 ? 1.25f : 0.62f) + lift, z)); } }
+        for (int j = 0; j <= B; j++) { float t = j / (float)B, z = Mathf.Lerp(-0.62f, great ? 0.62f : 0.95f, t), fat = Mathf.Pow(Mathf.Max(0, Mathf.Sin(Mathf.Pi * Mathf.Pow(t, great ? 0.9f : 0.62f))), 0.75f), w = (great ? 0.30f : 0.17f) * fat + 0.004f, h = (great ? 0.115f : 0.11f) * fat + 0.004f, lift = great ? 0.05f * Mathf.Cos((t - 0.5f) * 3) : 0.10f * t * t - 0.05f * Mathf.Sin(t * 3); for (int i = 0; i < A; i++) { float a = i * Mathf.Tau / A, c = Mathf.Cos(a), s = Mathf.Sin(a); v.Add(new Vector3(c * w, s * h * (s > 0 ? 1.25f : 0.62f) + lift, z)); } }
         for (int j = 0; j < B; j++) for (int i = 0; i < A; i++) { int a = j * A + i, b = j * A + (i + 1) % A; ix.AddRange(new[] { a, b, a + A, b, b + A, a + A }); }
         void Blade(Vector3 p, Vector3 up, Vector3 along, float tall, float wide) { int k = v.Count; for (int i = 0; i <= 5; i++) { float t = i / 5f, w = wide * (1 - t) * (0.6f + 0.6f * t); var c = p + up * tall * t + along * tall * 0.45f * t * t; v.Add(c - along * w); v.Add(c + along * w); if (i > 0) { int q = k + i * 2; ix.AddRange(new[] { q - 2, q - 1, q, q - 1, q + 1, q }); } } }
         int blades = great ? 9 : 11; for (int i = 0; i < blades; i++) { float t = (i + 0.7f) / (blades + 0.4f), z = Mathf.Lerp(-0.5f, great ? 0.5f : 0.8f, t); Blade(new Vector3(0, great ? 0.10f : 0.06f, z), new Vector3(g.RandfRange(-0.12f, 0.12f), 1, 0).Normalized(), new Vector3(0, 0, 1), (great ? 0.26f : 0.17f) * Mathf.Sin(Mathf.Pi * (0.15f + 0.7f * t)) * g.RandfRange(0.7f, 1.2f), 0.045f); }
@@ -50,11 +54,11 @@ public partial class LandStrider : Node3D
 
     public override void _Process(double delta)
     {
-        float d = Mathf.Min((float)delta, 0.05f); _t += d; if (_road.Length > 1) { var to = (_road[(_leg + 1) % _road.Length] - _at) with { Y = 0 }; if (to.Length() < _high) _leg = (_leg + 1) % _road.Length; _way = _way.Slerp(to.Normalized(), 1 - Mathf.Exp(-d * 0.12f)).Normalized(); }
+        float d = Mathf.Min((float)delta, 0.05f); _t += d; if (_road.Length > 1) { var to = (_road[(_leg + 1) % _road.Length] - _at) with { Y = 0 }; if (to.Length() < _high) _leg = (_leg + 1) % _road.Length; _way = _way.Slerp(to.Normalized(), 1 - Mathf.Exp(-d * (_great ? 0.12f : 2.2f))).Normalized(); }
         _at += _way * _speed * d; _seen = Mathf.MoveToward(_seen, _t > _life - 0.6f ? 0 : 1, d * (_great ? 0.5f : 2.2f)); _m.SetShaderParameter("seen", _seen); if (_t > _life) { Visible = false; SetProcess(false); return; }
         // the sets of legs take turns
         _setT += d; bool still = _legs.All(l => l.T >= 1); if (still || _setT > _stepTime * 1.15f) { float worst = 0; foreach (var l in _legs) if (l.Set == _set) worst = Mathf.Max(worst, Flat(l.Foot - (_at + Turned(l.Home)))); if (worst > _stride * 0.35f) { foreach (var l in _legs) if (l.Set == _set) { l.From = l.Foot; l.To = Ground(_at + Turned(l.Home) + _way * (_stride * 0.5f + _speed * _stepTime)); l.T = 0; } _set = 1 - _set; _setT = 0; } }
-        float low = 0; foreach (var l in _legs) { if (l.T < 1) { l.T = Mathf.Min(1, l.T + d / _stepTime); float k = l.T * l.T * (3 - 2 * l.T); l.Foot = l.From.Lerp(l.To, k) + new Vector3(0, Mathf.Sin(l.T * Mathf.Pi) * _high * (_great ? 0.20f : 0.30f), 0); if (l.T >= 1 && !_great) Sfx.I.Play("land_beast_step", -22); } low += l.T >= 1 ? l.Foot.Y : l.To.Y; }
+        float low = 0; foreach (var l in _legs) { if (l.T < 1) { l.T = Mathf.Min(1, l.T + d / _stepTime); float k = l.T * l.T * (3 - 2 * l.T); l.Foot = l.From.Lerp(l.To, k) + new Vector3(0, Mathf.Sin(l.T * Mathf.Pi) * _high * (_great ? 0.20f : 0.30f), 0); if (l.T >= 1) { if (_great) Fell_ = true; else if (_road.Length == 0) Sfx.I.Play("land_beast_step", -22); } } low += l.T >= 1 ? l.Foot.Y : l.To.Y; }
         float y = low / _legs.Count + _high * (_great ? 0.98f : 0.72f) + Mathf.Sin(_t * (_great ? 0.9f : 15)) * _high * 0.02f; _at.Y = Mathf.Lerp(_at.Y == 0 ? y : _at.Y, y, 1 - Mathf.Exp(-d * (_great ? 0.8f : 9))); var b = Basis.LookingAt(_way, Vector3.Up); _body.GlobalTransform = new Transform3D(b * Basis.FromEuler(new Vector3(0.05f * Mathf.Sin(_t * (_great ? 0.45f : 15)), 0, 0.04f * Mathf.Sin(_t * (_great ? 0.6f : 7.5f)))), _at);
         foreach (var l in _legs)
         {

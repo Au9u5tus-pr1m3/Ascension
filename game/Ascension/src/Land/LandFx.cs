@@ -14,10 +14,11 @@ public static class LandEar
 /// <summary>Everything that happens in the air and on the ground while he is out: weather near the eye, what strikes and how it is announced, jets, dust, and what harm does to his sight.</summary>
 public partial class LandFx : Node3D
 {
-    public const float PulseSpeed = 36; public LandVisit? Visit; public LandWorld World = null!; public float Shake { get; private set; }
+    public static LandFx? I { get; private set; } public const float PulseSpeed = 36; public ILandOne? Visit; public LandWorld World = null!; public float Shake { get; private set; }
     sealed class Blow { public Strike K = null!; public MeshInstance3D? Patch; public ShaderMaterial? Skin; public GpuParticles3D? Warn; public OmniLight3D? Light; public AudioStreamPlayer3D? Hum; public LandStrider? Beast; public float Age; public bool Hit; }
     readonly List<Blow> _b = new(); readonly List<(Node3D n, float left)> _gone = new(); ColorRect _hurt = null!; ShaderMaterial _hurtM = null!; CanvasLayer _over = null!; float _fresh, _flash, _out, _shake, _pr = -1, _pfar, _t, _far = 6; bool _dying; GpuParticles3D _rain = null!, _grit = null!, _jet = null!; OmniLight3D _jetL = null!; AudioStreamPlayer? _jetS; readonly RandomNumberGenerator _r = new(); LandLook L => World.Look;
 
+    public override void _EnterTree() => I = this; public override void _ExitTree() { if (I == this) I = null; }
     public override void _Ready()
     {
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _over = new CanvasLayer { Layer = 40 }; AddChild(_over); _hurtM = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/land/hurt.gdshader") }; _hurt = new ColorRect { Material = _hurtM, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false }; _hurt.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); _over.AddChild(_hurt);
@@ -46,6 +47,10 @@ public partial class LandFx : Node3D
     }
     /// <summary>A round piece of marked ground. kind: 0 crawling sparks, 1 a glowing crack, 2 cracked ice, 3 a burn, 4 a shadow.</summary>
     public (MeshInstance3D, ShaderMaterial) Patch(Vector3 at, float r, int kind) { var m = L.Make("patch"); foreach (var f in new[] { "arcs", "crack", "crack_e", "scorch" }) if (LandLook.Pic<Texture2D>(f + ".png") is { } t) m.SetShaderParameter(f, t); m.SetShaderParameter("kind", kind); var n = new MeshInstance3D { Mesh = Disc(), MaterialOverride = m, Position = at, Basis = new Basis(Vector3.Up, _r.Randf() * 6.28f) * Basis.FromScale(new Vector3(r, 1, r)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-1.2f, -6, -1.2f), new Vector3(2.4f, 12, 2.4f)), SortingOffset = 0.5f }; AddChild(n); return (n, m); }
+    /// <summary>Marked ground that stays: where something dangerous lives, as it shows from the air. The same kinds as Patch.</summary>
+    public void Lasting(Vector3 at, float r, int kind, float hot = 1) { var (_, m) = Patch(On(at.X, at.Z), r, kind); m.SetShaderParameter("t", kind == 3 ? 0.3f : 0.8f); m.SetShaderParameter("power", 1f); if (kind == 1 && hot < 1) m.SetShaderParameter("hot", new Vector3(0.10f, 0.07f, 0.04f) * hot * 6); }
+    /// <summary>A plume that never stops.</summary>
+    public void Steam(Vector3 at, Color tint, float r) { var p = Puffs(46, 5.5f, r * 0.14f, r * 0.85f, 1.2f, 3.4f, 20, Vector3.Up, -0.35f, 0.25f, tint, 0.34f, false, r * 0.25f, null, 0.8f); AddChild(p); p.GlobalPosition = On(at.X, at.Z, 0.3f); }
     /// <summary>Set something off at a place, and clear it away when it is over.</summary>
     void Once(GpuParticles3D p, Vector3 at, float keep = 0) { AddChild(p); p.GlobalPosition = at; if (p.OneShot) p.Restart(); _gone.Add((p, keep > 0 ? keep : (float)p.Lifetime * 1.6f + 0.5f)); }
     Vector3 On(float x, float z, float up = 0) => new(x, World.Land.Near(x, z) + up, z);
@@ -63,7 +68,7 @@ public partial class LandFx : Node3D
     // ------------------------------------------------ what strikes
     public void Coming(Strike k)
     {
-        var at = On(k.X, k.Z); var b = new Blow { K = k }; int kind = k.Look switch { "bolt" => 0, "vent" => 1, "crack" => 2, "fall" => 1, "beast" => 4, _ => -1 }; if (kind >= 0) { (b.Patch, b.Skin) = Patch(at, k.Radius * (kind == 4 ? 1.5f : 1.05f), kind); if (k.Look == "fall") b.Skin.SetShaderParameter("hot", new Vector3(0.10f, 0.07f, 0.04f)); }
+        var at = On(k.X, k.Z); var b = new Blow { K = k }; int kind = k.Look switch { "bolt" => 0, "vent" => 1, "crack" => 2, "fall" => 1, "beast" => 4, _ => -1 }; if (kind >= 0) { (b.Patch, b.Skin) = Patch(at, k.Radius * (kind == 4 ? 1.5f : 1.05f), kind); if (k.Look == "fall") b.Skin.SetShaderParameter("hot", new Vector3(0.10f, 0.07f, 0.04f)); else if (World.Airless) b.Skin.SetShaderParameter("hot", new Vector3(0.10f, 0.34f, 0.46f)); }
         b.Hum = LandEar.At("land_warn_" + k.Look, this, at + Vector3.Up, 2, _r.RandfRange(0.95f, 1.05f), 12);
         switch (k.Look)
         {
@@ -85,7 +90,7 @@ public partial class LandFx : Node3D
     async Task Cut(GpuParticles3D? p, float after) { await ToSignal(GetTree().CreateTimer(after, false), SceneTreeTimer.SignalName.Timeout); if (p != null && IsInstanceValid(p)) p.Emitting = false; }
     void Stones(Vector3 at, int n, float v)
     {
-        if (LandKit.Get("boulders", "pebble_1") is not { } mesh) return; var m = L.Make("rock"); LandDressing.Stone(m); m.SetShaderParameter("beds", 0f); m.SetShaderParameter("size", 0.16f); m.SetShaderParameter("alive", 0f);
+        if (LandKit.Get(World.Airless ? "ice" : "boulders", "pebble_1") is not { } mesh) return; var m = L.Make(World.Airless ? "iceblock" : "rock"); if (World.Airless) { LandIceSkin.Give(m, World); m.SetShaderParameter("size", 0.06f); m.SetShaderParameter("rime", 0.2f); } else { LandDressing.Stone(m); m.SetShaderParameter("beds", 0f); m.SetShaderParameter("size", 0.16f); m.SetShaderParameter("alive", 0f); }
         var p = new ParticleProcessMaterial { EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Sphere, EmissionSphereRadius = 0.6f, Direction = Vector3.Up, Spread = 48, InitialVelocityMin = v * 0.4f, InitialVelocityMax = v, Gravity = new Vector3(0, -(Visit?.Run.W.Gravity ?? 9.8f), 0), ScaleMin = 0.03f, ScaleMax = 0.16f, ParticleFlagRotateY = true, AngleMax = 360 }; var g = new GpuParticles3D { Amount = n, Lifetime = 2.4f, OneShot = true, Explosiveness = 0.96f, ProcessMaterial = p, DrawPass1 = mesh, MaterialOverride = m, VisibilityAabb = new Aabb(new Vector3(-20, -10, -20), new Vector3(40, 30, 40)) }; Once(g, at + new Vector3(0, 0.1f, 0));
     }
     /// <summary>Lightning to a place, and what it does to the light all round.</summary>
@@ -103,9 +108,9 @@ public partial class LandFx : Node3D
     public void Step(float d, Vector3 feet)
     {
         _t += d; if (_pr >= 0) { _pr += d * PulseSpeed; float k = 1 - _pr / _pfar; if (k <= 0) { _pr = -1; L.Pulse = default; } else L.Pulse = new Vector4(L.Pulse.X, L.Pulse.Y, _pr, Mathf.Min(1, k * 1.6f)); }
-        _shake = Mathf.MoveToward(_shake, 0, d * (0.012f + _shake * 1.6f)); Shake = _shake + 0.0016f * Mathf.Max(0, L.Wind - 0.7f); _flash = Mathf.MoveToward(_flash, 0, d * 5); L.Flash = _flash; var eye = GetViewport().GetCamera3D()?.GlobalPosition ?? feet;
+        _shake = Mathf.MoveToward(_shake, 0, d * (0.012f + _shake * 1.6f)); if (World.Ice is { } ice && ice.Felt == null) ice.Felt = k => _shake = Mathf.Max(_shake, k); Shake = _shake + 0.0016f * Mathf.Max(0, L.Wind - 0.7f); _flash = Mathf.MoveToward(_flash, 0, d * 5); L.Flash = _flash; var eye = GetViewport().GetCamera3D()?.GlobalPosition ?? feet;
         // rain and grit go with the eye
-        bool roof = Visit != null && Visit.Covered; Rain_(_rain, L.Rain * (roof ? 0 : 1), eye + new Vector3(0, 7, 0), new Vector3(L.WindWay.X * L.Wind * 0.42f, -1, L.WindWay.Y * L.Wind * 0.42f)); Rain_(_grit, Mathf.Clamp((L.Wind - 0.45f) * 1.4f + L.Murk * 0.5f, 0, 1) * (roof ? 0.3f : 1), eye - new Vector3(L.WindWay.X, 0, L.WindWay.Y) * 7, new Vector3(L.WindWay.X, 0.02f, L.WindWay.Y));
+        bool roof = Visit != null && Visit.Covered; Rain_(_rain, L.Rain * (roof ? 0 : 1), eye + new Vector3(0, 7, 0), new Vector3(L.WindWay.X * L.Wind * 0.42f, -1, L.WindWay.Y * L.Wind * 0.42f)); Rain_(_grit, World.Airless ? L.Murk * 0.6f : Mathf.Clamp((L.Wind - 0.45f) * 1.4f + L.Murk * 0.5f, 0, 1) * (roof ? 0.3f : 1), eye - new Vector3(L.WindWay.X, 0, L.WindWay.Y) * 7, new Vector3(L.WindWay.X, 0.02f, L.WindWay.Y));
         _jet.GlobalPosition = feet + new Vector3(0, 0.25f, 0); _jetL.GlobalPosition = feet + new Vector3(0, 0.2f, 0); _jetL.LightEnergy = Mathf.MoveToward(_jetL.LightEnergy, _jet.Emitting ? 3 : 0, d * 24);
         for (int i = _b.Count - 1; i >= 0; i--)
         {

@@ -9,10 +9,10 @@ namespace Ascension;
 /// Noah on the ground. Turns what he and the world do into steps of <see cref="LandRun"/>, and what the rules say back into pictures, sound and words.
 /// This part holds the walk itself: feet, jets, water, weather, harm, the way home. His hands are in LandHands.cs.
 /// </summary>
-public partial class LandVisit : Node3D
+public partial class LandVisit : Node3D, ILandOne
 {
     public static LandVisit? I { get; private set; }
-    public LandWorld World = null!; public LandRun Run = null!; public LandHud Sight = null!; public LandFx Fx = null!; public LandCrew Crew = null!; public LandCraft Craft = null!; public readonly List<LandThing> Things = new(); public List<LandPlace> Places = new(); public LandWay Way = null!;
+    public LandWorld World = null!; public LandRun Run { get; private set; } = null!; public LandHud Sight = null!; public LandFx Fx = null!; public LandCrew Crew = null!; public LandCraft Craft = null!; public readonly List<LandThing> Things = new(); public List<LandPlace> Places = new(); public LandWay Way = null!;
     LandFloor _floor = null!; readonly TaskCompletionSource<LandTale> _done = new(); LandSense _s; bool _live; LandData D => Run.Data; Relief R => World.Land; Noah N => Noah.I;
     float _g0, _w0, _h0, _snap0; string _floor0 = ""; bool _covered; float _look, _fall, _climb, _wade; bool _jet; Vector3 _was; float _out; float _still; public bool Falling { get; private set; } public bool Covered => _covered;
     /// <summary>Where his feet are.</summary>
@@ -75,7 +75,7 @@ public partial class LandVisit : Node3D
 
     void Weather(float d)
     {
-        var L = World.Look; float k = 1 - Mathf.Exp(-d * 0.8f); L.Storm = Mathf.Lerp(L.Storm, Run.Storm, k); L.Wind = Mathf.Lerp(L.Wind, Run.Wind, k); L.Cover = Mathf.Lerp(L.Cover, 0.42f + 0.5f * Run.Storm, k); L.Rain = Mathf.Lerp(L.Rain, Run.Rain, k); L.Murk = Mathf.Lerp(L.Murk, Run.Murk, k); L.Dark = Mathf.Lerp(L.Dark, Run.Dark, k); L.Chill = Mathf.Lerp(L.Chill, Run.Chill, k); World.TideNow = Mathf.Lerp(World.TideNow, Run.Tide, k * 0.5f); World.Front = Run.Of(Hazard.Storm) != null ? Relief.Ease(0.10f, Run.W.Worse + 0.06f, Run.Danger) : 0.35f * Run.Danger;
+        var L = World.Look; float k = 1 - Mathf.Exp(-d * 0.8f); L.Storm = Mathf.Lerp(L.Storm, Run.Storm, k); L.Wind = Mathf.Lerp(L.Wind, Run.Wind, k); L.Cover = Mathf.Lerp(L.Cover, 0.42f + 0.5f * Run.Storm, k); L.Rain = Mathf.Lerp(L.Rain, Run.Rain, k); L.Murk = Mathf.Lerp(L.Murk, Run.Murk, k); L.Dark = Mathf.Lerp(L.Dark, Run.Dark, k); L.Chill = Mathf.Lerp(L.Chill, Run.Chill, k); World.TideNow = Mathf.Lerp(World.TideNow, Run.Tide, k * 0.5f); World.Worry = Mathf.Lerp(World.Worry, Run.Danger, k); World.Sunk = Relief.Ease(0.10f, 0.96f, Run.Danger); World.Front = Run.Of(Hazard.Storm) != null ? Relief.Ease(0.10f, Run.W.Worse + 0.06f, Run.Danger) : 0.35f * Run.Danger;
     }
 
     /// <summary>What the rules have to say.</summary>

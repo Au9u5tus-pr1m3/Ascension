@@ -139,7 +139,7 @@ public partial class SurveyDirector : Node
             case "early": Stop("early", ""); Sfx.I.Play("ui_warning", -4, 1, "Ui"); Line("early"); break;
             case "late": Stop("late", ""); Sfx.I.Play("ui_alert", -2, 1, "Ui"); Line("late"); break;
             case "recall": Stop("recall", ""); Sfx.I.Play("ui_alert", 0, 1, "Ui"); if (Speak) Say.I.Clear(); Line("recall"); break;
-            case "done": Stop("done", ""); Game.I.S.Clock.DaysPerSecond = 0; if (!R.S.Recalled) Line(R.KindsHome >= 3 ? "donegood" : "donepoor"); break;
+            case "done": Stop("done", ""); Game.I.S.Clock.DaysPerSecond = 0; if (!R.S.Recalled) Line(R.KindsHome switch { >= 3 => "donegood", > 0 => "donesome", _ => "donepoor" }); break;
         }
     }
     /// <summary>A craft drops away or comes back: past the lab's windows while he stands there, and over the world for whoever looks from the bridge.</summary>
@@ -167,7 +167,7 @@ public partial class SurveyDirector : Node
         var s = R.S; bool looked = s.Scanning != null || s.Worlds.Any(w => w.Passes.Count > 0), down = s.Landings > 0, tested = s.Samples.Any(x => x.Done.Count > 0), sent = s.Cradles.Any(c => c.Pieces.Count > 0 || c.Sealed); return id switch
         {
             "sv_teach_ring_1" => looked, "sv_teach_trace_1" => down || R.Here.Sites.Any(x => R.StageOf(x) == Found.Landing), "sv_teach_land_1" => down || SurveyTable.I is { Held: not 0 }, "sv_teach_fit_1" => down || SurveyTable.I is { Held: 0 }, "sv_teach_launch_1" => Time.GetTicksMsec() - _wentAt > 3500,
-            "sv_teach_storm_1" or "sv_teach_scout_1" => SurveyTable.I is not { Showing: SurveyTable.Card.Site or SurveyTable.Card.Set }, "sv_teach_call_1" or "sv_teach_guide_1" => !R.Waiting.Any(), "sv_teach_run_1" => Asked || !R.Ahead().Any(), "sv_teach_lab_1" => s.Samples.Count == 0 || LabStation.AtWork,
+            "sv_teach_storm_1" or "sv_teach_scout_1" => SurveyTable.I is not { Showing: SurveyTable.Card.Site or SurveyTable.Card.Set }, "sv_teach_call_1" or "sv_teach_guide_1" or "sv_teach_guide_2" => !R.Waiting.Any(), "sv_teach_fly_1" or "sv_teach_lead_1" => SurveyTable.I is not { Relief.Open: true }, "sv_teach_run_1" => Asked || !R.Ahead().Any(), "sv_teach_lab_1" => s.Samples.Count == 0 || LabStation.AtWork,
             "sv_lab_open_1" => !LabStation.AtWork || tested, "sv_lab_teach_1" or "sv_lab_teach_2" => !LabStation.AtWork || tested || sent, "sv_lab_teach_3" => !LabStation.AtWork || sent, _ => false
         };
     }

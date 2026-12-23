@@ -160,7 +160,7 @@ def way_in(m, c):
     """The invisible wall along the path would hold him off the pad: open it over 1.6 m, and lay a floor under the step between path and pad."""
     w = m.parts.get('walls-colonly')
     for mt, l in (w.by.items() if w else ()):
-        k = [(cut(p, c + [.95, 0, 0], .82, .04, 3.2), r, q) for p, r, q in l]; l[:] = [t for t in k if t[0] is not None]
+        k = [(cut(p, c + [.95, 0, 0], .82, .002, 3.2), r, q) for p, r, q in l]; l[:] = [t for t in k if t[0] is not None]
     m.solid(Piece([(c[0] - .1, 0, c[2] - .97), (c[0] - .1, 0, c[2] + .97), (c[0] + 1.25, 0, c[2] + .97), (c[0] + 1.25, 0, c[2] - .97)], [(0, 1, 2), (0, 2, 3)]))
 def low(m, c):
     """Everything of the lift that belongs to the approach."""

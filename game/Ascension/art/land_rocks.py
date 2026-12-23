@@ -53,7 +53,13 @@ SETS = {
     'walls': lambda: {f'wall_{i + 1}{n}': make(3, s, 1, sc, (-sc[0] * 1.2, -sc[1] * .3, -sc[2]), (sc[0] * 1.2, sc[1] * 1.15, sc[2] * .9), h, only=True) for n, h in (('', .30), ('_col', 1.25)) for i, (s, sc) in enumerate(((3, (15, 21, 9)), (4, (11, 15, 8)), (5, (19, 13, 8))))},
     'grotto': lambda: {'grotto': make(5, 5, 1, (1, 1, 1), (-34, -7, -31), (34, 21, 31), .34, only=True), 'grotto_col': make(5, 5, 1, (1, 1, 1), (-34, -7, -31), (34, 21, 31), 1.1, only=True)},
     'boulders': lambda: {**{f'big_{i + 1}': boulder(s, 1.0, sc, 74) for i, (s, sc) in enumerate(((101, (1.2, .85, 1)), (102, (1, 1.15, .9)), (103, (1.5, .55, 1.1)), (104, (.9, .8, 1.35)), (105, (1.1, 1.0, 1.1)), (106, (1.7, .42, 1.3))))}, **{f'mid_{i + 1}': boulder(s, 1.0, sc, 34) for i, (s, sc) in enumerate(((111, (1.2, .8, 1)), (112, (1, .95, 1.1)), (113, (1.35, .55, 1)), (114, (.9, .7, 1.2))))}, **{f'small_{i + 1}': boulder(s, 1.0, sc, 9) for i, (s, sc) in enumerate(((121, (1.15, .7, 1)), (122, (1, .8, 1.2)), (123, (1.3, .5, 1)), (124, (1, .9, 1))))}, **{f'pebble_{i + 1}': boulder(s, 1.0, sc, 5.6) for i, (s, sc) in enumerate(((131, (1.2, .6, 1)), (132, (1, .7, 1.15)), (133, (1.1, .8, .9))))}},
+    'ice': lambda: {**{f'big_{i + 1}': box(6, s, 1.0, sc, 1.42, 66) for i, (s, sc) in enumerate(((201, (1.25, .8, 1)), (202, (1, 1.1, .85)), (203, (1.55, .5, 1.1)), (204, (.9, .75, 1.3)), (205, (1.1, .9, 1.05))))}, **{f'mid_{i + 1}': box(6, s, 1.0, sc, 1.42, 30) for i, (s, sc) in enumerate(((211, (1.2, .8, 1)), (212, (1, 1, .8)), (213, (1.4, .55, 1.1)), (214, (.9, .85, 1.2))))}, **{f'small_{i + 1}': box(6, s, 1.0, sc, 1.42, 13) for i, (s, sc) in enumerate(((221, (1.2, .8, 1)), (222, (1, 1, .8)), (223, (1.4, .55, 1.1)), (224, (.9, .85, 1.2))))}, **{f'pebble_{i + 1}': box(6, s, 1.0, sc, 1.42, 8) for i, (s, sc) in enumerate(((231, (1.2, .8, 1)), (232, (1, 1, .8)), (233, (1.4, .55, 1.1))))},
+        **{f'plate_{i + 1}{n}': make(7, s, 1.0, sc, (-sc[0] * 1.25, -sc[1] * 1.6, -sc[2] * 1.25), (sc[0] * 1.25, sc[1] * 1.6, sc[2] * 1.25), h, only=True) for n, h in (('', .024), ('_col', .10)) for i, (s, sc) in enumerate(((241, (1.0, .13, .72)), (242, (.8, .16, .9)), (243, (1.1, .10, .6))))},
+        **{f'tooth_{i + 1}': make(9, s, 1.0, (w, 1, n), (-1.0, -.14, -.55), (1.0, 1.12, .75), .017, only=True) for i, (s, w, n) in enumerate(((251, .30, 1), (252, .5, 3), (253, .6, 4), (254, .4, 2)))}, **{f'choir_{i + 1}': make(10, s, 1.0, (1, 1, n), (-.8, -.12, -.8), (.8, 1.16, .8), .0125, only=True) for i, (s, n) in enumerate(((261, 13), (262, 9), (263, 6)))}},
+    'shards': lambda: {f'shard_{i + 1}': make(11, s, 1.0, (w, 1, n), (-.75, -.14, -.42), (.75, 1.06, .42), .0105, only=True) for i, (s, w, n) in enumerate(((271, .17, 3), (272, .24, 4), (273, .13, 2), (274, .20, 5), (275, .30, 3)))},
+    'floe': lambda: {'floe': make(8, 5, 1, (1, 1, 1), (-42, -3.4, -36), (42, 34, 32), .33, only=False), 'floe_col': make(8, 5, 1, (1, 1, 1), (-42, -3.4, -36), (42, 34, 32), 1.05, only=False)},
 }
+def box(kind, seed, size, sc, r, res): return make(kind, seed, size, sc, (-r * sc[0], -r * sc[1], -r * sc[2]), (r * sc[0], r * sc[1], r * sc[2]), size * 2.6 / res)
 def hang():
     """Places under the arch and under the hollow's roof where bells can hang: x, y, z and how open it is, in the model's own metres."""
     out = {}; r = np.random.default_rng(4)
@@ -69,7 +75,7 @@ if __name__ == '__main__':
     if '--look' in a: i = a.index('--look'); pic = a[i + 1]; del a[i:i + 2]
     pics = []
     if a == ['hang']: hang(); sys.exit()
-    for k in a or SETS:
+    for k in a or [x for x in SETS]:
         t = time.time(); p = SETS[k](); glb(f'{OUT}/{k}.glb', p); print(f'  {k} {time.time() - t:.0f}s', flush=True)
         if pic: pics.append(look({n: v for n, v in p.items() if not n.endswith('_col')}))
     if pic: import cv2; w = max(x.shape[1] for x in pics); cv2.imwrite(pic, cv2.vconcat([np.pad(x, ((0, 0), (0, w - x.shape[1]))) for x in pics]), [1, 85])

@@ -95,7 +95,7 @@ public partial class LabStation : Station
     {
         if (Begun || Now == null || Test is not { } t) return; Begun = true; bool again = Now.Done.Contains(t), alive = !Now.Spoiled; var s = Now; D.Do(r => { var a = r.Test(s.Id, t, out var got); Seen = got; return a; });
         if (s.Spoiled && alive) { if (Body != null) Body.Dead = 1; Sfx.I.Play("sample_drop", -6); D.Line("lab_spoiled"); } Sfx.I.Play(t switch { LabTest.Warm => "sample_heat", LabTest.Light => "sample_light", LabTest.Press => "sample_press", _ => "hum_lab" }, -10);
-        if (!again && Seen == Reading.Murky) D.Once("sv_murky" + t, t switch { LabTest.Warm => "sv_lab_seed_1", LabTest.Light => "sv_lab_glare_1", _ => "sv_lab_slip_1" });
+        if (!again && Seen == Reading.Murky && D.Speak && Game.I.S.Flags.Add("sv_murky" + t)) Say.I.While(() => IsInstanceValid(this) && Now?.Id == s.Id, t switch { LabTest.Warm => "sv_lab_seed_1", LabTest.Light => "sv_lab_glare_1", _ => "sv_lab_slip_1" });
     }
 
     protected override void Work(float d)
@@ -134,7 +134,7 @@ public partial class LabStation : Station
     void Carry(float d)
     {
         if (_hall?.Table is not { } t || Gift is not { } w) { _carry = -1; Gift = null; return; } _carry += d; var at = t.GlobalTransform * t.Jars[(int)w].At; var off = (at - t.GlobalPosition) with { Y = 0 }; off = off.Normalized(); var side = off.Cross(Vector3.Up);
-        var close = new Transform3D(Basis.Identity, at + off * 0.60f + side * 0.13f + Vector3.Up * 0.27f).LookingAt(at + Vector3.Up * 0.085f, Vector3.Up); bool last = R.S.Samples.Count == 0; float k = Smooth(_carry / 1.35f) * (last ? 1 : 1 - Smooth((_carry - 4.9f) / 1.25f));
+        var close = new Transform3D(Basis.Identity, at + off * 0.60f + side * 0.13f + Vector3.Up * 0.27f).LookingAt(at + Vector3.Up * 0.040f, Vector3.Up); bool last = R.S.Samples.Count == 0; float k = Smooth(_carry / 1.35f) * (last ? 1 : 1 - Smooth((_carry - 4.9f) / 1.25f));
         ViewAt = Look(_view, close, k); ViewFov = Mathf.Lerp(_fov, 36 - 3 * Mathf.Clamp(_carry / 5, 0, 1), k);
         if (_carry > 1.2f && t.Wait) { t.Wait = false; t.Settle((int)w, R.Filled(w)); Sfx.I.At("jar_fill", t.Jars[(int)w].Sign, -2); if (R.FilledCount == 5) D.Line("five"); else D.Line("fill"); }
         if (last && _carry > 4.9f) { _carry = -1; Close(); } else if (_carry > 6.15f) { _carry = -1; Gift = null; ViewAt = _view; ViewFov = _fov; Next(); }
@@ -412,7 +412,7 @@ public sealed partial class LabSheet : Instrument
     /// <summary>One of the five places has just been filled.</summary>
     void Filled(Want w)
     {
-        if (R.Filled(w) is not { } p) return; int n = R.FilledCount; float y = H * 0.80f; Back(new Rect2(W / 2 - 230, y - 44, 460, 92), 0.45f); Text(new Vector2(W / 2, y), p.Name, Hud.SansBold, 38, Pale, HorizontalAlignment.Center); Text(new Vector2(W / 2, y + 31), n == 5 ? "All five places are filled" : $"{w} is filled. {n} of five", Hud.Sans, 22, Life, HorizontalAlignment.Center);
+        if (R.Filled(w) is not { } p) return; int n = R.FilledCount; float y = H * 0.785f; Back(new Rect2(W / 2 - 230, y - 100, 460, 144), 0.5f); Text(new Vector2(W / 2, y), p.Name, Hud.SansBold, 38, Pale, HorizontalAlignment.Center); Text(new Vector2(W / 2, y + 31), n == 5 ? "All five places are filled" : $"{w} is filled. {n} of five", Hud.Sans, 22, Life, HorizontalAlignment.Center);
         for (int i = 0; i < 5; i++) { var q = (Want)i; bool on = R.Filled(q) != null; var o = new Vector2(W / 2 + (i - 2) * 46, y - 74); if (q == w) Bloom(o, 30, Life, 0.4f); Glyph("Want" + q, o, q == w ? 34 : 26, on ? Life : Dim, 2); }
     }
 

@@ -12,7 +12,7 @@ public partial class LandWorld : Node3D
     public WorldKind Kind { get; private set; } public ulong Seed { get; private set; } public bool Ready_ { get; private set; }
     /// <summary>Lay out everything near at once: for a picture, or behind a closed door.</summary>
     public bool Hasten { get; set; }
-    LandField _ground = null!; LandField? _sea; LandDressing _dress = null!; LandCarpet _carpet = null!; LandDress _plan = null!; LandAir _air = null!; float[] _sky = Array.Empty<float>(); ShaderMaterial _skyMat = null!; float _tide; readonly System.Diagnostics.Stopwatch _w = new();
+    LandField _ground = null!; LandField? _sea; LandDressing _dress = null!; LandCarpet _carpet = null!; LandDress _plan = null!; LandAir? _air; float[] _sky = Array.Empty<float>(); ShaderMaterial _skyMat = null!; float _tide; readonly System.Diagnostics.Stopwatch _w = new();
     /// <summary>Whether it can be touched. Off while he is still aboard the ship, which stands in the same place.</summary>
     public bool Solid { get => _solidNow; set { _solidNow = value; if (_dress != null) _dress.Solid_(value); } } bool _solidNow = true;
     /// <summary>The tide, -1 low to 1 high.</summary>
@@ -29,24 +29,33 @@ public partial class LandWorld : Node3D
         _w.Restart(); Kind = kind; Seed = seed; Look = new LandLook(); PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
         float[] shN = [], shF = [], open = [], shore = []; LandSpan span = null!; float[] nrm = [], nrmF = [];
         await Task.Run(() => { Land = Core.Land.Ground.Make(seed, kind, terrain); }); Say_("ground made");
-        await Task.Run(() => { (shN, shF) = Land.Skyline(); open = Land.Openness(); span = new LandSpan(Land); shore = Shore(Land); _shore = shore; _air = new LandAir(new AirMix()); _sky = _air.Sky(Land.SunUp); }); Say_("light made");
+        await Task.Run(() => { (shN, shF) = Land.Skyline(); open = Land.Openness(); span = new LandSpan(Land); shore = Shore(Land); _shore = shore; _hz = shN; if (Airless) { _sky = new float[LandAir.W * LandAir.H * 3]; for (int i = 0; i < _sky.Length; i += 3) { _sky[i] = 0.020f; _sky[i + 1] = 0.033f; _sky[i + 2] = 0.047f; } } else { _air = new LandAir(new AirMix()); _sky = _air.Sky(Land.SunUp); } }); Say_("light made");
         Half[] n1 = [], n2 = []; await Task.Run(() => { n1 = Normals(Land.H, Relief.M, Relief.Cell); n2 = Normals(Land.F, Relief.FM, Relief.FCell); });
-        var L = Look; L.HasSea = Land.Sea > -900; L.Star = new Vector3(Land.SunX * Mathf.Cos(Land.SunUp), Mathf.Sin(Land.SunUp), Land.SunZ * Mathf.Cos(Land.SunUp)).Normalized(); var sc = _air.Star(Land.SunUp); L.StarColour = new Color(sc[0], sc[1], sc[2]); L.StarWide = 0.0062f;
+        var L = Look; L.HasSea = Land.Sea > -900; PutStar(Land.SunUp); var sc = _air?.Star(Land.SunUp) ?? new[] { 3.05f, 2.62f, 2.16f }; L.StarColour = new Color(sc[0], sc[1], sc[2]); L.StarWide = 0.0062f; if (Airless) { L.Haze = new Vector4(2e-8f, 1f / 400, 0, 0); L.Mist = new Vector4(0, 1, 0, 0); L.Cover = 0; var g = new Vector3(Land.GlobeX * Mathf.Cos(Land.GlobeUp), Mathf.Sin(Land.GlobeUp), Land.GlobeZ * Mathf.Cos(Land.GlobeUp)).Normalized(); Globe = new Vector4(g.X, g.Y, g.Z, Land.GlobeWide); GlobeTurn = new Basis(new Vector3(0.35f, 1, -0.2f).Normalized(), 2.4f + 0.7f * (seed % 5)); }
         L.Set("map_h", LandLook.One(Land.H, Relief.M, Relief.M)); L.Set("map_f", LandLook.One(Land.F, Relief.FM, Relief.FM)); L.Set("map_n", LandLook.Raw(n1, Relief.M, Relief.M, Image.Format.Rgh, true)); L.Set("map_fn", LandLook.Raw(n2, Relief.FM, Relief.FM, Image.Format.Rgh, true)); L.Set("map_c", LandLook.Raw(Land.Cover, Relief.CN, Relief.CN, Image.Format.Rgba8));
         L.Set("shade_near", LandLook.Two(shN, open, Relief.CN, Relief.CN)); L.Set("shade_far", LandLook.One(shF, Relief.FM, Relief.FM)); L.Set("sky_lut", LandLook.Colours(_sky, LandAir.W, LandAir.H)); L.Set("noise4", LandLook.Pic<Texture2D>("noise4.png")); L.Set("map_shore", LandLook.One(shore, Relief.CN, Relief.CN)); Say_("pictures up");
-        var wind = new Vector2(-0.45f * Mathf.Sign(Land.SunX), -0.89f).Normalized(); L.WindWay = wind; await Task.Run(() => { _plan = new LandDress(Land, seed) { WindX = wind.X, WindZ = wind.Y }; _plan.Coast(); }); Say_($"{_plan.All.Count} things placed");
-        await Load(); Say_("models read"); Light(); await Beat(); Ground(span); if (L.HasSea) Sea(span); await Beat(); Say_("light, ground and sea"); Pools(); await Beat(); Say_("pools"); _dress = new LandDressing { Name = "Dressing" }; AddChild(_dress); await _dress.Build(_plan, L, Land, Beat); _dress.Solid_(_solidNow); Say_("dressed"); await Great(); Say_("great things"); Beasts(); await Beat(); Lamps = new LandLamps { Name = "Lamps", World = this }; AddChild(Lamps); await Lamps.Build(Beat); Say_($"{Lamps.Count} way lamps"); Carpet(); Say_("built"); Ready_ = true; if (Visible) Step(0);
+        var wind = new Vector2(-0.45f * Mathf.Sign(Land.SunX), -0.89f).Normalized(); L.WindWay = wind; await Task.Run(() => { _plan = new LandDress(Land, seed) { WindX = wind.X, WindZ = wind.Y }; if (kind == WorldKind.Ice) _plan.Ice(); else _plan.Coast(); }); Say_($"{_plan.All.Count} things placed");
+        await Load(); Say_("models read"); Light(); await Beat(); Ground(span); if (L.HasSea) Sea(span); await Beat(); Say_("light, ground and sea"); Pools(); if (Airless) { Ice = new LandIce { Name = "Ice", World = this }; AddChild(Ice); Ice.Start(); } await Beat(); Say_("pools"); _dress = new LandDressing { Name = "Dressing" }; AddChild(_dress); await _dress.Build(_plan, L, Land, Beat); _dress.Solid_(_solidNow); Say_("dressed"); await Great(); Say_("great things"); Beasts(); await Beat(); Lamps = new LandLamps { Name = "Lamps", World = this }; AddChild(Lamps); await Lamps.Build(Beat); Say_($"{Lamps.Count} way lamps"); Carpet(); Say_("built"); Ready_ = true; if (Visible) Step(0);
     }
+    /// <summary>No air at all: a black sky, hard light, and no weather but what the ground does.</summary>
+    public bool Airless => Kind == WorldKind.Ice; public LandIce? Ice { get; private set; } /// <summary>The world that hangs in the sky: way to it, and half its width in radians.</summary>
+    public Vector4 Globe { get; private set; } public Basis GlobeTurn { get; private set; } = Basis.Identity; /// <summary>How far the ground has been roused, 0 to 1; and how far the star has gone down since he landed.</summary>
+    public float Worry { get; set; } public float Sunk { get; set; } float[] _hz = []; float _starUp = -1;
+    void PutStar(float up) { _starUp = up; Look.Star = new Vector3(Land.SunX * Mathf.Cos(up), Mathf.Sin(up), Land.SunZ * Mathf.Cos(up)).Normalized(); if (Sun != null) Sun.Basis = Basis.LookingAt(-Look.Star, Vector3.Up); }
+    /// <summary>How high above this place the shadow of the hills reaches, in metres; below zero when the star shines on it.</summary>
+    public float DuskAt(Vector3 p) { if (_hz.Length == 0) return -1000; int i = Math.Clamp((int)(p.X + Relief.Wing), 0, Relief.CN - 1), j = Math.Clamp((int)(p.Z + Relief.Wing), 0, Relief.CN - 1); return (_hz[j * Relief.CN + i] - _starUp) * 2400; }
+    /// <summary>The choir wakes, 0 to 1.</summary>
+    public void Sing(float k) => _dress?.Sing(k);
     readonly System.Diagnostics.Stopwatch _slice = new(); public double Worst { get; private set; }
     /// <summary>Let a frame go by when this one has had its share of the work.</summary>
     async Task Beat() { double ms = _slice.Elapsed.TotalMilliseconds; Worst = Math.Max(Worst, ms); if (ms < Slice) return; await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); _slice.Restart(); }
     /// <summary>Milliseconds of building in one frame: small while he can see something move.</summary>
     public double Slice { get; set; } = 6;
-    static readonly string[] Files = { "arch", "stacks", "grotto", "boulders", "sails", "fronds", "hair", "shelves", "bells", "shells", "columns", "walls", "finds" };
+    string[] Files => Airless ? new[] { "ice", "floe", "finds", "shells", "fronds" } : new[] { "arch", "stacks", "grotto", "boulders", "sails", "fronds", "hair", "shelves", "bells", "shells", "columns", "walls", "finds" };
     /// <summary>Read the models and pictures on other threads, and only then touch them.</summary>
     async Task Load()
     {
-        var want = Files.Select(f => $"res://assets/models/land/{f}.glb").Concat(new[] { "living_a.jpg", "living_n.jpg", "waves_d.jpg", "waves_s.jpg", "cloud3.jpg", "web.png", "puff.png", "crack.png", "crack_e.png", "arcs.png", "scorch.png" }.Select(f => "res://assets/textures/land/" + f)).Where(p => ResourceLoader.Exists(p)).ToList(); foreach (var p in want) ResourceLoader.LoadThreadedRequest(p, "", true); _slice.Restart();
+        var want = Files.Select(f => $"res://assets/models/land/{f}.glb").Concat(new[] { "living_a.jpg", "living_n.jpg", "waves_d.jpg", "waves_s.jpg", "cloud3.jpg", "web.png", "puff.png", "crack.png", "crack_e.png", "arcs.png", "scorch.png" }.Select(f => "res://assets/textures/land/" + f)).Where(p => ResourceLoader.Exists(p)).ToList(); if (Airless) { want.RemoveAll(p => p.Contains("living_") || p.Contains("waves_") || p.EndsWith("web.png")); want.AddRange(new[] { "res://assets/textures/land/ice_a.jpg", "res://assets/textures/land/ice_n.jpg", "res://assets/textures/land/swimmer.png", "res://assets/textures/space/living.jpg", "res://assets/textures/space/living_clouds.jpg", "res://assets/textures/space/living_data.jpg", "res://assets/textures/space/band_far.jpg", "res://assets/textures/space/detail.jpg" }.Where(p => ResourceLoader.Exists(p))); } foreach (var p in want) ResourceLoader.LoadThreadedRequest(p, "", true); _slice.Restart();
         foreach (var p in want) { while (ResourceLoader.LoadThreadedGetStatus(p) == ResourceLoader.ThreadLoadStatus.InProgress) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (ResourceLoader.LoadThreadedGet(p) is { } r) _hold.Add(r); await Beat(); }
     }
     readonly List<Resource> _hold = new();
@@ -71,6 +80,7 @@ public partial class LandWorld : Node3D
     {
         var L = Look; float e = Mathf.Max(L.StarColour.R, Mathf.Max(L.StarColour.G, L.StarColour.B)); Sun = new DirectionalLight3D { Name = "Star", LightColor = new Color(L.StarColour.R / e, L.StarColour.G / e, L.StarColour.B / e).LinearToSrgb(), LightEnergy = e, ShadowEnabled = true, LightAngularDistance = 0.6f, ShadowBias = 0.05f, ShadowNormalBias = 1.4f, DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits, DirectionalShadowMaxDistance = 190, DirectionalShadowSplit1 = 0.055f, DirectionalShadowSplit2 = 0.16f, DirectionalShadowSplit3 = 0.42f, DirectionalShadowBlendSplits = true, DirectionalShadowFadeStart = 0.85f, LightVolumetricFogEnergy = 1f, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly };
         _sunE = e; AddChild(Sun); Sun.Basis = Basis.LookingAt(-L.Star, Vector3.Up);
+        if (Airless) { Void(); return; }
         _skyMat = L.Make("sky"); if (LandLook.Pic<Texture3D>("cloud3.jpg") is { } c3) _skyMat.SetShaderParameter("cloud3", c3); if (ResourceLoader.Exists("res://assets/textures/space/ice.jpg")) _skyMat.SetShaderParameter("moon_map", Keep.Load<Texture2D>("res://assets/textures/space/ice.jpg"));
         float side = Mathf.Sign(L.Star.X) == 0 ? 1 : Mathf.Sign(L.Star.X); var moon = new Vector3(-0.40f * side, 0.50f, 0.80f).Normalized(); _skyMat.SetShaderParameter("moon_at", new Vector4(moon.X, moon.Y, moon.Z, 0.036f)); _skyMat.SetShaderParameter("moon_turn", new Basis(new Vector3(0.3f, 1, 0.1f).Normalized(), 1.9f)); _skyMat.SetShaderParameter("moon_col", new Vector3(1.5f, 1.35f, 1.2f)); _skyMat.SetShaderParameter("star_disc", new Vector3(L.StarColour.R, L.StarColour.G, L.StarColour.B) * 42f);
         Env = new Godot.Environment
@@ -81,8 +91,22 @@ public partial class LandWorld : Node3D
         };
     }
 
+    /// <summary>The sky without air: stars, the star, and the ocean world over the ice.</summary>
+    void Void()
+    {
+        var L = Look; _skyMat = L.Make("void"); var m = _skyMat; const string S = "res://assets/textures/space/"; void T(string slot, string file) { foreach (var e in new[] { ".jpg", ".png" }) if (ResourceLoader.Exists(S + file + e)) { m.SetShaderParameter(slot, Keep.Load<Texture2D>(S + file + e)); return; } GD.PushWarning($"[land] no picture {file}"); }
+        T("band_far", "band_far"); T("living_map", "living"); T("living_data", "living_data"); T("living_clouds", "living_clouds"); T("detail_tile", "detail"); float far = 1 / Mathf.Sin(Globe.W); m.SetShaderParameter("globe_at", new Vector4(Globe.X * far, Globe.Y * far, Globe.Z * far, 1)); m.SetShaderParameter("globe_turn", GlobeTurn); m.SetShaderParameter("light_col", new Vector3(L.StarColour.R, L.StarColour.G, L.StarColour.B) * Mathf.Pi); m.SetShaderParameter("far_sky", new Basis(new Vector3(0.2f, 0.4f, 1).Normalized(), 1.1f)); m.SetShaderParameter("star_smear", 0f);
+        float s = Mathf.Sign(Land.SunX) == 0 ? 1 : Mathf.Sign(Land.SunX), g = Mathf.Atan2(Land.GlobeX, Land.GlobeZ); m.SetShaderParameter("plumes", new[] { new Vector4(g + 0.95f * s, 0.105f, 0.055f, 0.9f), new Vector4(g + 1.35f * s, 0.055f, 0.028f, 0.7f), new Vector4(g - 0.75f * s, 0.075f, 0.040f, 0.55f), new Vector4(g + 2.7f * s, 0.085f, 0.05f, 0.8f), new Vector4(g - 1.7f * s, 0.05f, 0.03f, 0.7f) }); m.SetShaderParameter("level", Land.Near(0, 0));
+        Env = new Godot.Environment
+        {
+            BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = _skyMat, ProcessMode = Sky.ProcessModeEnum.Quality, RadianceSize = Sky.RadianceSizeEnum.Size128 }, AmbientLightSource = Godot.Environment.AmbientSource.Sky, AmbientLightSkyContribution = 1f, AmbientLightEnergy = 1.9f, ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
+            TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapExposure = 1.1f * Gfx.Brightness, GlowEnabled = true, GlowIntensity = 0.5f, GlowBloom = 0.02f, GlowHdrThreshold = 1.4f, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Screen, SsaoEnabled = true, SsaoRadius = 1.3f, SsaoIntensity = 1.6f, SsaoPower = 1.4f, SsaoLightAffect = 0.05f, SsilEnabled = false, VolumetricFogEnabled = false, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, FogDensity = 0.0000001f, FogSkyAffect = 0, FogLightColor = new Color(0.02f, 0.03f, 0.04f), AdjustmentEnabled = true, AdjustmentContrast = 1.06f, AdjustmentSaturation = 1.06f,
+        };
+    }
+
     void Ground(LandSpan span)
     {
+        if (Airless) { var ic = Look.Make("ice"); LandIceSkin.Give(ic, this); _groundMat = ic; _ground = new LandField { Name = "Ground", Skin = ic, Whole = 16384, Smallest = 4, Span = (x, z, s) => { var (a, b) = span.At(x, z, s); return (a - 0.3f, b + 0.3f, true); } }; AddChild(_ground); return; }
         var m = Look.Make("ground"); m.SetShaderParameter("tex_a", LandLook.Pic<Texture2DArray>("living_a.jpg") as Texture ?? LandLook.Pic<CompressedTexture2DArray>("living_a.jpg")!); m.SetShaderParameter("tex_n", LandLook.Pic<Texture2DArray>("living_n.jpg") as Texture ?? LandLook.Pic<CompressedTexture2DArray>("living_n.jpg")!);
         m.SetShaderParameter("tile", new float[] { 4f, 6f, 1.8f, 2.4f, 2.6f, 1.8f, 2.2f }); m.SetShaderParameter("high", new float[] { 0.227f, 0.489f, 0.103f, 0.022f, 0.059f, 0.073f, 0.136f }); m.SetShaderParameter("rough_of", new float[] { 0.80f, 0.82f, 0.62f, 0.86f, 0.95f, 0.85f, 0.5f });
         _groundMat = m; _ground = new LandField { Name = "Ground", Skin = m, Whole = 16384, Smallest = 4, Span = (x, z, s) => { var (a, b) = span.At(x, z, s); return (a - 0.3f, b + 0.3f, true); } }; AddChild(_ground);
@@ -113,7 +137,7 @@ public partial class LandWorld : Node3D
     async Task Great()
     {
         var hang = new Dictionary<string, List<Vector3>>(); const string hp = "res://assets/models/land/hang.json"; if (Godot.FileAccess.FileExists(hp)) { using var j = System.Text.Json.JsonDocument.Parse(Godot.FileAccess.GetFileAsString(hp)); foreach (var e in j.RootElement.EnumerateObject()) hang[e.Name] = e.Value.EnumerateArray().Select(a => new Vector3((float)a[0].GetDouble(), (float)a[1].GetDouble(), (float)a[2].GetDouble())).ToList(); }
-        ShaderMaterial husk = Look.Make("husk"), bell = Look.Make("bell"); _bell = bell; var bells = new List<Transform3D>(); var g = new Rng(Rng.Mix(Seed, "bells"));
+        if (Airless) { foreach (var m in Land.Marks) if (m.What == "floe") _dress.Great("floe", "floe", new Transform3D(new Basis(Vector3.Up, m.Yaw) * Basis.FromScale(Vector3.One * m.Size), new Vector3(m.X, m.Y, m.Z)), 1f, true, "iceslab"); await Beat(); return; } ShaderMaterial husk = Look.Make("husk"), bell = Look.Make("bell"); _bell = bell; var bells = new List<Transform3D>(); var g = new Rng(Rng.Mix(Seed, "bells"));
         foreach (var m in Land.Marks)
         {
             await Beat(); var t = new Transform3D(new Basis(Vector3.Up, m.Yaw) * Basis.FromScale(Vector3.One * m.Size), new Vector3(m.X, m.Y, m.Z));
@@ -127,7 +151,7 @@ public partial class LandWorld : Node3D
         if (LandKit.Get("bells", "bell_1") is { } b1) foreach (var q in bells.GroupBy(b => ((int)MathF.Floor(b.Origin.X / 24), (int)MathF.Floor(b.Origin.Z / 24)))) { var l = q.ToList(); var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = b1, InstanceCount = l.Count }; for (int i = 0; i < l.Count; i++) mm.SetInstanceTransform(i, l[i]); AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = bell }); }
         await Beat();
     }
-    ShaderMaterial _bell = null!;
+    ShaderMaterial? _bell;
     /// <summary>The way lamps and the light on the lander. What stands about, for whoever needs a way round it.</summary>
     public LandLamps Lamps { get; private set; } = null!; public IReadOnlyList<Stand> Stands => _plan.All;
 
@@ -142,7 +166,7 @@ public partial class LandWorld : Node3D
 
     void Carpet()
     {
-        _carpet = new LandCarpet { Name = "Carpet" }; AddChild(_carpet); _carpet.Start(Land); var n = new LandNoise(Seed + 99); var R = Land; ShaderMaterial Hair(float near, float far) { var m = Look.Make("hair"); m.SetShaderParameter("far_out", far); m.SetShaderParameter("near_in", near); return m; } Mesh H(string k) => LandKit.Get("hair", k)!; Mesh B(string k) => LandKit.Get("boulders", k)!;
+        _carpet = new LandCarpet { Name = "Carpet" }; AddChild(_carpet); _carpet.Start(Land); var n = new LandNoise(Seed + 99); var R = Land; if (Airless) { Broken(n); return; } ShaderMaterial Hair(float near, float far) { var m = Look.Make("hair"); m.SetShaderParameter("far_out", far); m.SetShaderParameter("near_in", near); return m; } Mesh H(string k) => LandKit.Get("hair", k)!; Mesh B(string k) => LandKit.Get("boulders", k)!;
         float Living(float x, float z) { if (R.Pool(x, z) != null) return 0; var (gx, gz) = R.Grade(x, z, 0.8f); float s = gx * gx + gz * gz; if (s > 0.8f) return 0; float l = R.Covered(0, x, z) + 0.35f * n.At(x / 3.1f, z / 3.1f) + 0.15f * n.At(x / 0.9f, z / 0.9f); return Mathf.Clamp((l - 0.34f) / 0.4f, 0, 1) * (1 - 0.6f * s); }
         float Grow(float x, float z, float a, float b, float lo, float hi, float thin) { float l = Living(x, z); if (a > l * thin + (l > 0 ? 0.06f : 0)) return 0; float d = MathF.Sqrt(x * x + z * z); float t = 0.55f + 0.75f * (n.At(x / 13, z / 13) * 0.5f + 0.5f); return Mathf.Lerp(lo, hi, b * l) * t * Mathf.Clamp((d - 4) / 7, 0.25f, 1); }
         _carpet.Add(new() { Name = "hair", Takes = new[] { H("hair_1"), H("hair_2"), H("hair_3"), H("hair_4") }, Skin = Hair(0, 17), Square = 6, Far = 17, Gap = 0.36f, Shadow = true, Salt = 1, Grow = (x, z, a, b) => Grow(x, z, a, b, 0.55f, 1.35f, 1.1f) });
@@ -155,14 +179,28 @@ public partial class LandWorld : Node3D
         _carpet.Add(new() { Name = "pebble", Takes = new[] { B("pebble_1"), B("pebble_2"), B("pebble_3") }, Skin = Pebble(24), Square = 8, Far = 24, Gap = 0.55f, Lift = 0.15f, Salt = 5, Shadow = true, Grow = (x, z, a, b) => a < Loose(x, z) ? 0.018f + 0.055f * b * b : 0 });
         _carpet.Add(new() { Name = "small", Takes = new[] { B("small_1"), B("small_2"), B("small_3"), B("small_4") }, Skin = Pebble(95), Square = 24, Far = 95, Gap = 1.9f, Lift = 0.10f, Salt = 6, Shadow = true, Grow = (x, z, a, b) => a < Loose(x, z) * 0.8f ? 0.06f + 0.22f * b * b * b : 0 });
     }
+    /// <summary>Splinters and small pieces of ice, thick where it broke.</summary>
+    void Broken(LandNoise n)
+    {
+        var R = Land; Mesh B(string k) => LandKit.Get("ice", k)!; ShaderMaterial Skin(float far, float size) { var m = Look.Make("iceblock"); LandIceSkin.Give(m, this); m.SetShaderParameter("size", size); m.SetShaderParameter("glassy", 0.62f); m.SetShaderParameter("rime", 0.45f); m.SetShaderParameter("far_out", far); return m; } var win = R.Marks.Find(m => m.What == "window"); var vent = R.Marks.Find(m => m.What == "vent");
+        float Loose(float x, float z) { if (R.Pool(x, z) != null || win != null && (x - win.X) * (x - win.X) + (z - win.Z) * (z - win.Z) < 22 * 22) return 0; float v = vent == null ? 0 : Relief.Ease(46, 14, MathF.Sqrt((x - vent.X) * (x - vent.X) + (z - vent.Z) * (z - vent.Z))); return 0.05f + 0.55f * R.Covered(3, x, z) + 0.5f * v + 0.6f * Relief.Ease(0.10f, 0.5f, n.At(x / 9 + 80, z / 9)) * (1 - 0.7f * R.Covered(1, x, z)); }
+        _carpet.Add(new() { Name = "splinter", Takes = new[] { B("pebble_1"), B("pebble_2"), B("pebble_3") }, Skin = Skin(24, 0.05f), Square = 8, Far = 24, Gap = 0.50f, Lift = 0.10f, Salt = 5, Shadow = true, Grow = (x, z, a, b) => a < Loose(x, z) ? 0.018f + 0.060f * b * b : 0 });
+        _carpet.Add(new() { Name = "small", Takes = new[] { B("small_1"), B("small_2"), B("small_3"), B("small_4") }, Skin = Skin(95, 0.12f), Square = 24, Far = 95, Gap = 1.8f, Lift = 0.06f, Salt = 6, Shadow = true, Grow = (x, z, a, b) => a < Loose(x, z) * 0.8f ? 0.06f + 0.24f * b * b * b : 0 });
+    }
     /// <summary>True while small things near the eye are still being laid out.</summary>
     public bool Laying => _carpet.Busy;
 
     /// <summary>One frame of this world, seen from the current camera.</summary>
     public void Step(float d)
     {
-        if (!Ready_) return; var cam = GetViewport().GetCamera3D(); if (cam == null) return; var L = Look; Weather(); L.Clock += d; L.Blown += d * (2.5f + 9f * L.Wind); L.CloudAt += L.WindWay * d * 0.00055f; L.Sea = SeaNow; var e = cam.GlobalPosition; L.Eye = e; L.EyeUp = Mathf.Max(0.2f, e.Y - Mathf.Max(Land.Height(e.X, e.Z), L.HasSea ? L.Sea : -1000)); L.Push(); _ground.Look(e, L.EyeUp); _sea?.Look(e, L.EyeUp); _carpet.Show_(L.EyeUp < 140 && !_noCarpet); _carpet.Look(e, Hasten); _dress.Look(e); _bell.SetShaderParameter("night", Mathf.Lerp(0.30f, 1f, L.Storm));
+        if (!Ready_) return; var cam = GetViewport().GetCamera3D(); if (cam == null) return; var L = Look; if (Airless) Night(); else Weather(); L.Clock += d; L.Blown += d * (2.5f + 9f * L.Wind); L.CloudAt += L.WindWay * d * 0.00055f; L.Sea = SeaNow; var e = cam.GlobalPosition; L.Eye = e; L.EyeUp = Mathf.Max(0.2f, e.Y - Mathf.Max(Land.Height(e.X, e.Z), L.HasSea ? L.Sea : -1000)); L.Push(); _ground.Look(e, L.EyeUp); _sea?.Look(e, L.EyeUp); _carpet.Show_(L.EyeUp < 140 && !_noCarpet); _carpet.Look(e, Hasten); _dress.Look(e); if (Ice != null) Ice.Step(d, e, L.HasFeet > 0 ? L.Feet : e, L.HasFeet > 0); _bell?.SetShaderParameter("night", Mathf.Lerp(0.30f, 1f, L.Storm));
     }
+    /// <summary>The clock he can see on the ice: the star goes down, the shadow of the far ridges runs in over the plain, and what is left is the light of the great world.</summary>
+    void Night()
+    {
+        var L = Look; float up = Mathf.Lerp(Land.SunUp, 0.022f, Relief.Clamp01(Sunk)); if (Mathf.Abs(up - _starUp) > 0.0003f) PutStar(up); float k = Relief.Clamp01((DuskAt(L.Eye) + 60) / 120); _night = Mathf.MoveToward(_night, k, 0.004f); Env.TonemapExposure = 1.1f * Gfx.Brightness * (1 + 0.95f * _night) * (1 - 0.35f * L.Dark); Env.AmbientLightEnergy = 1.9f - 0.45f * Relief.Clamp01(Sunk); Sun.LightEnergy = _sunE; Sun.Visible = up > 0.004f; if (cam_ is { } c && c.IsInsideTree()) { float px = 2 * Mathf.Tan(Mathf.DegToRad(c.Fov) / 2) / Math.Max(1, GetViewport().GetVisibleRect().Size.Y); if (Mathf.Abs(px - _px) > _px * 0.04f) { _px = px; _skyMat.SetShaderParameter("px", px); } }
+    }
+    float _night, _px = 0.0001f; Camera3D? cam_ => GetViewport().GetCamera3D();
     /// <summary>What the storm does to light, sea and air. The front stands on the horizon long before it is over him: its height is the clock he can see.</summary>
     void Weather()
     {

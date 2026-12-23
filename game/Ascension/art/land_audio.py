@@ -199,6 +199,54 @@ def step_ice(c): r = rng(c["name"]); d = r.uniform(.08, .12); return _step(r, [(
 @snd("step_ash", "step", -24, win=.1, takes=6, db=-6, note="Ash over volcanic glass: a hush, then small breakages.")
 def step_ash(c): r = rng(c["name"]); d = r.uniform(.08, .12); g = lambda k, dur: top(conv(train(ns(dur), np.sort(r.uniform(0, dur * .8, k)), r.uniform(.2, 1, k)), glassy(r, r.uniform(2300, 3200), (1, 1.43, 1.9, 2.7), .03, .12))[:ns(dur)]); return _step(r, [(0, .9, boom(r, 78, .07, .2, tau=.009)), (0, .5, top(paint(ns(.2), lambda t, f: np.exp(-t / .05) * hump(f, 700, 1.5), r, 1, 512))), (.01, .35, g(5, .09)), (d, .5, g(8, .16)), (d, .3, top(grains(r, .16, 1200, 900, 4800, .004)))])
 
+# ------------------------------------------------------------------ the ice moon: hardly any air, so what he hears comes up through his boots
+UNDER = [(30, -7), (55, 0), (110, 0), (220, -2), (480, -6), (1000, -10), (2200, -17), (4500, -27), (9000, -42)]
+@snd("land_ice", "weather", -21, win=.5, takes=5, note="The plain talks: something gives a long way off, and the ice carries it - high notes first, low ones after.")
+def land_ice(c):
+    r = rng(c["name"]); k = r.integers(1, 4); parts = [(0, .8, boom(r, r.uniform(34, 52), .7, 1.9)), (0, .35, _crack(r, 7)), (.03, .5, _rumble(r, 3.4, r.uniform(55, 85), 1.4))]
+    for i in range(k + 1): d = r.uniform(.35, 1.1); parts.append((r.uniform(0, .5) * i, r.uniform(.5, 1.) / (1 + .4 * i), _zing(r, r.uniform(3200, 7600), r.uniform(48, 120), d)))
+    if r.random() < .6: parts.append((.3, .5, creak(r, 2.2, [(0, 7), (1.1, 19), (2.2, 9)], plate(4, 3, .3, r, 1400, (6, .02)), .003, .35)))
+    return tone(inroom(seq(5.6, *parts), "vast", -5, 1), OPEN, .3)
+@snd("land_hush", "bed", -36, ch=2, loop=True, note="No air to carry anything: his own suit, and the slow strain of the moon coming up through his boots.")
+def land_hush(c):
+    r = rng("hush"); n = loopn(30); g = wander(n, .04, .3, r); t = tt(n); I = lambda q: np.interp(q, t, g); y = paint(n, lambda q, f: (1 + .5 * I(q)) ** 2 * hump(f, 52 * 2 ** (.3 * I(q)), .7) + .20 * hump(f, 190, .5) + .035 * hump(f, 1300, .6), r, 2, 4096, True); return tone(y, UNDER, .3, circ=True)
+@snd("land_breath", "bed", -24, loop=True, note="The great vent, between its breaths: a throat of ice with a gale in it.")
+def land_breath(c):
+    r = rng("breath"); n = loopn(18); t = tt(n); g = wander(n, .1, .9, r); I = lambda q, v: np.interp(q, t, v); y = paint(n, lambda q, f: (1 + .5 * I(q, g)) ** 2 * (hump(f, 88, .8) + .75 * hump(f, 240 * 2 ** (.4 * I(q, g)), .7) + .30 * hump(f, 900 * 2 ** (.5 * I(q, g)), 1.0) + .10 * hump(f, 3600, 1.2)), r, 1, 2048, True)
+    return tone(y * (1 + .18 * wander(n, 3, 17, r)), OPEN, .25, circ=True)
+@snd("land_surge", "weather", -15, win=.8, takes=2, note="It breathes in, and out: the ground hums, then a column of sea goes up.")
+def land_surge(c):
+    r = rng(c["name"]); n = ns(9.5); t = tt(n); e = np.interp(t, [0, .8, 1.5, 3.0, 5.5, 9.5], [0, .16, .75, 1, .45, 0]); y = paint(n, lambda q, f: np.interp(q, t, e) * (1.2 * hump(f, 46, .8) + hump(f, 150 * 2 ** (.5 * np.interp(q, t, e)), .9) + .55 * hump(f, 620 * 2 ** (1.1 * np.interp(q, t, e)), 1.1) + .22 * hump(f, 3400, 1.2)), r, 1, 1024) * (1 + .3 * wander(n, 5, 26, r))
+    return air(top(y) + seq(9.5, (.95, .55, boom(r, 38, .9, 2.4)), (1.0, .25, _crack(r, 12)), (3.4, .22, top(grains(r, 5.4, 60, 900, 6500, .012) * decay(ns(5.4), 4.)))), -16)
+@snd("land_choir", "bed", -25, loop=True, note="Crystals that hum to one another, very slightly out of tune. Wide, slow, never the same twice.")
+def land_choir(c):
+    r = rng("choir"); n = loopn(32); t = tt(n); D = n / SR; y = np.zeros(n); q = lambda f: round(f * D) / D
+    for f, g in ((146.83, .9), (220., .8), (293.66, .6), (329.63, .55), (440., .5), (493.88, .34), (587.33, .32), (739.99, .22), (880., .16), (1174.7, .09)):
+        for d in (-.0035, .0, .0042): k = int(r.integers(1, 5)); e = .5 + .5 * np.sin(TAU * (k * t / D + r.random())); y += g * (e ** 1.6) * np.sin(TAU * q(f * (1 + d * r.uniform(.6, 1.4))) * t + r.random() * TAU + .8 * np.sin(TAU * q(f * 2.76) * t) * .05)
+    y = unit(y); b = unit(paint(n, lambda q_, f: hump(f, 440, .25) + hump(f, 293.7, .2) + .7 * hump(f, 880, .2), r, 1, 4096, True)); s = np.zeros(n); [addc(s[None], (glassy(r, r.choice([587.33, 659.26, 880., 987.8, 1174.7]), (1, 2.76, 5.4), 3.2, 5.) * .5)[None], r.uniform(0, D), 1.) for _ in range(9)]
+    return tone(inroomc(y + .22 * b + .25 * s / (rms(s) + 1e-9) * .4, "vast", -7, 1), [(60, -20), (140, -3), (300, 0), (700, -3), (1500, -8), (3200, -15), (7000, -28)], .3, circ=True)
+@snd("land_deep", "life", -17, win=1., takes=2, note="Something very large under the ice, calling once, to nobody he will ever meet.")
+def land_deep(c):
+    r = rng(c["name"]); n = ns(9.); t = tt(n); hi = r.uniform(.9, 1.1); f = np.interp(t, [0, .7, 2.1, 3.4, 5.2, 7.2, 9], np.array([74, 98, 146, 131, 87, 61, 55]) * hi); f = f * (1 + .006 * np.sin(TAU * 4.6 * t)); ph = np.cumsum(f) / SR; e = np.interp(t, [0, .5, 1.6, 3.2, 4.4, 5.4, 7.4, 9], [0, .5, 1, .7, .35, .8, .3, 0]); y = np.zeros(n)
+    for k, g in enumerate((1, .62, .40, .20, .13, .07, .04), 1): y += g * np.sin(TAU * k * ph + r.random() * 6) * (1 + .2 * wander(n, .5, 3, r))
+    return tone(inroom(top(y * e) + .10 * top(paint(n, lambda q, f_: np.interp(q, t, e) * hump(f_, 330, .8), r, 1, 2048)), "vast", -2, 1, tail=6), UNDER, .3)
+
+# ------------------------------------------------------------------ the ember world
+@snd("land_lava", "bed", -24, loop=True, note="Rock running slowly: a low body, a skin that creaks and breaks, gas that finds its way out.")
+def land_lava(c):
+    r = rng("lava"); n = loopn(24); D = n / SR; g = wander(n, .1, .8, r); t = tt(n); I = lambda q: np.interp(q, t, g); y = paint(n, lambda q, f: (1 + .45 * I(q)) ** 2 * (hump(f, 58, .8) + .55 * hump(f, 150 * 2 ** (.4 * I(q)), .7) + .10 * hump(f, 620, 1.0)), r, 1, 2048, True)
+    y = unit(y); pops = np.zeros(n)
+    for _ in range(46): x = seq(.9, (0, 1, top(bubbles(ns(.5), 14, r, 70, 420, big=.7) * decay(ns(.5), .35))), (r.uniform(.0, .1), .5, top(grains(r, .4, 160, 300, 2600, .010) * decay(ns(.4), .3)))); addc(pops[None], (x * r.uniform(.2, 1))[None], r.uniform(0, D), 1.)
+    cr = np.zeros(n)
+    for _ in range(14): x = creak(r, r.uniform(.4, 1.1), [(0, 20), (.3, 60), (.9, 18)], join(beam(r.uniform(420, 900), r, 7, .03), beam(r.uniform(1300, 2400), r, 6, .016)), .0012, .3); addc(cr[None], (x * r.uniform(.3, 1))[None], r.uniform(0, D), 1.)
+    return tone(y + .55 * pops / (rms(pops) + 1e-9) * .8 + .16 * cr / (rms(cr) + 1e-9), OPEN, .3, circ=True)
+@snd("land_spit", "weather", -17, win=.5, takes=3, note="A chimney clears its throat: a cough of gas, then small hot stones coming down on glass.")
+def land_spit(c):
+    r = rng(c["name"]); return air(seq(4.4, (0, 1, boom(r, r.uniform(48, 66), .3, .9)), (.02, .9, gas(r, 1.5, .8, 620, 1.9, whoomp=.7, on=.03, rough=.6, sweep=-.4)), (.05, .35, _crack(r, 8)), *[(r.uniform(.9, 3.4), r.uniform(.15, .5), top(glassy(r, r.uniform(1500, 3600), (1, 1.43, 1.9, 2.7), .06, .25))) for _ in range(13)], (1.0, .25, top(grains(r, 2.4, 46, 900, 5200, .012) * decay(ns(2.4), 1.8)))), -16)
+@snd("land_under", "weather", -23, win=.7, takes=4, note="Something large shifts a long way down.")
+def land_under(c):
+    r = rng(c["name"]); return tone(inroom(seq(5.5, (0, 1, boom(r, r.uniform(27, 38), 1.1, 2.8)), (.05, .8, _rumble(r, 4.4, r.uniform(42, 60), 1.8)), (.4, .3, creak(r, 2.6, [(0, 6), (1.2, 14), (2.6, 7)], plate(5, 4, .6, r, 900, (7, .02)), .004, .35))), "vast", -4, 1), [(26, -3), (46, 0), (90, -1), (180, -6), (360, -14), (800, -26), (2000, -42)], .3)
+
 if __name__ == "__main__":
     import sys, time; a = sys.argv[1:]; part = None
     if a and "/" in a[0]: i, k = map(int, a.pop(0).split("/")); part = (i, k)

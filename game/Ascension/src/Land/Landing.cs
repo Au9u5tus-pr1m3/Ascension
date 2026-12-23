@@ -12,7 +12,10 @@ namespace Ascension;
 public partial class Landing : Node3D
 {
     static Landing? _i; public static Landing I { get { if (_i == null || !IsInstanceValid(_i)) { _i = new Landing { Name = "Landing" }; ((Node?)ArkScene.I ?? ((SceneTree)Engine.GetMainLoop()).CurrentScene).AddChild(_i); } return _i; } }
-    [System.Runtime.CompilerServices.ModuleInitializer] internal static void Open() => Landfall.Go = (s, h) => I.Go(s, h);
+    [System.Runtime.CompilerServices.ModuleInitializer] internal static void Open() { Landfall.Go = (s, h) => I.Go(s, h); _ = Watch(); }
+    // the machines' own eyes work only over ground that is built; over the other worlds the table plays them itself
+    static async Task Watch() { SceneTree? t = null; for (int i = 0; i < 900 && t == null; i++) { await Task.Delay(100).ConfigureAwait(false); try { t = Engine.GetMainLoop() as SceneTree; } catch (Exception) { } } if (t != null) Callable.From(() => { t.ProcessFrame += Eyes; }).CallDeferred(); }
+    static void Eyes() { if (SurveyTable.I is not { } t || !IsInstanceValid(t) || _i is { _away: true }) return; bool built = SurveyDirector.I?.R.Site(t.Site) is not { } s || Landfall.Worlds.Contains(s.World); foreach (var h in new[] { How.Crawler, How.Drone }) if (built) Landfall.Plays.Add(h); else Landfall.Plays.Remove(h); }
     /// <summary>He is away from the ship.</summary>
     public static bool Away => _i != null && IsInstanceValid(_i) && _i._away; bool _away;
     public LandWorld World { get; private set; } = null!; public LandCraft Craft { get; private set; } = null!; public LandVisit? Visit { get; private set; } public LandRide Ride { get; private set; } = null!; public LandFx? Fx => Visit?.Fx; public LandTale? Last { get; private set; }
@@ -27,7 +30,7 @@ public partial class Landing : Node3D
 
     public async Task<LandingResult> Go(SiteState site, How how)
     {
-        _now = site; if (_away) throw new InvalidOperationException("already on the ground"); _away = true; bool hold = Game.I.HoldClock; Game.I.HoldClock = true; var n = Noah.I; var env = n.Eye.Environment; bool behind = n.Behind; var stood = n.GlobalPosition; var look = n.Look; Hud.I.FadeNow(1); Say.I.Clear(); LandTalk.Fresh(); AddChild(new LandSign { Name = "Sign" });
+        if (how != How.OnFoot) return await Through(site, how); _now = site; if (_away) throw new InvalidOperationException("already on the ground"); _away = true; bool hold = Game.I.HoldClock; Game.I.HoldClock = true; var n = Noah.I; var env = n.Eye.Environment; bool behind = n.Behind; var stood = n.GlobalPosition; var look = n.Look; Hud.I.FadeNow(1); Say.I.Clear(); LandTalk.Fresh(); AddChild(new LandSign { Name = "Sign" });
         // nothing of the ship may answer to his keys while he is away: only the menu
         ArkScene.I?.SetProcess(false); if (ArkScene.I is { } ship) foreach (var c in ship.GetChildren()) if (c is MiniMap or ShipMap or global::Ascension.Outside or Sleeper or Jobs or SurveyMarks) Sleep_(c, _early);
         try
@@ -56,6 +59,21 @@ public partial class Landing : Node3D
             }
         }
     }
+    /// <summary>The same place through the eye of the team's crawler or of the scout drone. He never leaves the table: only the picture goes.</summary>
+    async Task<LandingResult> Through(SiteState site, How how)
+    {
+        _now = site; if (_away) throw new InvalidOperationException("already on the ground"); _away = true; bool hold = Game.I.HoldClock; Game.I.HoldClock = true; var n = Noah.I; var mode = n.ProcessMode; bool seen = n.Visible; var mouse = Input.MouseMode; Hud.I.FadeNow(1); Say.I.Clear(); LandTalk.Fresh(); AddChild(new LandSign { Name = "Sign" }); ArkScene.I?.SetProcess(false); if (ArkScene.I is { } ship) foreach (var c in ship.GetChildren()) if (c is MiniMap or ShipMap or global::Ascension.Outside or Sleeper or Jobs or SurveyMarks) Sleep_(c, _early);
+        try
+        {
+            var o = new LandingOrder { Site = site, How = how, Day = Game.I.S.Clock.Days }; var t = System.Diagnostics.Stopwatch.StartNew(); World = new LandWorld { Name = "World", Visible = false, Solid = false, Slice = 40 }; AddChild(World); World.SetProcess(false); LandSign.Goal(how == How.Drone ? "Waiting for the drone" : "Waiting for the crawler", "The picture takes a moment from down there"); LandSign.OverBlack(true); await World.Build(o.World, o.GroundSeed, site.Terrain); Asleep(); n.ProcessMode = ProcessModeEnum.Disabled; n.Visible = false;
+            World.Visible = true; World.SetProcess(true); World.Solid = true; LandEyes e = how == How.Drone ? new LandScout { Name = "Drone" } : new LandGuide { Name = "Crawler" }; e.World = World; e.D = D; e.Kinds = Kinds; e.Order = o; AddChild(e); e.Begin(); if (!Auto) Input.MouseMode = Input.MouseModeEnum.Captured; World.Hasten = true; e.Start(); await Frames(12); World.Hasten = false; Log($"{how}: the picture is there after {t.Elapsed.TotalSeconds:0.0} s"); LandSign.OverBlack(false); await Hud.I.Fade(0, 0.6f); var tale = Last = await e.Done; Log($"{how}: {tale.End} after {tale.Seconds:0} s, brought {tale.Brought.Count}, lost {tale.Lost.Count}, marked {tale.Marked.Count}, met {string.Join(", ", tale.Met)}, harm {tale.Harm:0.00}"); return tale.Home(site, Number);
+        }
+        finally
+        {
+            _away = false; Hum(true); if (IsInsideTree()) { ToShipNow(); Wake_(_early); ArkScene.I?.SetProcess(true); n.ProcessMode = mode; n.Visible = seen; Input.MouseMode = mouse; Game.I.HoldClock = hold; foreach (var c in GetChildren()) c.QueueFree(); Log("home"); }
+        }
+    }
+    void Asleep() { Hum(false); if (ArkScene.I is { } a) { Exterior.I?.ShowFor(false); foreach (var c in a.GetChildren()) if (c != this && c is not (Noah or PauseMenu) && !_early.Any(e => e.N == c)) Sleep_(c, _asleep); } else if (SpaceView.I is { } s) Sleep_(s, _asleep); }
     /// <summary>The first look out of the open ramp has music, once in each world; after that the place speaks for itself.</summary>
     void First() { string k = "land_seen_" + World.Kind; if (Game.I.S.Heard.Add(k) && Sfx.I.Find("mus_land") != null) Sfx.I.Music("mus_land", 0.6f, -5); }
     int _number = 100000; int Number() => SurveyDirector.I is { } d ? d.R.S.NextId++ : ++_number;
@@ -78,7 +96,7 @@ public partial class Landing : Node3D
     /// <summary>Put the ship to sleep and let the ground be there. Waits for the ground if it is not finished.</summary>
     public async Task ToGround()
     {
-        var t = System.Diagnostics.Stopwatch.StartNew(); await Ready_(); Log($"the ground was ready {(t.ElapsedMilliseconds < 40 ? "in time" : $"{t.Elapsed.TotalSeconds:0.0} s late")}, longest piece {World.Worst:0} ms"); Hum(false); if (ArkScene.I is { } a) { Exterior.I?.ShowFor(false); foreach (var c in a.GetChildren()) if (c != this && c is not (Noah or PauseMenu) && !_early.Any(e => e.N == c)) Sleep_(c, _asleep); } else if (SpaceView.I is { } s) Sleep_(s, _asleep);
+        var t = System.Diagnostics.Stopwatch.StartNew(); await Ready_(); Log($"the ground was ready {(t.ElapsedMilliseconds < 40 ? "in time" : $"{t.Elapsed.TotalSeconds:0.0} s late")}, longest piece {World.Worst:0} ms"); Asleep();
         _pad = new Transform3D(Basis.Identity, new Vector3(0, World.Land.Near(0, 0), 0)); World.Visible = true; World.SetProcess(true); World.Solid = true; Noah.I.Eye.Environment = World.Env; World.Look.Adopt(Craft.Glass); var v = Visit = new LandVisit { Name = "Visit" }; AddChild(v); v.Begin(World, D, Kinds, new LandingOrder { Site = _site(), How = How.OnFoot, Day = Game.I.S.Clock.Days }, Craft); World.Hasten = true; await Frames(3); World.Hasten = false;
     }
     SiteState _site() => _now ?? new SiteState(); SiteState? _now;

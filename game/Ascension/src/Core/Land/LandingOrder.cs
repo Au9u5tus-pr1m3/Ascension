@@ -49,6 +49,6 @@ public sealed class LandTale
     {
         foreach (var f in Brought.Concat(SentUp)) if (Extra.Contains(f)) { if (f.Id == 0) f.Id = number(); if (!site.Finds.Contains(f)) site.Finds.Add(f); }
         foreach (var f in site.Finds) if (f.Id == 0) f.Id = number(); List<int> Ids(IEnumerable<Find> l) => l.Where(f => site.Finds.Contains(f)).Select(f => f.Id).ToList();
-        return new LandingResult { How = How, Taken = Ids(Brought.Concat(SentUp)), Lost = Ids(Lost), Marked = Ids(Marked), Met = Met.ToList(), Fell = Fell, GaveUp = !Fell && Brought.Count + SentUp.Count == 0, Harm = Harm, Minutes = Seconds / 60, News = News };
+        return new LandingResult { How = How, Taken = Ids(Brought.Concat(SentUp)), Lost = Ids(Lost), Marked = Ids(Marked), Met = Met.ToList(), Fell = Fell, GaveUp = !Fell && Brought.Count + SentUp.Count == 0 && (How != How.Drone || Marked.Count + Met.Count == 0), Harm = Harm, Minutes = Seconds / 60, News = News };
     }
 }

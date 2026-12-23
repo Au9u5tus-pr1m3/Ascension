@@ -16,6 +16,8 @@ public partial class SurveyTable : Station
     public LabTable T => Hall.Table; public LabGlobe G => T.Globe;
     public TableSheet Sheet { get; private set; } = null!;
     public LabStation? Bench;
+    /// <summary>The place itself, when the scout or a crew's crawler is over it.</summary>
+    public TableGround Relief { get; private set; } = null!;
     CanvasLayer _layer = null!; static SurveyDirector? D => SurveyDirector.I; SurveyRules R => D!.R; static bool On => D is { Begun: true };
     public override void _EnterTree() => I = this;
     public override void _ExitTree() { if (I == this) I = null; }
@@ -45,14 +47,15 @@ public partial class SurveyTable : Station
         _hoopM = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/lab/hoop.gdshader")!, RenderPriority = 8 }; _hoop = new MeshInstance3D { Name = "Hoop", Mesh = new TorusMesh { InnerRadius = 1.050f, OuterRadius = 1.066f, Rings = 160, RingSegments = 8 }, MaterialOverride = _hoopM, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled, Visible = false }; T.AddChild(_hoop);
         _ship = new Spark(); T.AddChild(_ship); _shipSign = Signs.Make("Ship", 0.050f); T.AddChild(_shipSign); for (int i = 0; i < 4; i++) { _runs.Add(new LightRun()); T.AddChild(_runs[i]); T.AddChild(_calls[i] = new Spark()); }
         for (int i = 0; i < _marks.Length; i++) { _marks[i] = Signs.Make("WantWater", 0.044f); _marks[i].Visible = false; T.AddChild(_marks[i]); }
-        G.Whole = 0; T.Awake = 0.12f; foreach (var j in T.Jars) j.Want = 0; foreach (var l in T.Lenses) l.Want = 0; _lat = 12; (_wantLat, _wantLon) = (12, 0);
+        T.AddChild(Relief = new TableGround(this) { Name = "Ground" }); G.Whole = 0; T.Awake = 0.12f; foreach (var j in T.Jars) j.Want = 0; foreach (var l in T.Lenses) l.Want = 0; _lat = 12; (_wantLat, _wantLon) = (12, 0);
     }
 
     // ------------------------------------------------ the eyes
-    const float FaceYaw = 8.5f; float _near, _side, _fovNow = 43.5f;
+    const float FaceYaw = 8.5f; float _near, _side, _over, _fovNow = 43.5f;
     Transform3D View()
     {
-        var at = LabWindows.TableAt + new Vector3(Mathf.Lerp(3.30f, 3.16f, _near), Mathf.Lerp(2.55f, 2.52f, _near), 0); return Hall.GlobalTransform * new Transform3D(Basis.FromEuler(new Vector3(Mathf.DegToRad(Mathf.Lerp(-22.7f, -23.0f, _near)), Mathf.DegToRad(90 - FaceYaw * _side), 0)), at);
+        // over the small ground he leans in and looks down on it
+        float o = _over * _over * (3 - 2 * _over); var at = LabWindows.TableAt + new Vector3(Mathf.Lerp(Mathf.Lerp(3.30f, 3.16f, _near), 1.28f, o), Mathf.Lerp(Mathf.Lerp(2.55f, 2.52f, _near), 2.86f, o), 0); return Hall.GlobalTransform * new Transform3D(Basis.FromEuler(new Vector3(Mathf.DegToRad(Mathf.Lerp(Mathf.Lerp(-22.7f, -23.0f, _near), -54.4f, o)), Mathf.DegToRad(90 - FaceYaw * _side * (1 - o)), 0)), at);
     }
     /// <summary>The place the globe is turned towards: where the eyes are while he works.</summary>
     Vector3 EyeAt => Hall.GlobalTransform * (LabWindows.TableAt + new Vector3(3.30f, 2.55f, 0));
@@ -96,7 +99,7 @@ public partial class SurveyTable : Station
         // the world: it gathers out of points of light, and is let go again when the ship leaves for another
         if (!_woken) { g.Whole = 0; T.Awake = Mathf.MoveToward(T.Awake, 0.12f, d); return; }
         _wake = Mathf.MoveToward(_wake, 1, d / 3.4f); T.Awake = Mathf.Lerp(0.12f, 1, _wake); bool leaving = s.HeadingFor >= 0; if (g.World != s.World && g.Whole <= 0.001f) { g.Show(s.World); AimHome(); (_lat, _lon) = (_wantLat, _wantLon - 40); }
-        g.Whole = Mathf.MoveToward(g.Whole, leaving || g.World != s.World ? 0 : 1, d / 2.6f); if (_wake < 0.35f) g.Whole = 0;
+        g.Whole = Mathf.MoveToward(g.Whole, leaving || g.World != s.World || Relief.Open ? 0 : 1, d / (Relief.Open ? 0.9f : 2.6f)); if (_wake < 0.35f) g.Whole = 0;
         // how it is turned: towards what he is doing, or slowly round by itself
         if (Active && _face) { float q = 1 - Mathf.Exp(-d * 3.6f); if (!_turning) { _lat += Mathf.AngleDifference(Mathf.DegToRad(_lat), Mathf.DegToRad(_wantLat)) * 57.29578f * q; _lon += Mathf.AngleDifference(Mathf.DegToRad(_lon), Mathf.DegToRad(_wantLon)) * 57.29578f * q; } } else { _lon -= d * 1.1f; _lat = Mathf.Lerp(_lat, 10, 1 - Mathf.Exp(-d * 0.4f)); _wantLat = _lat; _wantLon = _lon; }
         g.Turn = g.Facing(_lat, _lon, EyeAt); g.Drift = (float)(R.C.StormSpeed * (day - s.ArrivalDay)); T.Swing = 24 * Mathf.Sin((float)((day - s.ArrivalDay) * 0.016));
@@ -193,14 +196,14 @@ public partial class SurveyTable : Station
         }
         for (; n < _runs.Count; n++) _runs[n].Hush();
         // a team that calls can be seen from across the room
-        n = 0; foreach (var t in R.Waiting) { if (n >= 4) break; if (t.World != g.World) continue; var s = R.Site(t.Site)!; var dir = LabGlobe.Dir(s.Lat, s.Lon); float f = Mathf.Clamp(g.Facing(dir, cam?.GlobalPosition ?? EyeAt) * 4, 0, 1); _calls[n++].Set(g.On(dir, 0.012f), 0.13f, Hud.Alert, f * (0.6f + 0.5f * Mathf.Sin(_clock * 5))); } for (; n < 4; n++) _calls[n].Visible = false;
+        n = 0; foreach (var t in R.Waiting) { if (n >= 4) break; if (t.World != g.World || g.Whole < 0.95f) continue; var s = R.Site(t.Site)!; var dir = LabGlobe.Dir(s.Lat, s.Lon); float f = Mathf.Clamp(g.Facing(dir, cam?.GlobalPosition ?? EyeAt) * 4, 0, 1); _calls[n++].Set(g.On(dir, 0.012f), 0.13f, Hud.Alert, f * (0.6f + 0.5f * Mathf.Sin(_clock * 5))); } for (; n < 4; n++) _calls[n].Visible = false;
     }
 
     // ------------------------------------------------ every frame
     public override void _Process(double delta)
     {
         base._Process(delta); float d = (float)Math.Min(delta, 0.1); if (Hall == null || !On || !Hall.IsVisibleInTree()) return; Sync(d);
-        float q = 1 - Mathf.Exp(-d * 3.4f); _near = Mathf.Lerp(_near, Showing != Card.None ? 1 : 0, q); _side = Mathf.Lerp(_side, Showing != Card.None ? 1 : 0, q); _fovNow = Mathf.Lerp(43.5f, 43, _near); if (Active && !Leaving) { ViewAt = View(); ViewFov = _fovNow; }
+        float q = 1 - Mathf.Exp(-d * 3.4f); _near = Mathf.Lerp(_near, Showing != Card.None ? 1 : 0, q); _side = Mathf.Lerp(_side, Showing != Card.None ? 1 : 0, q); _over = Mathf.MoveToward(_over, Relief.Open && !Relief.Waiting ? 1 : 0, d / 1.5f); _fovNow = Mathf.Lerp(Mathf.Lerp(43.5f, 43, _near), 42, _over); if (Active && !Leaving) { ViewAt = View(); ViewFov = _fovNow; }
         if (_leaning == 1 && Active && _shown) { _leaning = 2; Noah.I.Body.Take("table", _leanAt, 0.01f); Noah.I.Place(_leanAt.Origin, Mathf.RadToDeg(_leanAt.Basis.GetEuler().Y)); }
         if (!Active) _shown = false;
     }
@@ -208,7 +211,7 @@ public partial class SurveyTable : Station
 
     protected override void Work(float d)
     {
-        if (!_shown) { _shown = true; _layer.Visible = true; } _settle += d; var m = GetViewport().GetMousePosition(); var size = GetViewport().GetVisibleRect().Size; Lean = Lean.Lerp(new Vector3((m.X / size.X - 0.5f) * 0.10f, -(m.Y / size.Y - 0.5f) * 0.06f, 0), 1 - Mathf.Exp(-d * 3)); if (R.S.Finished) { Close(); return; }
+        if (!_shown) { _shown = true; _layer.Visible = true; } _settle += d; var m = GetViewport().GetMousePosition(); var size = GetViewport().GetVisibleRect().Size; Lean = Lean.Lerp(new Vector3((m.X / size.X - 0.5f) * 0.10f, -(m.Y / size.Y - 0.5f) * 0.06f, 0), 1 - Mathf.Exp(-d * 3)); if (R.S.Finished) { Close(); return; } if (Relief.Open) { _wheel = 0; D!.Hold = true; D.Rush = false; return; }
         Vector3 o = Cam.ProjectRayOrigin(m), n = Cam.ProjectRayNormal(m); bool free = Sheet.Focus == "" && !Sheet.Covers(m), press = Input.IsActionJustPressed("grab") && !Instrument.Pad, down = Input.IsActionPressed("grab"); if (Input.IsActionJustPressed("grab_alt")) { if (Lens >= 0 || Held != 0) PutBack(); else if (Showing != Card.None && !Asking) Close_(); }
         if (Lens >= 0) Swing(d, o, n, free, press, down); else if (Held == 0) TurnBy(d, m, free, press, down, G.Hit(o, n) != null);
         _wheel = 0; _under = G.Hit(o, n); (_o, _n) = (o, n);
@@ -287,7 +290,7 @@ public partial class SurveyTable : Station
     /// <summary>Turn to a place and say what is known of it. If a team is calling from there, that comes first.</summary>
     public void Choose(int id)
     {
-        if (R.Site(id) is not { } s) return; if (Held != 0) { SetOn(id); return; } Report = null; Site = id; var t = R.TeamAt(id); Showing = t is { Phase: TeamPhase.Deciding } ? Card.Event : t is { Phase: TeamPhase.Calling } ? Card.Call : Card.Site; if (s.World == R.S.World) Aim(s.Lat, s.Lon); if (Showing == Card.Call && Landfall.Plays.Contains(How.Crawler) && R.CanGuide(t!.Id).Ok && R.S.Landings > 0 && t.Rounds > 0) D!.Once("sv_guide", "sv_teach_guide_1");
+        if (R.Site(id) is not { } s) return; if (Held != 0) { SetOn(id); return; } if (s.Finds.Count > 0 && (R.CanScout(id).Ok && TableGround.Plays(s, How.Drone) || R.TeamAt(id) is { Phase: TeamPhase.Calling } && TableGround.Plays(s, How.Crawler))) { R.Prepare(s); _ = Relief.Prepare(s); } Report = null; Site = id; var t = R.TeamAt(id); Showing = t is { Phase: TeamPhase.Deciding } ? Card.Event : t is { Phase: TeamPhase.Calling } ? Card.Call : Card.Site; if (s.World == R.S.World) Aim(s.Lat, s.Lon); bool eyes = !TableGround.Plays(s, How.Crawler); if (Showing == Card.Call && (!eyes || Landfall.Plays.Contains(How.Crawler)) && R.CanGuide(t!.Id).Ok && R.S.Landings > 0 && t.Rounds > 0) D!.Once("sv_guide", eyes ? "sv_teach_guide_1" : "sv_teach_guide_2");
     }
     public void ChooseWorld(int w) { if (R.S.Leaving || R.S.HeadingFor >= 0) return; Drop(); World = w; Site = 0; Report = null; Showing = Card.World; }
     public void AskHome() { Drop(); Site = 0; Report = null; Showing = Card.Home; }
@@ -316,7 +319,11 @@ public partial class SurveyTable : Station
     /// <summary>Hand over to the ground, or let a short while pass for what it would have been.</summary>
     async Task<LandingResult> Away(SiteState s, How how)
     {
-        D!.Hold = true; if (Landfall.Go is { } go && Landfall.Plays.Contains(how))
+        D!.Hold = true; if (TableGround.Plays(s, how))
+        {
+            Showing = Card.None; Locked = true; try { var crew = R.TeamAt(s.Id); return await Relief.Play(s, how, crew != null ? Math.Min(2, R.CasesLeft(crew)) : 2, crew != null ? R.CraftOf(crew.Craft)!.Fit : CraftFit.Standard); } catch (OperationCanceledException) { throw; } catch (Exception e) { GD.PushError($"[survey] the place on the table failed: {e}"); return R.StandIn(s.Id, how); } finally { Locked = false; }
+        }
+        if (Landfall.Go is { } go && Landfall.Plays.Contains(how))
         {
             Suspended = true; _layer.Visible = false; await Hud.I.Fade(1, 0.6f); LandingResult r; try { r = await go(s, how); } catch (Exception e) { GD.PushError($"[survey] the ground failed: {e}"); r = R.StandIn(s.Id, how); }
             if (!IsInstanceValid(this)) return r; Noah.I.Take(this); Cam.MakeCurrent(); Input.MouseMode = Input.MouseModeEnum.Confined; Suspended = false; _layer.Visible = true; Hud.I.Clean = true; _ = Hud.I.Fade(0, 0.8f); return r;

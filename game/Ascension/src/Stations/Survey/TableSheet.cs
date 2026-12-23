@@ -52,7 +52,7 @@ public partial class TableSheet : Instrument
     protected override void Paint()
     {
         if (!_t.Active || SurveyDirector.I is not { Begun: true }) return; Alpha = _a; Spoken(); Alpha = _a; var s = R.S; bool lens = _t.Lens >= 0, held = _t.Held != 0, card = _t.Showing != SurveyTable.Card.None; _main = "";
-        if (Working is { } how) { Doing(how); return; }
+        if (_t.Relief is { Open: true } g) { Ground(g); return; } if (Working is { } how) { Doing(how); return; }
         Rim(lens, held, card); if (!lens) Places(held, card); if (!lens && !held) Worlds(card); if (card) DrawCard(); else Strip(lens, held);
         if (lens) RingWords(); if (!card) Hint(); Foot(lens, held, card);
         if (_sayT > 0 && _say != "") { Alpha = _a * Mathf.Clamp(_sayT * 2, 0, 1); float w = Wide(_say, Hud.SansBold, 24) + 44; Back(new Rect2(Size.X / 2 - w / 2, Size.Y * 0.79f - 30, w, 46), 0.72f); Text(new Vector2(Size.X / 2, Size.Y * 0.79f + 2), _say, Hud.SansBold, 24, Amber, HorizontalAlignment.Center); Alpha = _a; }
@@ -139,11 +139,68 @@ public partial class TableSheet : Instrument
         int n = R.WouldLearn((Scan)_t.Lens, _t.Ring.X, _t.Ring.Y, _t.Ring.Z).Count(); var p = m + new Vector2(34, -46); p.X = Mathf.Min(p.X, Size.X - 260); Back(new Rect2(p.X - 12, p.Y - 20, 236, n > 0 ? 62 : 36), 0.55f); Cost(p, c.fuel, c.days, false, true); if (n > 0) Text(p + new Vector2(0, 34), n == 1 ? "crosses one trace" : $"crosses {n} traces", Hud.Sans, 19, Amber);
     }
 
+    void Keys(List<(string key, string words)> parts, float x, float y)
+    {
+        float w = parts.Sum(q => (q.key == "" ? 0 : Mathf.Max(24, Wide(q.key, Hud.SansBold, 17) + 14) + 10) + Wide(q.words, Hud.Sans, 19) + 34) - 34; x -= w / 2; if (parts.Count > 0) Back(new Rect2(x - 20, y - 27, w + 40, 42), 0.58f); foreach (var (key, words) in parts) { if (key != "") { float k = Mathf.Max(24, Wide(key, Hud.SansBold, 17) + 14); KeyCap(new Vector2(x + k / 2, y - 6), key, Pale); x += k + 10; } x += Text(new Vector2(x, y), words, Hud.Sans, 19, Pale with { A = 0.85f }) + 34; } Alpha = _a;
+    }
+
     void Foot(bool lens, bool held, bool card)
     {
-        float y = Size.Y - 44, x = Size.X / 2; Alpha = _a * 0.9f; var parts = new List<(string key, string words)>(); if (lens) { parts.Add(("", "Draw the ring across the globe and let go")); if (!Pad) parts.Add(("Wheel", "turn it")); parts.Add((Pad ? "B" : "Right button", "put it back")); } else if (held) { if (!card) parts.Add(("", "Set her down on a place")); parts.Add((Pad ? "B" : "Right button", "put her back")); } else if (!card) { if (R.S.Leaving) parts.Add(("", R.S.Teams.Count > 0 ? "Everyone is on their way up" : "Making ready to leave")); else if (!Pad && !Game.I.S.Flags.Contains("sv_turned")) parts.Add(("Drag", "turn the world")); if (R.Ahead().Any() && !D.Asked) parts.Add((Pad ? "A" : "Space", "let the days run")); parts.Add((Pad ? "B" : "E", "step back")); }
-        float w = parts.Sum(q => (q.key == "" ? 0 : Mathf.Max(24, Wide(q.key, Hud.SansBold, 17) + 14) + 10) + Wide(q.words, Hud.Sans, 19) + 34) - 34; x -= w / 2; if (parts.Count > 0) Back(new Rect2(x - 20, y - 27, w + 40, 42), 0.58f); foreach (var (key, words) in parts) { if (key != "") { float k = Mathf.Max(24, Wide(key, Hud.SansBold, 17) + 14); KeyCap(new Vector2(x + k / 2, y - 6), key, Pale); x += k + 10; } x += Text(new Vector2(x, y), words, Hud.Sans, 19, Pale with { A = 0.85f }) + 34; } Alpha = _a;
+        float y = Size.Y - 44, x = Size.X / 2; Alpha = _a * 0.9f; var parts = new List<(string key, string words)>(); if (lens) { parts.Add(("", "Draw the ring across the globe and let go")); if (!Pad) parts.Add(("Wheel", "turn it")); parts.Add((Pad ? "B" : "Right button", "put it back")); } else if (held) { if (!card) parts.Add(("", "Set her down on a place")); parts.Add((Pad ? "B" : "Right button", "put her back")); } else if (!card) { if (R.S.Leaving) parts.Add(("", R.S.Teams.Count > 0 ? "Everyone is on their way up" : "Making ready to leave")); else if (!Pad && R.S.HeadingFor < 0 && !Game.I.S.Flags.Contains("sv_turned")) parts.Add(("Drag", "turn the world")); if (R.Ahead().Any() && !D.Asked) parts.Add((Pad ? "A" : "Space", "let the days run")); parts.Add((Pad ? "B" : "E", "step back")); }
+        Keys(parts, x, y);
         if (D.Rush) Glyph("Run", new Vector2(Size.X / 2, Size.Y - 92), 30, Amber);
+    }
+
+    // ---------------------------------------------------------------- over the small ground
+    readonly List<(Vector2 at, string glyph, Color ink, float size, float strong)> _signs = new(); float _hurtA; static readonly Color Cold = new("#cfd8df");
+    void Ground(TableGround g)
+    {
+        if (g.Waiting || g.Plan is not { } plan) { float wait = Ease("shaping", 1, 1.2f, 0); Alpha = _a * Mathf.Clamp(wait * 2 - 1, 0, 1); var o = new Vector2(Size.X / 2, Size.Y * 0.5f); Back(new Rect2(o.X - 190, o.Y - 30, 380, 58), 0.6f); Text(o + new Vector2(0, 8), "The place is taking shape", Hud.SansBold, 24, Amber, HorizontalAlignment.Center); return; }
+        Alpha = _a * g.Show; float top = -Mathf.Pi / 2; Vector2? P(float x, float z, float over) => _t.See(g.On(x, z, over)); string Form(int id) { var f = plan.Spots.FirstOrDefault(s => s.Find.Id == id)?.Find; if (f == null) return ""; var n = R.Data.Forms[f.Form].Name; return char.ToUpper(n[0]) + n[1..]; } var last = g.Last; float fresh = Mathf.Clamp((2.6f - last.Age) * 3, 0, 1); var parts = new List<(string, string)>();
+        void Clock_(Vector2 p, float r, float share, bool low) { Ring(p, r, Dim with { A = 0.35f }, 1.2f); Arc(p, r, top, top + Mathf.Tau * share, low ? Alert with { A = 0.7f + 0.3f * Mathf.Sin(Now * 9) } : Amber, 3.4f); }
+        // what is there, good and bad: signs with their own dark ground, so that they can be read on ice as well as on ash
+        void Sign(Vector2 at, string glyph, Color c, float size, float strong) { var was = Alpha; Alpha = was * strong; for (int i = 0; i < 3; i++) DrawCircle(at, size * (0.92f - i * 0.10f), Ink with { A = 0.26f * Alpha }, true, -1, true); Glyph(glyph, at, size, c, 2.0f); Alpha = was; }
+        // a danger has its sign on the far edge of its ring, a find on the find; where two would lie on each other they make room
+        var look = GetViewport().GetCamera3D().GlobalBasis.Z; var far_ = new Vector2(-look.X, -look.Z).Normalized(); _signs.Clear();
+        foreach (var q in plan.Perils) if (q.Known) { float o = q.Kind == Hazard.Tide ? 0 : q.Round * 0.98f, x = q.X + far_.X * o, z = q.Z + far_.Y * o; plan.Keep(ref x, ref z, 0.97f); if (P(x, z, 0.012f) is not { } b) continue; bool now = q.Warn > 0 || q.Heat > 0.3f && q.Kind is Hazard.Vents or Hazard.Quakes or Hazard.Tide or Hazard.Storm; _signs.Add((b, q.Kind.ToString(), now ? Alert : Pale, 27, now ? 1 : 0.80f)); }
+        foreach (var q in plan.Spots) if (q.Seen && g.Crawl?.Taken.Contains(q) != true && P(q.X, q.Z, 0.03f) is { } b) _signs.Add((b, q.Find.Form.ToString(), Amber, 25, 1));
+        for (int k = 0; k < 6; k++) for (int i = 0; i < _signs.Count; i++) for (int j = i + 1; j < _signs.Count; j++) { var by = _signs[j].at - _signs[i].at; float l = by.Length(); if (l >= 44) continue; by = l < 1 ? new Vector2(1, 0) : by / l; by *= (44 - l) * 0.5f; _signs[i] = _signs[i] with { at = _signs[i].at - by }; _signs[j] = _signs[j] with { at = _signs[j].at + by }; }
+        foreach (var (at, glyph, ink, size, strong) in _signs) Sign(at, glyph, ink, size, strong);
+        if (g.Scout is { } s)
+        {
+            if (P(s.X, s.Z, 0.135f) is { } p) { Clock_(p, 50, s.Left / ScoutRun.Air, s.Left < 9); if (s.Shake > 0.25f) Tag(p + new Vector2(0, 64), "Rough air", "", Alert); }
+            foreach (var q in plan.Spots) if (!q.Seen && s.Looked(q) is > 0.03f and var k && P(q.X, q.Z, 0.03f) is { } at) Arc(at, 24, top, top + Mathf.Tau * k, Pale, 2.6f);
+            int n = s.Marked.Count; Tally(plan.Spots.Where(q => q.Seen).Select(q => q.Find.Form.ToString()).ToList(), plan.Perils.Where(q => q.Known).Select(q => q.Kind.ToString()).ToList()); parts.Add(("", "The light goes where you point")); parts.Add((Pad ? "B" : "E", n > 0 ? "call it back" : "give up"));
+        }
+        else if (g.Crawl is { } c)
+        {
+            if (P(c.X, c.Z, 0.02f) is { } p)
+            {
+                Clock_(p, 46, Mathf.Max(0, c.Left / CrawlRun.Charge), c.Left < 14); _hurtA = Mathf.Lerp(_hurtA, c.Harm, 0.12f); if (_hurtA > 0.01f) Arc(p, 39, top, top + Mathf.Tau * _hurtA, Alert, 3); if (c.Dig > 0.01f) Arc(p, 30, top, top + Mathf.Tau * c.Dig, Pale, 4); if (c.Cracks > 0.15f) Tag(p + new Vector2(0, 58), c.Cracks > 0.6f ? "Keep moving" : "The ice is cracking", "", Alert);
+                if (plan.Perils.FirstOrDefault(q => q.Kind == Hazard.Quakes) is { } qk && (qk.Warn > 0.35f || qk.Heat > 0.1f)) Tag(p + new Vector2(0, 58), qk.Heat > 0.1f ? "Stand still" : "It is going to shake", "", Alert);
+            }
+            // what it carries, and when it is time
+            float w = c.Cases * 62; var o = new Vector2(Size.X / 2 - w / 2, 58); Back(new Rect2(o.X - 16, o.Y - 14, w + 24, 66), 0.6f); for (int i = 0; i < c.Cases; i++) { var r = new Rect2(o.X + i * 62, o.Y, 50, 38); DrawRect(r, (i < c.Taken.Count ? Amber : Dim) with { A = 0.9f * Alpha }, false, 1.8f, true); if (i < c.Taken.Count) Glyph(c.Taken[i].Find.Form.ToString(), r.GetCenter(), 28, Amber); }
+            float far = GroundPlan.Dist(c.X, c.Z, 0, 0) * 1.45f / c.Pace; if ((c.Taken.Count >= c.Cases || c.Left < far + 9) && !c.AtCraft && P(0, 0, 0.09f) is { } h) { float b = 0.65f + 0.35f * Mathf.Sin(Now * 6); var off = P(c.X, c.Z, 0.02f) is { } me && me.Y < h.Y + 10 && me.DistanceTo(h) < 150 ? new Vector2(0, 62) : new Vector2(0, -34); float hw = Wide("Bring it home", Hud.SansBold, 21); Back(new Rect2(h.X - hw / 2 - 12, h.Y + off.Y - 21, hw + 24, 32), 0.6f); Glyph("Home", h, 34, Amber with { A = b }, 2.2f); Text(h + off, "Bring it home", Hud.SansBold, 21, Amber with { A = b }, HorizontalAlignment.Center); }
+            parts.Add(Pad ? ("Stick", "lead it") : ("Hold", "it walks where you point")); parts.Add(("", "let go beside a find to take it")); parts.Add((Pad ? "B" : "E", "call it off"));
+        }
+        if (fresh > 0.01f)
+        {
+            Alpha = _a * g.Show * fresh; var spot = plan.Spots.FirstOrDefault(q => q.Find.Id == last.Id); var bad = plan.Perils.FirstOrDefault(q => (int)q.Kind == last.Id); switch (last.What)
+            {
+                case "find" or "took" when spot != null && P(spot.X, spot.Z, 0.085f) is { } p: Tag(p + new Vector2(0, -52), Form(last.Id), last.What == "took" ? "taken" : "", Amber); break;
+                case "danger" when bad != null && P(bad.X, bad.Z, 0.10f) is { } p: { var n = R.Data.Hazards[bad.Kind].Name; Tag(p + new Vector2(0, -52), char.ToUpper(n[0]) + n[1..], "", Alert); break; }
+                case "bitten": Low("Something took a bite out of it"); break; case "ice": Low("The ice broke under it"); break; case "hurt": Low("It is being hurt there"); break; case "full": Low(g.Crawl is { Cases: 1 } ? "The case is full" : "Both cases are full", false); break;
+            }
+        }
+        Alpha = _a * g.Show; Keys2(parts);
+    }
+    void Low(string s, bool bad = true) { float w = Wide(s, Hud.SansBold, 25) + 44; Back(new Rect2(Size.X / 2 - w / 2, Size.Y * 0.80f - 30, w, 46), 0.72f); Text(new Vector2(Size.X / 2, Size.Y * 0.80f + 2), s, Hud.SansBold, 25, bad ? Alert : Amber, HorizontalAlignment.Center); }
+    void Keys2(List<(string, string)> parts) => Keys(parts.Select(q => (key: q.Item1, words: q.Item2)).ToList(), Size.X / 2, Size.Y - 44);
+    /// <summary>What has been found so far, as signs in a row: the good things and the bad ones.</summary>
+    void Tally(List<string> good, List<string> bad)
+    {
+        int n = good.Count + bad.Count; if (n == 0) return; float w = n * 46 + (good.Count > 0 && bad.Count > 0 ? 20 : 0), x = Size.X / 2 - w / 2 + 23; Back(new Rect2(x - 37, 44, w + 28, 58), 0.6f); foreach (var f in good) { Glyph(f, new Vector2(x, 73), 30, Amber, 1.9f); x += 46; } if (good.Count > 0 && bad.Count > 0) { Line(new Vector2(x - 13, 54), new Vector2(x - 13, 92), Dim, 1.2f, 0); x += 20; } foreach (var f in bad) { Glyph(f, new Vector2(x, 73), 30, Alert, 1.9f); x += 46; }
     }
 
     /// <summary>Something is being done below, and there is no ground to show it on yet.</summary>
@@ -205,7 +262,7 @@ public partial class TableSheet : Instrument
     void CallCard()
     {
         if (R.TeamAt(_t.Site) is not { Phase: TeamPhase.Calling } t || R.Site(t.Site) is not { } s) return; Head(R.SiteName(s.Id), t.News != "" ? t.News : "They are ready for your word.", t.BadNews ? Alert : null); Cases(t); Wants(s); Rule(); var o = R.LookNow(t); double mid = (o.Lo + o.Hi) / 2; Dangers(o, 3); Gap(4); bool more = s.Finds.Count > 0 && R.CasesLeft(t) > 0 && !R.S.Leaving;
-        if (more) { Do("c0", "Push", "Once more", $"{Share(o.FindLo, o.FindHi)} they find something: {o.FindWhy}", () => _t.Order(Order.Push), Share(o.Lo, o.Hi), Fear(mid), "goes wrong"); if (R.CanGuide(t.Id).Ok) Do("c1", "Crawler", "Take them yourself", Landfall.Plays.Contains(How.Crawler) ? "through the crawler's eyes, two minutes" : "you choose their way from up here", _t.Guide); Do("c2", "Hold", "Wait", $"{R.C.Hold:0} days, and see", () => _t.Order(Order.Hold)); }
+        if (more) { Do("c0", "Push", "Once more", $"{Share(o.FindLo, o.FindHi)} they find something: {o.FindWhy}", () => _t.Order(Order.Push), Share(o.Lo, o.Hi), Fear(mid), "goes wrong"); if (R.CanGuide(t.Id).Ok) Do("c1", "Crawler", "Take them yourself", Landfall.Plays.Contains(How.Crawler) ? "through the crawler's eyes, two minutes" : "lead their crawler, a minute or so", _t.Guide); Do("c2", "Hold", "Wait", $"{R.C.Hold:0} days, and see", () => _t.Order(Order.Hold)); }
         double up = (o.LiftLo + o.LiftHi) / 2; Do("c3", "Lift", "Bring them up", more ? "" : s.Finds.Count == 0 ? "there is nothing more here" : "every case is full", () => _t.Order(Order.PullOut), up > 0.02 ? Share(o.LiftLo, o.LiftHi) : "", Fear(up), up > 0.02 ? "" : "");
     }
     void EventCard()

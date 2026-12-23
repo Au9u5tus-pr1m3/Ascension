@@ -25,8 +25,28 @@ public partial class LiftTest : Node3D
     async Task From(double t, Camera3D cam, Vector3 at, Vector3 to, float fov, string name) { while (_t - _go < t - 0.12) await Frame(); cam.LookAtFromPosition(at, to, Vector3.Up); cam.Fov = fov; cam.ResetPhysicsInterpolation(); cam.MakeCurrent(); while (_t - _go < t) await Frame(); Shot.I.Grab($"res://captures/lift_{name}.jpg"); }
     double _go;
 
+    /// <summary>
+    /// He rides up and then wanders about the crown at random, as somebody does who tries everything: he must never fall, come out through a wall or hang fast.
+    ///   --headless --fixed-fps 60 -- --scene scenes/test_lift.tscn --roam 120        (--old 1: with walls that hold from outside only, as they were)
+    /// </summary>
+    async Task Roam(double secs)
+    {
+        await Wait(3); var n = Noah.I; n.CanMove = n.CanUse = true; n.Place(Approach.I!.GlobalPosition + new Vector3(-0.30f, 0.02f, 3.0f), 90); await Wait(1.5); await Approach.I.RideTo(true); await Wait(1.5); var c = Crown.I!; var inv = c.GlobalTransform.AffineInverse(); var home = n.GlobalPosition; var rng = new Random(7);
+        if (Shot.I.Arg("old", "0") == "1") foreach (var w in c.FindChildren("*", nameof(CollisionShape3D), true, false)) if (w is CollisionShape3D { Shape: ConcavePolygonShape3D q }) q.BackfaceCollision = false;
+        double leg = 0, held = 0, t = 0; int legs = 0, fell = 0, left = 0, hung = 0; float far = 0, low = 0; var spot = home; var cells = new HashSet<(int, int)>(); void Back() { n.Place(home, rng.Next(360)); spot = home; held = 0; }
+        while (t < secs)
+        {
+            await Frame(); double d = GetProcessDeltaTime(); t += d; if ((leg -= d) <= 0) { legs++; leg = 0.3 + rng.NextDouble() * 2.2; n.Look = new Vector2((float)(rng.NextDouble() * Math.Tau), -0.1f); n.Drive = new Vector2((float)(rng.NextDouble() - 0.5) * 1.4f, -1); n.DriveHurry = rng.NextDouble() < 0.6; }
+            var l = inv * n.GlobalPosition; float r = new Vector2(l.X, l.Z).Length(); far = Mathf.Max(far, r); low = Mathf.Min(low, l.Y); cells.Add((Mathf.FloorToInt(l.X * 2), Mathf.FloorToInt(l.Z * 2)));
+            if (l.Y < -0.25f) { if (fell++ < 4) Shot.I.Log($"PROBLEM: crown: fell at {l:0.00}"); Back(); } else if (r > 2.9f) { if (left++ < 4) Shot.I.Log($"PROBLEM: crown: came out through the wall at {l:0.00}"); Back(); }
+            else if (n.GlobalPosition.DistanceTo(spot) > 0.12f) { spot = n.GlobalPosition; held = 0; } else if ((held += d) > 8) { if (hung++ < 4) Shot.I.Log($"PROBLEM: crown: cannot get away from {l:0.00}"); Back(); }
+        }
+        n.Drive = null; n.DriveHurry = false; var say = $"roamed crown: {t:0} s, {legs} legs, over {cells.Count * 0.25f:0} square metres; fell {fell}, out through the wall {left}, hung {hung}; farthest {far:0.00} m from the middle, lowest {low:0.00} m"; Shot.I.Log(say); GD.Print(say); GetTree().Quit();
+    }
+
     async Task Go()
     {
+        if (double.TryParse(Shot.I.Arg("roam", ""), System.Globalization.CultureInfo.InvariantCulture, out double roam)) { await Roam(roam); return; }
         await Wait(5); Hud.I.Visible = false; var n = Noah.I; var o = Approach.I!.GlobalPosition; void At(Vector3 p, float yaw, float pitch = 0) { n.CanMove = n.CanUse = true; n.Place(p, yaw, pitch); } At(o + new Vector3(-0.30f, 0.02f, 3.0f), 90); await Wait(1.5);
         Shot.I.Grab("res://captures/lift_front.jpg"); await Wait(0.5); await Ride(true, "up"); await Wait(1.2); await Ride(false, "down"); await Wait(1);
         At(o + new Vector3(-0.30f, 0.02f, 3.0f), 90); await Wait(1.2); _go = _t; var r = Approach.I.RideTo(true);

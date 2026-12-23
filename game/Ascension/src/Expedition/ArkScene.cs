@@ -22,16 +22,17 @@ public partial class ArkScene : Node3D
         AddChild(new Outside { Name = "Outside" }); AddChild(new Exterior { Name = "Exterior" }); AddChild(new SideJets { Name = "SideJets" }); AddChild(new Fleet { Name = "Fleet" }); AddChild(new JumpGlow { Name = "JumpGlow" }); AddChild(new MiniMap { Name = "MiniMap" }); AddChild(new ShipMap { Name = "Map" }); AddChild(new PauseMenu { Name = "Pause" }); AddChild(new Sleeper { Name = "Sleeper" }); AddChild(new Jobs { Name = "Jobs" });
         if (Shot.I.Arg("nocrawl") == "") { Shot.Doing = "crawlers"; AddChild(new CrawlerLife { Name = "Crawlers" }); } Shot.Doing = "the ship is up";
         Ark.Entered += p => Bed(p); if (Shot.I.Arg("play") != "" && Shot.I.Arg("saves") == "" && Shot.I.Arg("ui") == "" && Shot.I.Arg("perf") == "" && Shot.I.Arg("loop") == "" && Shot.I.Arg("pkeys") == "") AddChild(new Playthrough { Name = "Playthrough" });
-        if (Shot.I.Arg("chair") != "") AddChild(new ChairTest { Name = "ChairTest" }); if (Shot.I.Arg("bed") != "") AddChild(new BedTest { Name = "BedTest" }); if (Shot.I.Arg("uses") != "") AddChild(new UseTest { Name = "UseTest" });
+        if (Shot.I.Arg("chair") != "") AddChild(new ChairTest { Name = "ChairTest" }); if (Shot.I.Arg("bed") != "") AddChild(new BedTest { Name = "BedTest" }); if (Shot.I.Arg("ear") != "") AddChild(new EarTest { Name = "EarTest" }); if (Shot.I.Arg("uses") != "") AddChild(new UseTest { Name = "UseTest" });
         Callable.From(Story.Run).CallDeferred();
     }
 
     /// <summary>Room tone for wherever Noah is.</summary>
     void Bed(string place)
     {
-        string want = place switch { "glass_bridge" or "crown" => "bed_bridge", "cabin" => "", "core_p2" or "core_s2" => "bed_core", "stacks_p" or "stacks_s" => "bed_stacks", "gallery_p" or "gallery_s" => "bed_flank", "waking_pod" => "", "grove" => "bed_grove_empty", _ => place[0] is 'P' or 'S' || place.StartsWith("bridge_") || Ark.Places[place].Position.X is > 5 or < -5 ? "bed_flank" : "bed_spine" };
+        string want = place switch { "glass_bridge" or "crown" => "bed_bridge", "cabin" => "bed_cabin", "core_p2" or "core_s2" => "bed_core", "stacks_p" or "stacks_s" => "bed_stacks", "gallery_p" or "gallery_s" => "bed_flank", "waking_pod" => "", "grove" => "bed_grove_empty", _ => place[0] is 'P' or 'S' || place.StartsWith("bridge_") || Ark.Places[place].Position.X is > 5 or < -5 ? "bed_flank" : "bed_spine" };
         if (want == _bedName) return; _bedName = want; if (_bed is { } old) { var t = CreateTween(); t.TweenProperty(old, "volume_db", -60f, 2.2); t.TweenCallback(Callable.From(old.QueueFree)); }
-        _bed = want == "" ? null : Sfx.I.Bed(want, -40); if (_bed != null) CreateTween().TweenProperty(_bed, "volume_db", 0f, 2.0).SetEase(Tween.EaseType.Out);
+        _bed = want == "" ? null : Sfx.I.Bed(want, -40, want == "bed_cabin" ? "Fx" : "Ship");   // his room keeps the ship out (the Ship bus goes down in there), but never falls quite silent
+        if (_bed != null) CreateTween().TweenProperty(_bed, "volume_db", 0f, 2.0).SetEase(Tween.EaseType.Out);
     }
 
     Vector3 _safe; float _step;

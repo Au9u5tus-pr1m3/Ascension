@@ -59,6 +59,9 @@
   "text": "You could take the next stretch yourself, through the crawler's eyes. They say you have the hands for it.",
   "note": "The first time guiding a team is offered."
  },
+    { "id": "sv_teach_guide_2", "who": "ATLAS", "text": "You could lead their next stretch yourself, from up here. They say you have the hands for it.", "note": "The first time leading a crew over the small ground on the table is offered." },
+    { "id": "sv_teach_fly_1", "who": "ATLAS", "text": "This is the place itself, Commander. The light goes where you point, and whatever it rests on, we have found.", "note": "The scout's first flight: the globe has gone out and a piece of the ground stands on the table." },
+    { "id": "sv_teach_lead_1", "who": "ATLAS", "text": "Hold on and it walks where you point. Let go and it stands still, which is sometimes the better idea.", "note": "The first time he leads a crew's crawler over the small ground." },
  {
   "id": "sv_teach_worlds_1",
   "who": "ATLAS",
@@ -664,6 +667,18 @@
   "who": "ATLAS",
   "text": "That is everybody. We came here with an empty hold, Commander, and I would like you to hear how it sounds now.",
   "note": "The survey is over and it went well."
+ },
+ {
+  "id": "sv_donesome_1",
+  "who": "ATLAS",
+  "text": "Everyone is aboard, and something in the Cradles is growing. I would have settled for less, Commander.",
+  "note": "The survey is over with one or two kinds of life aboard."
+ },
+ {
+  "id": "sv_donesome_2",
+  "who": "ATLAS",
+  "text": "That is everybody. Not every place is filled, but the Cradles are warm, and that is a start I can work with.",
+  "note": "The same."
  },
  {
   "id": "sv_donepoor_1",

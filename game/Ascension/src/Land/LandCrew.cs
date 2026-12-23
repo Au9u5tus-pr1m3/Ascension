@@ -13,7 +13,7 @@ public partial class LandMachine : Node3D
 {
     public const float Ride = 0.92f, La = 0.62f, Lb = 0.86f; sealed class Leg { public Node3D A = null!, B = null!; public Vector3 Hip, Home, Foot, From, To; public float T = 1; public int Set; public float Side; }
     readonly List<Leg> _legs = new(); Node3D _body = null!; Node3D? _drill, _eye, _head; OmniLight3D _lamp = null!; Relief _r = null!; Vector3 _at, _way = Vector3.Forward, _up = Vector3.Up; float _v, _t, _set_, _drillDown, _drillSpin, _hum, _look; int _set, _leg; readonly List<Vector3> _road = new(); GpuParticles3D? _dirt; AudioStreamPlayer3D? _drillS; float _y;
-    public UsePoint Use = null!; public float Pace = 1.15f, Top = 1.3f; public Vector3 Where => _at; public bool Arrived => _road.Count == 0; public Vector3 Facing => _way; public Vector3? Watch; public bool Stuck; public float Drilling; public int Id; public Transform3D Eye => (_eye ?? _body).GlobalTransform; public Node3D Body => _body; public Func<Vector3, float>? Floor;
+    public UsePoint Use = null!; public float Pace = 1.15f, Top = 1.3f; public Vector3 Where => _at; public bool Arrived => _road.Count == 0; public Vector3 Facing => _way; public Vector3? Watch; public bool Stuck; public float Drilling; public int Id; public Transform3D Eye => (_eye ?? _body).GlobalTransform; public Node3D Body => _body; /* its head would stand in its own picture */ public void Headless() { if (_head != null) _head.Visible = false; } public Func<Vector3, float>? Floor;
     public Vector3 Wish; public bool Driven;
 
     public static LandMachine Make(LandWorld w, int id) => new() { _r = w.Land, Id = id, Name = $"Machine{id}" };
@@ -28,6 +28,8 @@ public partial class LandMachine : Node3D
     public void Place(Vector3 at, Vector3 way) { _at = On(at); _way = (way with { Y = 0 }).Normalized(); _y = _at.Y; _road.Clear(); _v = 0; foreach (var l in _legs) { l.Foot = l.From = l.To = On(_at + Turned(l.Home)); l.T = 1; } }
     public void Go(IEnumerable<(float X, float Z)> way) { _road.Clear(); foreach (var (x, z) in way) _road.Add(new Vector3(x, 0, z)); }
     public void Halt() => _road.Clear();
+    /// <summary>Turn on the spot, or while it walks: so far a second.</summary>
+    public void Face(Vector3 to, float rate) { to = (to with { Y = 0 }).Normalized(); if (to.LengthSquared() < 0.5f) return; float t = _way.SignedAngleTo(to, Vector3.Up), d = LandTime.Of(this); _way = _way.Rotated(Vector3.Up, Mathf.Clamp(t, -rate * d, rate * d)).Normalized(); }
     Vector3 Turned(Vector3 v) => new Basis(Vector3.Up, Mathf.Atan2(-_way.X, -_way.Z)) * v;
     Vector3 On(Vector3 p) => new(p.X, Floor?.Invoke(p) ?? _r.Height(p.X, p.Z), p.Z);
 
@@ -37,7 +39,7 @@ public partial class LandMachine : Node3D
         if (Drilling > 0.01f) want = Vector3.Zero; float sp = want.Length(); if (sp > 0.02f && !Driven) { var to = want / sp; float turn = _way.SignedAngleTo(to, Vector3.Up); _way = _way.Rotated(Vector3.Up, Mathf.Clamp(turn, -1.3f * d, 1.3f * d)).Normalized(); sp *= Mathf.Clamp(1.2f - Mathf.Abs(turn), 0.1f, 1); } _v = Mathf.MoveToward(_v, sp, d * 1.8f); _at += (Driven && want.LengthSquared() > 0.001f ? want.Normalized() : _way) * _v * d; Pose(d);
         if (_head != null) { var aim = Watch is { } w ? w : _at + _way * 4 + new Vector3(Mathf.Sin(_t * 0.5f + Id) * 2, -0.6f, 0); var loc = _body.GlobalTransform.AffineInverse() * aim - _head.Position; float yaw = Mathf.Clamp(Mathf.Atan2(-loc.X, -loc.Z), -1.2f, 1.2f), pit = Mathf.Clamp(Mathf.Atan2(loc.Y, new Vector2(loc.X, loc.Z).Length()), -0.6f, 0.6f); if (!Driven) _head.Rotation = new Vector3(Mathf.LerpAngle(_head.Rotation.X, pit, 1 - Mathf.Exp(-d * 4)), Mathf.LerpAngle(_head.Rotation.Y, yaw, 1 - Mathf.Exp(-d * 4)), 0); }
         _drillDown = Mathf.MoveToward(_drillDown, Drilling > 0 ? 1 : 0, d * 0.9f); _drillSpin += d * 14 * _drillDown; if (_drill != null) { _drill.Position = new Vector3(_drill.Position.X, -0.12f - 0.62f * _drillDown, _drill.Position.Z); _drill.Rotation = new Vector3(0, _drillSpin, 0); }
-        if (Drilling > 0 && _drillDown > 0.9f && _dirt == null && LandVisit.I?.Fx is { } fx) { _dirt = fx.Puffs(26, 0.9f, 0.1f, 0.9f, 0.6f, 2.2f, 70, Vector3.Up, 1.5f, 1.4f, new Color(0.26f, 0.22f, 0.18f), 0.45f, false, 0.2f); AddChild(_dirt); _drillS = LandEar.At("land_drill", this, _at, -2, 1, 7, 90); } if (_dirt != null) { _dirt.GlobalPosition = On(_at) + new Vector3(0, 0.05f, 0); if (Drilling <= 0) { _dirt.Emitting = false; var q = _dirt; _dirt = null; GetTree().CreateTimer(1.5, false).Timeout += () => { if (IsInstanceValid(q)) q.QueueFree(); }; if (_drillS != null && IsInstanceValid(_drillS)) _drillS.QueueFree(); _drillS = null; } } Use.GlobalPosition = _at;
+        if (Drilling > 0 && _drillDown > 0.9f && _dirt == null && LandFx.I is { } fx) { _dirt = fx.Puffs(26, 0.9f, 0.1f, 0.9f, 0.6f, 2.2f, 70, Vector3.Up, 1.5f, 1.4f, new Color(0.26f, 0.22f, 0.18f), 0.45f, false, 0.2f); AddChild(_dirt); _drillS = LandEar.At("land_drill", this, _at, -2, 1, 7, 90); } if (_dirt != null) { _dirt.GlobalPosition = On(_at) + new Vector3(0, 0.05f, 0); if (Drilling <= 0) { _dirt.Emitting = false; var q = _dirt; _dirt = null; GetTree().CreateTimer(1.5, false).Timeout += () => { if (IsInstanceValid(q)) q.QueueFree(); }; if (_drillS != null && IsInstanceValid(_drillS)) _drillS.QueueFree(); _drillS = null; } } Use.GlobalPosition = _at;
     }
     void Pose(float d)
     {
@@ -54,7 +56,7 @@ public partial class LandMachine : Node3D
 public partial class LandCrew : Node3D
 {
     public LandVisit Visit = null!; public sealed class Ask { public string Kind = "", Head = "", Sub = ""; public LandMachine Who = null!; public LandThing? What; public float Left; public LandHud.Mark Mark = null!; } public Ask? Asking { get; private set; }
-    sealed class Hand { public LandMachine M = null!; public float Busy; public string Doing = "work"; public int Load; public LandThing? Dig; public float Dug; public LandHud.Mark Mark = null!; } readonly List<Hand> _h = new(); float _next, _t; int _asked; bool _home, _helping; readonly RandomNumberGenerator _r = new(); LandingOrder _o = null!; float _wob; Vector2 _bub, _vel;
+    sealed class Hand { public LandMachine M = null!; public float Busy; public string Doing = "work"; public int Load; public LandThing? Dig; public float Dug; public LandHud.Mark Mark = null!; } readonly List<Hand> _h = new(); float _next, _t; int _asked; bool _home, _helping; readonly RandomNumberGenerator _r = new(); LandingOrder _o = null!; 
     public IReadOnlyList<LandMachine> Machines => _h.Select(x => x.M).ToList();
 
     public void Start(LandingOrder o)
@@ -103,13 +105,15 @@ public partial class LandCrew : Node3D
         LandSign.NoAsk(); n.Body.Free(0.4f); Visit.Sight.Reading = 0; Visit.Sight.Aim = null; n.Tremor = 0; n.CanMove = n.CanLook = true; if (k >= 1) { Sfx.I.Play("land_freed", -4); return true; } return false;
     }
     /// <summary>The drill wanders: lean against it with the mouse and keep the bubble in the ring until the core is out.</summary>
-    async Task<bool> Hold(Hand h)
+    async Task<bool> Hold(Hand h) { var n = Noah.I; n.CanMove = n.CanLook = false; bool ok = await Steady(Visit.Sight, h.M, this, () => Visit.Run.End != null, 5.5f, LandKeys.Auto); n.Tremor = 0; n.CanMove = n.CanLook = true; return ok; }
+    /// <summary>The same for whoever holds it: seconds is how long it takes when it is held well.</summary>
+    public static async Task<bool> Steady(LandHud sight, LandMachine m, Node who, Func<bool> stop, float seconds, bool auto)
     {
-        var n = Noah.I; n.CanMove = n.CanLook = false; LandSign.NoAsk(); float k = 0, t = 0; _bub = Vector2.Zero; _vel = Vector2.Zero; var mode = Input.MouseMode; h.M.Drilling = 1; Visit.Sight.Bubble = true; while (k < 1 && IsInsideTree() && Visit.Run.End == null)
+        float k = 0, t = 0, wob = GD.Randf() * 9; var bub = Vector2.Zero; var vel = Vector2.Zero; m.Drilling = 1; sight.Bubble = true; while (k < 1 && who.IsInsideTree() && !stop())
         {
-            float d = Mathf.Min(LandTime.Of(this), 0.05f); t += d; _wob += d; var push = new Vector2(Mathf.Sin(_wob * 1.3f) + 0.7f * Mathf.Sin(_wob * 2.9f + 1), Mathf.Cos(_wob * 1.1f + 2) + 0.7f * Mathf.Sin(_wob * 2.3f)) * 1.9f; var hand = LandKeys.Auto ? -_bub * 9 : Input.GetLastMouseVelocity() * 0.004f + Input.GetVector("left", "right", "fwd", "back") * 4.2f + Input.GetVector("look_left", "look_right", "look_up", "look_down") * 4.2f; _vel += (push + hand - _vel * 2.4f + _bub * 1.5f) * d; _bub += _vel * d; if (_bub.Length() > 1) { _bub = _bub.Normalized(); _vel *= 0.4f; }
-            bool good = _bub.Length() < 0.42f; k = Mathf.Clamp(k + d * (good ? 1 / 5.5f : -0.12f), 0, 1); Visit.Sight.BubbleAt = _bub; Visit.Sight.BubbleDone = k; n.Tremor = good ? 0.0012f : 0.0045f; LandSign.Ask("Mouse", "Keep the drill true"); if (LandKeys.Stop && t > 0.6f && !LandKeys.Auto && Input.IsActionJustPressed("use")) break; await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            float d = Mathf.Min(LandTime.Of(who), 0.05f); t += d; wob += d; var push = new Vector2(Mathf.Sin(wob * 1.3f) + 0.7f * Mathf.Sin(wob * 2.9f + 1), Mathf.Cos(wob * 1.1f + 2) + 0.7f * Mathf.Sin(wob * 2.3f)) * 1.9f; var hand = auto ? -bub * 9 : Input.GetLastMouseVelocity() * 0.004f + Input.GetVector("left", "right", "fwd", "back") * 4.2f + Input.GetVector("look_left", "look_right", "look_up", "look_down") * 4.2f; vel += (push + hand - vel * 2.4f + bub * 1.5f) * d; bub += vel * d; if (bub.Length() > 1) { bub = bub.Normalized(); vel *= 0.4f; }
+            bool good = bub.Length() < 0.42f; k = Mathf.Clamp(k + d * (good ? 1 / seconds : -0.12f), 0, 1); sight.BubbleAt = bub; sight.BubbleDone = k; if (Noah.I != null) Noah.I.Tremor = good ? 0.0012f : 0.0045f; LandSign.Ask("Mouse", "Keep the drill true"); if (t > 0.6f && !auto && Input.IsActionJustPressed("use")) break; await who.ToSignal(who.GetTree(), SceneTree.SignalName.ProcessFrame);
         }
-        LandSign.NoAsk(); Visit.Sight.Bubble = false; n.Tremor = 0; n.CanMove = n.CanLook = true; if (k >= 1) return true; return false;
+        LandSign.NoAsk(); if (IsInstanceValid(sight)) sight.Bubble = false; if (IsInstanceValid(m)) m.Drilling = 0; return k >= 1;
     }
 }

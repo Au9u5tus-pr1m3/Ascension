@@ -11,7 +11,7 @@ namespace Ascension;
 public partial class Prologue : Node3D
 {
     public const double Black = 0.8, Dry = 120.4, End = 132.4, Total = 133.0;
-    internal static Prologue? Now; internal double T => _t; internal bool Rolling => _run && !_done; internal bool Subs => _subs;
+    internal static Prologue? Now; internal double T => _t; internal bool Rolling => _run && !_done; internal bool Over => _done; internal bool Subs => _subs;
     internal static float SkipHold; internal static bool PausedNow, Waiting;
     readonly ProFrame _f = new(); ProFilm _film = null!; AudioStreamPlayer _sound = null!; List<ProShot3> _shots = null!; readonly List<(double a, double b, string s)> _cues = new();
     double _t; int _shot = -2; string _cap = ""; bool _run, _paused, _done, _subs = true; double[]? _sheet; int _sheetAt, _sheetWait; string _sheetPath = "";
@@ -172,6 +172,7 @@ public partial class Prologue : Node3D
     async void Leave()
     {
         _leaving = true; Waiting = true; while (IsInsideTree() && !Read(6)) { _film.Titles.Tick(0); await Frames(1); }
+        while (IsInsideTree() && Director.I.Busy) await Frames(1);   // it would not listen
         if (!IsInsideTree()) return; Waiting = false; Director.I.AfterPrologue();
     }
 
@@ -260,8 +261,8 @@ internal sealed partial class ProSkips : Node
         for (int i = 0; i < list.Length; i++)
         {
             var at = list[i]; if (i > 0) { Game.I.NewGame(); Director.I.Goto("res://scenes/prologue.tscn", 0.2f, 0f); await Until(() => Prologue.Now != null, 20); }
-            if (at == "load") await Until(() => Prologue.Waiting, 20); else { if (!await Until(() => Prologue.Now is { Rolling: true }, 40)) { Log($"{at}: PROBLEM, the film did not start"); break; } await Wait(0.3); if (at != "paused") Prologue.Now!.Jump(Shot.F(at)); await Wait(0.4); if (at == "paused") { Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Godot.Key.Space, Keycode = Godot.Key.Space, Pressed = true }); await Wait(0.1); Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Godot.Key.Space, Keycode = Godot.Key.Space, Pressed = false }); await Wait(0.3); } }
-            var film = Prologue.Now; var t = Time.GetTicksMsec(); Key(true); bool left = await Until(() => Prologue.Now != film || Director.I.Busy, 6); double hold = (Time.GetTicksMsec() - t) / 1000.0; Key(false); t = Time.GetTicksMsec();
+            await Until(() => !Director.I.Busy, 20); if (at == "load") await Until(() => Prologue.Waiting, 20); else { if (!await Until(() => Prologue.Now is { Rolling: true }, 40)) { Log($"{at}: PROBLEM, the film did not start"); break; } await Wait(0.3); if (at != "paused") Prologue.Now!.Jump(Shot.F(at)); await Wait(0.4); if (at == "paused") { Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Godot.Key.Space, Keycode = Godot.Key.Space, Pressed = true }); await Wait(0.1); Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Godot.Key.Space, Keycode = Godot.Key.Space, Pressed = false }); await Wait(0.3); } }
+            var film = Prologue.Now; var t = Time.GetTicksMsec(); Key(true); bool left = await Until(() => film is not { Rolling: true } && !(film is not null && GodotObject.IsInstanceValid(film) && !film.Over), 6); double hold = (Time.GetTicksMsec() - t) / 1000.0; Key(false); t = Time.GetTicksMsec();
             bool ship = await Until(() => ArkScene.I != null && Ark.I is { Here: not "" } && !Director.I.Busy, 40); double ark = (Time.GetTicksMsec() - t) / 1000.0; bool ok = left && ship && Game.I.Stage == Ascension.Core.Stage.Waking; if (ok) good++; Log($"{at}: held {hold:0.0} s, the ship stands {ark:0.0} s later, stage {Game.I.Stage}" + (ok ? " ok" : " PROBLEM")); await Wait(1.0);
         }
         Log($"SKIPS DONE, {good} of {list.Length}"); GetTree().Quit();
