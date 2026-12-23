@@ -121,7 +121,7 @@ public partial class Noah : CharacterBody3D
 
     /// <summary>What the floor sounds like here; modules set this.</summary>
     public string FloorKind = "metal";
-    void Step(bool run, float hard = 0.5f) => Sfx.I.Play("step_" + FloorKind, run ? -5 : Mathf.Lerp(-15, -8, Mathf.Clamp(hard * 1.6f, 0, 1)), (float)GD.RandRange(0.94, 1.06));
+    void Step(bool run, float hard = 0.5f) => Sfx.I.Play("step_" + FloorKind, run ? -7.5f : Mathf.Lerp(-17, -10.5f, Mathf.Clamp(hard * 1.6f, 0, 1)), (float)GD.RandRange(0.94, 1.06));
 
     public override void _Process(double delta)
     {

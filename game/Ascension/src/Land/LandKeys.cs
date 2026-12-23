@@ -25,22 +25,35 @@ public static class LandKeys
 /// <summary>Atlas in his ear on the ground. Lines are in data/lines_land.json; each is said once a landing unless it is asked for again.</summary>
 public static class LandTalk
 {
-    sealed record L(string Who, string Text); static Dictionary<string, L>? _own; static readonly HashSet<string> _said = new(); static ulong _last;
-    public static void Fresh(string where = "") { _said.Clear(); Where = where; } /// <summary>The world he is on: ice, ember or living. Where a line has a sister for that world (ld_cloud_1, ld_cloud_ember_1), the sister is said.</summary>
+    sealed record L(string Who, string Text, string When); static Dictionary<string, L>? _own; static readonly HashSet<string> _said = new(), _used = new(); static ulong _last; static bool _back;
+    /// <summary>The world he is on: living, ice or ember. A set of lines may have sisters for one world (ld_cloud_1, ld_cloud_ember_1): there the sisters stand in its place.</summary>
     public static string Where = "";
-    static string Local(string id) { if (Where == "") return id; int i = id.LastIndexOf('_'); string a = i > 0 && int.TryParse(id[(i + 1)..], out _) ? $"{id[..i]}_{Where}{id[i..]}" : $"{id}_{Where}"; return Has(a) || Has(a + "_1") ? a : id; }
-    static Dictionary<string, L> Own { get { if (_own != null) return _own; _own = new(); const string p = "res://data/lines_land.json"; if (Godot.FileAccess.FileExists(p)) { using var d = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(p)); foreach (var e in d.RootElement.EnumerateArray()) _own[e.GetProperty("id").GetString()!] = new(e.GetProperty("who").GetString()!, e.GetProperty("text").GetString()!); } return _own; } }
+    public static void Fresh(string where = "") { _said.Clear(); _used.Clear(); Where = where; _back = where != "" && Game.I.S.Heard.Contains("land_seen_" + char.ToUpperInvariant(where[0]) + where[1..]); }
+    /// <summary>Sets where the world's own lines only come first, and the general ones after them.</summary>
+    static readonly HashSet<string> Both = new() { "ld_board", "ld_ramp" };
+    static Dictionary<string, L> Own { get { if (_own != null) return _own; _own = new(); const string p = "res://data/lines_land.json"; if (Godot.FileAccess.FileExists(p)) { using var d = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(p)); foreach (var e in d.RootElement.EnumerateArray()) _own[e.GetProperty("id").GetString()!] = new(e.GetProperty("who").GetString()!, e.GetProperty("text").GetString()!, e.TryGetProperty("when", out var w) ? w.GetString() ?? "" : ""); } return _own; } }
+    /// <summary>"first": never again once it was said. "again": only where he has stood before.</summary>
+    static string When(string id) => Own.TryGetValue(id, out var l) ? l.When : "";
     public static bool Has(string id) => Say.I.Has(id) || Own.ContainsKey(id);
-    /// <summary>Say a line now, or after what is being said.</summary>
-    public static Task Line(string id) { _last = Time.GetTicksMsec(); if (Say.I.Has(id)) return Say.I.Line(id); if (Own.TryGetValue(id, out var l)) return Say.I.Raw(l.Who, l.Text); GD.PushWarning($"[land] no line {id}"); return Task.CompletedTask; }
-    public static bool Once(string id) { id = Local(id); if (_said.Contains(id) || !Has(id)) return false; _said.Add(id); _ = Line(id); return true; }
-    /// <summary>A line that belongs to this very moment: it waits a breath for whoever is speaking, then speaks anyway.</summary>
-    public static async void Now(string id, double wait = 2.2) { id = Local(id); if (_said.Contains(id) || !Has(id)) return; _said.Add(id); var t = (SceneTree)Engine.GetMainLoop(); while (Say.I.Busy && wait > 0) { await t.ToSignal(t, SceneTree.SignalName.ProcessFrame); if (!t.Paused) wait -= t.Root.GetProcessDeltaTime(); } if (Say.I.Busy) Say.I.Clear(); _ = Line(id); }
-    /// <summary>One of a set (id_1, id_2, ...), not one he has heard on this landing while there are others. Quiet while someone speaks, unless it matters.</summary>
-    public static bool Any(string set, bool now = false)
+    static List<string> Of(string set) { var l = new List<string>(); void Add(string id) { if (Has(id) && (_back || When(id) != "again")) l.Add(id); } Add(set); for (int i = 1; i < 13; i++) Add($"{set}_{i}"); return l; }
+    /// <summary>
+    /// The line of a set (id_1, id_2, ...) to say now: one he has never heard in this game. When he has heard them all: none, if it is a thing one says once in a game; else the set starts again,
+    /// but never twice on one landing unless it has to be said (a warning). The first line of a set comes first, the others in any order.
+    /// </summary>
+    static string? Pick(string set, bool ever, bool again)
     {
-        if (!now && Say.I.Busy) return false; set = Local(set); var ids = Enumerable.Range(1, 12).Select(i => $"{set}_{i}").Where(Has).ToList(); if (ids.Count == 0) return Once(set); var fresh = ids.Where(i => !_said.Contains(i)).ToList(); if (fresh.Count == 0) { foreach (var i in ids) _said.Remove(i); fresh = ids; } var pick = fresh[Random.Shared.Next(fresh.Count)]; _said.Add(pick); _ = Line(pick); return true;
+        var heard = Game.I.S.Heard; var here = Where == "" ? new List<string>() : Of($"{set}_{Where}"); var all = here.Count == 0 || Both.Contains(set) ? Of(set) : new List<string>(); var whole = here.Concat(all).ToList(); if (whole.Count == 0) return null;
+        bool first = !(here.Count > 0 ? here : all).Any(heard.Contains); var fresh = here.Where(i => !heard.Contains(i)).ToList(); if (fresh.Count == 0) fresh = all.Where(i => !heard.Contains(i)).ToList();
+        if (fresh.Count == 0) { if (ever) return null; whole.RemoveAll(i => When(i) == "first"); foreach (var i in whole) heard.Remove(i); fresh = whole.Where(i => !_said.Contains(i)).ToList(); if (fresh.Count == 0) { if (!again || whole.Count == 0) return null; fresh = whole; } }
+        var pick = first ? fresh[0] : fresh[Random.Shared.Next(fresh.Count)]; _said.Add(pick); heard.Add(pick); return pick;
     }
+    static Task Line(string id) { _last = Time.GetTicksMsec(); if (Say.I.Has(id)) return Say.I.Line(id); if (Own.TryGetValue(id, out var l)) return Say.I.Raw(l.Who, l.Text); GD.PushWarning($"[land] no line {id}"); return Task.CompletedTask; }
+    /// <summary>Something from this set, once on this landing (or, with ever, only while he has not heard all of it in this game).</summary>
+    public static bool Once(string set, bool ever = false) { if (!_used.Add(set) || Pick(set, ever, false) is not { } id) return false; _ = Line(id); return true; }
+    /// <summary>The same for a line that belongs to this very moment: it waits a breath for whoever is speaking, then speaks anyway.</summary>
+    public static async void Now(string set, double wait = 2.2, bool ever = false) { if (!_used.Add(set) || Pick(set, ever, false) is not { } id) return; var t = (SceneTree)Engine.GetMainLoop(); while (Say.I.Busy && wait > 0) { await t.ToSignal(t, SceneTree.SignalName.ProcessFrame); if (!t.Paused) wait -= t.Root.GetProcessDeltaTime(); } if (Say.I.Busy) Say.I.Clear(); _ = Line(id); }
+    /// <summary>Something from this set, as often as it is asked for. Quiet while someone speaks, unless it matters.</summary>
+    public static bool Any(string set, bool now = false, bool ever = false) { if (!now && Say.I.Busy || Pick(set, ever, true) is not { } id) return false; _ = Line(id); return true; }
     /// <summary>Seconds since anything was said here.</summary>
     public static double Quiet => (Time.GetTicksMsec() - _last) / 1000.0;
 }

@@ -198,7 +198,7 @@ def mend(m, free, cast, pts, w, x):
 
 def gaps(m):
     """Stretches of a wall where nothing at all was put: a housing that would have reached into a place kept free was left out, and a black slot stayed behind."""
-    P = [q for n, p in m.parts.items() if not n.endswith('-colonly') and not n.startswith('mv_') for l in p.by.values() for q, *_ in l if len(q.T)]; V = np.vstack([q.V for q in P]).astype(np.float32); o = np.cumsum([0] + [len(q.V) for q in P]); T = np.vstack([q.T + c for q, c in zip(P, o)]); sc = rs.EmbreeScene(); TriangleMesh(sc, V[T]); out = []
+    P = [q for n, p in m.parts.items() if not n.endswith('-colonly') for l in p.by.values() for q, *_ in l if len(q.T)]; V = np.vstack([q.V for q in P]).astype(np.float32); o = np.cumsum([0] + [len(q.V) for q in P]); T = np.vstack([q.T + c for q, c in zip(P, o)]); sc = rs.EmbreeScene(); TriangleMesh(sc, V[T]); out = []
     for r, side, s0, s1, high in WALLS:
         if r.m is not m: continue
         q = np.arange(max(s0, .12) + .025, min(s1, r.L - .12), .05); empty = np.ones(len(q), bool)

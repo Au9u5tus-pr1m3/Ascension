@@ -66,9 +66,14 @@ public partial class PodEyes : Station
     {
         var g = _pod.At("hand_glass"); _raised = false; Noah.I.Body.Curl(false, null); _held = "world"; _pose = "flat"; Sfx.I.Play("cloth", -10); _hand = g; await Over(0.6f, _ => { }); Sfx.I.Play("frost_wipe", 0); var side = g.Basis.X.Normalized(); side = _pod.GlobalBasis.X; _ = Late.Run(_pod, "WipeGlass", 2.2f); await Over(2.2f, k => _hand = g with { Origin = g.Origin + side * 0.15f * Mathf.Sin(k * Mathf.Tau * 1.5f) + Vector3.Up * 0.05f * Mathf.Sin(k * Mathf.Tau) }); Sfx.I.Play("frost_wipe", -4, 0.92f); await Over(0.4f, _ => { }); _hand = null; Noah.I.Hand.Rest();
     }
+    /// <summary>He looks down to it, closes his hand round the bar, pulls it down and lets go; what follows he watches.</summary>
     public async Task Release()
     {
-        _held = "world"; _pose = "grip"; _hand = _pod.At("hand_release"); FreeLook = false; await Over(0.7f, k => _look = _look.Lerp(new Vector2(0.10f, -0.42f), k * 0.25f)); await Over(0.4f, _ => { }); _hand = null; Noah.I.Hand.Rest(); var r = Late.Run(_pod, "ReleasePod"); await Over(0.8f, _ => { }); await Over(1.4f, k => _look = _look.Lerp(Vector2.Zero, k * 0.12f)); FreeLook = true; await r; await Over(0.5f, _ => { });
+        // the marker lies on the bar. What is told is where the wrist goes: a palm's length behind it, and the thickness of a palm above
+        static Transform3D Wrist(Transform3D bar) => bar with { Origin = bar.Origin + bar.Basis.Z.Normalized() * 0.088f + bar.Basis.Y.Normalized() * 0.036f };
+        var bar = _pod.At("hand_release"); _held = "world"; _pose = "grip"; _hand = Wrist(bar); FreeLook = false; await Over(1.0f, k => _look = _look.Lerp(new Vector2(-0.38f, -0.66f), k * 0.14f)); await Over(0.25f, _ => { });
+        var r = Late.Run(_pod, "ReleasePod"); if (_pod.Part("mv_pod_handle") is { } h) { var on = h.GlobalTransform.AffineInverse() * bar; await Over(0.55f, _ => { var b = h.GlobalTransform * on; _hand = Wrist(new Transform3D(new Basis(bar.Basis.GetRotationQuaternion().Slerp(b.Basis.GetRotationQuaternion(), 0.55f)), b.Origin)); }); } else await Over(0.5f, _ => { });
+        await Over(0.35f, _ => { }); _hand = null; Noah.I.Hand.Rest(); await Over(1.3f, k => _look = _look.Lerp(new Vector2(0, 0.06f), k * 0.14f)); FreeLook = true; await r; await Over(0.5f, _ => { });
     }
     /// <summary>Two slow steps down and out, then he is on his feet and free.</summary>
     public async Task StepOut()

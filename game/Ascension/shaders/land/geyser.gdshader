@@ -9,11 +9,13 @@ void vertex() { pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 float wide(float y) { return 0.9 + 0.055 * y + 0.00055 * y * y; }
 float mass(vec3 q, out float fall) {
 	float y = q.y / high; fall = 0.0; if (y < 0.0 || y > 1.0) return 0.0; float r = length(q.xz), w = wide(q.y); float top = mix(0.62, 1.0, power);
-	// up through the middle
-	vec3 s = vec3(q.xz / w * 0.21, q.y * 0.0075 - land_clock * 0.16 / (0.35 + y)); vec4 n = textureLod(cloud3, s.xzy * vec3(1.0, 1.0, 1.0), 0.0), n2 = textureLod(cloud3, vec3(q.xz / w * 0.55, q.y * 0.021 - land_clock * 0.33).xzy, 0.0); float grain = ease(0.22, 0.78, n.r * 0.55 + n2.g * 0.50);
-	float jet = exp(-2.2 * r * r / (w * w)) * grain * pow(max(1.0 - y / top, 0.0), 1.2) * 34.0 / (w * w + 6.0) * power;
+	// up through the middle. The pictures are only read where there can be something
+	float jet = 0.0; if (r < 1.75 * w && y < top) {
+		vec3 s = vec3(q.xz / w * 0.21, q.y * 0.0075 - land_clock * 0.16 / (0.35 + y)); vec4 n = textureLod(cloud3, s.xzy, 0.0), n2 = textureLod(cloud3, vec3(q.xz / w * 0.55, q.y * 0.021 - land_clock * 0.33).xzy, 0.0); float grain = ease(0.22, 0.78, n.r * 0.55 + n2.g * 0.50);
+		jet = max(exp(-2.2 * r * r / (w * w)) - 0.0012, 0.0) * grain * pow(1.0 - y / top, 1.2) * 34.0 / (w * w + 6.0) * power;
+	}
 	// and back down round the outside, thin and wide
-	float ro = w * 1.7 + 5.0, sh = (r - ro) / (0.55 * ro); vec4 m = textureLod(cloud3, vec3(q.xz / 46.0, q.y * 0.011 + land_clock * 0.045).xzy, 0.0); fall = exp(-sh * sh * 1.6) * ease(0.35, 0.8, m.r * 0.6 + m.b * 0.45) * ease(1.0, 0.55, y / top) * (0.10 + 0.25 * power) * 0.24 / (0.4 + ro * 0.045);
+	float ro = w * 1.7 + 5.0, sh = (r - ro) / (0.55 * ro); if (abs(sh) < 1.75 && y < top) { vec4 m = textureLod(cloud3, vec3(q.xz / 46.0, q.y * 0.011 + land_clock * 0.045).xzy, 0.0); fall = max(exp(-sh * sh * 1.6) - 0.0074, 0.0) * ease(0.35, 0.8, m.r * 0.6 + m.b * 0.45) * ease(1.0, 0.55, y / top) * (0.10 + 0.25 * power) * 0.24 / (0.4 + ro * 0.045); }
 	return (jet + fall) * ease(1.0, 0.80, y);
 }
 void fragment() {

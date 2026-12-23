@@ -99,7 +99,7 @@ public partial class LandVisit : Node3D, ILandOne
         while (Run.Notes.TryDequeue(out var a)) switch (a.What)
             {
                 case "stage": Stage_((LandStage)a.Id); break;
-                case "met": LandTalk.Any("ld_met_" + ((Hazard)a.Id).ToString().ToLowerInvariant(), true); break;
+                case "met": if (!LandTalk.Any("ld_met_" + ((Hazard)a.Id).ToString().ToLowerInvariant(), true, true)) LandTalk.Any("ld_again", true); break;
                 case "hurt": Sight.Hurt(); Fx.Hurt(Mathf.Clamp(float.TryParse(a.Text, out var q) ? q : a.X, 0.05f, 0.5f)); break;
                 case "landed": Sight.Hurt(); Fx.Hurt(0.12f); LandTalk.Any("ld_landed"); break;
                 case "sting": Sight.Hurt(); Fx.Hurt(0.14f); LandTalk.Any("ld_sting", true); break;
@@ -121,10 +121,10 @@ public partial class LandVisit : Node3D, ILandOne
     void Words(float d, Vector3 f, bool aboard)
     {
         // a place gives its name when he comes to it
-        if ((_name -= d) < 0) { _name = 0.5f; string here = ""; foreach (var p in Places) if (new Vector2(p.X - f.X, p.Z - f.Z).Length() < p.Round + 9) { here = p.Id; if (_been.Add(p.Id)) { Hud.I.Toast(p.Name, 5); Sfx.I.Play("land_place", -10); LandTalk.Any("ld_at_" + p.Id); } } _here = here; }
+        if ((_name -= d) < 0) { _name = 0.5f; string here = ""; foreach (var p in Places) if (new Vector2(p.X - f.X, p.Z - f.Z).Length() < p.Round + 9) { here = p.Id; if (_been.Add(p.Id)) { Hud.I.Toast(p.Name, 5); Sfx.I.Play("land_place", -10); LandTalk.Any("ld_at_" + p.Id, false, true); } } _here = here; }
         if (_out > 0.2f) { Hud.I.Toast("The lander loses you beyond this line. Turn back.", 2); }
         if (_wade > 1.15f) LandTalk.Once("ld_deep");
-        if (World.Ice is { Met: true } && _been.Add("deepone")) { LandTalk.Now("ld_deepone_1"); Run.LearnPlace("deepone", 2.4); }
+        if (World.Ice is { Met: true } && _been.Add("deepone")) { LandTalk.Now("ld_deepone"); Run.LearnPlace("deepone", 2.4); }
         var (head, sub) = Run.Stage switch { >= LandStage.Over => ("Get aboard", "It lifts with you or without you"), LandStage.Last => ("Get back to the lander", "It cannot stand here much longer"), LandStage.Worse => ("Get back to the lander", "What you carry counts only if it gets home"), _ => (Run.Carried.Count + Run.Safe.Count == 0 ? "Find something worth carrying home" : "Fill the six carriers, or go home with what you have", Run.Safe.Count > 0 ? $"{Run.Safe.Count} with the team, safe" : "") };
         if (_go && Run.Stage < LandStage.Last) (head, sub) = ("Get back to the lander", "Follow the lamps, or the light over it"); else if (Crew.Asking is { } ask && Run.Stage < LandStage.Worse) { head = ask.Head; sub = ask.Sub; } if (aboard && Run.Time > 20) { head = "Lift off when you are ready"; sub = Run.Carried.Count > 0 ? $"{Run.Carried.Count} aboard" : ""; } LandSign.Goal(head, sub);
         // the way home from here in seconds, at a run, with a little to spare

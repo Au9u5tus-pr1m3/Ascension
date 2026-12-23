@@ -35,11 +35,11 @@ public partial class LandVisit
         if (best is LandThing q && Hits(o, q.Heart + (o - q.Heart).Normalized() * 0.5f)) best = null; if (best != _aim) { _aim = best; _read = 0; }
         Vector3? at = best switch { LandThing t => t.Heart, LandPlace p => new Vector3(p.X, p.Y + 3, p.Z), _ => null }; Sight.Aim = at; bool known = best is LandThing k && Run.Known(k.Spot.Find); if (best == null) { Sight.Reading = 0; _scan.Hum(0); return; }
         if (known) { Sight.Reading = 0; Card((LandThing)best!, 0.6f); return; } _read += d / (D.Scan.Seconds * (best is LandPlace ? 1.6f : 1)); Sight.Reading = Mathf.Min(1, _read); _scan.Hum(0.2f + 0.8f * _read); if (_read < 1) return; _read = 0; _scan.Hum(0); Sfx.I.Play("land_read", -6); _scan.Flash();
-        if (best is LandThing g) Learnt(g); else if (best is LandPlace pl) { Run.LearnPlace(pl.Id, pl.Worth); Hud.I.Toast($"{pl.Name} · recorded", 4); LandTalk.Any("ld_read_" + pl.Id, true); }
+        if (best is LandThing g) Learnt(g); else if (best is LandPlace pl) { Run.LearnPlace(pl.Id, pl.Worth); Hud.I.Toast($"{pl.Name} · recorded", 4); LandTalk.Any("ld_read_" + pl.Id, true, true); }
     }
     void Learnt(LandThing t)
     {
-        Run.Learn(t.Spot.Find); t.Lit(1); Note(t); Card(t, 7); var f = t.Spot.Find; string id = f.Deep ? "ld_deepfind" : f.Nature switch { Nature.Danger => "ld_saw_danger", Nature.Useful => "ld_kind_" + f.Kind, _ => "ld_saw_inert" }; if (f.Deep) Crew.Wanted(t); if (!LandTalk.Once(id)) LandTalk.Any("ld_seen"); t.Use.Label = f.Deep ? "" : "Take the " + LandWords.Name(f, Kinds).ToLowerInvariant();
+        Run.Learn(t.Spot.Find); t.Lit(1); Note(t); Card(t, 7); var f = t.Spot.Find; string id = f.Deep ? "ld_deepfind" : f.Nature switch { Nature.Danger => "ld_saw_danger", Nature.Useful => "ld_kind_" + f.Kind, _ => "ld_saw_inert" }; if (f.Deep) Crew.Wanted(t); if (!LandTalk.Once(id, f.Nature == Nature.Useful)) LandTalk.Any("ld_seen"); t.Use.Label = f.Deep ? "" : "Take the " + LandWords.Name(f, Kinds).ToLowerInvariant();
     }
     void Card(LandThing t, float seconds) { var f = t.Spot.Find; if (_shown != t) { _shown = t; Sight.CardHead = LandWords.Name(f, Kinds); Sight.CardKind = LandWords.Class(f); Sight.CardLines = LandWords.Lines(f, Kinds); Sight.CardWorth = LandWords.Worth(f); Sight.CardRisk = LandWords.Risk(f); } Sight.CardAt = t.Heart; Sight.CardUntil = Math.Max(Sight.CardUntil, Sight.Now + seconds); if (seconds > 1) Sight.CardUntil = Sight.Now + seconds; }
 
@@ -48,7 +48,7 @@ public partial class LandVisit
     {
         var f = Feet; Fx.Pulse(f, D.Scan.Pulse); Sfx.I.Play("land_ping", -9); foreach (var t in Things) { if (t.Spot.Gone) continue; float away = t.GlobalPosition.DistanceTo(f); if (away > D.Scan.Pulse) continue; _ = Answer(t, away / LandFx.PulseSpeed); }
     }
-    async Task Answer(LandThing t, float after) { await Wait(after); if (!IsInsideTree() || t.Spot.Gone || !_live) return; bool first = !_marks.ContainsKey(t); Note(t); t.Answer(); if (Sfx.I.Find("land_answer") != null) Sfx.I.At("land_answer", t, first ? -4 : -12, t.Spot.Find.Deep ? 0.7f : 1, 80); if (first && ++_found == 1) LandTalk.Once("ld_answer"); }
+    async Task Answer(LandThing t, float after) { await Wait(after); if (!IsInsideTree() || t.Spot.Gone || !_live) return; bool first = !_marks.ContainsKey(t); Note(t); t.Answer(); if (Sfx.I.Find("land_answer") != null) Sfx.I.At("land_answer", t, first ? -4 : -12, t.Spot.Find.Deep ? 0.7f : 1, 80); if (first && ++_found == 1) LandTalk.Once("ld_answer", true); }
     /// <summary>Put a mark on a thing, or bring its mark up to date.</summary>
     void Note(LandThing t)
     {
@@ -85,7 +85,7 @@ public partial class LandVisit
     /// <summary>Kneel, wait for the thing to rest between two beats, and close his hand. Moving or E gets him up again.</summary>
     public async Task Take(LandThing t)
     {
-        if (_busy || !_live || t.Spot.Gone) return; var f = t.Spot.Find; if (Run.Full) { Hud.I.Toast("Six carriers, all full. R puts down the least of them.", 4); Sfx.I.Play("land_no", -8); LandTalk.Once("ld_six"); return; }
+        if (_busy || !_live || t.Spot.Gone) return; var f = t.Spot.Find; if (Run.Full) { Hud.I.Toast("Six carriers, all full. R puts down the least of them.", 4); Sfx.I.Play("land_no", -8); LandTalk.Once("ld_six", true); return; }
         _busy = true; var n = N; Raise(false); n.CanMove = n.CanLook = n.CanUse = false; LandSign.NoAsk(); LandKeys.Clear_(); var grip = t.Grip; _kneelTo = grip; var flat = (grip - Feet) with { Y = 0 }; if (flat.Length() < 0.05f) flat = new Basis(Vector3.Up, n.Look.X) * Vector3.Forward; float yaw = Mathf.Atan2(-flat.X, -flat.Z); bool low = grip.Y - Feet.Y < 0.75f;
         bool inside = Arms(true); Vector3 stand = Feet; float away = flat.Length(), near = low ? inside ? 0.66f : 0.56f : 0.62f; if (away > near) { stand += flat.Normalized() * (away - near); foreach (float turn_ in new[] { 0f, 0.5f, -0.5f, 1f, -1f, 1.6f, -1.6f }) { var p = grip - flat.Normalized().Rotated(Vector3.Up, turn_) * near; p.Y = R.Near(p.X, p.Z); if (!Room(p)) continue; stand = p; flat = (grip - p) with { Y = 0 }; yaw = Mathf.Atan2(-flat.X, -flat.Z); break; } } stand.Y = Mathf.Max(R.Near(stand.X, stand.Z), Feet.Y - 0.4f); var from = Feet; Sfx.I.Play("land_kneel", -12); if (low && !inside) n.Body.Take("crouch", new Transform3D(new Basis(Vector3.Up, yaw), stand), 0.5f); float yaw0 = n.Look.X, turn = Mathf.AngleDifference(yaw0, yaw);
         for (float u = 0; u < 1; u += LandTime.Of(this) / 0.5f) { float k = u * u * (3 - 2 * u); _kneel = low ? k : 0.35f * k; n.Body.Whole = n.Behind; n.Look = new Vector2(yaw0 + turn * k, Mathf.Lerp(n.Look.Y, low ? -0.5f : -0.2f, k * 0.3f)); n.GlobalPosition = from.Lerp(stand, k); await Frame(); }
@@ -98,7 +98,7 @@ public partial class LandVisit
         }
         LandSign.NoAsk(); Sight.Beat = 0; Sight.BeatAt = null; if (got)
         {
-            _quiet = true; Sfx.I.At("land_take", t, -4, (float)GD.RandRange(0.94, 1.06), 12); for (float u = 0; u < 1; u += LandTime.Of(this) / 0.22f) { Reach(t, 0, 1 - u * u); await Frame(); } for (float u = 0; u < 1; u += LandTime.Of(this) / 0.5f) { Reach(t, u * u * (3 - 2 * u), 0); await Frame(); } bool sting = f.Nature == Nature.Danger && !Run.Known(f); if (Run.Take(f, t.Spot.Extra)) { t.Spot.Gone = true; t.Leave(); Unmark(t); Sight.Slot(Run.Carried.Count - 1); Sfx.I.Play("land_stow", -8); Fx.Took(grip, f.Nature != Nature.Inert); if (!sting) LandTalk.Any(Run.Carried.Count == 1 ? "ld_first" : "ld_took"); }
+            _quiet = true; Sfx.I.At("land_take", t, -4, (float)GD.RandRange(0.94, 1.06), 12); for (float u = 0; u < 1; u += LandTime.Of(this) / 0.22f) { Reach(t, 0, 1 - u * u); await Frame(); } for (float u = 0; u < 1; u += LandTime.Of(this) / 0.5f) { Reach(t, u * u * (3 - 2 * u), 0); await Frame(); } bool sting = f.Nature == Nature.Danger && !Run.Known(f); if (Run.Take(f, t.Spot.Extra)) { t.Spot.Gone = true; t.Leave(); Unmark(t); Sight.Slot(Run.Carried.Count - 1); Sfx.I.Play("land_stow", -8); Fx.Took(grip, f.Nature != Nature.Inert); if (!sting && !(Run.Carried.Count == 1 && LandTalk.Any("ld_first", false, true))) LandTalk.Any("ld_took"); }
         }
         t.Near(false); n.Body.HandTo(false, null); if (low && !inside) n.Body.Free(0.45f); for (float u = 1; u > 0; u -= LandTime.Of(this) / 0.4f) { _kneel = (low ? 1 : 0.35f) * u; await Frame(); } _kneel = 0; Arms(false); if (_live) { n.CanMove = n.CanLook = n.CanUse = true; } _busy = false;
     }
@@ -120,7 +120,7 @@ public partial class LandVisit
 /// <summary>What the scanner calls things and what it says about them. It reads what can be read in the field: warmth, a beat, how it answers. The lab decides what they are.</summary>
 public static class LandWords
 {
-    static bool Alive(Find f) => f.Nature != Nature.Inert;
+    static bool Alive(Find f) => f.Nature != Nature.Inert; static bool Ice => LandTalk.Where == "ice";
     public static string Name(Find f, SurveyData d) => f.Nature == Nature.Useful && d.Kind(f.Kind) is { } k ? k.Name : (f.Form, Alive(f)) switch
     {
         (Form.Lantern, true) => "Burning bell", (Form.Lantern, _) => "Stone bell", (Form.Seed, true) => "Restless pod", (Form.Seed, _) => "Old pod", (Form.Film, true) => "Creeping skin", (Form.Film, _) => "Dry skin", (Form.Spore, true) => "Biting smoke", (Form.Spore, _) => "Spent puff", (Form.Thread, true) => "Grasping knot", (Form.Thread, _) => "Cast thread", (Form.Crystal, true) => "Wet crystal", (Form.Crystal, _) => "Plain crystal", (Form.Swimmer, true) => "Needle shoal", (Form.Swimmer, _) => "Empty skins", (Form.Shell, true) => "Snapping shell", (Form.Shell, _) => "Empty shell", (Form.Frond, true) => "Clasping frond", _ => "Dead frond",
@@ -128,7 +128,7 @@ public static class LandWords
     public static string Class(Find f) => (f.Nature == Nature.Inert ? "NO BEAT" : f.Nature == Nature.Danger ? "UNEVEN BEAT" : "STEADY BEAT") + (f.Deep ? " · DEEP" : "");
     public static string[] Lines(Find f, SurveyData d)
     {
-        var l = new List<string>(); if (f.Nature == Nature.Useful && d.Kind(f.Kind) is { } k) l.AddRange(Wrap(k.Grows, 40)); else l.AddRange(Wrap(f.Nature == Nature.Danger ? f.Form switch { Form.Spore => "It drifts towards warmth, and settles on it.", Form.Film => "It thickens under your shadow.", Form.Swimmer => "They turn together to face you.", Form.Shell => "It opens as you lean closer.", Form.Lantern => "Too bright, and it knows you are here.", Form.Thread => "It has already let go of the rock.", _ => "Warmer than the ground, and never still." } : f.Form switch { Form.Shell => "Whatever counted in here has stopped.", Form.Crystal => "It grew. It was never alive.", Form.Lantern => "Once a light. Now a lime cast of one.", _ => "The same warmth as the stone it lies on." }, 40));
+        var l = new List<string>(); if (f.Nature == Nature.Useful && d.Kind(f.Kind) is { } k) l.AddRange(Wrap(k.Grows, 40)); else l.AddRange(Wrap(f.Nature == Nature.Danger ? f.Form switch { Form.Spore => "It drifts towards warmth, and settles on it.", Form.Film => "It thickens under your shadow.", Form.Swimmer => "They turn together to face you.", Form.Shell => "It opens as you lean closer.", Form.Lantern => "Too bright, and it knows you are here.", Form.Thread => Ice ? "It has already let go of the ice." : "It has already let go of the rock.", _ => "Warmer than the ground, and never still." } : f.Form switch { Form.Shell => "Whatever counted in here has stopped.", Form.Crystal => "It grew. It was never alive.", Form.Lantern => Ice ? "Once a light. Now a salt cast of one." : "Once a light. Now a lime cast of one.", _ => Ice ? "No warmer than the ice it lies on." : "The same warmth as the stone it lies on." }, 40));
         l.Add(f.Deep ? "Out of reach by hand. The team can drill." : f.Nature switch { Nature.Danger => "Take it at rest, or it takes hold of you.", Nature.Useful => f.Value > 0.55 ? "The Grove could use this." : "Small, but it would grow.", _ => f.Value > 0.5 ? "The lab would still like to see it." : "Hardly worth a carrier." }); return l.ToArray();
     }
     public static float Worth(Find f) => f.Nature switch { Nature.Useful => (float)(0.35 + 0.65 * f.Value), Nature.Danger => (float)(0.15 + 0.35 * f.Value), _ => (float)(0.08 + 0.3 * f.Value) };

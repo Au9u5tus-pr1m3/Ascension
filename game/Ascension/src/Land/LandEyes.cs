@@ -47,7 +47,7 @@ public abstract partial class LandEyes : Node3D, ILandOne
     }
     protected virtual void Heard(LandNote a)
     {
-        if (a.What == "hurt" || a.What == "landed" || a.What == "sting") { Sight.Hurt(); Fx.Hurt(0.18f); Loss = Mathf.Max(Loss, 0.55f); } else if (a.What == "met") LandTalk.Any("ld_met_" + ((Hazard)a.Id).ToString().ToLowerInvariant()); else if (a.What.StartsWith("warn_")) { var s = Run.Strikes.Find(x => x.Id == a.Id); if (s != null) { Fx.Coming(s); Sight.Warn(); } } else if (a.What.StartsWith("hit_")) { var s = Run.Strikes.Find(x => x.Id == a.Id); if (s != null) { Fx.Strike(s); Loss = Mathf.Max(Loss, 0.35f * Mathf.Clamp(1 - Feet.DistanceTo(new Vector3(s.X, Feet.Y, s.Z)) / 45, 0, 1)); } } else if (a.What == "stage" && (LandStage)a.Id is LandStage.Warning or LandStage.Worse) { LandTalk.Any("lk_weather"); Sight.Warn(); Sfx.I.Play("land_warn", -6); }
+        if (a.What == "hurt" || a.What == "landed" || a.What == "sting") { Sight.Hurt(); Fx.Hurt(0.18f); Loss = Mathf.Max(Loss, 0.55f); } else if (a.What == "met") { if (!LandTalk.Any("ld_met_" + ((Hazard)a.Id).ToString().ToLowerInvariant(), false, true)) LandTalk.Any("ld_again"); } else if (a.What.StartsWith("warn_")) { var s = Run.Strikes.Find(x => x.Id == a.Id); if (s != null) { Fx.Coming(s); Sight.Warn(); } } else if (a.What.StartsWith("hit_")) { var s = Run.Strikes.Find(x => x.Id == a.Id); if (s != null) { Fx.Strike(s); Loss = Mathf.Max(Loss, 0.35f * Mathf.Clamp(1 - Feet.DistanceTo(new Vector3(s.X, Feet.Y, s.Z)) / 45, 0, 1)); } } else if (a.What == "stage" && (LandStage)a.Id is LandStage.Warning or LandStage.Worse) { LandTalk.Any("lk_weather"); Sight.Warn(); Sfx.I.Play("land_warn", -6); }
     }
     protected void See(float d)
     {
@@ -73,14 +73,14 @@ public partial class LandGuide : LandEyes
         }
         if (best > 1e8f) at = to + new Vector3(60, 0, 60); var face = (to - at) with { Y = 0 }; _m.Place(at, face.Normalized()); Yaw = Mathf.Atan2(-face.X, -face.Z); _gm = new LandHud.Mark { At = to + Vector3.Up * 1.2f, Shape = 1, Text = "Deep", Always = true, Tint = Hud.Amber }; Sight.Marks.Add(_gm); Sight.Charge = 1; Look(0);
     }
-    public override void Start() { base.Start(); LandSign.Goal("Reach the deep one", "Pick the way: gentle ground is cheap, steep ground is not"); LandSign.Hint("W A S D  walk     Shift  faster     E  give it back"); LandTalk.Now("lk_crawl_1"); _wasAt = _m.Where; if (Auto) _auto = Way.Find(_m.Where.X, _m.Where.Z, _goal.GlobalPosition.X, _goal.GlobalPosition.Z); }
+    public override void Start() { base.Start(); LandSign.Goal("Reach the deep one", "Pick the way: gentle ground is cheap, steep ground is not"); LandSign.Hint("W A S D  walk     Shift  faster     E  give it back"); LandTalk.Now("lk_crawl"); _wasAt = _m.Where; if (Auto) _auto = Way.Find(_m.Where.X, _m.Where.Z, _goal.GlobalPosition.X, _goal.GlobalPosition.Z); }
 
     public override void _Process(double delta)
     {
         float d = (float)delta; See(d); if (!Live) { Look(d); return; } var f = _m.Where; var L = World.Look; L.Feet = f; Run.Step(d, new LandSense { X = f.X, Y = f.Y, Z = f.Z, Speed = _v.Length(), Aboard = false, Sheltered = false, Wade = 0, Loud = 0.3f }); Weather(d); Fx.Step(d, f); if (!_drilling && !_over) Drive(d, f); else if (!_creep) _m.Wish = Vector3.Zero; Sight.Charge = _charge; Look(d); Near(f);
         if (!_crossed && World.Kind == WorldKind.Living && f.DistanceTo(_goal.GlobalPosition) < _route * 0.62f) Cross(f);
         if (_great != null && IsInstanceValid(_great)) { float near = _great.Where.DistanceTo(f); if (_great.Fell_ && near < 120) { _shake = Mathf.Max(_shake, 0.05f * Mathf.Clamp(1 - near / 110, 0, 1)); LandEar.At("land_thud", this, _great.Where with { Y = f.Y }, 6, 0.5f, 30); _great.Fell_ = false; } }
-        if (_over) return; if (Run.Body <= 0.02f || Run.Time > Run.Long) _ = Finish(LandEnd.Fell, "lk_lost_1"); else if (_charge <= 0) _ = Finish(LandEnd.CalledOff, "lk_flat_1"); else if (LandKeys.Leave && !_drilling) _ = Ask();
+        if (_over) return; if (Run.Body <= 0.02f || Run.Time > Run.Long) _ = Finish(LandEnd.Fell, "lk_lost"); else if (_charge <= 0) _ = Finish(LandEnd.CalledOff, "lk_flat"); else if (LandKeys.Leave && !_drilling) _ = Ask();
     }
     float _shake; readonly FastNoiseLite _n = new() { Frequency = 1 };
     void Look(float d)
@@ -103,7 +103,7 @@ public partial class LandGuide : LandEyes
             // stones stand in the way
             var from = _m.Body.GlobalPosition + new Vector3(0, 0.05f, 0); bool Free(Vector3 way) { var q = _q; q.Shape = _ball; q.Transform = new Transform3D(Basis.Identity, from); q.Motion = way * 0.5f; var o = GetWorld3D().DirectSpaceState.CastMotion(q); return o.Length == 0 || o[0] > 0.95f; } if (top > 0 && !Free(want)) { var a = want.Rotated(Vector3.Up, 0.9f); var b = want.Rotated(Vector3.Up, -0.9f); if (Free(a)) want = a; else if (Free(b)) want = b; else top = 0; }
         }
-        else top = 0; _v = _v.Lerp(want * top, 1 - Mathf.Exp(-d * 4)); if (top == 0) _v = _v.MoveToward(Vector3.Zero, d * 3); _m.Wish = _v; _m.Face(new Basis(Vector3.Up, Yaw) * Vector3.Forward, 1.5f); float sp = _v.Length(); _charge -= d * (0.0011f + sp * 0.0030f * (1 + 2.6f * Mathf.Max(0, climb)) * (run ? 1.35f : 1) * (1 + 1.5f * Mathf.Clamp(wade / 0.4f, 0, 1))) / D.Crawler.Charge; if (_charge < 0.25f) LandTalk.Once("lk_low_1");
+        else top = 0; _v = _v.Lerp(want * top, 1 - Mathf.Exp(-d * 4)); if (top == 0) _v = _v.MoveToward(Vector3.Zero, d * 3); _m.Wish = _v; _m.Face(new Basis(Vector3.Up, Yaw) * Vector3.Forward, 1.5f); float sp = _v.Length(); _charge -= d * (0.0011f + sp * 0.0030f * (1 + 2.6f * Mathf.Max(0, climb)) * (run ? 1.35f : 1) * (1 + 1.5f * Mathf.Clamp(wade / 0.4f, 0, 1))) / D.Crawler.Charge; if (_charge < 0.25f) LandTalk.Once("lk_low");
     }
     readonly SphereShape3D _ball = new() { Radius = 0.40f };
     Vector2 Script(Vector3 f, float d)
@@ -117,16 +117,16 @@ public partial class LandGuide : LandEyes
     }
     async Task Drill()
     {
-        _drilling = true; LandSign.NoAsk(); LandTalk.Now("lk_drill_1"); _creep = true; for (float u = 0; u < 3 && IsInsideTree() && !_over; u += LandTime.Of(this)) { var v = (_goal.GlobalPosition - _m.Where) with { Y = 0 }; float l = v.Length(), k = 1 - Mathf.Exp(-LandTime.Of(this) * 3); _m.Face(v, 2.2f); _m.Wish = l > 1.25f ? v / l * 0.8f : Vector3.Zero; Yaw = Mathf.LerpAngle(Yaw, Mathf.Atan2(-v.X, -v.Z), k); Pitch = Mathf.Lerp(Pitch, -0.42f, k); if (l < 1.3f && u > 1.1f) break; await Frame(); }
+        _drilling = true; LandSign.NoAsk(); LandTalk.Now("lk_drill"); _creep = true; for (float u = 0; u < 3 && IsInsideTree() && !_over; u += LandTime.Of(this)) { var v = (_goal.GlobalPosition - _m.Where) with { Y = 0 }; float l = v.Length(), k = 1 - Mathf.Exp(-LandTime.Of(this) * 3); _m.Face(v, 2.2f); _m.Wish = l > 1.25f ? v / l * 0.8f : Vector3.Zero; Yaw = Mathf.LerpAngle(Yaw, Mathf.Atan2(-v.X, -v.Z), k); Pitch = Mathf.Lerp(Pitch, -0.42f, k); if (l < 1.3f && u > 1.1f) break; await Frame(); }
         _creep = false; _m.Wish = Vector3.Zero; if (_over || !IsInsideTree()) return; Loss = 0.7f; Sfx.I.Play("land_card", -8); _belly = true; _under = new OmniLight3D { LightColor = new Color("#ffd9ae"), LightEnergy = 0.9f, OmniRange = 3, Position = new Vector3(0, -0.22f, 0.25f) }; _m.Body.AddChild(_under); LandSign.Goal("Hold the drill true", "Keep the bubble in the ring until the core is out");
-        bool ok = await LandCrew.Steady(Sight, _m, this, () => _over || !IsInsideTree(), D.Crawler.Drill, Auto); if (_over || !IsInsideTree()) return; _belly = false; Loss = 0.6f; _under?.QueueFree(); _under = null; if (ok) { _goal.Spot.Gone = true; _goal.Leave(); Sfx.I.Play("land_stow", -4); Hud.I.Toast(LandWords.Name(_goal.Spot.Find, Kinds) + " · in the rack", 4); await Finish(LandEnd.Home, "lk_core_1"); } else { _drilling = false; LandSign.Goal("Reach the deep one"); }
+        bool ok = await LandCrew.Steady(Sight, _m, this, () => _over || !IsInsideTree(), D.Crawler.Drill, Auto); if (_over || !IsInsideTree()) return; _belly = false; Loss = 0.6f; _under?.QueueFree(); _under = null; if (ok) { _goal.Spot.Gone = true; _goal.Leave(); Sfx.I.Play("land_stow", -4); Hud.I.Toast(LandWords.Name(_goal.Spot.Find, Kinds) + " · in the rack", 4); await Finish(LandEnd.Home, "lk_core"); } else { _drilling = false; LandSign.Goal("Reach the deep one"); }
     }
     /// <summary>A great one walks across in front of it, near enough to feel.</summary>
     void Cross(Vector3 f)
     {
-        _crossed = true; var way = ((_goal.GlobalPosition - f) with { Y = 0 }).Normalized(); var side = new Vector3(-way.Z, 0, way.X) * (GD.Randf() < 0.5f ? 1 : -1); var mid = f + way * 34; _great = LandStrider.Great(World, 25, 6.2f, mid + side * 82, mid - side * 30, mid - side * 260); _great.Near_ = 5; AddChild(_great); LandTalk.Now("lk_great_1", 3);
+        _crossed = true; var way = ((_goal.GlobalPosition - f) with { Y = 0 }).Normalized(); var side = new Vector3(-way.Z, 0, way.X) * (GD.Randf() < 0.5f ? 1 : -1); var mid = f + way * 34; _great = LandStrider.Great(World, 25, 6.2f, mid + side * 82, mid - side * 30, mid - side * 260); _great.Near_ = 5; AddChild(_great); LandTalk.Now("lk_great", 3);
     }
-    async Task Ask() { Live = false; _m.Wish = Vector3.Zero; int a = await Choose.Ask("Give it back to the team?", new("Give it back", "They will find their own way, more slowly."), new("Go on", "It is yours a little longer.")); if (!IsInsideTree()) return; Live = true; if (a == 0) await Finish(LandEnd.CalledOff, "lk_back_1"); }
+    async Task Ask() { Live = false; _m.Wish = Vector3.Zero; int a = await Choose.Ask("Give it back to the team?", new("Give it back", "They will find their own way, more slowly."), new("Go on", "It is yours a little longer.")); if (!IsInsideTree()) return; Live = true; if (a == 0) await Finish(LandEnd.CalledOff, "lk_back"); }
     async Task Finish(LandEnd e, string line)
     {
         if (_over) return; _over = true; LandSign.Goal(""); LandSign.NoAsk(); LandSign.Hint(""); LandTalk.Now(line); if (e == LandEnd.Fell) { LossTo = 1; Sfx.I.Play("land_fall", -4); await Wait(2.4f); } else await Wait(e == LandEnd.Home ? 3.6f : 1.6f); OpenTo = 0; await Wait(0.8f); await Hud.I.Fade(1, 0.4f); Live = false; _done.TrySetResult(Tale(e, _goal.Spot.Gone ? new[] { _goal.Spot.Find } : Array.Empty<Find>()));
@@ -159,7 +159,7 @@ public partial class LandScout : LandEyes
                 }
         }
     }
-    public override void Start() { base.Start(); LandSign.Goal("Mark what is worth a crew's while", "And every danger you can find"); LandSign.Hint("W A S D  fly where you look     Space  up     Hold click  mark     E  bring it back"); LandTalk.Now("lk_drone_1"); _hum = World.Airless ? Sfx.I.Bed("land_rush", -30, "Fx") : Sfx.I.Bed("land_drone", -14, "Fx") ?? Sfx.I.Bed("land_rush", -22, "Fx"); }
+    public override void Start() { base.Start(); LandSign.Goal("Mark what is worth a crew's while", "And every danger you can find"); LandSign.Hint("W A S D  fly where you look     Space  up     Hold click  mark     E  bring it back"); LandTalk.Now("lk_drone"); _hum = World.Airless ? Sfx.I.Bed("land_rush", -30, "Fx") : Sfx.I.Bed("land_drone", -14, "Fx") ?? Sfx.I.Bed("land_rush", -22, "Fx"); }
     public override void _ExitTree() { base._ExitTree(); if (_hum != null && IsInstanceValid(_hum)) _hum.QueueFree(); }
 
     public override void _Process(double delta)
@@ -180,7 +180,7 @@ public partial class LandScout : LandEyes
     void Marking(float d)
     {
         var o = Cam.GlobalPosition; var way = -Cam.GlobalBasis.Z; object? best = null; float score = 0.985f; Vector3 at = default; void Try(object w, Vector3 p, float reach) { var v = p - o; float l = v.Length(); if (l > reach) return; float s = v.Dot(way) / l + 0.25f / Mathf.Max(l, 8); if (s > score) { score = s; best = w; at = p; } } foreach (var t in Things) { float l = t.GlobalPosition.DistanceTo(o); if (l < D.Drone.Reach && !MarkOf.ContainsKey(t) && !t.Spot.Gone) Mark_(t, false); if (!Seen.Contains(t)) Try(t, t.Heart, D.Drone.Reach); } foreach (var p in _perils) if (!p.Known) Try(p, p.At + Vector3.Up, D.Drone.Reach * 1.4f);
-        if (best != _aim) { _aim = best; _hold = 0; } bool held = Auto ? best != null : LandKeys.Held; Sight.Raised = 1; Sight.Aim = best != null ? at : null; _hold = best != null && held ? _hold + d : Mathf.MoveToward(_hold, 0, d * 2); Sight.Reading = Mathf.Clamp(_hold / D.Drone.Mark, 0, 1); if (best == null || _hold < D.Drone.Mark) return; _hold = 0; _aim = null; _found++; Sfx.I.Play("land_read", -5); if (best is LandThing g) { Seen.Add(g); g.Lit(1); Mark_(g, true); LandTalk.Any("lk_marked"); } else if (best is Peril p) { p.Known = true; Run.Met.Add(p.Kind); p.Mark = new LandHud.Mark { At = p.At + Vector3.Up * 2, Shape = 4, Tint = Hud.Alert, Text = Names[p.Kind] }; Sight.Marks.Add(p.Mark); LandTalk.Any("lk_peril"); }
+        if (best != _aim) { _aim = best; _hold = 0; } bool held = Auto ? best != null : LandKeys.Held; Sight.Raised = 1; Sight.Aim = best != null ? at : null; _hold = best != null && held ? _hold + d : Mathf.MoveToward(_hold, 0, d * 2); Sight.Reading = Mathf.Clamp(_hold / D.Drone.Mark, 0, 1); if (best == null || _hold < D.Drone.Mark) return; _hold = 0; _aim = null; _found++; Sfx.I.Play("land_read", -5); if (best is LandThing g) { Seen.Add(g); g.Lit(1); Mark_(g, true); LandTalk.Any("lk_marked"); } else if (best is Peril p) { p.Known = true; Run.Met.Add(p.Kind); p.Mark = new LandHud.Mark { At = p.At + Vector3.Up * 2, Shape = 4, Tint = Hud.Alert, Text = World.Airless && p.Kind == Hazard.Toxins ? "Bad vapour" : p.Kind == Hazard.Dust ? World.Airless ? "Falling snow" : World.Burning ? "Ash" : "Dust" : Names[p.Kind] }; Sight.Marks.Add(p.Mark); LandTalk.Any("lk_peril"); }
         Sight.Tally = (Seen.Count, _perils.Count(p => p.Known));
     }
     static readonly Dictionary<Hazard, string> Names = new() { [Hazard.Storm] = "Lightning ground", [Hazard.Tide] = "The tide comes this far", [Hazard.Animals] = "Hunters", [Hazard.Toxins] = "Bad air", [Hazard.Vents] = "Vents", [Hazard.Quakes] = "Loose ground", [Hazard.Dust] = "Dust", [Hazard.Cold] = "Deep cold", [Hazard.ThinIce] = "Thin ice" };
@@ -188,5 +188,5 @@ public partial class LandScout : LandEyes
     {
         var goals = Things.Where(t => !Seen.Contains(t)).Select(t => t.Heart).Concat(_perils.Where(p => !p.Known).Select(p => p.At)).OrderBy(p => p.DistanceTo(_at)).ToList(); if (goals.Count == 0) return Vector2.Zero; var v = goals[0] - _at; float l = v.Length(); Yaw = Mathf.LerpAngle(Yaw, Mathf.Atan2(-v.X, -v.Z), 1 - Mathf.Exp(-d * 1.8f)); Pitch = Mathf.Lerp(Pitch, Mathf.Clamp(Mathf.Atan2(v.Y, new Vector2(v.X, v.Z).Length()), -0.9f, 0.2f), 1 - Mathf.Exp(-d * 2)); return new Vector2(0, l > 24 ? -1 : l > 14 ? -0.25f : 0.3f);
     }
-    async Task Finish(bool called) { if (_over) return; _over = true; LandSign.Goal(""); LandSign.Hint(""); Sight.Aim = null; Sight.Raised = 0; LandTalk.Now(_found == 0 ? "lk_none_1" : called ? "lk_home_1" : "lk_empty_1"); if (!called) LossTo = 0.8f; await Wait(called ? 1.8f : 2.6f); OpenTo = 0; await Wait(0.8f); await Hud.I.Fade(1, 0.4f); Live = false; _done.TrySetResult(Tale(LandEnd.Home, Array.Empty<Find>())); }
+    async Task Finish(bool called) { if (_over) return; _over = true; LandSign.Goal(""); LandSign.Hint(""); Sight.Aim = null; Sight.Raised = 0; LandTalk.Now(_found == 0 ? "lk_none" : called ? "lk_home" : "lk_empty"); if (!called) LossTo = 0.8f; await Wait(called ? 1.8f : 2.6f); OpenTo = 0; await Wait(0.8f); await Hud.I.Fade(1, 0.4f); Live = false; _done.TrySetResult(Tale(LandEnd.Home, Array.Empty<Find>())); }
 }

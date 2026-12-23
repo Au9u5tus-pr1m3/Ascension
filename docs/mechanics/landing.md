@@ -29,6 +29,8 @@ One landing is one site: a craft, about 500 metres of ground, six carriers and a
 - **LND-27** The lander loses him at the edge of the site. The game warns him and pushes him back.
 - **LND-28** He can always see where he puts his feet. When the light goes, the lamp on his helmet comes on by itself; on the ember world it is on from the start. When he turns away from the star his eyes open, and the ground between things comes up out of the dark. On the ember world cracks beside the ways glow and light the sand around them.
 
+- **LND-29** Atlas explains a thing once in a game: a danger, a kind of find, a place, what the scanner does. After that he only names it. What he says on every landing comes in several forms, so that the third landing does not sound like the first, and where a line would be wrong on a world (cloud over the ash, a sea on the ice), that world has its own. In `data/lines_land.json` a line can carry `when`: `first` is never said again, `again` only where he has stood before.
+
 ## Danger
 - **LND-30** The danger only grows. It has five stages (calm, turning, warning, worse, last), and at the end the lander has to leave. How long that takes depends on the world, on how bad the dangers are today, and on the craft.
 - **LND-31** The clock is in the sky first and on the screen second. On the coast a storm front stands on the horizon and climbs until it is overhead. On the ice the star goes down and the shadow of the ridges runs in over the plain. On the ember world a wall of ash climbs over the star: the light goes first, and the wind comes after it.

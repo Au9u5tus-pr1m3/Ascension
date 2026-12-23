@@ -20,7 +20,13 @@ public partial class Jobs : Node3D
         if (j.Kind == Job.Airlock) { Airlock.OnUse = () => { if (!j.Wanted) return false; j.Begin(); return true; }; if (m is Airlock a && a.Use is { } au) j.Relabel = () => au.Label = j.Wanted ? label : "Look outside"; return; }
         var u = m.AddUse(j.UseName, label, j.Begin, 1.9f); if (u != null) u.When = () => j.Wanted && !j.Active;
     }
-    public override void _Process(double d) { foreach (var j in All.Values) j.Relabel?.Invoke(); }
+    float _torch = 1;
+    public override void _Process(double d)
+    {
+        float want = 1; foreach (var j in All.Values) { j.Relabel?.Invoke(); if (j.Active) want = j.Torch; }
+        // the lamp on his chest is turned down for work close to his face, or bright metal burns out white
+        if (_torch < 1 || want < 1) { _torch = Mathf.MoveToward(_torch, want, (float)d * 1.5f); if (Noah.I != null) Noah.I.Lamp.Level = _torch; }
+    }
 }
 
 /// <summary>A job done with the hands. Holds the clock while it runs and reports how well it went.</summary>
@@ -36,6 +42,8 @@ public abstract partial class JobStation : Station
     public ArkModule Stop = null!; public Action? Relabel;
     /// <summary>Play it by itself, for tests.</summary>
     public bool Auto;
+    /// <summary>How bright his chest lamp is while he works here: 1 as when he walks.</summary>
+    public virtual float Torch => 1;
     /// <summary>Set by tests: a made-up pointer that works the job by hand.</summary>
     public TestHands? Test;
     /// <summary>What a person would do next here.</summary>

@@ -6,7 +6,7 @@ namespace Ascension;
 /// <summary>Three buses and one isolator. Kill the power, move the breaker you want, bring the power back. Out of order, it arcs.</summary>
 public partial class SwitchgearJob : JobStation
 {
-    public override Job Kind => Job.Switchgear; public override string UseName => "switchgear"; protected override string Hands => "Drag a lever up or down. Isolator off first, then one breaker home, then isolator on";
+    public override Job Kind => Job.Switchgear; public override string UseName => "switchgear"; public override float Torch => Mathf.Lerp(0.85f, 0.45f, Leaned); protected override string Hands => "Drag a lever up or down. Isolator off first, then one breaker home, then isolator on";
     protected override (string, string, string) Words => ("jb_switch_how", "jb_switch_engines", "jb_switch_engines");
     Switchgear G => (Switchgear)Stop; int _on = -1, _drag = -1, _arcs; float _iso = 1, _isoWant = 1; readonly float[] _c = new float[4], _v = new float[4]; readonly Vector3[] _g = new Vector3[4]; float _still, _kick, _took, _stay; int _step, _held; float _wait; bool _ask;
     static readonly string[] Names = { "Isolator", "Engines", "Sensors", "Lab" }, Subs = { "", "stop with more fuel left", "clearer scans, sooner", "samples read in half the time" };
@@ -90,7 +90,7 @@ public partial class GyroJob : JobStation
 /// <summary>Twelve glass strands and one break. Send a light down each until one doesn't answer, then hold the two ends together.</summary>
 public partial class FibreJob : JobStation
 {
-    public override Job Kind => Job.FibreArch; public override string UseName => "fibre"; protected override string Hands => _found ? "Drag the loose plug to its socket and hold it still while the glass joins" : "Click a strand to send a light down it. One of them will not answer";
+    public override Job Kind => Job.FibreArch; public override string UseName => "fibre"; public override float Torch => Mathf.Lerp(0.8f, 0.45f, _near); protected override string Hands => _found ? "Drag the loose plug to its socket and hold it still while the glass joins" : "Click a strand to send a light down it. One of them will not answer";
     protected override (string, string, string) Words => ("jb_fibre_how", "jb_fibre_good", "jb_fibre_fair");
     FibreArch G => (FibreArch)Stop; int _dead, _on = -1, _tests; bool _found, _held; float _join, _slow; readonly float[] _pulse = new float[13]; readonly int[] _known = new int[13]; Vector3 _plug, _vel; float _auto;
     float _near; Transform3D _wide;
