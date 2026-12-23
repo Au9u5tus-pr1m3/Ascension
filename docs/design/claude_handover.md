@@ -1,32 +1,21 @@
-# Handover for the next Claude session (17 Dec 2026)
+# Handover for the next Claude session (23 Dec 2026)
 
 Read this first, then `CLAUDE.md`, `AGENTS.md`, `tracking/STATE.md` and `tracking/REVIEW.md`. A copy of this file is in the Ascension project on claude.ai as `claude/HANDOVER.md`.
 
-## The next job (asked for by Praj, 17 Dec 2026)
-**Write a story beat sheet for the start of the game, from the very beginning through the first expedition (Gate 4).** Praj wants to do this in a new chat.
+## Where things stand
+**Claude builds the game now.** On 23 Dec 2026 Praj asked for the first expedition to be rebuilt from nothing, overnight, with the mechanics designed before Astra. Everything he approved is in `docs/design/blueprint-first-expedition.md`. The result is on branch `claude/first-expedition`, in `game/Ascension/`; `tracking/STATE.md` says what is in it, how it was tested and what is rough. `main` and `codex/helios-first-light` hold Astra's version and stay untouched unless Praj says otherwise.
 
-- **What a beat sheet is:** the game written moment by moment for Praj to read and change: what Noah sees, what Atlas says, what the player does, what each moment teaches. It is not a spec; Astra builds nothing from it. The tutorial phase spec (`phases/phase_15_opening_tutorial_atlas_crew.md`, DRAFT) is written from it afterwards.
-- **Start from the beginning:** the opening (Earth, Studio 95, the 2052 voices, the 2060 news, the narration, waking), then the first hour on the Ark, then Gate 4.
-- **Read before writing:** `docs/story/01_opening_draft.md` (opening script, draft 2.5), `docs/mechanics/opening_story_and_crew.md` (OPN, STO, CRW rules), `docs/mechanics/run.md` (RUN-20: what run 1 contains), `docs/mechanics/gates.md` (GAT-12: Gate 4 teaches the recall safely), `docs/lore/sol_calendar_and_gate_schedule.md` (section 8: Gate 4 has 3 years left, 136 days' flight, about 2.6 years on the far side, a life-only world, no sleep), `docs/design/example_expedition.md` (the style to follow; that one is the second expedition, through Gate 5).
-- **Facts the beat sheet must respect:** the fleet is parked at Neptune; Listen is done from home before choosing a gate; then point and plot; Atlas calls Noah "Commander" and is cheerful but strictly professional; Atlas does not know he is their son; Noah never speaks to Mira, and her first recording is in his quarters; everyone aboard knows the truth about the Republic; there are no named crew; the first run ends with the first life in the Grove; the recall on Gate 4 cannot be refused.
-- **Where to save it:** `docs/story/05_first_hour_beat_sheet.md`, marked DRAFT, and add it to `docs/story/README.md`.
-- **How to work:** ask Praj the open questions in the question box before writing the parts they affect (who narrates the opening; whether Atlas knows who Noah is; what the first recording says). Send him the draft as a file.
+**He has not played it yet.** The next job is his feedback: write it in `tracking/REVIEW.md`, fix what he names, then ask what comes next.
 
-## Prologue (17 Dec 2026, later session)
-Praj reworked the scenes before waking and calls them the **prologue**: `docs/story/00_prologue.md` (draft 3). It replaces sections 1 to 4 of `01_opening_draft.md`; section 5 (Waking) is still current.
-- Two voices: only the core lines, with muffled stretches between them (a damaged memory). Praj will expand the dialogue himself. The cut lines were deleted, not saved.
-- Narration: an unnamed voice, over AI and data centres, no time lapse, ending on a cut to a desert Earth from the opening angle (Praj replaced the molten Earth, which clashed with canon's city).
-- Noah's forced upload is not in the prologue; Praj noted it for a later recording.
-- **Not yet folded into the rules:** OPN-03 and OPN-06 in `docs/mechanics/opening_story_and_crew.md` still describe the older prologue.
-- Working copy for Praj's edits: the claude.ai doc "Ascension opening script (draft 2.5)", which now holds only the prologue.
-- The beat sheet below is still to do.
+## Working on the build
+- `docs/build/PLAN.md` is the map of the project, `docs/build/MODULES.md` says how a stop of the ship is made, `game/Ascension/data/cues.md` lists the sounds.
+- **Load files with `Keep.Load`, never `GD.Load`** (see `src/Keep.cs` for why).
+- Quick check without a picture: run the project headless with `-- --scene scenes/ark.tscn --stage Waking --play 1 --hands 1 --caps 0`. It plays the whole expedition by itself in under a minute and writes `captures/live.log`. Look for PROBLEM and STUCK.
+- On the PC: `project_lead/autotest.txt` holds the arguments, the Godot connector runs `project_lead`, pictures and logs land in `project_lead/captures`. `--exe self` or `--exe ../Ascension/Ascension.exe` runs the project or the finished game as a child with its saves in `Claude Build/test_data`.
+- Export: from any machine with Godot 4.8 .NET and its templates, preset `Windows`. When only code or data changed, `pckd.py` in `Claude Build` puts the changed files into the package already there, and `Ascension.dll` goes into `data_Ascension_windows_x86_64`.
 
-## What this is
-**Ascension**: Praj's game (Godot 4.8 .NET, C#, PC). Repo: `github.com/Au9u5tus-pr1m3/Ascension`, branch `main`. The old build is on `archive/v1-build`.
-
-**Who does what.** Astra (an OpenAI coding agent) builds everything in `game/`. Praj and Claude write the specs: `docs/`, `phases/`, `AGENTS.md`. Claude never writes game code and never edits Astra's tracking files. Small commits prefixed `[claude]`, pushed to `main`.
-
-**Astra has not started.** `game/` is empty; `tracking/STATE.md` says phase 01, not started. Praj chose to keep designing first.
+## Drive C on Praj's PC
+At about 06:05 on 23 Dec drive C had no room left at all. Part of it was this work: the Linux workspace of the Claude app keeps its disk on drive C, it grew by several gigabytes overnight and does not shrink by itself. Since then that workspace cannot write to its own disk (reading, and writing to `D:`, still work), so `up2.py` and `ex.py` in `Claude Build` do not run until the app has been restarted with room on C. Keep big work off that disk. The game started from `Play Ascension.bat` keeps everything on D.
 
 ## How Praj likes to work
 - Design questions go in the multiple-choice question box, a few at a time, recommended option first.
@@ -36,7 +25,7 @@ Praj reworked the scenes before waking and calls them the **prologue**: `docs/st
 - **Standing instruction: remind him when a new idea contradicts an earlier ruling.** Above all: Noah never talks to Mira in person; he learns her story from her recordings; she is not woken.
 
 ## Where the rules live
-- `docs/mechanics/` is binding. Every rule has an ID (RUN, SPC, GAT, LIS, ARR, SUR, UND, HOM, TIM, SLP, ARK, SAV, UI, PLN, SPE, END, OPN, STO, CRW, THK). Astra writes a test per ID.
+- `docs/mechanics/` is binding. Every rule has an ID (RUN, SPC, GAT, LIS, ARR, SUR, UND, HOM, TIM, SLP, ARK, SAV, UI, PLN, SPE, END, OPN, STO, CRW, THK). Phase files ask for a test per ID.
 - `docs/mechanics/species_traits.md`: the trait lists (88 options), confirmed by Praj 17 Dec.
 - `docs/story/`: scripts. `01_opening_draft.md` (draft 2.5), `02_mira_recordings_outline.md` (outline 2), `03_atlas_phrases.md` (draft 2), `voice_test_sheet.md`.
 - `docs/design/example_expedition.md`: one run told as a story, an illustration only.

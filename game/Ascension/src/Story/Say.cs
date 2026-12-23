@@ -76,6 +76,22 @@ public partial class Say : Node
         _voice.Stop(); Hud.I.Caption("", ""); _busy = false;
     }
 
+    /// <summary>
+    /// The recording of a line, if there is one. A file dropped into a folder called "voice" beside Ascension.exe plays straight away,
+    /// with nothing to rebuild: wk_1.mp3, wk_1.ogg or wk_1.wav for the line wk_1.
+    /// </summary>
+    static AudioStream? Recording(string id)
+    {
+        var beside = Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()) ?? ".", "voice");
+        foreach (var ext in new[] { ".mp3", ".ogg", ".wav" })
+        {
+            var p = Path.Combine(beside, id + ext); if (!File.Exists(p)) continue;
+            try { AudioStream? a = ext switch { ".mp3" => AudioStreamMP3.LoadFromFile(p), ".ogg" => AudioStreamOggVorbis.LoadFromFile(p), _ => AudioStreamWav.LoadFromFile(p) }; if (a != null && a.GetLength() > 0.05) return a; GD.PushWarning($"[voice] could not read {id}{ext}"); } catch (Exception e) { GD.PushWarning($"[voice] {id}{ext}: {e.Message}"); }
+        }
+        foreach (var ext in new[] { ".ogg", ".mp3", ".wav" }) if (ResourceLoader.Exists($"res://assets/voice/{id}{ext}")) return Keep.Load<AudioStream>($"res://assets/voice/{id}{ext}");
+        return null;
+    }
+
     async Task Run()
     {
         _busy = true; int epoch = _epoch;
@@ -83,8 +99,7 @@ public partial class Say : Node
         {
             var (l, done) = item; Game.I.S.Heard.Add(l.Id);
             double seconds = 1.1 + l.Text.Length * 0.052;
-            foreach (var ext in new[] { ".ogg", ".mp3", ".wav" })
-                if (ResourceLoader.Exists($"res://assets/voice/{l.Id}{ext}") && Keep.Load<AudioStream>($"res://assets/voice/{l.Id}{ext}") is { } a) { _voice.Stream = a; _voice.Play(); seconds = a.GetLength() + 0.15; break; }
+            if (Recording(l.Id) is { } a) { _voice.Stream = a; _voice.Play(); seconds = a.GetLength() + 0.15; if (Shot.I.Arg("play") != "") GD.Print($"[voice] {l.Id}: {a.GetType().Name}, {a.GetLength():0.0}s"); }
             Hud.I.Caption(l.Who, l.Text);
             await ToSignal(GetTree().CreateTimer(seconds / Haste, true, false, true), SceneTreeTimer.SignalName.Timeout);
             if (epoch != _epoch) { done.TrySetResult(); return; }

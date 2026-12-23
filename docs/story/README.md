@@ -9,6 +9,7 @@ Scripts for the scenes and spoken lines. Written by Praj and Claude. **Astra doe
 | `02_mira_recordings_outline.md` | What each of Mira's 48 recordings covers | DRAFT outline 2, for Praj's notes |
 | `03_atlas_phrases.md` | Atlas's clips for every trait option, the reasons that link them, openers, reactions; and how a report is put together (STO-16 to STO-19) | DRAFT 2 (full sentences), for Praj's read |
 | `04_special_civilisations.md` | The 20 to 30 hand-written civilisations with their own fixed, voiced Atlas dialogue (SPE-28) | NOT STARTED |
+| `05_first_expedition_lines.md` | Every line in the first expedition as built, with the file name each recording needs. Made from the game's line files | In the game as captions, waiting for Praj's recordings |
 
 ## Voices
 The story is carried by voice (STO-02), so how lines are recorded matters. Decided 16 Dec 2026: every line of dialogue is written out, the player character included, and **Praj will generate the audio himself once the game is polished.** Until then every line is text with subtitles, and the build must work fully without audio. Each line carries a direction (tone, pace) for whoever voices it.
