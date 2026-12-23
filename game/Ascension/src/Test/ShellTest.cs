@@ -8,6 +8,7 @@ namespace Ascension;
 ///   leaks  flat magenta outside: a small camera stands every metre along every path, looks all round, and counts what is not seen through a window
 ///   doors  the same, standing in every doorway while the door is open
 ///   cost   what a frame costs the card in the eight dearest places of the first build, to set beside the numbers it had then
+///   waste  what every script throws away each time it runs, and how long it takes, the worst first (needs no graphics card)
 ///   routes prints the ways the maps and lamps will show, and the list of doors (needs no graphics card)
 /// Results go to captures/shell.log, pictures of the worst places beside it. art/leak_test.py finds the same holes without the graphics card.
 /// </summary>
@@ -25,7 +26,7 @@ public partial class ShellTest : Node3D
         try
         {
             while (Ark.I is not { Here: not "" }) await Frame(); await Wait(Shot.F(Shot.I.Arg("settle", "5"))); Hud.I.Visible = false; Say.I.Clear(); Noah.I.CanUse = false;
-            foreach (var what in Shot.I.Arg("shell", "walk").Split('+')) switch (what) { case "leaks": await Leaks(false); break; case "doors": await Leaks(true); break; case "routes": Routes(); break; case "cost": await Cost(); break; case "pics": await Pics(); break; default: await Walk(); break; }
+            foreach (var what in Shot.I.Arg("shell", "walk").Split('+')) switch (what) { case "leaks": await Leaks(false); break; case "doors": await Leaks(true); break; case "routes": Routes(); break; case "cost": await Cost(); break; case "pics": await Pics(); break; case "waste": await Waste(); break; default: await Walk(); break; }
         }
         catch (Exception e) { Say_($"PROBLEM: {e}"); }
         Say_("SHELL DONE"); Shot.I.SaveLog("res://captures/views.png"); GetTree().Quit();
@@ -136,6 +137,27 @@ public partial class ShellTest : Node3D
         {
             if (e.EventName?.StartsWith("GCAllocationTick") != true || e.PayloadNames is not { } n || e.Payload is not { } p) return; int t = n.IndexOf("TypeName"), a = n.IndexOf("AllocationAmount64"); if (t < 0 || a < 0) return;
             long size = Convert.ToInt64(p[a]); Of.AddOrUpdate(p[t]?.ToString() ?? "?", size, (_, was) => was + size);
+        }
+    }
+
+    /// <summary>Each script that runs in every frame is called fifty times on the spot. What it leaves for the garbage collector is counted, and so are the engine's own things that it makes.</summary>
+    async Task Waste()
+    {
+        foreach (var k in Shot.I.Arg("where", "hangar,J1,glass_bridge").Split(','))
+        {
+            var s = Ark.Map.First(x => x.Key == k); var at = s.Id == "node" ? s.At : k == "glass_bridge" ? s.At + new Vector3(0.9f, 0, -9) : Along(k, s.At) is { Count: > 0 } l ? l[l.Count / 2] : s.At; Noah.I.Place(at with { Y = 0.02f }, 180, -3); await Wait(1.5); var sum = new Dictionary<string, (long Bytes, double Us, int N)>(); var own = typeof(ShellTest).Assembly; const int Times = 50;
+            void Try(Node n)
+            {
+                if (n != this && n.GetType().Assembly == own && n.CanProcess() && IsInstanceValid(n)) foreach (var (what, on) in new[] { ("_Process", n.IsProcessing()), ("_PhysicsProcess", n.IsPhysicsProcessing() && n is not Noah) })
+                {
+                    if (!on || n.GetType().GetMethod(what)?.DeclaringType?.Assembly != own) continue; bool frame = what == "_Process"; if (frame) n._Process(1 / 60.0); else n._PhysicsProcess(1 / 60.0);
+                    long a = GC.GetAllocatedBytesForCurrentThread(), t = System.Diagnostics.Stopwatch.GetTimestamp(); for (int i = 0; i < Times; i++) if (frame) n._Process(1 / 60.0); else n._PhysicsProcess(1 / 60.0);
+                    double us = (System.Diagnostics.Stopwatch.GetTimestamp() - t) * 1e6 / System.Diagnostics.Stopwatch.Frequency / Times; long b = (GC.GetAllocatedBytesForCurrentThread() - a) / Times; var name = n.GetType().Name + (frame ? "" : " (physics)"); var had = sum.GetValueOrDefault(name); sum[name] = (had.Bytes + b, had.Us + us, had.N + 1);
+                }
+                foreach (var c in n.GetChildren()) Try(c);
+            }
+            Try(GetTree().Root); Say_($"{k}: {sum.Values.Sum(x => x.Bytes)} bytes a frame, {sum.Values.Sum(x => x.Us) / 1000:0.00} ms");
+            Say_("   garbage: " + string.Join(", ", sum.Where(x => x.Value.Bytes > 0).OrderByDescending(x => x.Value.Bytes).Take(24).Select(x => $"{x.Key} {x.Value.Bytes}{(x.Value.N > 1 ? $" in {x.Value.N}" : "")}"))); Say_("   time in microseconds: " + string.Join(", ", sum.OrderByDescending(x => x.Value.Us).Take(16).Select(x => $"{x.Key} {x.Value.Us:0}{(x.Value.N > 1 ? $" in {x.Value.N}" : "")}")));
         }
     }
 

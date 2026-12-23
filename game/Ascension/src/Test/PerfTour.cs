@@ -32,7 +32,7 @@ public partial class PerfTour : Node
         else if (mode == "3") foreach (var a in Arg("at").Split(',', StringSplitOptions.RemoveEmptyEntries)) { var p = a.Split(':'); float yaw = p.Length > 2 ? (float)Shot.F(p[2]) : 0; all.Add((100 - all.Count, p.Length > 1 && p[1].Contains('/') && p[1].Split('/').Select(x => (float)Shot.F(x)).ToArray() is [var x, var y, var z] ? new Spot(p[0], new Vector3(x, y, z), yaw) : Find(p[0], p.Length > 1 ? (float)Shot.F(p[1]) : 0.5f, yaw))); }
         if (mode != "3" && mode != "2" || Arg("ab") == "" && mode == "3") foreach (var s in mode == "3" ? all.Select(x => x.s).ToList() : Everywhere().ToList()) { await Stand(s, 0.9); all.Add((await Line(s), s)); Save(); }
         if (Arg("ab") != "") { foreach (var (_, s) in all.ToList()) await Pictures(s, tries); Drive.Finish(this, "PERF DONE\n" + _b); return; }
-        if (tries.Length > 0)
+        Sum(); if (tries.Length > 0)
         {
             _b.AppendLine(); _b.AppendLine("what each thing costs in the dearest places: how much quicker (-) or slower (+) a frame is without it or with it, and in which pass");
             foreach (var (_, w) in all.OrderByDescending(x => x.ms).DistinctBy(x => mode == "3" ? $"{x.s}" : x.s.Name).Take(mode is "2" or "3" ? 99 : 5)) { await Stand(w, 0.8); await Compare(w, tries); Save(); }
@@ -77,12 +77,20 @@ public partial class PerfTour : Node
     long Info(RenderingServer.ViewportRenderInfoType t, RenderingServer.ViewportRenderInfo i) => (long)RenderingServer.ViewportGetRenderInfo(_vp, t, i);
     async Task<double> Line(Spot s)
     {
-        _pass.Clear(); _passes = 0; var (g, c) = await Cost(26); const RenderingServer.ViewportRenderInfoType See = RenderingServer.ViewportRenderInfoType.Visible, Sh = RenderingServer.ViewportRenderInfoType.Shadow; const RenderingServer.ViewportRenderInfo Tri = RenderingServer.ViewportRenderInfo.PrimitivesInFrame, Dr = RenderingServer.ViewportRenderInfo.DrawCallsInFrame;
-        _b.AppendLine($"{s.Name,-16} yaw {s.Yaw,5:0}  gpu {g,5:0.0} ms  cpu {c,5:0.0} ms  draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame),5}  tris {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame) / 1000,6}k   picture {Info(See, Tri) / 1000,5}k in {Info(See, Dr),4}, shadows {Info(Sh, Tri) / 1000,6}k in {Info(Sh, Dr),4}, robots {(CrawlerLife.I?.Awake ?? 0),2}{(Aside > 0.05 ? $", mirror {Aside:0.0} ms of it" : "")}");
+        double g, c; while (true) { _pass.Clear(); _drawn.Clear(); _passes = 0; (g, c) = await Cost(26); if (!Busy || !await Pause()) break; } if (Busy) _bad.Add(s); else _good.Add((g, s)); const RenderingServer.ViewportRenderInfoType See = RenderingServer.ViewportRenderInfoType.Visible, Sh = RenderingServer.ViewportRenderInfoType.Shadow; const RenderingServer.ViewportRenderInfo Tri = RenderingServer.ViewportRenderInfo.PrimitivesInFrame, Dr = RenderingServer.ViewportRenderInfo.DrawCallsInFrame;
+        _b.AppendLine($"{(Busy ? "(disturbed) " : "")}{s.Name,-16} yaw {s.Yaw,5:0}  gpu {g,5:0.0} ms  cpu {c,5:0.0} ms  draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame),5}  tris {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame) / 1000,6}k   picture {Info(See, Tri) / 1000,5}k in {Info(See, Dr),4}, shadows {Info(Sh, Tri) / 1000,6}k in {Info(Sh, Dr),4}, robots {(CrawlerLife.I?.Awake ?? 0),2}{(Aside > 0.05 ? $", mirror {Aside:0.0} ms of it" : "")}");
         if (_passes > 0) _b.AppendLine("      " + string.Join("  ", _pass.Where(p => p.Value / _passes > 0.045).OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value / _passes:0.0}")) + $"   | shadow pictures drawn: {string.Join(", ", _drawn.OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value / _passes:0.#}"))}"); _drawn.Clear();
         if (Arg("who") != "") await Who();
         return g;
     }
+
+    /// <summary>
+    /// The last step of a picture, building it up to the size of the screen, takes the same time whatever is in it: 1.6 to 1.7 ms on this card. When it takes longer, somebody else
+    /// is using the card as well, and the numbers of that moment are worth nothing: wait a little and look again. Only with print_gpu_profile, see above.
+    /// </summary>
+    const double Calm = 1.95; bool Busy => _passes > 0 && _pass.GetValueOrDefault("fsr2") / _passes > Calm; double _paused; readonly List<Spot> _bad = new(); readonly List<(double ms, Spot s)> _good = new();
+    async Task<bool> Pause() { if (_paused > (double)Shot.F(Arg("patience", "40"))) return false; _paused += 1.2; await Drive.Wait(this, 0.8); return true; }
+    void Sum() { if (_good.Count == 0) return; _b.AppendLine(); _b.AppendLine($"{_good.Count} views measured in quiet, dearest: {string.Join(", ", _good.OrderByDescending(x => x.ms).Take(12).Select(x => $"{x.s.Name} {x.s.At.Z:0}/{x.s.Yaw:0} {x.ms:0.0}"))}; over 14.5 ms: {_good.Count(x => x.ms > 14.5)}"); if (_bad.Count > 0) _b.AppendLine($"disturbed by something else on the card, to be measured again: --only {string.Join(",", _bad.Select(x => x.Name).Distinct())}"); }
 
     // what the engine itself measured, pass by pass
     readonly Dictionary<string, double> _pass = new(), _drawn = new(); int _passes; static readonly Dictionary<string, string> _group = new();
@@ -121,7 +129,8 @@ public partial class PerfTour : Node
         static Dictionary<string, double> Mean(IEnumerable<Dictionary<string, double>> l) { var r = new Dictionary<string, double>(); int n = 0; foreach (var d in l) { n++; foreach (var (k, v) in d) r[k] = r.GetValueOrDefault(k) + v; } foreach (var k in r.Keys.ToList()) r[k] /= n; return r; }
         for (int round = 0; round < rounds; round++) foreach (var t in tries)
         {
-            var a = await Look(12); var undo = Try(t); await Ready(0.25); var g = await Look(14); undo(); await Ready(0.15); var b = await Look(12); bases.Add(a.g); bases.Add(b.g); plain.Add(a.by); plain.Add(b.by);
+            var a = await Look(12); var undo = Try(t); await Ready(0.25); var g = await Look(14); undo(); await Ready(0.15); var b = await Look(12);
+            for (; new[] { a, g, b }.Any(x => x.by.GetValueOrDefault("fsr2") > Calm) && await Pause();) { a = await Look(12); undo = Try(t); await Ready(0.25); g = await Look(14); undo(); await Ready(0.15); b = await Look(12); } bases.Add(a.g); bases.Add(b.g); plain.Add(a.by); plain.Add(b.by);
             var mid = Mean([a.by, b.by]); var diff = new Dictionary<string, double>(); foreach (var k in mid.Keys.Union(g.by.Keys)) diff[k] = g.by.GetValueOrDefault(k) - mid.GetValueOrDefault(k); got[t].Add((g.g - (a.g + b.g) / 2, diff));
         }
         var all = Mean(plain); _b.AppendLine($"{s.Name,-16} yaw {s.Yaw,5:0}   as it is {Middle(bases),5:0.0} ms   {string.Join("  ", all.Where(p => p.Value > 0.045).OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value:0.0}"))}");

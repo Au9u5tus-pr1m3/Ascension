@@ -39,6 +39,7 @@ public partial class Shot : Node
         var a = OS.GetCmdlineUserArgs().ToList();
         if (a.Count == 0 && Godot.FileAccess.FileExists("res://autotest.txt")) a = Godot.FileAccess.GetFileAsString("res://autotest.txt").Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).ToList();
         for (int i = 0; i < a.Count; i++) if (a[i].StartsWith("--")) Args[a[i][2..]] = i + 1 < a.Count && !a[i + 1].StartsWith("--") ? a[++i] : "1";
+        if (Args.Count > 0 && !Args.ContainsKey("disk") && !Args.ContainsKey("kill") && Playing(-1)) { Yield("not started"); return; }
         if (Args.TryGetValue("kill", out var old))
         {
             // stop a game that an earlier test of ours started and that no longer answers
@@ -64,6 +65,21 @@ public partial class Shot : Node
         if (Args.TryGetValue("stage", out var s) && Enum.TryParse<Stage>(s, true, out var st)) CallDeferred(nameof(ForceStage), (int)st);
         _next = Args.TryGetValue("shot-time", out var t) ? F(t) : 1.0;
         _t0 = Time.GetTicksMsec();
+    }
+
+    // Praj's PC is his. Our tests use the same graphics card, so when he has the finished game open they do not start, and one that is running ends within a few seconds.
+    volatile bool _his; double _who;
+    /// <summary>Is the finished game open without us having started it? Then somebody plays.</summary>
+    static bool Playing(long mine)
+    {
+        if (!OperatingSystem.IsWindows()) return false; bool any = false;
+        try { foreach (var p in System.Diagnostics.Process.GetProcessesByName("Ascension")) using (p) any |= p.Id != System.Environment.ProcessId && p.Id != mine; } catch { } return any;
+    }
+    void Yield(string what)
+    {
+        string t = $"PRAJ IS PLAYING: this test was {what}"; GD.Print("[shot] " + t); if (_child > 0) OS.Kill(_child); _child = -1; var cap = Arg("out") is { Length: > 0 } o ? o + "/" : ProjectSettings.GlobalizePath("res://captures/");
+        foreach (var f in new[] { "play.log", "live.log" }) try { File.AppendAllText(cap + f, t + "\n"); } catch { }
+        Args.Clear(); Args["idle"] = "1"; GetTree().CallDeferred(SceneTree.MethodName.Quit);
     }
 
     void Fresh() { if (_fresh == "") return; var d = $"{_fresh}/cold_{DateTime.Now:HHmmss}"; Directory.CreateDirectory(d); OS.SetEnvironment("APPDATA", d); }
@@ -92,7 +108,8 @@ public partial class Shot : Node
 
     public override void _Process(double delta)
     {
-        System.Threading.Interlocked.Increment(ref _beat); if (_child > 0 && (Time.GetTicksMsec() - _t0) / 1000.0 > _childDie) { OS.Kill(_child); GD.Print("[shot] the game did not answer any more and was stopped"); }
+        System.Threading.Interlocked.Increment(ref _beat); if (Args.Count > 0 && (_who += delta) > 3) { _who = 0; long mine = _child; System.Threading.Tasks.Task.Run(() => { if (Playing(mine)) _his = true; }); } if (_his) { _his = false; Yield("stopped"); return; }
+        if (_child > 0 && (Time.GetTicksMsec() - _t0) / 1000.0 > _childDie) { OS.Kill(_child); GD.Print("[shot] the game did not answer any more and was stopped"); }
         if (_child > 0 && !OS.IsProcessRunning(_child))
         {
             _child = -1; var cap = ProjectSettings.GlobalizePath("res://captures/"); if (_exeArgs.Length > 0 && _nth + _again > 1)

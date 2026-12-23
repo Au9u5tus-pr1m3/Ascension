@@ -62,7 +62,7 @@ public partial class EyeTour : Node
             case "turn": { var v = V(p[1]); float from = N.Look.X; for (double t = 0; t < v[1]; t += GetProcessDeltaTime()) { N.Look = new Vector2(from + Mathf.DegToRad(v[0]) * (float)(t / v[1]), N.Look.Y); await Frame(); } break; }
             case "eye": { var v = V(p[1]); var d = new Vector3(v[0], v[1], v[2]) - N.Eye.GlobalPosition; await Gaze(new Vector2(Mathf.Atan2(-d.X, -d.Z), Mathf.Atan2(d.Y, new Vector2(d.X, d.Z).Length())), v.Length > 3 ? v[3] : 0); break; }
             case "mouse": { var v = V(p[1]); float s = v.Length > 2 ? v[2] : 0.4f; for (double t = 0; t < s; t += GetProcessDeltaTime()) { Drive.Mouse(new Vector2(v[0], v[1]) * (float)(GetProcessDeltaTime() / s)); await Frame(); } break; }
-            case "tap": await Tap(p[1]); break;
+            case "tap": if (p[1] == "use" && PodEyes.I is { } pe) { pe.UseNow(); await Frame(); break; } await Tap(p[1]); break;      // in the pod a press between two frames can be missed
             case "hold": Input.ActionPress(p[1]); await Wait(A(2, 1)); Input.ActionRelease(p[1]); break;
             case "aim": await Aim(p[1], false); break;
             case "use": await Aim(p[1], true); break;

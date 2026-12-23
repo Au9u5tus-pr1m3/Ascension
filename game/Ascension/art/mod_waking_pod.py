@@ -147,7 +147,16 @@ D.add(seam([(-.40, .92), (-.2, .86), (.2, .86), (.40, .92)], S, .012, .004), 'bl
 # inside of the door: lining, bezel, heater wires, a handhold
 D.add(skin(ol(-.055), So(-.062), win(.10), .022, 10, .008), 'dark'); D.add(skin(win(.10), So(-.050), win(-.002), .040, 4, .010), 'gun'); D.add(skin(win(.022), So(-.044), win(-.010), .058, 2, .010), 'rubber')
 for i in range(18): o = win(.066, 180)[i * 10 + 5]; q, n = spot_on(So(-.090), o[0], o[1]); D.add(bolt(.008, .006), 'steel', q, R=look(-n))
-for k in range(3): o = win(.125 + k * .022, 90); D.add(tube(S(o[:, 0], o[:, 1], -.090), .0042, 7, 0, closed=True), 'copper')
+# the heater wires of the lining. At the sides the lining is no wider than the bezel, so they run above and below the window only, and end in terminals
+def within(q, O): a, b = O, np.roll(O, -1, 0); c = (a[:, 1] > q[1]) != (b[:, 1] > q[1]); return bool(np.sum(c & (q[0] < (b[:, 0] - a[:, 0]) * (q[1] - a[:, 1]) / np.where(np.abs(b[:, 1] - a[:, 1]) < 1e-9, 1e-9, b[:, 1] - a[:, 1]) + a[:, 0])) % 2)
+for k in range(3):
+    o = win(.125 + k * .022, 360); ok = np.array([within(q, ol(-.078 - .010 * (2 - k), 264)) for q in o]); n0 = int(np.flatnonzero(~ok)[0]) if (~ok).any() else 0; o, ok = np.roll(o, -n0, 0), np.roll(ok, -n0); run = []
+    for q, w in list(zip(o, ok)) + [(None, False)]:
+        if w: run.append(q); continue
+        if len(run) > 12:
+            W3 = [spot_on(So(-.062), u, v) for u, v in run[::4] + ([run[-1]] if (len(run) - 1) % 4 else [])]; T3 = np.array([c - m_ * .0262 for c, m_ in W3]); D.add(tube(T3, .0042, 8, 0), 'copper')
+            for e, f in ((0, 1), (-1, -2)): t_ = unit(T3[f] - T3[e]); n_ = W3[e][1]; D.add(lathe([(0, -.010), (.0072, -.010), (.0072, .010), (.0055, .013), (0, .013)], 14, .0008), 'brass', T3[e], R=look(t_)); D.add(prism(octo(.026, .020, .004), .010, .002), 'gun', T3[e] + n_ * .0015 - t_ * .012, R=np.column_stack([t_, np.cross(-n_, t_), -n_]))
+        run = []
 for y in (1.18, 1.02, .86, .70, .54, .38): x = np.linspace(-.33, .33, 24) * (1 - .25 * max(0, .8 - y)); D.add(rail(S(x, np.full(24, y), -.098), .10, .034, .014, 0), 'rubber')
 for sx in (-1, 1): D.add(rail(S(np.full(10, sx * .375), np.linspace(1.30, 1.92, 10), -.092), .03, .03, .008, 0), 'steel')
 D.add(rail([S(np.float64(x), np.float64(1.245), k) for x, k in ((-.19, -.09), (-.17, -.145), (.17, -.145), (.19, -.09))], .026, .026, .008, .03), 'brass')
