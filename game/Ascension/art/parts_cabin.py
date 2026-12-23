@@ -113,20 +113,20 @@ class Face:
 ALBEDO = dict(cloth=.17, wood=.11, leather=.09, rug=.20, deck=.06, graphite=.055, dark=.03, steel=.12, brass=.16, copper=.14, black=.0, rubber=.02, gun=.08, ceramic=.5, screen=.02, pale=.25, paper=.42, book=.10)
 ALIAS = {'dark': 'dark.room', 'steel': 'steel.room', 'graphite': 'graphite.room', 'brass': 'brass.room', 'gun': 'gun.room', 'copper': 'copper.room', 'pale': 'pale.room', 'rubber': 'rubber.room'}
 class Room(Mod):
-    def __init__(s, *a, **k): super().__init__(*a, **k); s.src = []; s.panes = []; s.fine = None; s.quick = False
+    def __init__(s, *a, **k): super().__init__(*a, **k); s.src = []; s.panes = []; s.shut = []; s.fine = None; s.quick = False
     def add(s, piece, mat, at=(0, 0, 0), rot=None, R=None, scale=1.0, part=None, rnd=None, wear=1.0, mirror=False, fine=None):
         if piece is None: return None
         f = s.fine if fine is None else fine
         if f and not mat.startswith(('glow', 'glass')): piece = tess(piece, f)
         return super().add(piece, ALIAS.get(mat, mat), at, rot, R, scale, part, rnd, wear, mirror)
     # ---- lamps
-    def strip(s, a, b, down, group, power=1.0, w=.014, reach=2.6, part=None, mat='glow_lamp', step=.09, socket=True, h=.008):
+    def strip(s, a, b, down, group, power=1.0, w=.014, reach=2.6, part=None, mat=None, step=.09, socket=True, h=.008, face=None):
         """A line of warm light from a to b that shines along `down`. power is per metre."""
-        a, b = np.asarray(a, float), np.asarray(b, float); d = b - a; L = np.linalg.norm(d); f = unit(down); x = unit(d); y = np.cross(f, x); R = np.column_stack([x, y, f]); c = (a + b) / 2; old = s.cur; name = part or 'glow_' + ('ceil', 'shelf', 'bed', 'sky')[group]
+        a, b = np.asarray(a, float), np.asarray(b, float); d = b - a; L = np.linalg.norm(d); ray = unit(down); f = ray if face is None else unit(face); x = unit(d); y = np.cross(f, x); R = np.column_stack([x, y, f]); c = (a + b) / 2; old = s.cur; name = part or 'glow_' + ('ceil', 'shelf', 'bed', 'sky')[group]
         if name not in s.parts: s.part(name)
-        s.cur = name; super().add(rbox(L, w, h, .003, 1), mat, c + f * h * .5, R=R); s.cur = old
+        s.cur = name; mat = mat or 'glow_lamp.' + ('ceil', 'shelf', 'bed', 'sky')[group]; super().add(rbox(L, w, h, .003, 1), mat, c + f * h * .5, R=R); s.cur = old
         if socket: s.add(rbox(L + .018, w + .016, .010, .002, 1), 'dark', c - f * .004, R=R)
-        n = max(1, int(round(L / step))); t = (np.arange(n) + .5) / n; s.light(a + d * t[:, None] + f * (h + .004), f, group, power * L / n, reach)
+        n = max(1, int(round(L / step))); t = (np.arange(n) + .5) / n; s.light(a + d * t[:, None] + f * (h + .004), ray, group, power * L / n, reach)
     def light(s, P, d, group, power=1.0, reach=3.0, soft=.05):
         P = np.asarray(P, float).reshape(-1, 3); D = None if d is None else np.broadcast_to(unit(d), P.shape); s.src.append((P, D, group, power, reach, soft))
     def pane(s, C, U, V, n, nu=6, nv=6, power=1.0): s.panes.append((np.asarray(C, float), np.asarray(U, float), np.asarray(V, float), unit(n), nu, nv, power))
@@ -155,6 +155,8 @@ class Room(Mod):
             own[n] = (o, len(V)); a = np.full(len(V), .1, np.float32)
             for mt, t in K: a[np.unique(t)] = ALBEDO.get(mt.split('.')[0], .1) if mt not in ALBEDO else ALBEDO[mt]
             VV.append(V); NN.append(N); AL.append(a); TT.append(np.vstack([t for _, t in K]) + o); o += len(V)
+        real = o
+        for q in s.shut: VV.append(q.V); NN.append(q.N); AL.append(np.full(len(q.V), .05, np.float32)); TT.append(q.T + o); o += len(q.V)        # things that stop light but belong to other models, such as a shut door
         V = np.vstack(VV).astype(np.float32); N = np.vstack(NN).astype(np.float32); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9; T = np.vstack(TT).astype(np.int64); A = np.concatenate(AL); sc = rs.EmbreeScene(); TriangleMesh(sc, V[T].astype(np.float32)); E = np.zeros((len(V), 4), np.float32); O = V + N * .004; g = np.random.default_rng(3); cnt = 0
         cell = 1.0; lo = V.min(0) - .01; ci = np.floor((V - lo) / cell).astype(np.int64); dim = ci.max(0) + 1; key = (ci[:, 0] * dim[1] + ci[:, 1]) * dim[2] + ci[:, 2]; order = np.argsort(key, kind='stable'); start = np.searchsorted(key[order], np.arange(dim.prod() + 1))
         def around(p, r):

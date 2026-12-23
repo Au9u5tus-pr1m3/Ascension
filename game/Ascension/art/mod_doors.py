@@ -138,7 +138,7 @@ def sill(m):
 # ---------------------------------------------------------------- the bulkhead round it
 def wall(m, X0=5.52, Y0=-2.52, Y1=5.0):
     """The wall between two stops, seen from one: heavy ribs, covers, capped ports, and a rise of cable."""
-    m.part('wall', (0, 0, 0)); f = F(m, (0, 0, 0), part='wall'); g = m.rng; z = .096; f.add(holeplate(X0, Y0, Y1, [(-1.0, 0), (-1.0, 1.80), (-.62, 2.42), (.62, 2.42), (1.0, 1.80), (1.0, 0)]), 'dark', (0, 0, z)); f.add(rbox(2 * X0, .16, .05, .01, 1), 'graphite', (0, -.115, z + .010))
+    m.part('wall', (0, 0, 0)); f = F(m, (0, 0, 0), part='wall'); g = m.rng; z = .096; f.add(holeplate(X0, Y0, Y1, away(OPEN, .17)), 'dark', (0, 0, z)); f.add(rbox(2 * X0, .16, .05, .01, 1), 'graphite', (0, -.115, z + .010))
     # a collar round the opening, then ribs standing off the wall like the frames of a hull
     O = [(-1.13, -.06), (-1.13, 1.86), (-.70, 2.58), (.70, 2.58), (1.13, 1.86), (1.13, -.06)]; f.add(moulding(O, [(-.115, 0), (-.115, .040), (-.107, .048), (.060, .048), (.070, .038), (.070, 0)], .17, 7), 'graphite', (0, 0, z)); [f.add(_head(.0125), 'steel', (s * 1.155, y, z + .048), R=LZ) for s in (-1, 1) for y in np.arange(.22, 1.8, .30)]
     for s in (-1, 1):
@@ -162,7 +162,7 @@ def holeplate(X0, Y0, Y1, H):
     return Piece([(x, y, 0) for x, y in V], T, [(0, 0, 1)] * len(V))
 def nodeside(m):
     """Behind a junction's arch: a slot for the leaves and the flat casings they slide into."""
-    m.part('node', (0, 0, 0)); f = F(m, (0, 0, 0), part='node'); f.add(moulding(OPEN, [(.040, .0325), (.012, .0325), (.012, .090)], .02), 'rubber'); f.add(moulding(OPEN, [(.034, .083), (.000, .083), (.000, .094), (.034, .094)]), 'steel')
+    m.part('node', (0, 0, 0)); f = F(m, (0, 0, 0), part='node'); f.add(moulding(OPEN, [(.040, .0325), (.012, .0325), (.012, .090)], .02), 'rubber'); f.add(moulding(OPEN, [(.034, .083), (.000, .083), (.000, .094), (.034, .094)]), 'steel'); f.add(moulding(OPEN, [(.028, .0935), (.400, .0935)], .24, 8), 'dark')
     for s in (-1, 1): Q = [(-.42, -.05), (.42, -.05), (.42, 1.90), (.20, 2.26), (-.42, 2.26)]; f.add(prism([(x * s, y) for x, y in (Q if s > 0 else Q[::-1])], .018, .005), 'graphite', (s * 1.30, 0, .094)); [f.add(rbox(.050, 2.10, .018, .005), 'gun', (s * (1.30 + d), 1.03, .106)) for d in (-.18, .14)]
     f.add(rbox(1.9, .40, .018, .005), 'dark', (0, 2.42, .092)); m.body()
 

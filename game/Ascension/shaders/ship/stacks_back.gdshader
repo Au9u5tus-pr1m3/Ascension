@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, shadows_disabled, cull_disabled, depth_draw_opaque;
+render_mode unshaded, shadows_disabled, cull_back;
 // The end of the hollows is no wall but more of the same: three more rows of towers, each further into the haze, worked out for every pixel so they slide past each other as he walks.
 #include "res://shaders/ship/stacks_haze.gdshaderinc"
 uniform vec3 facing = vec3(0.0);                                  // for a pocket seen through one window: the way it is looked into, and where its first row stands
@@ -17,13 +17,13 @@ vec4 row(vec3 eye, vec3 dir, vec3 n, float d, float s) {
 	float ang = asin(clamp(u / w, -1.0, 1.0)); float px = max(fwidth(hit.y), 0.001);
 	// fluting, then windows
 	float fl = 0.70 + 0.30 * sin(ang * 34.0 + 3.0 * sin(ang * 11.0)) * smoothstep(0.30, 0.05, px); vec3 col = vec3(0.0070, 0.0078, 0.0084) * fl * (1.0 + drum * 0.5) + vec3(0.004, 0.006, 0.008) * a * a;
-	vec2 g = vec2(ang * r * w / 0.34, yy / 0.21); vec2 id = floor(g), f = fract(g); float band = drum * (step(abs(fy - 0.40), 0.04) + step(abs(fy - 0.62), 0.028)) + step(0.80, hz1(floor(ang * r / 1.1) + seg * 3.0 + i * 11.0 + s)) * step(0.45, hz1(floor(yy / 1.3) + i)) * (1.0 - drum);
+	vec2 g = vec2(ang * r * w / 0.34, yy / 0.21); vec2 id = floor(g), f = fract(g); float slot = floor(ang * r / 1.05), patch = floor(yy / 1.45 + hz1(slot + i * 3.0) * 7.0); float band = drum * (step(abs(fy - 0.40), 0.04) + step(abs(fy - 0.62), 0.028)) + (1.0 - drum) * max(step(0.80, hz2(vec2(slot + i * 17.0 + s * 5.0, patch))), step(0.88, hz1(slot * 1.7 + i * 5.0 + s)) * step(abs(fract(ang * r / 1.05) - 0.5), 0.16));
 	float on = step(0.52, hzn(id.x * 0.23 + id.y * 5.1 + s * 9.0 + i * 3.0)) * step(0.25, hz2(id + i * 7.0)); float cell = mix(step(0.14, f.x) * step(f.x, 0.86) * step(0.18, f.y) * step(f.y, 0.82), 0.46, smoothstep(0.10, 0.30, px));
 	col += vec3(1.30, 0.36, 0.02) * band * on * cell * (0.5 + 0.8 * hz2(id * 1.3 + 4.0)) * smoothstep(1.0, 0.8, a / w);
 	vec4 hz = haze_to(hit, eye); return vec4(col * pow(1.0 - hz.a, 0.8) + hz.rgb * hz.a, 1.0);
 }
 void fragment() {
-	vec3 eye = CAMERA_POSITION_WORLD, dir = normalize(wp - eye), n = normalize(wn); vec3 c = haze_colour(eye.y * 0.35 + (eye.y + dir.y * 90.0) * 0.65);
+	vec3 eye = CAMERA_POSITION_WORLD, dir = normalize(wp - eye), n = normalize(wn); vec3 c = haze_colour(eye.y * 0.35 + (eye.y + dir.y * 90.0) * 0.65) * 1.42;
 	bool pocket = dot(facing, facing) > 0.5; float d = dot(wp, n); if (pocket) { n = -facing; d = -reach; }
 	if (pocket || abs(n.y) < 0.5) { vec4 a = row(eye, dir, n, d - 34.0, 3.0); if (a.a > 0.0) c = a.rgb; a = row(eye, dir, n, d - 17.0, 2.0); if (a.a > 0.0) c = a.rgb; a = row(eye, dir, n, d - 4.5, 1.0); if (a.a > 0.0) c = a.rgb; }
 	ALBEDO = c;

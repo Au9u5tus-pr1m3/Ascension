@@ -1,193 +1,165 @@
-using System.Globalization;
+using System.Text.Json;
 using Godot;
 
 namespace Ascension;
 
-/// <summary>A pose: a turn for each joint, in degrees, measured from the rest pose. "arm_L:-20,0,-34 root:0,-0.1,0"</summary>
+/// <summary>A pose: how far each joint is turned from standing at ease, and where the hips are for a body whose hips are one metre up.</summary>
 internal sealed class ProPose
 {
-    public readonly Vector3[] R = new Vector3[ProPeople.N]; public Vector3 Root; public bool Feet = true; public float Lift;
-    public static ProPose Of(string s) { var p = new ProPose(); return p.With(s); }
-    public ProPose With(string s)
+    public readonly Quaternion[] Q = new Quaternion[ProPeople.N]; public Vector3 Root;
+    public ProPose() => Array.Fill(Q, Quaternion.Identity);
+    public ProPose Copy() { var p = new ProPose { Root = Root }; Array.Copy(Q, p.Q, Q.Length); return p; }
+    /// <summary>Turns joints a little further, in degrees: "neck:6,0,0 head:10,-6,0".</summary>
+    public ProPose With(string s, float k = 1)
     {
-        var q = Copy();
+        var p = Copy();
         foreach (var part in s.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var kv = part.Split(':'); if (kv[0] == "free") { q.Feet = false; continue; }
-            var v = kv[1].Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray(); var w = new Vector3(v[0], v[1], v[2]);
-            if (kv[0] == "root") q.Root = w; else q.R[ProPeople.Index[kv[0]]] = w;
-        }
-        return q;
+        { var kv = part.Split(':'); var v = kv[1].Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); int i = ProPeople.Index[kv[0]]; p.Q[i] = (p.Q[i] * Quaternion.FromEuler(new Vector3(Mathf.DegToRad(v[0]), Mathf.DegToRad(v[1]), Mathf.DegToRad(v[2])) * k)).Normalized(); }
+        return p;
     }
-    public ProPose Copy() { var p = new ProPose { Root = Root, Feet = Feet, Lift = Lift }; Array.Copy(R, p.R, R.Length); return p; }
-    public static ProPose Mix(ProPose a, ProPose b, float k) { var p = new ProPose { Root = a.Root.Lerp(b.Root, k), Feet = a.Feet && b.Feet, Lift = Mathf.Lerp(a.Lift, b.Lift, k) }; for (int i = 0; i < p.R.Length; i++) p.R[i] = a.R[i].Lerp(b.R[i], k); return p; }
-    public ProPose Mirror() { var p = Copy(); for (int i = 5; i < 13; i++) { p.R[i] = Flip(R[i + 8]); p.R[i + 8] = Flip(R[i]); } for (int i = 0; i < 5; i++) p.R[i] = Flip(R[i]); p.Root.X = -Root.X; return p; }
-    static Vector3 Flip(Vector3 v) => new(v.X, -v.Y, -v.Z);
+    public static ProPose Mix(ProPose a, ProPose b, float k) { var p = new ProPose { Root = a.Root.Lerp(b.Root, k) }; for (int i = 0; i < p.Q.Length; i++) p.Q[i] = a.Q[i].Slerp(b.Q[i], k); return p; }
+}
+
+/// <summary>One recorded movement (CMU motion capture), already fitted to the film's bodies.</summary>
+internal sealed class ProMove
+{
+    public string Name = ""; public float Fps; public int N; public bool Loop; public Vector3 Stride; public Quaternion[] Q = null!; public Vector3[] R = null!; public int Start;
+    public float Seconds => N / Fps;
+    /// <summary>The pose at a moment. Clips that do not loop hold their ends.</summary>
+    public ProPose At(double s)
+    {
+        double f = s * Fps; int a, b; float k; if (Loop) { f -= Math.Floor(f / N) * N; a = Math.Min((int)f, N - 1); b = (a + 1) % N; k = (float)(f - a); } else { f = Math.Clamp(f, 0, N - 1.001); a = (int)f; b = Math.Min(a + 1, N - 1); k = (float)(f - a); }
+        var p = new ProPose { Root = R[a].Lerp(R[b], k) }; for (int i = 0; i < ProPeople.N; i++) p.Q[i] = Q[a * ProPeople.N + i].Slerp(Q[b * ProPeople.N + i], k); return p;
+    }
+    /// <summary>A stretch of a longer recording as one that comes back to its own beginning.</summary>
+    public static Dictionary<string, ProMove> Read(string path)
+    {
+        var d = new Dictionary<string, ProMove>(); var text = Godot.FileAccess.GetFileAsString(path); if (text.Length == 0) { GD.PushWarning($"[prologue] missing {path}"); return d; }
+        using var doc = JsonDocument.Parse(text); int at = 0;
+        foreach (var c in doc.RootElement.GetProperty("clips").EnumerateObject())
+        {
+            var e = c.Value; var m = new ProMove { Name = c.Name, Fps = e.GetProperty("fps").GetSingle(), N = e.GetProperty("n").GetInt32(), Loop = e.GetProperty("loop").GetBoolean(), Start = at }; var st = e.GetProperty("stride"); m.Stride = new Vector3(st[0].GetSingle(), st[1].GetSingle(), st[2].GetSingle());
+            var q = e.GetProperty("q").GetBytesFromBase64(); var r = e.GetProperty("r").GetBytesFromBase64(); m.Q = new Quaternion[m.N * ProPeople.N]; m.R = new Vector3[m.N];
+            for (int i = 0; i < m.Q.Length; i++) { float S(int k) => BitConverter.ToInt16(q, i * 8 + k * 2) / 32767f; m.Q[i] = new Quaternion(S(0), S(1), S(2), S(3)).Normalized(); }
+            for (int i = 0; i < m.N; i++) m.R[i] = new Vector3(BitConverter.ToSingle(r, i * 12), BitConverter.ToSingle(r, i * 12 + 4), BitConverter.ToSingle(r, i * 12 + 8));
+            d[c.Name] = m; at += m.N;
+        }
+        return d;
+    }
 }
 
 internal static class ProPeople
 {
-    public static readonly string[] Names = { "hips", "spine", "chest", "neck", "head", "clav_L", "arm_L", "fore_L", "hand_L", "thigh_L", "shin_L", "foot_L", "toe_L", "clav_R", "arm_R", "fore_R", "hand_R", "thigh_R", "shin_R", "foot_R", "toe_R" };
-    public static readonly int[] Parent = { -1, 0, 1, 2, 3, 2, 5, 6, 7, 0, 9, 10, 11, 2, 13, 14, 15, 0, 17, 18, 19 };
-    public const int N = 21;
+    /// <summary>armt and foret are the halves of upper arm and forearm that carry part of the twist.</summary>
+    public static readonly string[] Names = { "hips", "spine", "chest", "neck", "head", "clav_L", "arm_L", "fore_L", "hand_L", "thigh_L", "shin_L", "foot_L", "toe_L", "clav_R", "arm_R", "fore_R", "hand_R", "thigh_R", "shin_R", "foot_R", "toe_R", "armt_L", "foret_L", "armt_R", "foret_R" };
+    public static readonly int[] Parent = { -1, 0, 1, 2, 3, 2, 5, 6, 7, 0, 9, 10, 11, 2, 13, 14, 15, 0, 17, 18, 19, 5, 7, 13, 15 };
+    public const int N = 25;
     public static readonly Dictionary<string, int> Index = Names.Select((n, i) => (n, i)).ToDictionary(x => x.n, x => x.i);
-    static readonly Dictionary<string, ProFolk> All = new();
-    public static readonly Dictionary<string, (int start, int count)> Clips = new();
-    static readonly List<ProPose> Frames = new();
+    static readonly Dictionary<string, ProFolk> All = new(); static Dictionary<string, ProMove>? _moves;
+    public static Dictionary<string, ProMove> Moves => _moves ??= ProMove.Read("res://assets/models/prologue/moves.json");
+    static readonly ProMove Nothing = new() { Fps = 1, N = 1, Loop = true, Q = Enumerable.Repeat(Quaternion.Identity, N).ToArray(), R = new Vector3[1] };
+    public static ProMove Move(string n) => Moves.TryGetValue(n, out var m) ? m : Nothing;
+    public static ProFolk Get(string name) { if (All.TryGetValue(name, out var f)) return f; f = new ProFolk(name); f.Bake(); return All[name] = f; }
+    public static void Reset() { All.Clear(); _moves = null; }
 
-    public const string Stand = "arm_L:0,0,-35 fore_L:27,0,0 arm_R:0,0,35 fore_R:27,0,0 thigh_L:0,0,-6 thigh_R:0,0,6 ";
-    static float Curve(float p, params float[] kv)
+    /// <summary>INSTANCE_CUSTOM for one person. pace: 1 is the speed it was recorded at.</summary>
+    public static Color Custom(string clip, float phase, float pace) { var m = Move(clip); return new Color(m.Start, m.N, phase, pace / m.Seconds); }
+    public static Transform3D[] Solve(Vector3[] j, ProPose p, float lift)
     {
-        p -= Mathf.Floor(p); int n = kv.Length / 2;
-        for (int i = 0; i < n; i++)
-        {
-            float a = kv[2 * i], b = i + 1 < n ? kv[2 * i + 2] : 1 + kv[0]; if (p < a || p > b) continue;
-            float v0 = kv[2 * ((i + n - 1) % n) + 1], v1 = kv[2 * i + 1], v2 = kv[2 * ((i + 1) % n) + 1], v3 = kv[2 * ((i + 2) % n) + 1], t = (p - a) / Mathf.Max(b - a, 1e-4f);
-            return 0.5f * (2 * v1 + (v2 - v0) * t + (2 * v0 - 5 * v1 + 4 * v2 - v3) * t * t + (3 * v1 - v0 - 3 * v2 + v3) * t * t * t);
-        }
-        return kv[1];
-    }
-    public static ProPose Run(float ph, float lean = 14, string more = "")
-    {
-        var p = ProPose.Of(Stand + "neck:-6,0,0 " + more);
-        void Leg(string s, float q)
-        {
-            float hip = Curve(q, 0, 34, .15f, 14, .36f, -22, .5f, -10, .66f, 28, .82f, 56, .93f, 46), knee = Curve(q, 0, 16, .14f, 38, .34f, 14, .5f, 74, .64f, 112, .8f, 72, .93f, 24), ank = Curve(q, 0, -6, .2f, -18, .38f, 26, .6f, 18, .85f, -8);
-            p.R[Index["thigh_" + s]] = new Vector3(-hip, 0, s == "L" ? -7 : 7); p.R[Index["shin_" + s]] = new Vector3(knee, 0, 0); p.R[Index["foot_" + s]] = new Vector3(ank, 0, 0);
-        }
-        Leg("L", ph); Leg("R", ph + 0.5f); float sw = Mathf.Sin(Mathf.Tau * (ph + 0.05f));
-        p.R[Index["hips"]] = new Vector3(lean * 0.4f, -8 * sw, 0); p.R[Index["spine"]] = new Vector3(lean * 0.3f, 7 * sw, 0); p.R[Index["chest"]] = new Vector3(lean * 0.3f, 13 * sw, 0);
-        if (!more.Contains("arm_L")) { p.R[Index["arm_L"]] = new Vector3(10 + 40 * sw, 0, -32); p.R[Index["fore_L"]] = new Vector3(-48 + 14 * sw, 0, 0); }
-        if (!more.Contains("arm_R")) { p.R[Index["arm_R"]] = new Vector3(10 - 40 * sw, 0, 32); p.R[Index["fore_R"]] = new Vector3(-48 - 14 * sw, 0, 0); }
-        float fl = Mathf.Max(0, Mathf.Sin(Mathf.Tau * (2 * ph - 0.72f))); p.Lift = 0.075f * fl; return p;
-    }
-    public static ProPose Walk(float ph, string more = "")
-    {
-        var p = ProPose.Of(Stand + more);
-        void Leg(string s, float q)
-        {
-            float hip = Curve(q, 0, 26, .15f, 17, .32f, 2, .5f, -14, .62f, -4, .77f, 22, .9f, 29), knee = Curve(q, 0, 4, .12f, 17, .32f, 6, .5f, 14, .62f, 44, .74f, 60, .88f, 22), ank = Curve(q, 0, -4, .1f, 6, .4f, -9, .54f, 18, .7f, 4, .9f, -4);
-            p.R[Index["thigh_" + s]] = new Vector3(-hip, 0, s == "L" ? -5 : 5); p.R[Index["shin_" + s]] = new Vector3(knee, 0, 0); p.R[Index["foot_" + s]] = new Vector3(ank, 0, 0);
-        }
-        Leg("L", ph); Leg("R", ph + 0.5f); float sw = Mathf.Sin(Mathf.Tau * (ph + 0.02f));
-        if (!more.Contains("hips")) p.R[Index["hips"]] = new Vector3(2, -5 * sw, 0); if (!more.Contains("chest")) p.R[Index["chest"]] = new Vector3(1, 9 * sw, 0);
-        if (!more.Contains("arm_L")) { p.R[Index["arm_L"]] = new Vector3(4 + 20 * sw, 0, -35); p.R[Index["fore_L"]] = new Vector3(16 + 8 * sw, 0, 0); }
-        if (!more.Contains("arm_R")) { p.R[Index["arm_R"]] = new Vector3(4 - 20 * sw, 0, 35); p.R[Index["fore_R"]] = new Vector3(16 - 8 * sw, 0, 0); }
-        return p;
-    }
-
-    static void Clip(string name, int n, Func<float, ProPose> f) { Clips[name] = (Frames.Count, n); for (int i = 0; i < n; i++) Frames.Add(f(i / (float)n)); }
-    static void Still(string name, string s) => Clip(name, 1, _ => ProPose.Of(Stand + s));
-    static float S(float p, float o = 0) => Mathf.Sin(Mathf.Tau * (p + o));
-
-    static void MakeClips()
-    {
-        if (Clips.Count > 0) return;
-        Clip("run", 16, p => Run(p)); Clip("run_b", 16, p => Run(p, 20, "arm_R:-150,0,24 fore_R:-10,0,0")); Clip("walk", 16, p => Walk(p));
-        Clip("walk_down", 16, p => Walk(p, "neck:14,0,0 head:16,0,0 arm_L:-14,0,-33 fore_L:-20,14,0 arm_R:-14,0,33 fore_R:-20,-14,0"));
-        Clip("walk_torch", 16, p => Walk(p, "neck:4,0,0 clav_R:0,2,10 arm_R:10,17,16 fore_R:-45,21,0"));
-        // people waiting: weight on one leg, breathing, a glance
-        Clip("wait_a", 8, p => ProPose.Of(Stand + $"hips:0,4,3 spine:1,0,-3 chest:{1.2f * S(p):0.00},0,-1 neck:12,0,0 head:{14 + 2 * S(p):0.0},{6 * S(p, .2f):0.0},0 thigh_R:-6,0,10 shin_R:10,0,0 arm_L:-6,0,-33 arm_R:-4,0,33"));
-        Clip("wait_b", 8, p => ProPose.Of(Stand + $"hips:0,-6,-3 spine:0,0,3 chest:{1.4f * S(p):0.00},4,0 neck:2,8,0 head:4,{14 + 8 * S(p):0.0},0 arm_L:-26,0,-28 fore_L:-52,34,0 arm_R:-26,0,28 fore_R:-52,-34,0"));
-        Clip("wait_c", 8, p => ProPose.Of(Stand + $"hips:0,0,2 chest:{1.2f * S(p):0.00},0,0 neck:-4,0,0 head:-6,{-12 + 6 * S(p):0.0},0 thigh_L:-3,0,-9 arm_L:4,0,-30 fore_L:-10,40,0 arm_R:4,0,30 fore_R:-10,-40,0"));
-        Clip("umb", 8, p => ProPose.Of(Stand + $"chest:{1.2f * S(p):0.00},0,0 neck:6,0,0 head:6,{5 * S(p, .3f):0.0},0 clav_R:0,6,6 arm_R:{-16 + S(p):0.0},19,13 fore_R:-44,29,0 arm_L:-6,0,-33"));
-        // protest
-        Clip("pump", 12, p => ProPose.Of(Stand + $"hips:-2,{6 * S(p):0.0},0 spine:-4,0,0 chest:{-4 + 6 * S(p):0.0},{-10 * S(p):0.0},0 neck:-8,0,0 head:-10,0,0 clav_L:0,-4,12 arm_L:{24 + 8 * S(p):0.0},-18,-33 fore_L:-51,-36,0 clav_R:0,15,{-24 - 6 * S(p):0.0} arm_R:{-158 + 16 * S(p, .5f):0.0},-14,9 fore_R:{10 - 46 * Mathf.Max(0, S(p, .5f)):0.0},-30,0 thigh_L:-14,0,-7 shin_L:16,0,0"));
-        Clip("pump_b", 12, p => ProPose.Of(Stand + $"hips:2,{-8 * S(p):0.0},0 chest:{4 + 8 * S(p):0.0},{12 * S(p):0.0},0 head:-12,0,0 clav_L:0,0,-12 arm_L:{-146 + 30 * S(p, .5f):0.0},0,-22 fore_L:{-30 - 34 * Mathf.Max(0, S(p, .5f)):0.0},0,0 arm_R:{-120 + 34 * S(p):0.0},0,26 fore_R:-40,0,0 thigh_R:-16,0,8 shin_R:20,0,0"));
-        Clip("shout", 10, p => ProPose.Of(Stand + $"hips:4,0,0 spine:6,0,0 chest:{8 + 5 * S(p):0.0},0,0 neck:-10,0,0 head:{-14 + 4 * S(p):0.0},0,0 arm_L:{-54 + 8 * S(p):0.0},0,-20 fore_L:-60,16,0 arm_R:{-60 - 8 * S(p):0.0},0,20 fore_R:-56,-16,0 thigh_L:-22,0,-7 shin_L:26,0,0 thigh_R:10,0,7"));
-        Clip("push", 10, p => ProPose.Of(Stand + $"hips:12,0,0 spine:10,0,0 chest:{12 + 4 * S(p):0.0},0,0 neck:-18,0,0 head:-14,0,0 clav_L:0,-15,25 arm_L:{-105 + 6 * S(p):0.0},9,-18 fore_L:12,-1,0 clav_R:0,15,-28 arm_R:{-116 - 6 * S(p):0.0},-10,16 fore_R:23,-9,0 thigh_L:-44,0,-7 shin_L:48,0,0 thigh_R:22,0,7 shin_R:14,0,0 foot_R:24,0,0"));
-        Clip("horn", 10, p => ProPose.Of(Stand + $"hips:-4,0,0 spine:-6,0,0 chest:{-8 + 2 * S(p):0.0},0,0 neck:-6,0,0 head:-8,0,0 clav_L:0,-15,28 arm_L:{-150 + 14 * S(p):0.0},18,-5 fore_L:{24 - 14 * S(p):0.0},38,0 clav_R:0,-20,-28 arm_R:-65,22,23 fore_R:-36,68,0 thigh_L:-10,0,-12 shin_L:10,0,0 thigh_R:6,0,12"));
-        // police
-        Clip("shield", 8, p => ProPose.Of(Stand + $"hips:4,-24,0 spine:4,6,0 chest:{5 + 1.2f * S(p):0.0},10,0 neck:2,6,0 head:2,4,0 clav_L:0,-12,-14 arm_L:9,-27,3 fore_L:-40,-25,0 clav_R:0,-2,13 arm_R:28,18,6 fore_R:-49,16,0 thigh_L:-26,0,-8 shin_L:30,0,0 thigh_R:12,0,10 shin_R:14,0,0"));
-        Clip("shield_step", 12, p => Walk(p, "hips:6,-10,0 chest:6,6,0 arm_L:-46,0,-24 fore_L:-58,34,0 arm_R:-20,0,26 fore_R:-50,0,0"));
-        // the press
-        Clip("press_a", 8, p => ProPose.Of(Stand + $"spine:-2,0,0 chest:{-2 + .6f * S(p):0.0},0,0 head:-2,0,0 clav_L:0,20,11 arm_L:-80,-16,-34 fore_L:-31,-51,0 clav_R:0,-20,-11 arm_R:-80,16,34 fore_R:-31,51,0"));
-        Clip("press_b", 8, p => ProPose.Of(Stand + $"spine:-4,0,0 chest:{-6 + .6f * S(p):0.0},4,0 head:-16,0,0 clav_L:0,-15,28 arm_L:-132,30,-31 fore_L:30,-3,0 clav_R:0,12,-28 arm_R:-131,-36,31 fore_R:30,9,0"));
-        Clip("press_c", 8, p => ProPose.Of(Stand + $"hips:10,0,0 chest:{8 + .6f * S(p):0.0},0,0 head:-10,0,0 clav_L:0,2,6 arm_L:-96,-2,-32 fore_L:-23,-49,0 clav_R:0,-2,-6 arm_R:-96,2,32 fore_R:-23,49,0 thigh_L:-52,0,-9 shin_L:62,0,0 thigh_R:-34,0,9 shin_R:58,0,0"));
-        Clip("operate", 8, p => ProPose.Of(Stand + $"hips:4,0,0 chest:{6 + .6f * S(p):0.0},0,0 head:4,0,0 clav_L:0,-15,-2 arm_L:-81,4,-18 fore_L:28,-9,0 clav_R:0,15,2 arm_R:-81,-4,18 fore_R:28,9,0 thigh_L:-10,0,-9 shin_L:12,0,0"));
-        // walkers with something on their mind
-        Clip("lean", 8, p => ProPose.Of(Stand + $"hips:8,0,0 spine:8,0,0 chest:{10 + S(p):0.0},0,0 neck:12,0,0 head:16,0,0 arm_L:-40,0,-26 fore_L:-40,12,0 arm_R:-36,0,26 fore_R:-50,-12,0"));
-    }
-
-    public static ProFolk Get(string name)
-    {
-        MakeClips(); if (All.TryGetValue(name, out var f)) return f; f = new ProFolk(name); f.Bake(Frames); return All[name] = f;
-    }
-    public static void Reset() => All.Clear();
-    public static ProPose FrameOf(string clip) { MakeClips(); return Frames[Clips[clip].start]; }
-
-    /// <summary>INSTANCE_CUSTOM for one person.</summary>
-    public static Color Custom(string clip, float phase, float speed) { MakeClips(); var c = Clips[clip]; return new Color(c.start, c.count, phase, speed); }
-    public static Transform3D[] Solve(Vector3[] j, ProPose p, Vector3 toeTip, Vector3 heel)
-    {
-        var m = new Transform3D[N];
-        for (int i = 0; i < N; i++)
-        {
-            var r = p.R[i] * (Mathf.Pi / 180f); var b = Basis.FromEuler(r, EulerOrder.Yxz); int q = Parent[i];
-            if (q < 0) { m[i] = new Transform3D(b, j[i] + p.Root - b * j[i]); continue; }
-            var pt = m[q] * j[i]; var acc = m[q].Basis * b; m[i] = new Transform3D(acc, pt - acc * j[i]);
-        }
-        if (p.Feet)
-        {
-            float lo = 1e9f; foreach (int s in new[] { 0, 8 }) { lo = Mathf.Min(lo, (m[12 + s] * new Vector3(j[12 + s].X, 0, toeTip.Z)).Y); lo = Mathf.Min(lo, (m[11 + s] * new Vector3(j[11 + s].X, 0, heel.Z)).Y); lo = Mathf.Min(lo, (m[11 + s] * new Vector3(j[11 + s].X, 0, j[12 + s].Z)).Y); }
-            for (int i = 0; i < N; i++) m[i].Origin += new Vector3(0, p.Lift - lo, 0);
-        }
+        var g = new Basis[N]; var o = new Vector3[N]; var m = new Transform3D[N];
+        for (int i = 0; i < N; i++) { int q = Parent[i]; if (q < 0) { g[i] = new Basis(p.Q[i]); o[i] = j[i] + p.Root * j[i].Y + new Vector3(0, lift, 0); } else { g[i] = g[q] * new Basis(p.Q[i]); o[i] = o[q] + g[q] * (j[i] - j[q]); } m[i] = new Transform3D(g[i], o[i] - g[i] * j[i]); }
         return m;
     }
+    static Quaternion Turn(Vector3 a, Vector3 b) { a = a.Normalized(); b = b.Normalized(); return a.Dot(b) < -0.9999f ? new Quaternion(Mathf.Abs(a.Y) < 0.9f ? a.Cross(Vector3.Up).Normalized() : a.Cross(Vector3.Right).Normalized(), Mathf.Pi) : new Quaternion(a, b); }
+    /// <summary>Bends one arm so that the wrist comes to a point. elbow: the side the elbow points to. fingers and back: where the fingers and the back of the hand look, or nothing to leave the hand as it is.</summary>
+    public static ProPose Reach(Vector3[] j, ProPose p, float lift, string side, Vector3 wrist, Vector3 elbow, Vector3? fingers = null, Vector3? back = null)
+    {
+        p = p.Copy(); var m = Solve(j, p, lift); int c = Index["clav_" + side], a = Index["arm_" + side], f = Index["fore_" + side], h = Index["hand_" + side], at = Index["armt_" + side], ft = Index["foret_" + side]; Vector3 up = j[f] - j[a], lo = j[h] - j[f], s = m[a] * j[a]; float u = up.Length(), l = lo.Length();
+        var d = wrist - s; float r = Mathf.Min(d.Length(), (u + l) * 0.985f); d = d.Normalized(); var side_ = (elbow - d * elbow.Dot(d)).Normalized(); float k = (u * u + r * r - l * l) / (2 * r), q = Mathf.Sqrt(Mathf.Max(0, u * u - k * k)); var e = s + d * k + side_ * q; var w = s + d * r;
+        Quaternion G(int i) => m[i].Basis.GetRotationQuaternion(); Quaternion ga = Turn(G(a) * up, e - s) * G(a), gf = Turn(ga * (G(a).Inverse() * G(f)) * lo, w - e) * (ga * (G(a).Inverse() * G(f))), gh = gf * p.Q[h];
+        if (fingers is { } fd && back is { } bk) { var y0 = lo.Normalized(); float sg = side == "L" ? 1 : -1; var b0 = new Vector3(sg * 0.906f, 0, 0.42f); b0 = (b0 - y0 * b0.Dot(y0)).Normalized(); var y1 = fd.Normalized(); var b1 = (bk - y1 * bk.Dot(y1)).Normalized(); gh = (new Basis(y1.Cross(b1), y1, b1) * new Basis(y0.Cross(b0), y0, b0).Transposed()).GetRotationQuaternion(); }
+        p.Q[a] = (G(c).Inverse() * ga).Normalized(); p.Q[at] = p.Q[a]; p.Q[f] = (ga.Inverse() * gf).Normalized(); p.Q[h] = (gf.Inverse() * gh).Normalized(); var ax = lo.Normalized(); var rel = p.Q[h]; float tw = 2 * Mathf.Atan2(new Vector3(rel.X, rel.Y, rel.Z).Dot(ax), rel.W); tw = Mathf.Wrap(tw, -Mathf.Pi, Mathf.Pi); p.Q[ft] = new Quaternion(ax, tw * 0.5f); return p;
+    }
+    /// <summary>The lowest point of the feet in a pose, for soles that lie "sole" under the bare foot.</summary>
+    static float Low(Vector3[] j, ProPose p)
+    {
+        var m = Solve(j, p, 0); float lo = 1e9f;
+        foreach (int s in new[] { 0, 8 }) { lo = Mathf.Min(lo, (m[12 + s] * new Vector3(j[12 + s].X, 0, j[12 + s].Z + 0.085f)).Y); lo = Mathf.Min(lo, (m[11 + s] * new Vector3(j[11 + s].X, 0, j[11 + s].Z - 0.045f)).Y); lo = Mathf.Min(lo, (m[11 + s] * new Vector3(j[11 + s].X, 0, j[12 + s].Z)).Y); }
+        return lo;
+    }
+    /// <summary>The middle of a closed hand, from the wrist: along the fingers and towards the palm.</summary>
+    public static Vector3 Fist(Vector3[] j, string side) { float sg = side == "L" ? 1 : -1; return (j[Index["hand_" + side]] - j[Index["fore_" + side]]).Normalized() * 0.078f - new Vector3(sg * 0.906f, 0, 0.42f) * 0.028f; }
+    /// <summary>How far to raise a body so that over a whole clip its soles just reach the floor. Flight stays flight.</summary>
+    public static float Lift(Vector3[] j, float sole, ProMove m) { var l = new List<float>(); for (int f = 0; f < m.N; f += Math.Max(1, m.N / 40)) l.Add(Low(j, m.At(f / m.Fps))); l.Sort(); return sole - l[l.Count / 8]; }
 }
 
 /// <summary>One dressed body, ready to be drawn hundreds of times with its own movement each time.</summary>
 internal sealed class ProFolk
 {
-    public readonly ArrayMesh Mesh = new(); public readonly Vector3[] J = new Vector3[ProPeople.N]; public ImageTexture? Bones; readonly string _name;
+    public readonly ArrayMesh Mesh = new(); public readonly Vector3[] J = new Vector3[ProPeople.N]; public ImageTexture? Bones; public readonly float Sole;
     public ProFolk(string name)
     {
-        _name = name; var ps = Keep.Load<PackedScene>($"res://assets/models/prologue/{name}.glb"); if (ps == null) { GD.PushWarning($"[prologue] missing person {name}"); return; }
-        var root = ps.Instantiate(); var sk = root.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().First(); for (int i = 0; i < ProPeople.N; i++) J[i] = sk.GetBoneGlobalRest(sk.FindBone(ProPeople.Names[i])).Origin;
+        var ps = Keep.Load<PackedScene>($"res://assets/models/prologue/{name}.glb"); if (ps == null) { GD.PushWarning($"[prologue] missing person {name}"); return; }
+        var root = ps.Instantiate(); var sk = root.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().First(); for (int i = 0; i < ProPeople.N; i++) J[i] = sk.GetBoneGlobalRest(sk.FindBone(ProPeople.Names[i])).Origin; var im = new ImporterMesh(); float low = 0;
         foreach (var mi in root.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
         {
             var map = new int[mi.Skin.GetBindCount()]; for (int i = 0; i < map.Length; i++) { var bn = mi.Skin.GetBindName(i).ToString(); if (bn == "") bn = sk.GetBoneName(mi.Skin.GetBindBone(i)); map[i] = ProPeople.Index[bn]; }
             for (int s = 0; s < mi.Mesh.GetSurfaceCount(); s++)
             {
-                var a = mi.Mesh.SurfaceGetArrays(s); var v = a[(int)Godot.Mesh.ArrayType.Vertex].AsVector3Array(); var bo = a[(int)Godot.Mesh.ArrayType.Bones].AsInt32Array(); var we = a[(int)Godot.Mesh.ArrayType.Weights].AsFloat32Array(); int k = bo.Length / v.Length;
+                var a = mi.Mesh.SurfaceGetArrays(s); var v = a[(int)Godot.Mesh.ArrayType.Vertex].AsVector3Array(); var bo = a[(int)Godot.Mesh.ArrayType.Bones].AsInt32Array(); var we = a[(int)Godot.Mesh.ArrayType.Weights].AsFloat32Array(); int k = bo.Length / v.Length; foreach (var p in v) low = Mathf.Min(low, p.Y);
                 var ci = new float[v.Length * 4]; var cw = new float[v.Length * 4]; for (int i = 0; i < v.Length; i++) for (int q = 0; q < 4; q++) { ci[i * 4 + q] = map[bo[i * k + q]]; cw[i * 4 + q] = we[i * k + q]; }
                 var o = new Godot.Collections.Array(); o.Resize((int)Godot.Mesh.ArrayType.Max); foreach (var t in new[] { Godot.Mesh.ArrayType.Vertex, Godot.Mesh.ArrayType.Normal, Godot.Mesh.ArrayType.Color, Godot.Mesh.ArrayType.Index }) o[(int)t] = a[(int)t];
                 o[(int)Godot.Mesh.ArrayType.Custom0] = ci; o[(int)Godot.Mesh.ArrayType.Custom1] = cw; long f = ((long)Godot.Mesh.ArrayCustomFormat.RgbaFloat << (int)Godot.Mesh.ArrayFormat.FormatCustom0Shift) | ((long)Godot.Mesh.ArrayCustomFormat.RgbaFloat << (int)Godot.Mesh.ArrayFormat.FormatCustom1Shift);
-                Mesh.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, o, null, null, (Godot.Mesh.ArrayFormat)f);
+                im.AddSurface(Godot.Mesh.PrimitiveType.Triangles, o, null, null, null, "", (ulong)f);
             }
         }
-        root.QueueFree();
+        root.QueueFree(); im.GenerateLods(60, -1, new Godot.Collections.Array()); im.GetMesh(Mesh); Sole = -low; Mesh.CustomAabb = new Aabb(new Vector3(-1.1f, -0.1f, -1.1f), new Vector3(2.2f, 2.5f, 2.2f));
     }
-    public void Bake(List<ProPose> frames)
+    public void Bake()
     {
-        int w = ProPeople.N * 3; var d = new float[w * frames.Count * 4]; var toe = J[12] + new Vector3(0, 0, 0.09f); var heel = J[11] + new Vector3(0, 0, -0.05f);
-        for (int f = 0; f < frames.Count; f++)
+        int w = ProPeople.N * 3, n = Math.Max(1, ProPeople.Moves.Values.Sum(m => m.N)); var d = new float[w * n * 4];
+        foreach (var c in ProPeople.Moves.Values)
         {
-            var m = ProPeople.Solve(J, frames[f], toe, heel);
-            for (int b = 0; b < ProPeople.N; b++) { var t = m[b]; int o = (f * w + b * 3) * 4; for (int r = 0; r < 3; r++) { d[o + r * 4] = t.Basis.X[r]; d[o + r * 4 + 1] = t.Basis.Y[r]; d[o + r * 4 + 2] = t.Basis.Z[r]; d[o + r * 4 + 3] = t.Origin[r]; } }
+            float lift = ProPeople.Lift(J, Sole, c);
+            for (int f = 0; f < c.N; f++) { var m = ProPeople.Solve(J, c.At(f / c.Fps), lift); for (int b = 0; b < ProPeople.N; b++) { var t = m[b]; int o = ((c.Start + f) * w + b * 3) * 4; for (int r = 0; r < 3; r++) { d[o + r * 4] = t.Basis.X[r]; d[o + r * 4 + 1] = t.Basis.Y[r]; d[o + r * 4 + 2] = t.Basis.Z[r]; d[o + r * 4 + 3] = t.Origin[r]; } } }
         }
-        var bytes = new byte[d.Length * 4]; Buffer.BlockCopy(d, 0, bytes, 0, bytes.Length); Bones = ImageTexture.CreateFromImage(Image.CreateFromData(w, frames.Count, false, Image.Format.Rgbaf, bytes));
+        var bytes = new byte[d.Length * 4]; Buffer.BlockCopy(d, 0, bytes, 0, bytes.Length); Bones = ImageTexture.CreateFromImage(Image.CreateFromData(w, n, false, Image.Format.Rgbaf, bytes));
     }
-    /// <summary>Where a joint is on the first frame of a clip, for putting things in people's hands.</summary>
-    public Vector3 Where(string clip, string joint) { var m = ProPeople.Solve(J, ProPeople.FrameOf(clip), J[12] + new Vector3(0, 0, .09f), J[11] + new Vector3(0, 0, -.05f)); int i = ProPeople.Index[joint]; return m[i] * J[i]; }
+    /// <summary>How a joint sits at a moment of a clip, for putting things in people's hands. Turned with the joint, at the joint.</summary>
+    public Transform3D Where(string clip, string joint, double s = 0) { var c = ProPeople.Move(clip); int i = ProPeople.Index[joint]; var m = ProPeople.Solve(J, c.At(s), ProPeople.Lift(J, Sole, c))[i]; return new Transform3D(m.Basis, m * J[i]); }
+    public Vector3 Fist(string clip, string side, double s = 0) { var h = Where(clip, "hand_" + side, s); return h.Origin + h.Basis * ProPeople.Fist(J, side); }
+    /// <summary>Metres a second at which the clip's feet stand still on the ground.</summary>
+    public float Pace(string clip) { var c = ProPeople.Move(clip); return c.Stride.Z * J[0].Y / c.Seconds; }
     public ShaderMaterial Dress(params (string, Variant)[] p) { var m = PKit.Shade("crowd", p); if (Bones != null) m.SetShaderParameter("bones", Bones); return m; }
 }
 
-/// <summary>A lead: full skeleton, real hair, posed by the edit.</summary>
+/// <summary>A lead: full skeleton, real hair, moved by the edit.</summary>
 internal sealed partial class ProLead : Node3D
 {
-    Skeleton3D? _sk; readonly Vector3[] _j = new Vector3[ProPeople.N]; readonly int[] _b = new int[ProPeople.N]; readonly Basis[] _g = new Basis[ProPeople.N]; public ShaderMaterial Body = null!, Hair = null!;
-    public ProLead(string name, Color cloth, Color legs, Color through)
+    Skeleton3D? _sk; readonly Vector3[] _j = new Vector3[ProPeople.N]; readonly int[] _b = new int[ProPeople.N]; readonly Basis[] _g = new Basis[ProPeople.N]; public ShaderMaterial Body = null!, Hair = null!; float _sole; readonly Dictionary<string, float> _lift = new();
+    public ProLead(string name, params (string, Variant)[] p)
     {
-        Body = PKit.Shade("figure", ("cloth", cloth), ("legs", legs)); Hair = PKit.Shade("hair", ("through", through));
-        var ps = Keep.Load<PackedScene>($"res://assets/models/prologue/{name}.glb"); if (ps == null) return; var root = ps.Instantiate<Node3D>(); AddChild(root); _sk = root.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().First();
+        Body = PKit.Shade("figure", p); Hair = PKit.Shade("hair");
+        var ps = Keep.Load<PackedScene>($"res://assets/models/prologue/{name}.glb"); if (ps == null) { GD.PushWarning($"[prologue] missing person {name}"); return; } var root = ps.Instantiate<Node3D>(); AddChild(root); _sk = root.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().First();
         for (int i = 0; i < ProPeople.N; i++) { _b[i] = _sk.FindBone(ProPeople.Names[i]); var r = _sk.GetBoneGlobalRest(_b[i]); _j[i] = r.Origin; _g[i] = r.Basis; }
-        foreach (var mi in root.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()) { mi.MaterialOverride = mi.Name.ToString().StartsWith("hair") && mi.Name != "hair" ? Hair : Body; mi.ExtraCullMargin = 1; }
+        foreach (var mi in root.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()) { mi.MaterialOverride = mi.Name.ToString().StartsWith("hair") ? Hair : Body; mi.ExtraCullMargin = 1; if (!mi.Name.ToString().StartsWith("hair")) _sole = Mathf.Max(_sole, -mi.Mesh.GetAabb().Position.Y); }
     }
-    public Vector3 Joint(string n, ProPose p) => ProPeople.Solve(_j, p, _j[12] + new Vector3(0, 0, .09f), _j[11] + new Vector3(0, 0, -.05f))[ProPeople.Index[n]] * _j[ProPeople.Index[n]];
-    public void Take(ProPose p)
+    float Lift(ProMove m) => _lift.TryGetValue(m.Name, out var l) ? l : _lift[m.Name] = ProPeople.Lift(_j, _sole, m);
+    /// <summary>Where a joint is at a moment of a clip, in the lead's own space.</summary>
+    public Transform3D Joint(string n, string clip, double s) { var c = ProPeople.Move(clip); int i = ProPeople.Index[n]; var m = ProPeople.Solve(_j, c.At(s), Lift(c))[i]; return new Transform3D(m.Basis, m * _j[i]); }
+    public Vector3 Fist(string side, string clip, double s) { var h = Joint("hand_" + side, clip, s); return h.Origin + h.Basis * ProPeople.Fist(_j, side); }
+    /// <summary>Carries a point or a thing that was placed on the body at ease along with one of its joints.</summary>
+    public Transform3D Carry(string n, string clip, double s) { var c = ProPeople.Move(clip); return ProPeople.Solve(_j, c.At(s), Lift(c))[ProPeople.Index[n]]; }
+    public Vector3 Rest(string n) => _j[ProPeople.Index[n]];
+    public float Pace(string clip) { var c = ProPeople.Move(clip); return c.Stride.Z * _j[0].Y / c.Seconds; }
+    /// <summary>Plays a clip from a moment of it. more: small turns on top, in degrees.</summary>
+    public void Play(string clip, double s, string more = "", float k = 1) { var c = ProPeople.Move(clip); var p = c.At(s); Take(more == "" ? p : p.With(more, k), Lift(c)); }
+    public ProPose Reach(ProPose p, float lift, string side, Vector3 wrist, Vector3 elbow, Vector3? fingers = null, Vector3? back = null) => ProPeople.Reach(_j, p, lift, side, wrist, elbow, fingers, back);
+    /// <summary>Sole on the floor for a pose that was made by hand.</summary>
+    public float Sole => _sole;
+    public void Take(ProPose p, float lift)
     {
-        if (_sk == null) return; var m = ProPeople.Solve(_j, p, _j[12] + new Vector3(0, 0, .09f), _j[11] + new Vector3(0, 0, -.05f));
+        if (_sk == null) return; var m = ProPeople.Solve(_j, p, lift);
         for (int i = 0; i < ProPeople.N; i++) { var g = new Transform3D(m[i].Basis * _g[i], m[i] * _j[i]); int q = ProPeople.Parent[i]; var l = q < 0 ? g : new Transform3D(m[q].Basis * _g[q], m[q] * _j[q]).AffineInverse() * g; _sk.SetBonePosePosition(_b[i], l.Origin); _sk.SetBonePoseRotation(_b[i], l.Basis.GetRotationQuaternion()); }
     }
 }

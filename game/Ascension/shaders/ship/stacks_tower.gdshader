@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_schlick_ggx, cull_back;
 // Metal of the towers and walls. Lit by the haze above and by its own windows (baked into the model), so it needs no lamps; real lamps add to it.
-// COLOR r = shade, g = wear on edges, b = random per part, a = light of the windows (square root). UV.x = which metal.
+// COLOR r = shade, g = wear on edges, b = random per part, a = light of the windows (square root). UV.x = which metal, UV.y = 1 where fine upright lines belong.
 #include "res://shaders/ship/stacks_haze.gdshaderinc"
 uniform sampler2D tex_masks : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_scratch_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -30,7 +30,7 @@ void fragment() {
 	if (d < 16.0) { vec2 b = (texture(tex_scratch_n, q * 1.15).xy * 2.0 - 1.0) * 0.16 * (1.0 - smoothstep(8.0, 16.0, d)); vec3 tw = normalize(cross(vec3(0.0, 1.0, 0.0), n) + vec3(1e-4, 0.0, 0.0)); n = normalize(n + tw * b.x + cross(n, tw) * b.y); }
 
 	// fine upright lines: conduits and seams too small to model, some flat covers between them. They fade before they can shimmer
-	if (abs(l.y) < 0.35 && k < 3) {
+	if (UV.y > 0.5 && abs(l.y) < 0.35) {
 		float amp = 0.0, tilt = 0.0, groove = 1.0; vec2 sz = vec2(4.6, 13.0);
 		for (int i = 0; i < 2; i++) {
 			float u = q.x * (i == 0 ? sz.x : sz.y) + float(i) * 0.37, id = floor(u), f = fract(u) - 0.5; float fade = 1.0 - smoothstep(0.18, 0.55, fwidth(u)); float kind = hz1(id * 1.7 + floor(lp.y / 4.0) * 5.0 + float(i) * 9.0);

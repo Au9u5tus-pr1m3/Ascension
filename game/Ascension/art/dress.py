@@ -82,26 +82,28 @@ class Route:
         q = s0
         while high and q < s1 - .3:
             L = min(g.uniform(1.1, 2.6), s1 - q)
-            if g.random() < .86 * dens and not s.blocked(side, q, q + L, 2, 3.2): s.housing(side, q + L / 2, L - .05, s.HIGH[g.integers(2)], g.choice(mats), x=g.uniform(-.02, .16))
+            if g.random() < .86 * dens and not s.blocked(side, q, q + L, 2, 3.2): s.housing(side, q + L / 2, L - .05, s.HIGH[g.integers(2)], g.choice(mats), x=g.uniform(-.02, .16)); [m.add(rail([s.at(q + L * k, side * (s.w / 2 + .85), 2.62), s.at(q + L * k, side * (s.w / 2 + 1.44), 2.62)], .09, .16, .014, 0), 'graphite', rnd=.5) for k in (.2, .8)]      # its brackets
             q += L
         if deep:
             for k in range(int(7 * dens)):
                 x, y, r = g.uniform(.75, 1.5), g.uniform(.4, 3.5), g.choice([.025, .035, .05, .08, .13]); a, b = sorted(g.uniform(s0, s1, 2)); b = max(b, a + 1.2)
-                if b < s1 and not s.blocked(side, a, b, y - .15, y + .15): m.add(tube(s.line(a, b, side * (s.w / 2 + x), y), r, 14, 0), g.choice(['dark', 'graphite', 'steel', 'brass', 'foil'], p=[.3, .25, .2, .15, .1]))
+                if b < s1 and not s.blocked(side, a, b, y - .15, y + .15): m.add(tube([s.at(a, side * (s.w / 2 + 1.46), y)] + s.line(a, b, side * (s.w / 2 + x), y) + [s.at(b, side * (s.w / 2 + 1.46), y)], r, 14, min(r * 2.4, (1.46 - x) * .8)), g.choice(['dark', 'graphite', 'steel', 'brass', 'foil'], p=[.3, .25, .2, .15, .1]))
             for z in np.arange(s0, s1, 1.0):
-                if not s.blocked(side, z, z + 1, .3, 3.4): m.add(plate(1.02, 3.9, .1, .06, .012), 'dark', s.at(z + .5, side * (s.w / 2 + 1.45), 1.7), rot=(0, s.yaw(z + .5) + (-90 if side > 0 else 90), 0))
+                if not s.blocked(side, z, z + 1, .3, 3.4): m.add(plate(1.32, 4.1, .1, .06, .012), 'dark', s.at(z + .5, side * (s.w / 2 + 1.45), 1.75), rot=(0, s.yaw(z + .5) + (-90 if side > 0 else 90), 0))
     def _nook(s, side, a, b, top):
         """The gap above a low housing: pipes, junction blocks, small pistons."""
         m, g, hw = s.m, s.m.rng, s.w / 2; L = b - a; k = g.integers(0, 4); X = lambda q, x, y: s.at(q, side * (hw + x), y)
         if s.blocked(side, a, b, top, 2.0): return
         if k == 0:
-            for i in range(g.integers(2, 5)): x = .5 + i * .075; j = a + L * g.uniform(.25, .75); y0 = top + .12 + i * .09; m.pipe([X(a + .03, x, y0), X(j, x, y0), X(j + .001, x, y0 + .45 + i * .05), X(b - .03, x, y0 + .45 + i * .05)], .022, g.choice(['steel', 'brass', 'copper']), .07, 1)
+            for i in range(g.integers(2, 5)): x = .5 + i * .075; j = a + L * g.uniform(.25, .75); y0 = top + .12 + i * .09; m.pipe([X(a + .03, 1.44, y0), X(a + .03, x, y0), X(j, x, y0), X(j + .001, x, y0 + .45 + i * .05), X(b - .03, x, y0 + .45 + i * .05), X(b - .03, 1.44, y0 + .45 + i * .05)], .022, g.choice(['steel', 'brass', 'copper']), .07, 1)
         elif k == 1:
             for i in range(max(1, int(L / .55))): q = a + (i + .5) * L / max(1, int(L / .55)); m.piston(X(q, .42, top - .02), X(q + .05, .62, 2.15), .055)
+            m.add(rail([X(a + .05, .62, 2.20), X(b - .02, .62, 2.20)], .13, .11, .014, 0), 'graphite', rnd=.4)         # the beam they push against, held to the wall
+            for q in (a + .12, b - .10): m.add(rail([X(q, .62, 2.23), X(q, 1.44, 2.44)], .08, .08, .012, 0), 'graphite', rnd=.6); m.add(rail([X(q, .70, 2.16), X(q, 1.44, 1.74)], .05, .05, .010, 0), 'steel', rnd=.6)
         elif k == 2:
-            for i in range(g.integers(1, 3)): q = a + L * (i + .5) / 2; w, h = g.uniform(.28, .44), g.uniform(.3, .55); m.add(prism(octo(w, h, .05), .26, .014, 3), g.choice(['pale', 'graphite']), X(q, .55, top + h / 2), rot=(0, s.yaw(q) + (-90 if side > 0 else 90), 0)); m.pipe([X(q, .55, top + h - .02), X(q, .55, top + h + .2), X(q, .9, top + h + .3)], .028, 'brass', .08)
+            for i in range(g.integers(1, 3)): q = a + L * (i + .5) / 2; w, h = g.uniform(.28, .44), g.uniform(.3, .55); m.add(prism(octo(w, h, .05), .26, .014, 3), g.choice(['pale', 'graphite']), X(q, .55, top + h / 2), rot=(0, s.yaw(q) + (-90 if side > 0 else 90), 0)); m.pipe([X(q, .55, top + h - .02), X(q, .55, top + h + .2), X(q, .9, top + h + .3), X(q, 1.44, top + h + .3)], .028, 'brass', .08)
         else:
-            q = (a + b) / 2; m.add(lathe([(0, 0), (.16, 0), (.17, .05), (.17, .42), (.12, .52), (.05, .54), (.05, .62), (0, .62)], 30, .012), 'pale', X(q, .52, top)); m.add(band(.18, .02, .04, 30, .006), 'steel', X(q, .52, top + .12)); m.pipe([X(q, .52, top + .6), X(q, .52, top + .8), X(q + .3, .8, top + .85)], .03, 'brass', .09)
+            q = (a + b) / 2; m.add(lathe([(0, 0), (.16, 0), (.17, .05), (.17, .42), (.12, .52), (.05, .54), (.05, .62), (0, .62)], 30, .012), 'pale', X(q, .52, top)); m.add(band(.18, .02, .04, 30, .006), 'steel', X(q, .52, top + .12)); m.pipe([X(q, .52, top + .6), X(q, .52, top + .8), X(q + .3, .8, top + .85), X(q + .3, 1.44, top + .85)], .03, 'brass', .09)
     def frames(s, step=3.6, s0=1.8, s1=None, mat='graphite'):
         """Faceted hull frames arching over the path."""
         m, s1, g = s.m, s1 or s.L, s.m.rng
@@ -113,6 +115,8 @@ class Route:
         """Ducts, trays and cables above, mostly lost in the dark."""
         m, g, s1 = s.m, s.m.rng, s1 or s.L
         for k in range(n):
-            x, y = g.uniform(-1, 1), g.uniform(2.75, 3.3); r = g.choice([.04, .06, .1, .16]); a = g.uniform(s0, s0 + (s1 - s0) * .3); b = g.uniform(a + (s1 - s0) * .4, s1); m.add(tube(s.line(a, b, x, y), r, 16, 0), g.choice(['dark', 'graphite', 'foil', 'steel', 'brass']))
-        for k in range(4): a = g.uniform(s0, s1 - 2.5); m.add(tube(hang(s.at(a, g.uniform(-.7, .7), 3.0), s.at(a + g.uniform(1.5, 3), g.uniform(-.7, .7), 3.05), g.uniform(.1, .35)), .012, 7, 0), 'rubber')
-        for q in np.arange(s0 + .5, s1, 1.0): m.add(plate(3.6, 1.02, .08, .05, .012), 'dark', s.at(q, 0, 3.75), rot=(90, 0, 0) if False else (90, s.yaw(q), 0))
+            x, y = g.uniform(-1, 1), g.uniform(2.75, 3.3); r = g.choice([.04, .06, .1, .16]); a = g.uniform(s0, s0 + (s1 - s0) * .3); b = g.uniform(a + (s1 - s0) * .4, s1); a, b = 0 if s0 < .6 else s0, s.L if s1 > s.L - .6 else s1; m.add(tube(s.line(a, b, x, y), r, 16, 0), g.choice(['dark', 'graphite', 'foil', 'steel', 'brass']))
+        for k in range(4):
+            a = g.uniform(s0, s1 - 2.5); h = hang(s.at(a, g.uniform(-.7, .7), 3.0), s.at(a + g.uniform(1.5, 3), g.uniform(-.7, .7), 3.05), g.uniform(.1, .35)); m.add(tube(h, .012, 7, 0), 'rubber')
+            for q in (h[0], h[-1]): m.add(tube([q - [0, .02, 0], q + [0, .74, 0]], .010, 7, 0), 'steel', rnd=.5); m.add(rbox(.045, .035, .045, .006), 'gun', q, rnd=.5)          # hung from the roof
+        for q in np.arange(s0 + .5, s1, 1.0): m.add(plate(3.6, 1.14, .08, .05, .012), 'dark', s.at(q, 0, 3.75), rot=(90, 0, 0) if False else (90, s.yaw(q), 0))

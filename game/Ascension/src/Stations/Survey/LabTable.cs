@@ -13,6 +13,8 @@ public partial class LabTable : Node3D
 {
     public static readonly float[] JarAz = { -28, -14, 0, 14, 28 }, LensAz = { -72, -62, -52, -42 }, CraftAz = { 43, 54, 65, 76 }; public const float DaysAz = -92, FuelAz = 95, Rim = 1.262f, StandAt = 1.56f, GlobeY = 1.73f;
     static readonly string[] WantSign = { "WantWater", "WantLight", "WantHeat", "WantDepth", "WantDark" };
+    /// <summary>The layer of everything here that may throw a shadow in the light of the little star, so that star need not draw the whole hall.</summary>
+    public const uint Casts = 1u << 18;
     public LabGlobe Globe { get; private set; } = null!;
     readonly Dictionary<string, Node3D> _part = new(); readonly Dictionary<string, Transform3D> _mark = new(); float _t; Node3D? _star; Vector3 _starAt; OmniLight3D _starLight = null!; MeshInstance3D _flare = null!;
     /// <summary>Everything the table can do by itself runs at this rate: 0 asleep, 1 awake.</summary>
@@ -50,11 +52,11 @@ public partial class LabTable : Node3D
         {
             var j = Jars[i] = new Jar { At = M($"jar_{i + 1}", P(1.022f, JarAz[i], 0.966f)).Origin, Bell = Part($"mv_jar_{i + 1}"), Ring = (Part($"glow_jar_{i + 1}") as MeshInstance3D)! }; j.Sign = Signs.Make(WantSign[i], 0.098f); AddChild(j.Sign); j.Sign.Position = j.At + new Vector3(0, 0.080f, 0); j.Base = Signs.Make(WantSign[i], 0.074f, false); AddChild(j.Base); j.Base.Transform = new Transform3D((new Basis(Vector3.Up, Mathf.DegToRad(JarAz[i] + 90)) * new Basis(Vector3.Right, -Mathf.Pi / 2)).Scaled(Vector3.One * 0.074f), j.At + new Vector3(0, -0.0035f, 0));
         }
-        for (int i = 0; i < 4; i++) { var l = Lenses[i] = new Lens { At = M($"lens_{i + 1}", new Transform3D(Basis.Identity, P(1.022f, LensAz[i], 0.97f))), Knob = Part($"mv_lens_{i + 1}"), Ring = Part($"glow_lens_{i + 1}") as MeshInstance3D }; l.Sign = Signs.Make(((Scan)i).ToString(), 0.074f, false); AddChild(l.Sign); l.Sign.Transform = l.At * Transform3D.Identity.Scaled(Vector3.One * 0.074f); }
+        for (int i = 0; i < 4; i++) { var l = Lenses[i] = new Lens { At = M($"lens_{i + 1}", new Transform3D(Basis.Identity, P(1.022f, LensAz[i], 0.97f))), Knob = Part($"mv_lens_{i + 1}"), Ring = Part($"glow_lens_{i + 1}") as MeshInstance3D }; l.Sign = Signs.Make(((Scan)i).ToString(), 0.074f, false); AddChild(l.Sign); l.Sign.Transform = l.At * new Transform3D(new Basis(Vector3.Back, -Mathf.DegToRad(LensAz[i])).Scaled(Vector3.One * 0.074f), Vector3.Zero); }
         for (int i = 0; i < 4; i++) Cradles[i] = new Cradle { At = M($"cradle_{i + 1}", new Transform3D(Basis.Identity, P(1.018f, CraftAz[i], 0.97f))), Ring = Part($"glow_craft_{i + 1}") as MeshInstance3D };
         Fit(Days, "days", 1, "Hours", DaysAz); Fit(Fuel, "fuel", 0, "Tank", FuelAz); Fuel.Keep = (float)Stores.ReturnFuel / 100f;
         // the little star
-        _star = Part("mv_star"); _starAt = M("star", new Transform3D(Basis.Identity, P(1.017f, 56.5f, 2.205f))).Origin; _starLight = new OmniLight3D { Name = "Star", LightColor = new Color("#ffd3a0"), LightEnergy = 2.3f, OmniRange = 5.5f, OmniAttenuation = 1.25f, LightSize = 0.012f, ShadowEnabled = true, ShadowBias = 0.02f, ShadowNormalBias = 0.6f, LightVolumetricFogEnergy = 0.35f, LightSpecular = 0.7f }; AddChild(_starLight);
+        _star = Part("mv_star"); _starAt = M("star", new Transform3D(Basis.Identity, P(1.017f, 56.5f, 2.205f))).Origin; _starLight = new OmniLight3D { Name = "Star", LightColor = new Color("#ffd3a0"), LightEnergy = 2.3f, OmniRange = 5.5f, OmniAttenuation = 1.25f, LightSize = 0.012f, ShadowEnabled = true, OmniShadowMode = OmniLight3D.ShadowMode.DualParaboloid, ShadowCasterMask = Casts | NoahBody.Seen, ShadowBias = 0.02f, ShadowNormalBias = 0.6f, LightVolumetricFogEnergy = 0.35f, LightSpecular = 0.7f }; AddChild(_starLight);
         _flare = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One }, Scale = Vector3.One * 0.42f, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, MaterialOverride = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/lab/flare.gdshader"), RenderPriority = 12 } }; AddChild(_flare);
     }
 
@@ -67,7 +69,7 @@ public partial class LabTable : Node3D
         if (n is MeshInstance3D { Mesh: { } mesh } mi)
         {
             for (int i = 0; i < mesh.GetSurfaceCount(); i++) { var name = mesh.SurfaceGetMaterial(i)?.ResourceName ?? ""; if (name is "mirror" or "store") continue; mi.SetSurfaceOverrideMaterial(i, Mats.Get(name == "glow_star" ? "glow_white" : name == "" ? "graphite" : name)); }
-            mi.GIMode = GeometryInstance3D.GIModeEnum.Disabled; var q = n.Name.ToString(); if (q.StartsWith("glow_") || q.StartsWith("glass_") || q.StartsWith("mv_jar")) mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+            mi.GIMode = GeometryInstance3D.GIModeEnum.Disabled; mi.Layers |= Casts; var q = n.Name.ToString(); if (q.StartsWith("f_") || q.StartsWith("glow_") || q.StartsWith("glass_") || q.StartsWith("mv_jar")) mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         }
         foreach (var c in n.GetChildren()) Index(c);
     }
@@ -77,6 +79,8 @@ public partial class LabTable : Node3D
         s.Foot = M("store_" + name, P(1.022f, az, 1.0f)).Origin; s.Sign = Signs.Make(sign, 0.085f); AddChild(s.Sign); s.Sign.Position = s.Foot + new Vector3(0, s.Tall + 0.115f, 0);
     }
 
+    /// <summary>Where a craft stands in its cradle: upright, its bow half turned to the eye.</summary>
+    public Transform3D Berth(int i) => new(new Basis(Vector3.Up, Mathf.DegToRad(52)), Cradles[i].At.Origin + new Vector3(0, 0.003f, 0));
     static readonly Color Life = new("#a5d65c");
     /// <summary>Put a living thing in one of the five places, or take it away.</summary>
     public void Settle(int i, LifePiece? p)
@@ -91,7 +95,7 @@ public partial class LabTable : Node3D
         if (_star != null) _star.Rotation = new Vector3(0, -Mathf.DegToRad(Swing), 0); var at = new Basis(Vector3.Up, -Mathf.DegToRad(Swing)) * _starAt; _starLight.Position = at; _flare.Position = at; var to = (at - new Vector3(0, GlobeY, 0)).Normalized(); Globe.Star = (GlobalBasis * to).Normalized();
         foreach (var j in Jars)
         {
-            j.Level = Mathf.Lerp(j.Level, j.Want, q); j.Fill = Mathf.MoveToward(j.Fill, j.Life != null ? 1 : 0, d * 0.5f); float f = j.Fill * j.Fill * (3 - 2 * j.Fill); Signs.Set(j.Sign, j.Ink, j.Level * (1 - f)); Signs.Set(j.Base, f > 0.5f ? Life : j.Ink, Mathf.Max(0.30f * j.Level, f * 0.9f)); j.Ring?.SetInstanceShaderParameter("level", 0.10f + 0.55f * j.Level + 0.4f * f); if (j.Lamp != null) { j.Lamp.LightEnergy = 0.55f * f; j.Lamp.Visible = f > 0.01f; } if (j.Life != null) { j.Life.Wake = f; j.Life.Glow = 0.25f * f; j.Life.Spin(_t * 0.15f); }
+            j.Level = Mathf.Lerp(j.Level, j.Want, q); j.Fill = Mathf.MoveToward(j.Fill, j.Life != null ? 1 : 0, d * 0.5f); float f = j.Fill * j.Fill * (3 - 2 * j.Fill); Signs.Set(j.Sign, j.Ink, j.Level * (1 - f)); Signs.Set(j.Base, f > 0.5f ? Life : j.Ink, Mathf.Max(0.30f * j.Level, f * 0.9f)); j.Ring?.SetInstanceShaderParameter("level", 0.10f + 0.55f * j.Level + 0.4f * f); if (j.Lamp != null) { j.Lamp.LightEnergy = 0.09f * f; j.Lamp.Visible = f > 0.01f; } if (j.Life != null) { j.Life.Wake = f; j.Life.Glow = 0.06f * f; j.Life.Spin(_t * 0.15f); }
             if (j.Bell != null) j.Bell.Visible = true;
         }
         foreach (var l in Lenses) { l.Level = Mathf.Lerp(l.Level, l.Want, q); Signs.Set(l.Sign, Hud.Amber, l.Level); l.Ring?.SetInstanceShaderParameter("level", 0.06f + 0.6f * l.Level * l.Level); }
@@ -105,30 +109,19 @@ public partial class LabTable : Node3D
 }
 
 /// <summary>
-/// One of the landing craft as a piece on the table: the real craft, small, with what it carries made plain.
-/// Dark plate all over is armour; a long drill is the deep one; two white tanks can stay; the plain one does a little of everything.
+/// One of the four landing craft as a piece to be picked up. The plain one is pale and has a dish; the armoured one lies under a dark shield;
+/// the deep one carries a tower with a screw through it; the one that can stay has four white tanks and wings.
 /// </summary>
 public partial class CraftPiece : Node3D
 {
-    public const float Small = 0.0205f; static PackedScene? _scene; public CraftFit Kind { get; private set; } readonly List<(MeshInstance3D m, int i, Material was)> _skin = new();
+    static PackedScene? _scene; public CraftFit Kind { get; private set; } MeshInstance3D? _m; float _dim;
+    static readonly string[] Names = { "standard", "armoured", "deep", "long" };
     public CraftPiece(CraftFit fit) => Kind = fit; public CraftPiece() { }
+    /// <summary>1 as it is, less when it cannot be sent.</summary>
+    public float Dim { set { if (Mathf.Abs(_dim - value) < 0.01f) return; _dim = value; if (_m != null) _m.Transparency = Mathf.Clamp(1 - value, 0, 0.85f); } }
     public override void _Ready()
     {
-        const string path = "res://assets/models/props/descender.glb"; if (_scene == null && ResourceLoader.Exists(path)) _scene = Keep.Load<PackedScene>(path); if (_scene == null) return;
-        var n = _scene.Instantiate<Node3D>(); Mats.Dress(n); AddChild(n); n.Scale = Vector3.One * Small; n.Position = new Vector3(0, -0.4f * Small, 0);
-        foreach (var f in new[] { "mv_fit_armour", "mv_fit_drill", "mv_fit_tanks" }) if (n.FindChild(f, true, false) is Node3D x) x.Visible = false; foreach (var leg in new[] { "mv_leg1", "mv_leg2", "mv_leg3", "mv_leg4" }) if (n.FindChild(leg, true, false) is Node3D x) x.Visible = Kind != CraftFit.Armoured;
-        void Show(string name, float grow, Vector3 by) { if (n.FindChild(name, true, false) is Node3D x) { x.Visible = true; x.Scale *= grow; x.Position += by; } }
-        switch (Kind)
-        {
-            case CraftFit.Armoured: Show("mv_fit_armour", 1.18f, new Vector3(0, 0.05f, 0)); Paint(n, "dark"); break;
-            case CraftFit.DeepSampler: Show("mv_fit_drill", 1.55f, new Vector3(0, 0.35f, -0.9f)); Paint(n, "brass"); break;
-            case CraftFit.LongStay: Show("mv_fit_tanks", 1.45f, new Vector3(0, -0.35f, 0)); break;
-        }
-        Quiet(n);
+        const string path = "res://assets/models/ark/lab_windows_craft.glb"; if (_scene == null && ResourceLoader.Exists(path)) _scene = Keep.Load<PackedScene>(path); if (_scene == null) return;
+        var all = _scene.Instantiate<Node3D>(); if (all.FindChild("mv_craft_" + Names[(int)Kind], true, false) is MeshInstance3D m) { m.Owner = null; m.GetParent().RemoveChild(m); AddChild(m); m.Transform = Transform3D.Identity; Mats.Dress(m); m.GIMode = GeometryInstance3D.GIModeEnum.Disabled; m.Layers |= LabTable.Casts; m.LodBias = 4; _m = m; } all.Free();
     }
-    void Paint(Node n, string mat)
-    {
-        if (n is MeshInstance3D { Mesh: { } mesh } m && !n.Name.ToString().StartsWith("mv_fit") && !n.Name.ToString().StartsWith("glow")) for (int i = 0; i < mesh.GetSurfaceCount(); i++) if (m.GetSurfaceOverrideMaterial(i) is { } was && (was == Mats.Get("hull") || was == Mats.Get("pale") || was == Mats.Get("hull_pale"))) m.SetSurfaceOverrideMaterial(i, Mats.Get(mat)); foreach (var c in n.GetChildren()) Paint(c, mat);
-    }
-    static void Quiet(Node n) { if (n is GeometryInstance3D g) { g.GIMode = GeometryInstance3D.GIModeEnum.Disabled; if (n.Name.ToString().StartsWith("glow_")) g.Visible = false; } foreach (var c in n.GetChildren()) Quiet(c); }
 }

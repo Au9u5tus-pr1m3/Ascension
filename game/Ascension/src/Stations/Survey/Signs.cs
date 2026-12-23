@@ -25,7 +25,7 @@ public static class Signs
             }
         });
         var im = Image.CreateFromData(w, h, false, Image.Format.L8, px); im.GenerateMipmaps(); _tex = ImageTexture.CreateFromImage(im);
-        _shader = Keep.Load<Shader>("res://shaders/lab/sign.gdshader"); ShaderMaterial M(bool face) { var m = new ShaderMaterial { Shader = _shader, RenderPriority = 10 }; m.SetShaderParameter("atlas", _tex); m.SetShaderParameter("grid", new Vector2(Cols, _rows)); m.SetShaderParameter("facing", face); return m; } _flat = M(false); _face = M(true); _quad = new QuadMesh { Size = Vector2.One };
+        _shader = Keep.Load<Shader>("res://shaders/lab/sign.gdshader")!; ShaderMaterial M(bool face) { var m = new ShaderMaterial { Shader = _shader, RenderPriority = 10 }; m.SetShaderParameter("atlas", _tex!); m.SetShaderParameter("grid", new Vector2(Cols, _rows)); m.SetShaderParameter("facing", face); return m; } _flat = M(false); _face = M(true); _quad = new QuadMesh { Size = Vector2.One };
     }
 
     /// <summary>A sign of this size in metres. Facing signs turn to the eye; others lie as they are put, drawn on their local x and y.</summary>

@@ -3,6 +3,15 @@ namespace Ascension.Core.Survey;
 /// <summary>The four passes the Ark can make over a world. Each sees its own layer and nothing else (SUR-01).</summary>
 public enum Scan { Atmosphere, Heat, Radio, Night }
 
+/// <summary>What the Grove needs before anything will grow in it: five kinds of life, each from a place that offers one of these.</summary>
+public enum Want { Water, Light, Heat, Depth, Dark }
+
+/// <summary>What is known about whether a place could fill one of the five.</summary>
+public enum Could { No, Maybe, Sure }
+
+/// <summary>How far a place has been found: not at all, a trace under one layer, or somewhere a craft can be put down.</summary>
+public enum Found { Hidden, Trace, Landing }
+
 /// <summary>What can go wrong on the ground.</summary>
 public enum Hazard { Storm, Tide, ThinIce, Vents, Toxins, Quakes, Animals, Dust, Cold }
 
@@ -38,6 +47,8 @@ public sealed class SurveyState
     /// <summary>The Ark is on its way here, or -1.</summary>
     public int HeadingFor { get; set; } = -1;
     public Scan? Scanning { get; set; }
+    /// <summary>The pass that is being flown now.</summary>
+    public PassState? Pass { get; set; }
     /// <summary>The Ark's own job (a scan or a passage) began and ends on these days.</summary>
     public double BusyFrom { get; set; }
     public double BusyUntil { get; set; }
@@ -69,9 +80,21 @@ public sealed class WorldState
 {
     public int Index { get; set; }
     public List<Scan> Scans { get; set; } = new();
-    /// <summary>Passes made twice, to clear up what was blurred.</summary>
-    public List<Scan> Twice { get; set; } = new();
+    /// <summary>Every pass flown over this world, oldest first: a band round it that was looked at in one way.</summary>
+    public List<PassState> Passes { get; set; } = new();
     public List<SiteState> Sites { get; set; } = new();
+}
+
+/// <summary>One pass: a ring swung over the globe. The band lies along the great circle whose pole this is.</summary>
+public sealed class PassState
+{
+    public Scan Scan { get; set; }
+    public double X { get; set; }
+    public double Y { get; set; }
+    public double Z { get; set; }
+    /// <summary>Half the width of the band, in degrees.</summary>
+    public double Half { get; set; }
+    public double Day { get; set; }
 }
 
 public sealed class SiteState
@@ -96,6 +119,8 @@ public sealed class SiteState
     /// <summary>Hazards learnt by being there.</summary>
     public List<Hazard> Met { get; set; } = new();
     public int Visits { get; set; }
+    /// <summary>The scout drone has been over it.</summary>
+    public bool Scouted { get; set; }
     /// <summary>How bad each danger is today, 0 at its ebb to 1 at its height. Filled in when somebody goes down.</summary>
     public Dictionary<Hazard, double> Swells { get; set; } = new();
 }
@@ -261,4 +286,6 @@ public sealed class SurveyResult
     public bool Recalled { get; set; }
     /// <summary>Samples nobody looked at. They go to the archive.</summary>
     public int Untested { get; set; }
+    /// <summary>Which of the five the Grove needs are aboard.</summary>
+    public List<Want> Filled { get; set; } = new();
 }

@@ -1,8 +1,8 @@
 // The air of the Stacks. Every surface in the hollows takes its distance from here, so towers, walks and glass sink into the same haze.
 uniform float haze_far = 38.0;                                     // metres at which two thirds of a thing is lost
-uniform vec3 haze_low = vec3(0.0165, 0.0205, 0.0235);
-uniform vec3 haze_mid = vec3(0.0232, 0.0302, 0.0360);
-uniform vec3 haze_top = vec3(0.0470, 0.0700, 0.0920);
+uniform vec3 haze_low = vec3(0.0170, 0.0212, 0.0245);
+uniform vec3 haze_mid = vec3(0.0245, 0.0325, 0.0395);
+uniform vec3 haze_top = vec3(0.0440, 0.0670, 0.0890);
 uniform float haze_gain = 1.0;
 
 vec3 haze_colour(float y) {
@@ -11,8 +11,8 @@ vec3 haze_colour(float y) {
 }
 // colour and amount of haze between the eye and a point
 vec4 haze_to(vec3 p, vec3 eye) {
-	float l = distance(p, eye);
-	return vec4(haze_colour(eye.y * 0.35 + p.y * 0.65), 1.0 - exp(-pow(l / haze_far, 1.35)));
+	float l = distance(p, eye), a = 1.0 - exp(-pow(l / haze_far, 1.35));
+	return vec4(haze_colour(eye.y * 0.35 + p.y * 0.65) * (0.80 + 0.62 * a), a);
 }
 // what a smooth surface mirrors here: pale haze overhead, dark below, a warm line of windows all round
 vec3 stacks_mirror(vec3 r, float rough) {

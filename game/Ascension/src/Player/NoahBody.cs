@@ -27,6 +27,8 @@ public partial class NoahBody : Node3D
     Skeleton3D? _skel; NoahRig? _rig; NoahLook? _skin; MeshInstance3D? _headM, _bodyM; readonly MeshInstance3D?[] _armM = new MeshInstance3D?[2], _eyeM = new MeshInstance3D?[2]; readonly Vector3[] _eyeAt = new Vector3[2];
     /// <summary>True as soon as the real body may be shown: it switches on the scenes that look at him from outside (the chair, the bed). False before that.</summary>
     public static bool Real { get; private set; } = false;
+    /// <summary>The two skin materials, for tuning.</summary>
+    public IEnumerable<ShaderMaterial> Skins => _skin == null ? [] : [_skin.Head, _skin.Skin];
     /// <summary>True when the model is there.</summary>
     public bool Loaded => _rig != null;
 

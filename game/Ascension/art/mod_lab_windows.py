@@ -1,146 +1,282 @@
-"""The lab windows: two thick amber panes into bright sealed cells. Noah's hands stay out here; the steel ones are in there."""
-from parts_port import *
-L = 16; m = Mod('lab_windows', L, 73); r = Way(m, [(0, 0), (.28, 2.4), (.48, 5), (.48, 11), (.26, 13.6), (0, 16)]); g = m.rng
-XF = -.80; WY = 1.50; WZ = (5.0, 11.0); F = facing(X); hp = lambda k, a, b, c=0: np.array([XF, WY, WZ[k]]) + F @ np.array([a, b, c], float)     # a right (bow), b up, c into the room
-r.floor(); r.keepout(-1, 2.0, 14.0, -.1, 9); r.skirt(-1, 0, 2.1); r.skirt(-1, r.z_to_s(13.95)); r.skirt(1); r.wall(-1, 0, 2.0); r.wall(-1, 14.05); r.wall(1); r.frames(3.4, 1.4, 1.6); r.frames(3.4, 14.5); r.overhead(n=8)
-WW, WH = 1.84, .98; GL = oct_soft(WW, WH, .17, .05, 96)
+"""
+The lab: a half round hall with five tall windows onto space, built round one table that carries a world.
+The path runs straight along the starboard side, past the sealed sample cell. The table itself is mod_lab_table.py; the cell is parts_labcell.py.
+"""
+import sys
+from parts_lab import *
+import parts_labcell as lc
+L = 16; m = Mod('lab_windows', L, 73); g = m.rng
+r = Way(m, [(0, 0), (0, 16)], gaps=[(-1, 3.02, 12.78), (1, 2.96, 12.84)]); BAY = 36 / 180 * math.pi * RH; H = BAY / 2          # one bay is a tenth of a circle; the ribs stand on its edges
+NAVE = UA + 3.2; END = UA + 5.6                                              # the ribs beside the doorways, and the starboard end of the wall
+DOOR = UA + 4.3                                                              # the middle of each doorway (x = 0)
+WIN = arch(2.44, .60, 3.52, .20, .86, 88); SILL = .52; HEAD = 3.70
+def R_(u, s): return sit(u, s)
+def flat(piece, mat, u, s, d=0, **k): return m.add(piece, mat, pt(u, s, d), R=sit(u, s) @ k.pop('turn', np.eye(3)), **k)
 
-def cell(k):
-    """One sealed room: rounded pale walls, a gutter floor, four mouths in the back wall, a stage under a ring of light."""
-    D, W, T, B = 2.35, 3.0, 1.18, -.92; c0 = -.56; R = F; p = lambda a, b, c=0: hp(k, a, b, c)
-    # side walls, roof and back as one coved skin
-    sec, _ = fillet([(-W / 2, c0 + .02), (-W / 2, c0 - D), (W / 2, c0 - D), (W / 2, c0 + .02)], .34, 8); hs = np.linspace(B, T, 2)
-    for i in range(7): b0, b1 = B + (T - B) * i / 7, B + (T - B) * (i + 1) / 7 - .006; m.add(toward(grid(np.stack([np.column_stack([sec[:, 0], np.full(len(sec), b), sec[:, 1]]) for b in (b0, b0 + .004, b1 - .004, b1)]), W=np.repeat([[1.], [0], [0], [1]], len(sec), 1)), (0, .1, c0 - .9)), 'pale' if i % 7 not in (0,) else 'steel', p(0, 0), R=R)
-    m.add(rbox(W + .3, 3.0, .10, .01, 1), 'dark', p(0, .3, c0 - D - .10), R=R); [m.add(rbox(.10, 3.0, D + .2, .01, 1), 'dark', p(s * (W / 2 + .08), .3, c0 - D / 2), R=R) for s in (-1, 1)]; m.add(rbox(W + .3, .1, D + .3, .01, 1), 'dark', p(0, T + .16, c0 - D / 2), R=R); m.add(rbox(W + .3, .1, D + .3, .01, 1), 'dark', p(0, B - .14, c0 - D / 2), R=R)
-    m.add(plate(W, D, .05, .02, .008), 'ceramic', p(0, T + .04, c0 - D / 2), R=R @ rotm(90, 0, 0)); m.add(plate(W - .02, D, .04, .02, .01), 'steel', p(0, B - .03, c0 - D / 2), R=R @ rotm(-90, 0, 0))
-    for a in np.arange(-1.3, 1.31, .13): m.add(rbox(.018, .010, D - .3, .004, 1), 'gun', p(a, B, c0 - D / 2), R=R)
-    # ribs in the corners, light coves
-    for s in (-1, 1): m.add(rbox(.05, T - B, .05, .014), 'steel', p(s * (W / 2 - .04), (T + B) / 2, c0 - 1.15), R=R); m.add(rbox(.03, .05, D - .5, .01), 'gun', p(s * (W / 2 - .03), .55, c0 - D / 2), R=R)
-    # back wall: two cradle hatches, the archive slot, the furnace
-    bz = c0 - D + .03; names = ('cradle_a', 'cradle_b', 'archive', 'furnace')
-    for i, a in enumerate((-1.02, -.36, .36, 1.02)):
-        q = p(a, -.02, bz)
-        if i < 2:
-            m.add(loop_lathe([(.17, 0), (.27, 0), (.27, .05), (.24, .085), (.19, .085), (.17, .05)], 56, .008), 'steel', q, R=look(X)); m.add(lathe([(0, .02), (.165, .02), (.175, .03), (.175, .06), (.12, .085), (0, .10)], 48, .006), 'pale', q, R=look(X)); m.add(handle(.16, .05, .011, .02), 'steel', q + X * .09, R=R)
-            for j in range(8): t = (j + .5) / 8 * tau; m.add(bolt(.013, .009), 'steel', q + R @ [math.cos(t) * .255, math.sin(t) * .255, .07], R=look(X))
-        elif i == 2:
-            m.add(framed(oct_soft(.44, .16, .03, .01), [(0, -.05), (.05, -.05), (.05, .05), (.03, .07), (0, .04)], .006), 'steel', q, R=R); m.add(rbox(.44, .16, .02, .004, 1), 'black', q + X * -.02, R=R); [m.add(lathe([(0, -.21), (.018, -.21), (.018, .21), (0, .21)], 16, .003), 'gun', q + R @ [0, -.055 + e * .037, .01], R=R @ look(X)) for e in range(4)]
-        else:
-            m.add(loop_lathe([(.15, 0), (.26, 0), (.26, .06), (.22, .10), (.17, .10), (.15, .06)], 56, .008), 'gun', q, R=look(X)); m.part(f'mv_fire_{k + 1}', q); m.add(face(.15, 40), 'gun', q + X * .012, R=look(X)); m.body(); [m.add(rbox(.014, .30, .02, .004), 'dark', q + R @ [e * .045, 0, .05], R=R) for e in range(-3, 4)]
-        m.mark(f'port_{names[i]}' + ('' if k == 0 else '_2'), q + X * .10, (0, -90, 0)); status(m, p(a, .34, bz + .01), R, f'port_{k + 1}_{i + 1}', .09, .014)
-        m.panel(.40, .22, p(a, .62, bz), R=R, t=.016, mat='pale', c=.03, bolts=True); m.panel(.40, .30, p(a, -.56, bz), R=R, t=.016, mat='ceramic', c=.03)
-        m.pipe([p(a + .26, -.62, bz + .05), p(a + .26, -.2, bz + .05), p(a + .26, .5, bz + .05), p(a + .26, 1.0, bz + .05)], .014, ('brass', 'steel', 'copper', 'steel')[i], .05, 2) if i < 3 else None
-    # the stage
-    st = p(0, -.46, c0 - .74); m.add(lathe([(0, 0), (.26, 0), (.26, .03), (.16, .06), (.11, .12), (.11, .24), (.15, .28), (.19, .29), (.19, .33), (0, .33)], 56, .008), 'steel', [st[0], WY + B, st[2]]); m.add(band(.20, .02, .03, 56, .005), 'brass', [st[0], WY + B + .31, st[2]])
-    m.part('mv_stage' if k == 0 else 'mv_stage_2', st); m.add(lathe([(0, -.10), (.13, -.10), (.13, -.03), (.235, -.03), (.245, -.022), (.245, -.004), (.235, .002), (.19, .002), (.186, -.004), (.18, -.004), (.176, .002), (.06, .002), (.055, -.006), (0, -.006)], 72, .003), 'ceramic', st); m.add(band(.2455, .004, .014, 72, .002), 'brass', st - Y * .013)
-    for i in range(36): t = i / 36 * tau; m.add(rbox(.0025, .001, .022 if i % 3 == 0 else .012, .0004, 1), 'black', st + [math.cos(t) * .215, .0022, math.sin(t) * .215], rot=(0, 90 - math.degrees(t), 0))
-    for i in range(3): t = i / 3 * tau + .3; q = st + [math.cos(t) * .165, .012, math.sin(t) * .165]; m.add(prism(octo(.05, .02, .005), .022, .004), 'steel', q, rot=(0, -math.degrees(t), 0)); m.add(tube([q + Y * .008, q + [-math.cos(t) * .03, .03, -math.sin(t) * .03], q + [-math.cos(t) * .055, .018, -math.sin(t) * .055]], .004, 8, .015), 'brass')
-    m.body(); m.mark('sample_stage' if k == 0 else 'sample_stage_2', st + Y * .004, (0, -90, 0))
-    # ring lamp and the three tools above the stage
-    top = st + Y * 1.18; m.add(loop_lathe([(.24, -.02), (.33, -.02), (.33, .03), (.24, .03)], 64, .010), 'steel', top); m.part(f'glow_cell_{k + 1}', top); m.add(lathe([(.25, -.0225), (.32, -.0225)], 64, 0), 'glow_white', top); m.body()
-    for i in range(3): t = i / 3 * tau + .5; m.add(tube([top + [math.cos(t) * .29, .03, math.sin(t) * .29], top + [math.cos(t) * .22, .30, math.sin(t) * .22]], .012, 10, 0), 'steel')
-    m.add(lathe([(0, .26), (.15, .26), (.15, .46), (0, .46)], 40, .01), 'pale', top); m.part('mv_turret' if k == 0 else 'mv_turret_2', top + Y * .22); m.add(lathe([(0, .16), (.12, .16), (.12, .22), (0, .22)], 36, .006), 'gun', top)
+# ---------------------------------------------------------------- floor
+def halfplane(P, n, c):
+    """Keep what lies on the side where n.p < c."""
+    out = []; k = len(P)
+    for i in range(k):
+        a, b = P[i], P[(i + 1) % k]; da, db = n @ a - c, n @ b - c
+        if da <= 0: out.append(a)
+        if da * db < 0: out.append(a + (b - a) * da / (da - db))
+    return np.array(out)
+def lay_plate(P, side, mt):
+    """One floor plate, cut where the hall ends and where the path runs."""
+    for nn, c in (side, ((0, -1), -2.86), ((0, 1), 12.94), ((1, 0), 1.36)): P = halfplane(P, np.array(nn, float), c) if len(P) > 2 else P
+    if len(P) < 3 or abs(np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1])) < .02: return
+    q = [P[0]]; [q.append(p) for p in P[1:] if np.linalg.norm(p - q[-1]) > .012]; q = q[:-1] if np.linalg.norm(q[0] - q[-1]) < .012 else q; m.add(prism(ccw(np.array([(x, -z) for x, z in q])), .036, .005, 2), mt, (0, -.018, 0), rot=(-90, 0, 0)); c = P.mean(0)
+    if len(P) > 7: m.bolts([(c[0] + (v[0] - c[0]) * .86, 0, c[1] + (v[1] - c[1]) * .86) for v in (P[0], P[len(P) // 2])], Y, .011, .003)
+def floor():
+    r.floor(under=False)
+    # plates laid in rings round the table, on both sides of the path
+    for j, (r0, r1, n) in enumerate(((1.375, 2.02, 20), (2.09, 3.02, 20), (3.035, 4.02, 30), (4.035, 5.16, 40), (5.175, 6.3, 40), (6.31, 7.7, 40))):
+        for i in range(n):
+            a0, a1 = [tau * (i + e + (.5 if j % 2 else 0)) / n for e in (0, 1)]; k = .005; P = np.array([(math.cos(a) * (r1 - k), math.sin(a) * (r1 - k)) for a in np.linspace(a0 + k / r1, a1 - k / r1, 6)] + [(math.cos(a) * (r0 + k), math.sin(a) * (r0 + k)) for a in np.linspace(a1 - k / r0, a0 + k / r0, 6)]) + [CX, CZ]
+            if r1 > 5.17 and P[:, 0].mean() < CX: continue
+            lay_plate(P, ((1, 0), -.765), 'deck.hall'); (lay_plate(P, ((-1, 0), -.765), 'deck.hall') if P[:, 0].max() > .765 else None)
+    # brass let into the floor: a ring that repeats the table's own scale, and one line to the middle window
+    m.add(loop_lathe([(2.030, -.02), (2.080, -.02), (2.080, .0015), (2.030, .0015)], 200, .001), 'brass', C0)
+    for i in range(72): a = i * 5; m.add(rbox(.004 if i % 6 else .009, .0012, .034 if i % 6 else .044, .0004, 1), 'gun', C0 + rotm(0, a, 0) @ [0, .0018, 2.055], rot=(0, a, 0))
+    # the grate the table stands on, with its gutter of light
+    m.add(loop_lathe([(1.28, -.03), (1.372, -.03), (1.372, .002), (1.35, .004), (1.30, .004), (1.28, .002)], 160, .003), 'steel', C0); m.add(loop_lathe([(1.245, -.035), (1.277, -.035), (1.277, -.020), (1.245, -.020)], 160, .001), 'glow_lamp', C0); m.add(loop_lathe([(1.205, -.05), (1.243, -.05), (1.243, -.006), (1.205, -.006)], 160, .003), 'gun', C0)
+    for i in range(96): a = i * 3.75; m.add(rbox(.016, .030, .485, .003, 1), 'gun', C0 + rotm(0, a, 0) @ [0, -.022, .965], rot=(0, a, 0))
+    for q in (.80, .98, 1.12): m.add(band(q, .016, .022, 120, .003), 'gun', C0 - Y * .020)
+    m.add(rbox(12.4, .06, 11.2, .01, 1), 'dark', (-3.6, -.34, CZ)); m.add(rbox(1.7, .06, 16, .01, 1), 'dark', (0, -.40, 8)); m.add(loop_lathe([(.5, -.33), (1.3, -.33), (1.3, -.20), (1.26, -.20), (1.26, -.30), (.5, -.30)], 90, .004), 'graphite', C0)
+    for i in range(18): a = i * 20 + 6; m.add(tube([C0 + rotm(0, a, 0) @ [0, -.24, .55], C0 + rotm(0, a, 0) @ [0, -.24, 1.24]], (.022, .034, .016)[i % 3], 10, 0), ('copper', 'rubber', 'steel')[i % 3])
+    ground(m, -9.45, 1.4, 2.75, 13.05)
+
+# ---------------------------------------------------------------- one bay with its window
+def window(k, u):
+    G = WIN; W = lambda p: bent(p.moved((u, 0, 0))); edge = np.array([(-H, -.06), (H, -.06), (H, 4.16), (-H, 4.16)])
+    m.add(toward(rimmed(off(G, .07) + [u, 0], edge + [u, 0], 0., 8), C0 + Y * 2), 'graphite')
+    # the frame: a broad chamfer into the room, a deep throat behind it, a seal, a bead of brass
+    m.add(W(framed(G, [(.0, -.05), (.125, -.05), (.125, .035), (.095, .062), (.045, .062), (.0, .012)], .008)), 'steel'); m.add(W(framed(G, [(.115, -.02), (.215, -.02), (.215, .022), (.20, .034), (.13, .034), (.115, .022)], .006)), 'graphite')
+    m.add(W(framed(G, [(-.004, -.38), (.07, -.38), (.07, -.03), (-.004, -.03)], .006)), 'graphite'); m.add(W(framed(G, [(-.030, -.215), (.004, -.215), (.004, -.135), (-.022, -.135), (-.030, -.150)], .006)), 'rubber'); m.add(W(framed(G, [(-.014, -.105), (.002, -.105), (.002, -.080), (-.014, -.080)], .004)), 'brass')
+    for z in (-.27, -.33): m.add(W(framed(G, [(-.016, z - .014), (.002, z - .014), (.002, z + .014), (-.016, z + .014)], .004)), 'steel')
+    m.add(W(framed(G, [(.02, -.38), (.06, -.38), (.32, -.52), (.32, -.56), (.02, -.50)], .010)), 'hull')
+    c = G.mean(0); m.add(W(rings([np.column_stack([c + (G - c) * f, np.full(len(G), -.175)]) for f in (.985, .8, .6, .4, .2, .001)])), 'glass')
+    # the bar across it, where the pane begins to lean
+    y = 2.60; q = 1.205; m.add(bent(loft([np.column_stack([np.full(4, u + x), [y - .017, y + .017, y + .017, y - .017], [-.225, -.225, -.090, -.090]]) for x in np.linspace(-q, q, 14)])), 'steel'); m.add(bent(loft([np.column_stack([np.full(4, u + x), [y - .024, y + .024, y + .024, y - .024], [-.092, -.092, -.078, -.078]]) for x in np.linspace(-q, q, 14)])), 'gun')
+    for x in (-q + .03, -.42, .42, q - .03): flat(rbox(.05, .07, .034, .006), 'brass', u + x, y, -.078); m.bolts([pt(u + x, y + e, -.060) for e in (-.022, .022)], sit(u, y)[:, 2], .007, .004)
+    N = outw(ccw(G)); L_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.vstack([G, G[:1]]), axis=0), axis=1))])
+    for d in np.arange(.12, L_[-1], .262): i = int(np.searchsorted(L_, d)) % len(G); p = G[i] + N[i] * .070; m.bolts([pt(u + p[0], p[1], .061)], sit(u + p[0], p[1])[:, 2], .0105, .006)
+    # outside: the edge of the hull falls away below, and a hood keeps the star off the glass
+    m.add(bent(loft([np.column_stack([np.full(5, u + x), [.50, .40, -.5, -1.9, -1.9], [-.60, -1.0, -2.1, -3.0, -.60]]) for x in np.linspace(-H, H, 9)])), 'hull')
+    for i, (s0, s1, d0, d1) in enumerate(((.41, -.03, -1.01, -1.52), (-.08, -.50, -1.58, -2.09), (-.55, -1.25, -2.14, -2.57))):
+        for j in range(3): a, b = -H + BAY * (j + .02) / 3, -H + BAY * (j + .98) / 3; m.add(bent(loft([np.array([[u + x, s0, d0 + .0], [u + x, s0 + .02, d0 - .05], [u + x, s1 + .02, d1 - .05], [u + x, s1, d1]]) for x in np.linspace(a, b, 4)])), 'hull_pale' if (i + j + k) % 3 else 'hull')
+
+def ledge(u0, u1, seed=0):
+    """The low bench under the windows: a warm line at its foot, covers along its front, a worn top."""
+    m.add(along([(-.03, -.02), (-.03, .37), (.085, .37), (.10, .455), (.40, .475), (.485, .425), (.505, .36), (.505, .05), (.50, -.02)], u0, u1, .014), 'graphite'); m.add(along([(.488, .30), (.520, .30), (.520, .400), (.508, .418), (.488, .418)], u0, u1, .005), 'steel'); m.add(along([(.058, .371), (.072, .371), (.072, .381), (.058, .381)], u0, u1, .002, caps=False), 'glow_lamp')
+    n = max(1, round((u1 - u0) / .80)); w = (u1 - u0) / n; gg = np.random.default_rng(seed + 5)
+    for i in range(n):
+        c = u0 + (i + .5) * w; k = gg.random(); q = lambda x, y, d: pt(c + x, .25 + y, .462 + d); Q = sit(c, .25) @ rotm(-3.8, 0, 0)
+        if k < .28: m.vent(w - .20, .17, q(0, 0, .006), R=Q, n=6)
+        else: m.add(plate(w - .07, .262, .018, .035, .006), 'dark' if k < .5 else 'graphite', q(0, 0, .010), R=Q); m.add(plate(w - .17, .165, .012, .02, .004), 'graphite' if k < .5 else 'gun', q(0, 0, .024), R=Q); m.bolts([q(sx * (w / 2 - .062), sy * .098, .019) for sx in (-1, 1) for sy in (-1, 1)], Q[:, 2], .0085, .006)
+        if k > .80: m.add(rbox(.10, .010, .004, .001, 1), 'amber', q(w * .28, .055, .032), R=Q)
+        m.add(rbox(.012, .30, .02, .004), 'black', pt(c + w / 2, .25, .458), R=Q) if i < n - 1 else None
+    # what lies on top of it
+    for i in range(n): c = u0 + (i + .5) * w; m.add(bent(big(np.array(plate_outline(w - .05, .27, .03)) + [c, 0], .010, .004, .2).moved().__class__(*lay(big(np.array(plate_outline(w - .05, .27, .03)) + [c, 0], .010, .004, .2)))), ('dark', 'graphite', 'dark')[i % 3])
+def plate_outline(w, h, c): return octo(w, h, c)
+def lay(p): V = p.V.astype(float); return np.stack([V[:, 0], .505 + V[:, 2], .20 - V[:, 1]], 1), p.T, np.stack([p.N[:, 0], p.N[:, 2], -p.N[:, 1]], 1), p.W, p.U
+
+def rib(u, top, lamp=False):
+    """The great ribs: a dark beam, a paler spine, a line of light where it leans over the room."""
+    th = lambda s: (np.interp(s, [0, 3.6, 7.0], [1, .92, .50]) if abs(u) <= UA + .01 else 1, np.interp(s, [0, 3.6, 7.0], [1, .95, .80]))
+    m.add(up_rib([(-.125, -.05), (.125, -.05), (.125, .19), (.080, .275), (-.080, .275), (-.125, .19)], u, .46, top, .014, .15, th), 'graphite'); m.add(up_rib([(-.050, .26), (.050, .26), (.050, .300), (.034, .316), (-.034, .316), (-.050, .300)], u, .62, top, .006, .15, th), 'steel')
+    for sg in (-1, 1): m.add(up_rib([(sg * .124 - .008, .03), (sg * .124 + .008, .03), (sg * .124 + .008, .105), (sg * .124 - .008, .105)], u, .6, top, .004, .20, th), 'gun')
+    for s in np.arange(.86, top - .2, .46):
+        f = th(s); [m.bolts([pt(u + sg * .103 * f[0], s, .236 * f[1])], sit(u, s) @ unit([sg * .75, 0, 1]), .0125, .008) for sg in (-1, 1)]
+    # the foot: a shoe of pale armour that takes the load
+    m.add(up_rib([(-.20, -.05), (.20, -.05), (.20, .50), (.15, .575), (-.15, .575), (-.20, .50)], u, -.03, .44, .018, .12), 'graphite'); m.add(up_rib([(-.165, .30), (.165, .30), (.165, .445), (.115, .515), (-.115, .515), (-.165, .445)], u, .43, .70, .016, .10, lambda s: (np.interp(s, [.43, .70], [1, .72]), np.interp(s, [.43, .70], [1, .66]))), 'pale')
+    if not lamp: m.panel(.22, .26, pt(u, .22, .575), R=sit(u, .2), t=.018, mat='pale', c=.04, bolts=True)
+    # the light in the lean of it
+    a, b = 4.42, min(top - .35, 6.15); m.add(up_rib([(-.021, .31), (.021, .31), (.021, .325), (-.021, .325)], u, a - .03, b + .03, .003, .10, th), 'dark'); m.add(up_rib([(-.0085, .3245), (.0085, .3245), (.0085, .3285), (-.0085, .3285)], u, a, b, .001, .10, th), 'glow_lamp')
+
+def cornice(u0, u1):
+    """The ring beam over the windows, with a line of light under its lip."""
+    m.add(along([(3.70, -.03), (3.70, .085), (3.735, .200), (3.80, .238), (3.96, .238), (4.03, .20), (4.06, .12), (4.06, -.03)], u0, u1, .012), 'graphite'); m.add(along([(3.80, .236), (3.94, .236), (3.94, .252), (3.80, .252)], u0, u1, .004), 'steel'); m.add(along([(3.692, .040), (3.702, .040), (3.702, .058), (3.692, .058)], u0, u1, .002, caps=False), 'glow_lamp'); m.add(along([(4.02, .10), (4.09, .10), (4.09, .135), (4.02, .135)], u0, u1, .006), 'brass')
+    for i, d in enumerate((.055, .10)): m.add(bent(sweep_flat(np.column_stack([np.linspace(u0, u1, int((u1 - u0) / .15) + 2), np.full(int((u1 - u0) / .15) + 2, 4.135 + i * .055), np.full(int((u1 - u0) / .15) + 2, d)]), .022 - i * .006)), ('copper', 'steel')[i])
+    n = round((u1 - u0) / BAY * 6); [m.bolts([pt(u0 + (i + .5) * (u1 - u0) / n, 3.87, .252)], sit(u0 + (i + .5) * (u1 - u0) / n, 3.87)[:, 2], .013, .008) for i in range(n)]
+def sweep_flat(P, r_, k=10): return sweep(circle(r_, k), P)
+
+def coffers(u, w, k=0, top=6.72):
+    """The vault between two ribs: a padded field, a graphite one, then dark plates up to the crown."""
+    B = lambda ww, hh, c, s, t, mt, z=.0, b=.008: m.add(bent(big(np.array(octo(ww, hh, c)) + [u, s], t, b, .24, z)), mt)
+    wd = w - .30; B(wd, 1.02, .10, 4.74, .030, 'graphite', .02); m.add(bent(padded(u, 4.74, wd - .15, .87)), 'cloth'); [flat(rbox(.022, .014, .010, .002, 1), 'brass', u + x * (wd / 2 - .22), 4.74 + y * .40, .075) for x in (-1, 1) for y in (-1, 1)]
+    B(wd, .84, .10, 5.70, .030, 'dark', .02); B(wd - .16, .68, .07, 5.70, .022, 'graphite', .045); m.vent(min(.9, wd * .34), .26, pt(u, 5.70, .066), R=sit(u, 5.70), n=7); [flat(rbox(.16, .016, .006, .002, 1), 'glow_amber', u + x * wd * .30, 5.70, .070) for x in ((-1, 1) if k % 2 else ())]
+    if top > 6.3: B(wd, .50, .07, 6.42, .030, 'graphite', .02)
+    for s, dd in ((5.235, .055), (6.145, .05)): m.add(along([(s - .035, .0), (s + .035, .0), (s + .035, dd), (s - .035, dd)], u - w / 2 + .10, u + w / 2 - .10, .008), 'gun')
+def padded(u, s, w, h):
+    """A stitched field of cloth, bulging a little."""
+    nx, ny = 22, 12; x, y = np.meshgrid(np.linspace(-1, 1, nx), np.linspace(-1, 1, ny)); z = .0535 + .026 * (1 - np.abs(x) ** 8) * (1 - np.abs(y) ** 8); z -= .010 * (np.exp(-((np.abs(x) - .335) / .03) ** 2)); return grid(np.stack([u + x * w / 2, s + y * h / 2, z], -1), flip=False)
+
+def vault():
+    """What closes the hall behind everything: a dark skin inside, another outside."""
+    S = np.linspace(3.95, SM, 34); U = np.linspace(-END, END, 150); a, b = np.meshgrid(S, U, indexing='ij'); m.add(toward(warp(grid(np.stack([b, a, np.zeros_like(a)], -1)), W3), C0 + Y * 2), 'dark')
+    S = np.linspace(-.4, SM, 40); U = np.linspace(-END - .4, END + .4, 170); a, b = np.meshgrid(S, U, indexing='ij'); p = warp(grid(np.stack([b, a, np.full_like(a, -.34)], -1)), W3); q = p.V[p.T].mean(1); un = unroll(q)
+    hole = np.zeros(len(q), bool)
+    for k in range(-2, 3): x = np.abs(un[:, 0] - k * BAY); hole |= (x < 1.30) & (un[:, 1] > .45) & (un[:, 1] < 3.68)
+    hole |= (np.abs(np.abs(un[:, 0]) - DOOR) < 1.0) & (un[:, 1] < 2.6); T = p.T[~hole]; o = toward(Piece(p.V, T), C0 + Y * 2); m.add(Piece(o.V, o.T[:, ::-1], -o.N), 'hull')
+def unroll(P):
+    x, y, z = P[:, 0] - CX, P[:, 1], P[:, 2] - CZ; ap = x < 0; r_ = np.where(ap, np.hypot(x, z), np.abs(z)); u = np.where(ap, -np.arctan2(z, -x) * RH, np.where(z < 0, UA + x, -UA - x)); G = np.linspace(-.4, SM, 600); q = np.stack([np.where(G < 0, RH, rho(G)) + .34 * np.interp(G, _s_(), _t1_()), np.where(G < 0, G, hy(G)) - .34 * np.interp(G, _s_(), _t0_())], 1); i = np.argmin((r_[:, None] - q[None, :, 0]) ** 2 + (y[:, None] - q[None, :, 1]) ** 2, 1); return np.stack([u, G[i]], 1)
+import parts_lab as pl
+def _s_(): return pl._s
+def _t0_(): return pl._t[:, 0]
+def _t1_(): return pl._t[:, 1]
+
+# ---------------------------------------------------------------- the crown over the table
+def crown():
+    c = C0; m.add(loop_lathe([(1.60, 4.50), (1.84, 4.50), (1.93, 4.58), (1.93, 4.82), (1.60, 4.82)], 120, .016), 'graphite', c); m.add(loop_lathe([(1.585, 4.52), (1.612, 4.52), (1.612, 4.66), (1.585, 4.66)], 120, .004), 'brass', c); m.add(loop_lathe([(1.66, 4.488), (1.78, 4.488), (1.78, 4.504), (1.66, 4.504)], 120, .003), 'steel', c); m.add(loop_lathe([(1.560, 4.655), (1.575, 4.655), (1.575, 4.672), (1.560, 4.672)], 120, .002), 'glow_lamp', c)
+    m.add(lathe([(1.62, 4.70), (1.2, 4.80), (.7, 4.86), (0, 4.88)], 90, 0), 'dark', c); [m.bolts([c + rotm(0, a, 0) @ [0, 4.488, 1.72]], -Y, .014, .009) for a in np.arange(7.5, 360, 15)]
+    for i in range(30): a = i * 12; m.add(prism([(.42, 4.78), (1.56, 4.70), (1.56, 4.60), (1.30, 4.60), (.42, 4.70)], .022, .004, 1), 'gun' if i % 3 else 'steel', c, rot=(0, a, 0))
+    m.add(lathe([(0, 4.36), (.12, 4.36), (.16, 4.40), (.16, 4.46), (.30, 4.50), (.36, 4.58), (.36, 4.72), (.42, 4.76), (.42, 4.84), (0, 4.84)], 64, .010), 'gun', c); m.add(band(.365, .008, .024, 64, .002), 'brass', c + Y * 4.65); m.add(lathe([(0, 4.330), (.085, 4.330), (.10, 4.345), (.10, 4.37), (0, 4.37)], 40, .005), 'brass', c)
+    # the ring lamp hangs from three rods and three cables
+    y = 3.42; m.add(loop_lathe([(.900, y - .020), (1.030, y - .020), (1.062, y + .006), (1.055, y + .050), (.985, y + .072), (.915, y + .050)], 140, .007), 'gun', c); m.add(loop_lathe([(1.058, y + .012), (1.068, y + .012), (1.068, y + .032), (1.058, y + .032)], 140, .002), 'brass', c); m.part('glow_halo', c + Y * y); m.add(loop_lathe([(.925, y - .026), (1.005, y - .026), (1.005, y - .018), (.925, y - .018)], 140, .002), 'glow_white', c); m.body()
     for i in range(3):
-        t = i / 3 * tau; q = top + [math.cos(t) * .075, .16, math.sin(t) * .075]
-        if i == 0: m.add(lathe([(0, 0), (.028, 0), (.028, -.14), (.02, -.17), (0, -.17)][::-1], 24, .004), 'copper', q); m.add(coil(.024, .004, 5, .018, 6), 'winding', q - Y * .13)
-        elif i == 1: m.add(lathe([(0, -.16), (.034, -.16), (.036, -.10), (.02, -.05), (.02, 0), (0, 0)], 28, .004), 'steel', q); m.add(lathe([(0, 0), (.03, 0)], 28, 0), 'glass', q - Y * .158)
-        else: m.add(lathe([(0, -.20), (.026, -.20), (.026, -.185), (.012, -.18), (.012, 0), (0, 0)], 24, .003), 'gun', q)
-    m.body()
-    aim(m, f'spot_cell_{k + 1}', top - Y * .03, st, energy=(5.0, 3.0)[k], range=3.2, angle=62, color=('#fff1dd', '#ffd9a8')[k], fog=.3); m.mark(f'omni_cell_{k + 1}', p(0, .55, c0 - 1.0), energy=(.55, .28)[k], range=2.6, color='#ffe9d0', fog=.2)
-    # shelves of cases on both sides
-    for s in (-1, 1):
-        for j, b in enumerate((-.62, -.28)):
-            m.add(rbox(.30, .018, 1.0, .005), 'steel', p(s * (W / 2 - .20), b, c0 - 1.35), R=R); m.add(rbox(.012, .05, 1.0, .004), 'brass', p(s * (W / 2 - .36), b + .02, c0 - 1.35), R=R)
-            for i in range(5):
-                if g.random() < .22: continue
-                q = p(s * (W / 2 - .20) + g.uniform(-.02, .02), b + .009, c0 - .98 - i * .185); hh = g.uniform(.12, .17); m.add(lathe([(0, 0), (.060, 0), (.062, .004), (.062, .028), (0, .028)], 26, .003), 'gun', q); m.add(lathe([(.052, .028), (.052, hh), (.04, hh + .022), (0, hh + .03)], 26, .004), 'glass', q); m.add(lathe([(0, hh + .024), (.02, hh + .024), (.02, hh + .044), (0, hh + .044)], 18, .003), 'brass', q)
-                if g.random() < .8: m.add(crumple(ball(g.uniform(.016, .03), 12, 8), .012, 40, i + j * 9), g.choice(['leather', 'foil', 'soil', 'copper']), q + Y * g.uniform(.05, .07))
+        a = i * 120 + 30; q = lambda r_, yy: c + rotm(0, a, 0) @ [0, yy, r_]; m.piston(q(.20, 4.44), q(.985, y + .05), .020, .5, 'steel', 'gun'); a = i * 120 + 90; m.add(tube([q(.30, 4.60), q(.985, y + .06)], .0045, 7, 0), 'steel'); m.add(lathe([(0, 0), (.016, 0), (.016, .05), (.008, .062), (0, .062)], 18, .003), 'brass', q(.985, y + .052))
+        m.add(hose([q(.12, 4.42), q(.30, 4.22), q(.62, 4.02), q(.88, 3.62), q(.96, y + .06)], .009, 26, 8), 'rubber')
+    # two thin hoops that turn about the lamp: where the world is on its way round its star
+    for i, (rr, tilt, w) in enumerate(((1.20, 13, .010), (1.34, -21, .008))):
+        m.part(f'mv_hoop_{i + 1}', c + Y * (y + .02)); T = rotm(tilt, i * 70, 0); m.add(loop_lathe([(rr - w, -.004), (rr + w, -.004), (rr + w, .004), (rr - w, .004)], 160, .002), 'brass', c + Y * (y + .02), R=T); [m.add(rbox(.003, .010, .03 if k % 6 else .05, .0008, 1), 'brass', c + Y * (y + .02) + T @ rotm(0, k * 15, 0) @ [0, 0, rr], R=T @ rotm(0, k * 15, 0)) for k in range(24)]; b = c + Y * (y + .02) + T @ [rr, 0, 0]; m.add(ball((.036, .024)[i], 26, 16), ('steel', 'copper')[i], b); m.add(band((.050, .036)[i], .004, .006, 40, .001), 'brass', b, R=T @ rotm(20, 0, 14)); m.body()
+    # its two bearings on the crown
+    for s in (-1, 1): m.add(tube([c + [0, 4.52, s * 1.70], c + [0, 4.20, s * 1.62], c + [0, 3.78, s * 1.42]], .012, 10, .06), 'steel'); m.add(lathe([(0, 0), (.028, 0), (.028, .03), (.018, .045), (0, .045)], 20, .003), 'brass', c + [0, 3.77, s * 1.418])
 
-def frame(k):
-    """The shield wall and the stepped, bolted throat round the glass."""
-    p = lambda a, b, c=0: hp(k, a, b, c); R = F; W0 = 3.02 if k == 0 else 3.02
-    m.add(holed(octo(5.96, 3.6, .02), np.array(GL) * 1.0, .16, .02, 128), 'graphite', p(0, .22, -.16), R=R) if False else None
-    m.add(holed(octo(3.36, 3.5, .30), GL * 1.05, .16, .02, 128), 'graphite', p(0, .06, -.16), R=R)
-    m.add(framed(GL, [(-.055, -.56), (.16, -.56), (.16, .0), (.15, .050), (.085, .050), (.06, .012), (.045, .012), (.03, -.05), (.012, -.05), (-.002, -.12), (-.018, -.12), (-.03, -.20), (-.045, -.20)], .010), 'steel', p(0, 0), R=R)
-    m.add(framed(GL, [(-.018, -.125), (.006, -.125), (.006, -.085), (-.018, -.085)], .008), 'rubber', p(0, 0), R=R); m.add(framed(GL, [(-.052, -.35), (-.02, -.35), (-.02, -.31), (-.052, -.31)], .008), 'brass', p(0, 0), R=R)
-    m.add(disc(GL * .985, 0), 'glass_warm', p(0, 0, -.115), R=R); m.add(disc(GL * .97, 0), 'glass', p(0, 0, -.33), R=R); m.add(disc(GL * .955, 0), 'glass_warm', p(0, 0, -.52), R=R)
-    Q = polar(GL, 26)[0]
-    for q in Q: n = q / np.linalg.norm(q); m.add(lathe([(0, 0), (.024, 0), (.024, .010), (.017, .016), (0, .016)], 16, .003), 'gun', p(*(q + n * .118), .049), R=look(X)); m.bolts([p(*(q + n * .118), .063)], X, .0125, .009)
-    # shields round the collar
-    def shield(P, t=.045, mat='pale', am=None):
-        P = ccw(np.array(P, float)); c = P.mean(0); m.add(prism(c + (P - c) * 1.03, .02, .004, 1), 'dark', p(0, 0, .0), R=R); m.add(prism(P, t, .014, 3), mat, p(0, 0, t / 2), R=R); m.add(prism(c + (P - c) * .82, .012, .004), mat, p(0, 0, t + .002), R=R)
-        for v in P: e = v + (c - v) / np.linalg.norm(c - v) * .062; m.bolts([p(*e, t)], X, .012, .008)
-        if am is not None: m.add(rbox(am[2], .022, .004, .001, 1), 'amber', p(am[0], am[1], t + .0085), R=R)
-    for s in (-1, 1):
-        shield([(s * 1.14, -.60), (s * 1.60, -.60), (s * 1.60, -.02), (s * 1.50, .10), (s * 1.14, .10)], am=(s * 1.37, -.54, .22) if s > 0 else None)
-        shield([(s * 1.14, .72), (s * 1.60, .72), (s * 1.60, 1.42), (s * 1.36, 1.66), (s * 1.14, 1.66)], mat='graphite')
-    # the shutter housing over the window, its rails, and the shutter itself
-    m.add(prism([(-1.06, .62), (1.06, .62), (1.06, 1.70), (-1.06, 1.70)], .05, .016, 3), 'graphite', p(0, 0, .115), R=R); [m.panel(.62, .74, p(a, 1.18, .14), R=R, t=.022, mat='pale' if i != 1 else 'graphite', c=.09, inset=.05, amber=.0) for i, a in enumerate((-.68, 0, .68))]
-    for s in (-1, 1): m.add(prism([(-.045, -.56), (.045, -.56), (.045, 1.74), (-.045, 1.74)], .13, .010), 'steel', p(s * 1.02, 0, .085), R=R); m.add(rbox(.012, 1.1, .05, .003, 1), 'black', p(s * .975, .0, .085), R=R)
-    for i in range(9): a = -.96 + i * .24; m.add(prism([(-.06, -.016), (.06, -.016), (.03, .016), (-.09, .016)], .004, .001, 1), 'amber' if i % 1 == 0 else 'dark', p(a, .655, .143), R=R)
-    m.part(f'mv_shutter_{k + 1}', p(0, 1.19, .07)); 
-    for i in range(9): b = .70 + i * .118; m.add(prism([(-.028, -.057), (.012, -.057), (.026, -.03), (.026, .03), (.012, .057), (-.028, .057)], 1.95, .008, 2), 'pale' if i % 3 else 'graphite', p(0, b, .068), R=facing(Z)) if False else m.add(prism([(-.057, -.024), (.057, -.024), (.057, .010), (.034, .026), (-.034, .026), (-.057, .010)], 1.94, .007, 2), ('graphite', 'pale', 'pale')[i % 3], p(0, b, .07), R=R @ np.column_stack([Y, Z, X]))
-    m.add(rbox(1.94, .05, .06, .014), 'rubber', p(0, .635, .07), R=R); m.body(); status(m, p(0, .585, .125), R, f'seal_{k + 1}', .60, .016, 'glow_red')
-    # the console ledge
-    dp = .52 - .002; m.add(prism([(-.10, -1.50), (dp - .08, -1.50), (dp, -1.42), (dp, -.86), (dp - .05, -.78), (.05, -.62), (-.10, -.62)], 3.30, .016, 3), 'graphite', p(0, 0, 0), R=R @ np.column_stack([Z, Y, -X])); sl = math.degrees(math.atan2(.16, dp - .10)); U = R @ rotm(-90 + sl, 0, 0); s_ = lambda a, t, h=0: p(a, -.70, (.05 + dp - .05) / 2) + U @ np.array([a * 0, t, h], float) + R @ [0, 0, 0]
-    m.panel(1.02, .30, s_(0, 0), R=U, t=.014, mat='dark', c=.04, bolts=True); m.add(rbox(.40, .17, .012, .006), 'gun', s_(0, .01, .016), R=U); m.add(rbox(.37, .145, .004, .002, 1), 'screen', s_(0, .01, .022), R=U)
-    if k == 0: m.mark('screen_lab', s_(0, .01, .0265), euler(U), w=.36, h=.14)
-    for s in (-1, 1):
-        m.panel(.44, .30, s_(s * .80, 0), R=U, t=.014, mat='pale', c=.05, amber=.0)
-        for i in range(3): q = s_(s * (.66 + i * .13), .03, .014); m.add(lathe([(0, 0), (.036, 0), (.036, .006), (.030, .012), (.028, .012), (.026, .006), (0, .006)], 30, .002), 'steel', q, R=U @ look(Z)); m.add(face(.027, 24), 'screen', q + U @ [0, 0, .0065], R=U @ look(Z)); m.add(rbox(.003, .022, .001, .0004, 1), 'glow_amber', q + U @ [.004 * (i - 1), .004, .0075], R=U @ rotm(0, 0, (30, -40, 12)[i]))
-        for i in range(4): q = s_(s * (.65 + i * .095), -.075, .014); m.add(lathe([(0, 0), (.013, 0), (.013, .006), (0, .006)], 14, .002), 'gun', q, R=U @ look(Z)); m.add(tube([q, q + U @ [0, .006 if i % 2 else -.006, .028]], .0042, 8, 0), 'steel'); m.add(ball(.0062, 10, 6), 'steel', q + U @ [0, .007 if i % 2 else -.007, .031])
-        status(m, s_(s * .45, .10, .012), U, f'lab_{k + 1}_{"a" if s < 0 else "b"}', .05, .012)
-    for a in (-1.22, -.41, .41, 1.22): m.panel(.70, .42, p(a, -1.14, dp), R=R, t=.02, mat='pale' if abs(a) > 1 else 'graphite', c=.07, amber=.35 if a > 1 else 0, inset=.04)
-    m.add(rail([p(-1.62, -.70, dp + .012), p(1.62, -.70, dp + .012)], .03, .022, .008, 0), 'steel', wear=1); m.bolts([p(a, -.755, dp + .0) for a in np.arange(-1.5, 1.51, .5)], X, .012, .009)
+# ---------------------------------------------------------------- the two end walls
+def doorway(u):
+    """Where the path comes in: an arch through the wall, armoured on both sides."""
+    A = arch(1.66, -.02, 2.44, .03, .46, 96); sg = 1 if u > 0 else -1; z = CZ - sg * RH; Q = np.column_stack([X * sg, Y, Z * sg]); W = lambda p, mt, a=(0, 0, 0), **k: m.add(p, mt, np.array([0, 0, z]) + Q @ np.asarray(a, float), R=Q @ k.pop('turn', np.eye(3)), **k)
+    x0, x1 = -1.1, 1.3; edge = np.array([(-1.1 if sg > 0 else -1.3, -.06), (1.3 if sg > 0 else 1.1, -.06), (1.3 if sg > 0 else 1.1, 4.16), (-1.1 if sg > 0 else -1.3, 4.16)]); m.add(toward(rimmed(off(A, .08) + [u, 0], edge + [u, 0], 0., 8), C0 + Y * 2), 'graphite')
+    W(framed(A, [(-.0, -.44), (.10, -.44), (.10, .055), (.075, .085), (.03, .085), (.0, .050)], .010), 'graphite'); W(framed(A, [(.095, -.02), (.175, -.02), (.175, .050), (.155, .066), (.115, .066), (.095, .05)], .006), 'steel')
+    for d in (-.10, -.22, -.34): W(framed(A, [(-.014, d - .02), (.004, d - .02), (.004, d + .02), (-.014, d + .02)], .005), 'steel')
+    W(rbox(.62, .020, .05, .004), 'dark', (0, 2.428, -.03)); W(rbox(.56, .010, .022, .002, 1), 'glow_lamp', (0, 2.415, -.03))
+    m.add(bent(big(np.array(octo(1.72, .74, .14)) + [u, 3.17], .034, .010, .24, .01)), 'pale'); m.add(bent(big(np.array(octo(1.44, .50, .09)) + [u, 3.17], .016, .006, .24, .042)), 'graphite'); m.bolts([pt(u + x, 3.17 + y, .046) for x in (-.80, .80) for y in (-.20, .20)], sit(u, 3.17)[:, 2], .013, .009); flat(rbox(.34, .022, .006, .002, 1), 'glow_amber', u, 3.17, .062); [flat(rbox(.02, .30, .012, .003, 1), 'dark', u + x, 3.17, .060) for x in np.arange(-.60, .61, .12) if abs(x) > .2]
+    # the dark side of it, towards the ship
+    xl, xr = (-2.80, 5.5) if sg > 0 else (-5.5, 2.80); B = np.array([(xl, -2.46), (xr, -2.46), (xr, 4.92), (xl, 4.92)]); h = holed(B, off(A, .06), .10, .006, 96, (0, 1.2), back=True); m.add(h, 'dark', np.array([0, 0, z - sg * .44]) + Q @ [0, 0, -.05], R=Q); h2 = holed(B, off(A, .06), .02, .004, 96, (0, 1.2)); m.add(h2, 'dark', np.array([0, 0, z - sg * .52]), R=Q @ rotm(0, 180, 0))
+    W(framed(A, [(.0, -.56), (.13, -.56), (.16, -.53), (.16, -.42), (.0, -.42)], .010), 'steel')
 
-def master(k, s, names):
-    """Noah's end: a ball in the wall, a counterweight, a bent steel arm and a grip with a trigger."""
-    p = lambda a, b, c=0: hp(k, a, b, c); q = p(s * 1.30, .42, .05); m.add(lathe([(0, -.06), (.15, -.06), (.15, .02), (.125, .05), (.085, .06), (.075, .03), (0, .03)], 44, .008), 'steel', q, R=look(X)); [m.bolts([q + F @ [math.cos(t) * .128, math.sin(t) * .128, .03]], X, .012, .009) for t in np.arange(8) / 8 * tau]
-    n = f'mv_handle_{names}'; m.part(n, q + X * .05); m.add(ball(.072, 28, 16), 'gun', q + X * .05); a0, a1, a2, a3 = q + X * .05, q + F @ [s * .02, .02, .22], p(s * .98, -.04, .36), p(s * .60, -.30, .40)
-    m.add(tube([a0, a1, a2, a3], .019, 14, .10, 8), 'steel'); m.add(tube([a1 + F @ [0, .0, -.05], a1, a2 + (a1 - a2) * .1], .027, 14, .08), 'pale'); m.add(lathe([(0, -.05), (.05, -.05), (.055, -.04), (.055, .04), (.05, .05), (0, .05)], 28, .006), 'dark', a1 + F @ [0, .09, .0], R=look(F @ [s, 0, 0])); m.add(tube([a1, a1 + F @ [0, .09, 0]], .014, 10, 0), 'steel')
-    m.add(lathe([(0, -.03), (.034, -.03), (.034, .03), (0, .03)], 24, .005), 'brass', a3, R=look(F @ [0, .25, 1])); gd = unit(F @ np.array([-s * .10, .97, .22])); gp = a3 + F @ [-s * .035, -.02, .005]; Q = look(gd)
-    m.add(warp(lathe([(0, -.075), (.016, -.075), (.021, -.066), (.019, -.035), (.0225, -.012), (.0195, .012), (.022, .036), (.017, .062), (.012, .072), (0, .072)], 22, .004), lambda V: V * [1, 1, 1.22]), 'rubber', gp, R=Q); m.add(lathe([(.0, -.086), (.024, -.086), (.026, -.078), (.024, -.072), (0, -.072)], 22, .003), 'steel', gp, R=Q)
-    m.add(tube([gp + Q @ [0, .055, .012], gp + Q @ [0, .05, .052], gp + Q @ [0, -.02, .055], gp + Q @ [0, -.05, .02]], .0045, 8, .02), 'steel'); m.add(prism([(-.006, -.02), (.006, -.02), (.008, .02), (-.004, .02)], .012, .003), 'brass', gp + Q @ [0, .016, .034], R=Q @ rotm(0, 90, 0)); m.add(lathe([(0, 0), (.008, 0), (.008, .006), (0, .006)], 14, .002), 'amber', gp + Q @ [0, .074, 0], R=Q); m.body()
-    m.add(hose([q + F @ [s * .05, -.10, .02], q + F @ [s * .16, -.24, .10], q + F @ [s * .10, -.52, .06], p(s * 1.34, -.60, .06)], .012, 40), 'rubber'); return gp, Q
+def cores(u0):
+    """Towards the bow: three tall glasses with what was drilled out of other worlds."""
+    kinds = (('ice', 'graphite', 'ice', 'soil', 'ice', 'ceramic', 'ice'), ('soil', 'leather', 'copper', 'soil', 'graphite', 'leather', 'dark'), ('ceramic', 'soil', 'foil', 'ceramic', 'graphite', 'pale', 'soil')); y1 = 2.62; w0 = CZ - RH; z = w0 + .40; x0 = -2.70
+    m.add(prism([(.0, -.02), (.60, -.02), (.60, .08), (.66, .12), (.66, .42), (.60, .52), (.0, .52)], 2.86, .016, 3), 'graphite', (x0, 0, w0), R=np.column_stack([Z, Y, -X])); [m.panel(.86, .24, (x0 + (i - 1) * .93, .27, w0 + .66), R=np.eye(3), t=.018, mat=('graphite', 'pale', 'graphite')[i], c=.04, inset=.03) for i in range(3)]; m.add(rbox(2.7, .010, .014, .002, 1), 'glow_lamp', (x0, .092, w0 + .612))
+    for i, x in enumerate((-3.58, -2.70, -1.82)):
+        p = np.array([x, 0, z]); m.add(lathe([(0, .50), (.195, .50), (.195, .56), (.170, .585), (.170, .63), (.13, .65), (0, .65)], 40, .006), 'gun', p); m.add(band(.197, .008, .014, 40, .002), 'brass', p + Y * .545); m.add(lathe([(.150, .640), (.150, y1)], 40, 0), 'glass', p); m.part(f'glow_core_{i + 1}', p + Y * .65); m.add(loop_lathe([(.118, .650), (.142, .650), (.142, .660), (.118, .660)], 40, .001), 'glow_white', p); m.body()
+        m.part(f'mv_core_{i + 1}', p + Y * .66); y = .665; n = 0
+        while y < y1 - .10:
+            h = min(g.uniform(.10, .46), y1 - .04 - y); mt = kinds[i][n % 7]; q = crumple(lathe([(0, 0), (.098, 0), (.1, .006), (.1, h - .012), (.098, h - .006), (0, h - .006)], 30, 0), .006, 14, n + i * 9); m.add(q, mt, p + Y * y); y += h; n += 1
+        m.add(tube([p + [0, .62, 0], p + [0, y1 + .02, 0]], .012, 8, 0), 'steel'); m.body()
+        m.add(lathe([(0, y1 - .02), (.155, y1 - .02), (.176, y1), (.176, y1 + .07), (.12, y1 + .12), (.07, y1 + .14), (.07, y1 + .22), (0, y1 + .22)], 40, .006), 'gun', p); m.add(band(.178, .008, .014, 40, .002), 'brass', p + Y * (y1 + .035)); m.add(tube([p + Y * (y1 + .20), p + Y * 3.62], .036, 14, 0), 'copper'); m.add(lathe([(.036, 3.24), (.075, 3.24), (.075, 3.28), (.055, 3.31), (.036, 3.31)], 22, .004), 'gun', p)
+        for a in (40, 140, 270): e = p + rotm(0, a, 0) @ [0, 0, .172]; m.add(tube([e + Y * .56, e + Y * (y1 + .02)], .008, 8, 0), 'steel')
+        m.add(bent(big(np.array(octo(.80, 2.30, .10)) + [UA + (x - CX), 1.86], .026, .008, .24, .004)), ('pale', 'graphite', 'pale')[i]); m.add(bent(big(np.array(octo(.62, 2.06, .07)) + [UA + (x - CX), 1.86], .014, .005, .24, .030)), ('pale', 'graphite', 'pale')[i])
+        for y in np.arange(.9, 2.5, .2): m.add(rbox(.05, .003, .003, .001, 1), 'brass', p + rotm(0, 40, 0) @ [0, 0, .180] + Y * y, rot=(0, 40, 0))
+    m.mark('omni_core', (-2.7, 1.8, z + .60), energy=.60, range=2.4, color='#ffe9cf', fog=.2)
 
-def slave(k, s, tag, S, E, W0, tip):
-    """The cell's end: shoulder, elbow, wrist, two jaws. Each joint is its own part so the game can pose it."""
-    p = lambda v: hp(k, v[0] * s, v[1], v[2]); S, E, W0, tip = map(p, (S, E, W0, tip)); n = lambda i: f'mv_arm{"" if k == 0 else "2"}_{tag}_{i}'; m.add(lathe([(0, 0), (.13, 0), (.13, .02), (.09, .05), (.08, .11), (0, .11)], 40, .007), 'steel', S + X * .10, R=look(-X))
-    def limb(a, b, r0, r1, mat):
-        d = unit(b - a); ln = np.linalg.norm(b - a); Q = look(d); m.add(lathe([(0, .04), (r0, .04), (r0 * 1.12, .06), (r0 * 1.12, .10), (r0, .12), (r0 * .92, ln * .55), (r0 * 1.02, ln * .56), (r0 * 1.02, ln * .60), (r1, ln * .62), (r1, ln - .05), (0, ln - .05)], 28, .004), mat, a, R=Q); m.add(band(r0 * 1.03, .006, .012, 28, .002), 'brass', a + d * ln * .30, R=Q)
-        side = Q @ [1, 0, 0]; m.add(tube([a + side * r0 * 1.5 + d * .10, a + side * r0 * 1.7 + d * ln * .3, a + side * r1 * 1.9 + d * ln * .7, a + side * r1 * 1.5 + d * (ln - .06)], .0065, 8, .05), 'steel'); m.add(tube([a - side * r0 * 1.4 + d * .12, a - side * r0 * 1.5 + d * ln * .5, a - side * r1 * 1.4 + d * (ln - .07)], .005, 7, .05), 'copper')
-    def joint(c, ax, rr, w): Q = look(ax); m.add(lathe([(0, -w), (rr * .8, -w), (rr, -w * .8), (rr, w * .8), (rr * .8, w), (0, w)], 32, .005), 'gun', c, R=Q); [m.add(lathe([(0, 0), (rr * .55, 0), (rr * .5, .008), (0, .008)], 24, .002), 'brass', c + ax * w * e, R=look(ax * e)) for e in (-1, 1)]
-    ax1 = unit(np.cross(E - S, W0 - E)); m.part(n(1), S); m.add(ball(.062, 28, 16), 'gun', S); limb(S, E, .036, .030, 'steel'); joint(E, ax1, .046, .036); m.part(n(2), E, parent=n(1)); limb(E, W0, .030, .022, 'steel'); joint(W0, ax1, .034, .028)
-    m.part(n(3), W0, parent=n(2)); d = unit(tip - W0); Q = look(d, ax1); ln = np.linalg.norm(tip - W0); m.add(lathe([(0, .02), (.026, .02), (.028, .03), (.028, .075), (.02, .085), (0, .085)], 24, .003), 'graphite', W0, R=Q); m.add(prism(octo(.070, .026, .006), .034, .004), 'steel', W0 + d * .095, R=Q)
-    for e, jn in ((-1, 'a'), (1, 'b')):
-        jp = W0 + Q @ np.array([e * .024, .100, 0]); m.part(f'mv_jaw{"" if k == 0 else "2"}_{tag}_{jn}', jp, parent=n(3)); pr = [(0, 0), (e * .016, .012), (e * .020, .045), (e * .004, ln - .118), (-e * .006, ln - .100), (-e * .006, ln - .13), (e * .006, .05), (-e * .002, .02)]; m.add(prism(pr if e < 0 else pr, .016, .003, 2), 'steel', jp, R=Q); m.add(prism([(-e * .0065, ln - .135), (-e * .002, ln - .135), (-e * .002, ln - .102), (-e * .0065, ln - .102)], .014, .001, 1), 'rubber', jp, R=Q); m.add(lathe([(0, -.012), (.007, -.012), (.007, .012), (0, .012)], 14, .002), 'brass', jp, R=Q @ look(Z))
-    m.body()
-    for nm, v in (('s', S), ('e', E), ('w', W0), ('t', tip)): m.mark(f'arm{"" if k == 0 else "2"}_{tag}_{nm}', v)
+def instruments():
+    """Towards the stern: a leaning desk of instruments that listens to whatever is down there."""
+    z = CZ + RH; x0 = -2.70; Q = rotm(0, 180, 0); P = lambda x, y, d: np.array([x0, y, z]) + Q @ np.array([x, 0, d], float)
+    m.add(prism([(.0, .46), (.60, .46), (.64, .60), (.60, .80), (.30, .98), (.24, 1.02), (.18, 1.86), (.10, 1.94), (.0, 1.94)], 2.62, .016, 3), 'graphite', (x0, 0, z), R=Q @ np.column_stack([Z, Y, -X]))
+    sl = math.degrees(math.atan2(.30, .18)); U = Q @ rotm(-90 + math.degrees(math.atan2(.18, .30)), 0, 0); s_ = lambda a, t, h=0: P(0, .89, .45) + U @ np.array([a, t, h], float)
+    m.panel(2.46, .30, s_(0, 0), R=U, t=.014, mat='dark', c=.04)
+    for i in range(3):
+        a = (i - 1) * .84; tl = Q @ rotm(-4, 0, 0); c = P(a, 1.46, .215); SR = oct_soft(.72, .52, .06, .02, 60); m.add(framed(SR, [(-.012, -.02), (.034, -.02), (.034, .030), (.020, .044), (-.004, .030), (-.012, .012)], .006), 'steel', c, R=tl); m.add(big(SR * .985, .012, .002, .2), 'screen', c + tl @ [0, 0, -.010], R=tl); m.add(plate(.66, .46, .003, .04, .001, 1), ('scr_wave', 'scr_orbit', 'scr_bars')[i], c + tl @ [0, 0, .0045], R=tl)
+        for k in range(4): q = s_(a - .24 + k * .16, .035, .016); m.add(lathe([(0, 0), (.034, 0), (.034, .006), (.024, .012), (.022, .030), (.017, .034), (0, .034)], 28, .002), 'steel' if k % 2 else 'brass', q, R=U @ look(Z)); m.add(rbox(.003, .018, .001, .0003, 1), 'black', q + U @ rotm(0, 0, k * 47 - 60) @ [0, .008, .0345], R=U @ rotm(0, 0, k * 47 - 60))
+        for k in range(6): q = s_(a - .25 + k * .10, -.078, .014); m.add(lathe([(0, 0), (.012, 0), (.012, .005), (0, .005)], 12, .001), 'gun', q, R=U @ look(Z)); m.add(tube([q, q + U @ [0, (.006, -.006)[(k + i) % 2], .026]], .0040, 7, 0), 'steel'); m.add(ball(.0060, 9, 6), 'steel', q + U @ [0, (.007, -.007)[(k + i) % 2], .029])
+        status(m, s_(a + .32, .035, .014), U, f'desk_{i + 1}', .05, .012)
+    for i in range(7): a = -1.14 + i * .38; m.panel(.33, .16, P(a, 1.80, .195), R=Q @ rotm(-4, 0, 0), t=.012, mat=('graphite', 'pale', 'graphite', 'dark')[i % 4], c=.03, bolts=True)
+    m.add(rail([P(-1.26, .575, .665), P(1.26, .575, .665)], .034, .026, .010, 0), 'leather')
+    uc = -(UA + 1.6)
+    for i in range(3): a = (i - 1) * .92; m.add(bent(big(np.array(octo(.84, 1.62, .12)) + [uc + a, 2.80], .026, .008, .24, .004)), ('graphite', 'pale', 'graphite')[i]); m.add(bent(big(np.array(octo(.64, 1.36, .08)) + [uc + a, 2.80], .014, .005, .24, .030)), ('graphite', 'pale', 'graphite')[i]); m.bolts([pt(uc + a + x, 2.80 + y, .032) for x in (-.37, .37) for y in (-.62, .62)], sit(uc + a, 2.8)[:, 2], .011, .008)
+    for i, a in enumerate((-.47, -.40, .44, .50)): m.add(line3([(uc + a, 1.78, .06), (uc + a, 2.4, .06), (uc + a, 3.2, .06), (uc + a, 3.74, .06)], (.024, .014, .030, .016)[i], 12), ('copper', 'steel', 'foil', 'brass')[i]); [flat(rbox(.10, .022, .10, .004), 'gun', uc + a, y, .045) for y in (2.3, 2.95, 3.5)]
+    m.mark('omni_desk', P(0, 1.55, .85), energy=.30, range=1.9, color='#ffb978', fog=0)
 
-for k in range(2):
-    cell(k); frame(k)
-    for s, tag in ((-1, 'l'), (1, 'r')):                  # his left hand is towards the stern
-        gp, Q = master(k, s, tag if k == 0 else tag + '2')
-        if k == 0: m.mark(f'hand_lab_{tag}', gp + F @ [0, 0, .045], (20, 90, s * 8))
-    if k == 0: slave(0, -1, 'l', (1.30, .42, -.66), (.94, .62, -1.14), (.40, .04, -1.22), (.17, -.24, -1.28)); slave(0, 1, 'r', (1.30, .42, -.66), (.98, .48, -1.20), (.46, -.02, -1.34), (.20, -.26, -1.31))
-    else: slave(1, -1, 'l', (1.30, .42, -.66), (1.10, -.02, -1.04), (.62, .40, -1.30), (.50, .14, -1.34)); slave(1, 1, 'r', (1.30, .42, -.66), (.96, .60, -1.16), (.52, .20, -1.42), (.42, -.10, -1.44))
-# a bell jar with something under it, in the second cell
-st = hp(1, 0, -.46, -1.30); m.add(lathe([(.150, 0), (.156, 0), (.156, .20), (.12, .29), (.06, .325), (0, .333)], 48, .006), 'glass', st); m.add(ball(.016, 14, 8), 'brass', st + Y * .345); m.add(crumple(subdivide(rbox(.13, .10, .11, .03, 3), 1), .035, 9, 4), 'soil', st + Y * .055); [m.add(crumple(ball(1, 14, 10, .02 + i * .006, .035 + i * .012, .02 + i * .005), .012, 30, i), 'foil', st + [math.cos(i * 2.2) * .045, .085 + i * .012, math.sin(i * 2.2) * .04], rot=(i * 21, i * 60, 20)) for i in range(4)]
-# pilasters between and beside the windows, lamps in their feet, pipes over the top
-for z in (2.02, 8.0, 13.98):
-    q = np.array([XF, 0, z]); wd = .92 if z == 8 else .5; m.add(prism([(-wd / 2, 0), (wd / 2, 0), (wd / 2, 3.3), (-wd / 2, 3.3)], .36, .02, 3), 'graphite', q + X * .06, R=F); m.panel(wd * .78, .86, q + [.24, 1.62, 0], R=F, t=.03, mat='pale', c=.10, inset=.05, amber=.35 if z == 8 else 0); m.panel(wd * .78, .60, q + [.24, .78, 0], R=F, t=.026, mat='graphite', c=.08); m.panel(wd * .78, .50, q + [.24, 2.44, 0], R=F, t=.026, mat='graphite', c=.08); m.add(prism(octo(wd, .30, .05), .42, .014), 'dark', q + [.12, .16, 0], R=F); m.lamp(q + [.36, .19, 0], -90)
-    for i, a in enumerate((-.05, .05)): m.pipe([q + [.26, 2.7, a], q + [.26, 3.0, a], q + [-.2, 3.15 + i * .1, a], q + [-1.2, 3.2 + i * .1, a]], .026, 'brass' if i else 'steel', .09, 1)
-for k_, (y, x, rr, mt) in enumerate(((3.20, .10, .06, 'foil'), (3.22, .28, .035, 'brass'), (3.10, .22, .025, 'steel'), (3.42, .20, .09, 'foil'))): m.add(tube([(XF + x, y, .1), (XF + x, y, 15.9)], rr, 16, 0), mt)
-m.add(rbox(1.2, .1, 12.3, .02), 'dark', (XF - .40, 3.4, 8)); m.add(rbox(.1, 1.0, 12.3, .02), 'dark', (XF - .2, 3.5, 8))
-# the case carrier on its rail
-m.add(rail([(XF + .36, 2.93, .3), (XF + .36, 2.93, 15.7)], .05, .07, .01, 0), 'steel'); [m.add(rbox(.32, .05, .07, .01), 'graphite', (XF + .20, 2.97, z)) for z in np.arange(1.0, 15.5, 1.4)]
-cp = np.array([XF + .36, 2.86, 8.0]); m.part('mv_carrier', cp); m.add(prism(octo(.20, .10, .025), .11, .010, 3), 'pale', cp - Y * .02, R=F); [m.add(lathe([(0, -.014), (.026, -.014), (.026, .014), (0, .014)], 20, .003), 'steel', cp + [dx, .055, dz], R=look(X)) for dx in (-.035, .035) for dz in (-.06, .06)]; m.add(tube([cp - Y * .07, cp - Y * .16], .010, 10, 0), 'steel'); m.add(lathe([(0, -.16), (.052, -.16), (.054, -.17), (.054, -.19), (0, -.19)][::-1], 26, .003), 'gun', cp); m.add(lathe([(.044, -.19), (.044, -.29)][::-1], 26, 0), 'glass', cp); m.add(lathe([(0, -.31), (.050, -.31), (.052, -.30), (.052, -.288), (0, -.288)], 26, .003), 'gun', cp); m.add(crumple(ball(.024, 12, 8), .012, 40, 3), 'leather', cp - Y * .25); m.body(); m.mark('rail_a', cp * [1, 1, 0] + [0, 0, 1.2]); m.mark('rail_b', cp * [1, 1, 0] + [0, 0, 14.8])
-sealwall(m, 1, 0, L, 4.6); sealwall(m, -1, 0, L, 4.6); lid(m, 0, L, 4.2); [m.add(rbox(3.2, 6, .1, .02), 'dark', (XF - 1.9, .8, z)) for z in (3.38, 6.62, 9.38, 12.62)]
-r.lamps([(1, 1.7), (1, 6.4), (1, 9.8), (1, 14.2)])
-aim(m, 'spot_a', (.55, 2.62, 3.6), hp(0, -.55, .3), energy=1.6, range=4, angle=40, color='#ffdcb4'); aim(m, 'spot_b', (.55, 2.62, 12.4), hp(1, 0, -.4, .3), energy=1.3, range=4, angle=40, color='#ffdcb4')
-for z in (3.6, 12.4): m.add(lathe([(0, .10), (.05, .10), (.06, .0), (.05, .0), (.04, .02), (0, .02)], 24, .004), 'graphite', (.55, 2.62, z)); m.add(face(.045), 'glow_lamp', (.55, 2.632, z), R=look(-Y)); m.add(tube([(.55, 2.7, z), (.55, 3.0, z), (.8, 3.3, z)], .014, 8, .06), 'dark')
-m.mark('probe_a', (0, 1.8, 8), size=[8, 6, 16]); m.mark('snd_lab', hp(0, 0, -.3, -.6), cue='hum_lab', db=-4, range=13)
-m.mark('use_lab', (XF + 1.02, 0, WZ[0]), (0, 90, 0), label='Work at the window'); m.mark('view_lab', hp(0, 0, .10, .93), (-9, 90, 0)); m.mark('hand_lab', hp(0, .5, -.36, .42), (0, 90, 0)); m.mark('use_lab_2', (XF + 1.02, 0, WZ[1]), (0, 90, 0), label='Look in')
-P = lambda z, side, y, x=0: r.at(r.z_to_s(z), side * (r.w / 2 + x), y)
-crawlways(m, [(*P(z, 1, .36, .12), 'wall') for z in (.8, 3.4, 6.2, 9.0, 11.8, 14.8)]); crawlways(m, [(XF + .30, 3.02, z, 'ceiling') for z in (2.2, 5.0, 8.0, 11.0, 13.8)])
-m.save()
+# ---------------------------------------------------------------- the starboard wall: the cell between two racks
+XS = 1.30; FS = facing(-X); sp = lambda a, b, c=0: np.array([XS, b, CZ]) + FS @ np.array([a, 0, c], float)          # a towards the stern, b up, c into the room
+def rack(a0, seed):
+    """Glass-fronted shelves of what earlier crews of machines brought up: soils, ices, cinders. Nothing alive in here."""
+    W, y0, y1, D = 2.62, .50, 2.72, .62; q = np.random.default_rng(seed); O = soft_rect(W, y1 - y0, .12, 72) + [0, (y0 + y1) / 2]; p = lambda a, b, c=0: sp(a0 + a, b, c)
+    m.add(framed(O, [(-.0, -.30), (.085, -.30), (.085, .055), (.060, .080), (.02, .080), (.0, .045)], .010), 'steel', p(0, 0), R=FS); m.add(framed(O, [(-.012, -.05), (.004, -.05), (.004, -.020), (-.012, -.020)], .004), 'brass', p(0, 0), R=FS); m.add(disc(O * .995 + [0, .0], -.055), 'glass', p(0, 0), R=FS)
+    B = [(W + .1, .04, (0, y0 - .032, -D / 2), 'graphite'), (W + .1, .04, (0, y1 + .032, -D / 2), 'graphite')]; [m.add(rbox(w, h, D, .006, 1), mt, p(*c), R=FS) for w, h, c, mt in B]; [m.add(rbox(.04, y1 - y0 + .1, D, .006, 1), 'graphite', p(s * (W / 2 + .032), (y0 + y1) / 2, -D / 2), R=FS) for s in (-1, 1)]; m.add(rbox(W + .2, y1 - y0 + .2, .06, .006, 1), 'dark', p(0, (y0 + y1) / 2, -D - .03), R=FS)
+    for i in range(6): m.panel(W / 6 - .03, .98, p(-W / 2 + (i + .5) * W / 6, y0 + .56, -D), R=FS, t=.014, mat='graphite', c=.03, bolts=False, seam=False); m.panel(W / 6 - .03, .98, p(-W / 2 + (i + .5) * W / 6, y0 + 1.62, -D), R=FS, t=.014, mat='dark', c=.03, bolts=False, seam=False)
+    for j, y in enumerate((y0 + .03, y0 + .60, y0 + 1.20, y0 + 1.76)):
+        if j: m.add(rbox(W - .02, .022, D - .12, .005), 'gun', p(0, y - .011, -D / 2 - .02), R=FS); m.add(rbox(W - .02, .034, .012, .003), 'brass', p(0, y + .004, -.092), R=FS); m.add(rbox(W - .10, .010, .016, .002, 1), 'glow_lamp', p(0, y - .028, -.13), R=FS)
+        a = -W / 2 + .14
+        while a < W / 2 - .12:
+            k = q.random(); c = q.uniform(-.38, -.24); w = .15
+            if k < .10: a += .13; continue
+            if k < .55:                                                     # a jar with a lump in it
+                h = q.uniform(.17, .27); rr = q.uniform(.052, .066); o = p(a, y, c); m.add(lathe([(0, 0), (rr + .006, 0), (rr + .008, .005), (rr + .008, .030), (0, .030)], 18, .003, n=1), 'gun', o); m.add(lathe([(rr, .030), (rr, h), (rr * .74, h + .020), (0, h + .026)], 18, .004, n=1), 'glass', o); m.add(lathe([(0, h + .020), (rr * .44, h + .020), (rr * .44, h + .040), (0, h + .040)], 12, .003, n=1), 'brass', o); mt = q.choice(['soil', 'leather', 'ice', 'graphite', 'copper', 'ceramic']); m.add(crumple(ball(rr * q.uniform(.50, .72), 14, 9), .016, 26, float(q.uniform(0, 40))), mt, o + Y * (.030 + rr * .55)); w = rr * 2 + .035
+            elif k < .82:                                                   # short cores standing in a block
+                n = int(q.integers(3, 6)); w = n * .062 + .04; m.add(rbox(w - .02, .06, .15, .006), 'graphite', p(a + w / 2 - .06, y + .03, c), R=FS)
+                for i in range(n): o = p(a - .06 + .05 + i * .062, y + .035, c); h = q.uniform(.26, .40); m.add(lathe([(.023, 0), (.023, h)], 12, 0), 'glass', o); m.add(crumple(lathe([(0, 0), (.017, 0), (.017, h * .8), (0, h * .8)], 10, .002, n=1), .003, 30, i + a), q.choice(['ice', 'soil', 'leather', 'ceramic', 'copper']), o); m.add(lathe([(0, h), (.026, h), (.026, h + .022), (0, h + .022)], 12, .003, n=1), ('steel', 'brass')[i % 2], o)
+            else:                                                           # a case with a small round window
+                w = .27; m.add(prism(octo(.24, .20, .035), .22, .010, 3), q.choice(['pale', 'graphite']), p(a + .075, y + .10, c), R=FS); m.add(loop_lathe([(.045, 0), (.066, 0), (.066, .016), (.045, .012)], 30, .003), 'brass', p(a + .075, y + .10, c + .11), R=FS @ look(Z)); m.add(face(.046, 26), 'screen', p(a + .075, y + .10, c + .116), R=FS @ look(Z)); m.add(rbox(.05, .010, .004, .001, 1), 'amber', p(a + .075, y + .030, c + .112), R=FS)
+            a += w
+    m.mark(f'omni_rack_{seed}', p(0, y1 - .32, -.22), energy=1.0, range=2.1, color='#ffd9ab', fog=0)
+    # drawers below
+    for i in range(3): a = (i - 1) * W / 3; m.add(plate(W / 3 - .03, .34, .03, .03, .008), 'graphite', p(a, .25, .03), R=FS); m.add(plate(W / 3 - .16, .20, .012, .02, .004), 'dark', p(a, .25, .046), R=FS); m.add(handle(.22, .030, .008, .012), 'steel', p(a, .30, .052), R=FS); m.add(rbox(.12, .026, .006, .002, 1), 'pale', p(a, .20, .054), R=FS)
+def starboard():
+    with turned(m, rotm(0, 180, 0), (.5, 0, CZ + lc.WZ[0])): lc.bench(m)
+    rack(-3.30, 1); rack(3.30, 2)
+    for a, w in ((-1.835, .24), (1.835, .24), (-4.80, .34), (4.80, .34)):
+        m.add(prism([(-w / 2, -.05), (w / 2, -.05), (w / 2, 3.32), (-w / 2, 3.32)], .50, .016, 3), 'graphite', sp(a, 0, -.17), R=FS); m.panel(w * .72, 1.10, sp(a, 1.95, .082), R=FS, t=.020, mat='pale', c=.05, inset=0); m.panel(w * .72, .74, sp(a, .92, .082), R=FS, t=.020, mat='graphite', c=.05); m.panel(w * .72, .50, sp(a, 2.86, .082), R=FS, t=.020, mat='graphite', c=.05)
+    # the band over the racks, and the half moon of wall above it
+    for a in (-3.30, 3.30):
+        m.add(prism([(-1.42, 2.84), (1.42, 2.84), (1.42, 3.34), (-1.42, 3.34)], .40, .016, 3), 'graphite', sp(a, 0, -.14), R=FS); [m.panel(.84, .34, sp(a + (i - 1) * .92, 3.09, .062), R=FS, t=.022, mat=('pale', 'graphite', 'pale')[i], c=.06, inset=.04) for i in range(3)]; m.add(rbox(2.5, .010, .018, .002, 1), 'glow_lamp', sp(a, 2.835, .045), R=FS)
+        m.add(rbox(2.9, .60, .52, .01, 1), 'dark', sp(a, .18, -.29), R=FS)
+    Y_ = np.array([(c, float(np.interp(abs(c), pl._q[::-1, 0], pl._q[::-1, 1]))) for c in np.linspace(-5.0, 5.0, 61)]); top = Y_ + [0, .02]; poly = np.vstack([[(-5.0, 3.30)], [(5.0, 3.30)], top[::-1]]); poly = poly[np.concatenate([[True, True], top[::-1][:, 1] > 3.32])]; m.add(prism(ccw(poly), .10, .008, 1), 'graphite', sp(0, 0, -.16), R=FS)
+    for a, w, h, y, mt in ((-2.9, 1.30, .62, 3.72, 'graphite'), (2.9, 1.30, .62, 3.72, 'graphite'), (0, 1.9, .84, 3.98, 'dark'), (-1.55, .95, .84, 3.88, 'pale'), (1.55, .95, .84, 3.88, 'pale')): m.panel(w, h, sp(a, y, -.10), R=FS, t=.03, mat=mt, c=.12, inset=.06)
+    m.vent(1.5, .46, sp(0, 3.98, -.055), R=FS, n=9)
+    for i, (y, c, rr, mt) in enumerate(((3.46, .10, .060, 'foil'), (3.40, .235, .034, 'brass'), (3.62, .06, .026, 'steel'))): m.add(tube([sp(-5.05, y, c), sp(5.05, y, c)], rr, 16, 0), mt); [m.add(lathe([(rr, -.02), (rr + .014, -.02), (rr + .014, .02), (rr, .02)], 18, .003), 'gun', sp(a, y, c), R=look(Z)) for a in np.arange(-4.4, 4.5, 1.1)]; [m.add(rbox(.05, .04, c + .22, .006), 'gun', sp(a + .06, y - rr - .012, c / 2 - .05), R=FS) for a in np.arange(-4.4, 4.5, 1.1)]
+    # everything behind it is shut
+    m.add(rbox(.10, 7.4, 11.2, .02, 1), 'dark', (4.62, 1.2, CZ)); m.add(rbox(3.6, .10, 11.2, .02, 1), 'dark', (2.95, 4.94, CZ)); m.add(rbox(3.6, .10, 11.2, .02, 1), 'dark', (2.95, -.62, CZ)); [m.add(rbox(3.6, 5.6, .10, .02, 1), 'dark', (2.95, 2.1, z)) for z in (CZ - 5.45, CZ + 5.45)]
+    # the case carrier runs along the band
+    y, x = 2.80, .84; m.add(rail([(x, y + .07, 3.05), (x, y + .07, 12.75)], .05, .07, .01, 0), 'steel'); [m.add(rbox(.48, .05, .07, .01), 'graphite', (x + .22, y + .115, z)) for z in np.arange(3.6, 12.6, 1.43)]
+    cp = np.array([x, y, 5.0]); m.part('mv_carrier', cp); m.add(prism(octo(.20, .10, .025), .11, .010, 3), 'pale', cp - Y * .02, R=FS); [m.add(lathe([(0, -.014), (.026, -.014), (.026, .014), (0, .014)], 20, .003), 'steel', cp + [dx, .055, dz], R=look(X)) for dx in (-.035, .035) for dz in (-.06, .06)]; m.add(tube([cp - Y * .07, cp - Y * .16], .010, 10, 0), 'steel'); m.add(lathe([(0, -.19), (.054, -.19), (.054, -.17), (.052, -.16), (0, -.16)], 26, .003), 'gun', cp); m.add(lathe([(.044, -.29), (.044, -.19)], 26, 0), 'glass', cp); m.add(lathe([(0, -.31), (.050, -.31), (.052, -.30), (.052, -.288), (0, -.288)], 26, .003), 'gun', cp); m.add(crumple(ball(.024, 12, 8), .012, 40, 3), 'leather', cp - Y * .25); m.body(); m.mark('rail_a', cp * [1, 1, 0] + [0, 0, 3.5]); m.mark('rail_b', cp * [1, 1, 0] + [0, 0, 12.3])
+
+# ---------------------------------------------------------------- put together
+with fine(m): floor()
+vault()
+for k in range(-2, 3):
+    window(k, k * BAY)
+    with fine(m): coffers(k * BAY, BAY, k)
+ledge(-UA, UA); ledge(UA, NAVE, 3); ledge(-NAVE, -UA, 4)
+for u in (-UA, -1.5 * BAY, -.5 * BAY, .5 * BAY, 1.5 * BAY, UA): rib(u, 7.02, lamp=abs(abs(u) - UA) < .1)
+for u in (-NAVE, NAVE): rib(u, SM + .01, lamp=False)
+for sg in (-1, 1): rib(sg * (END - .16), SM + .01)
+cornice(-END, END)
+with fine(m): [coffers(sg * (UA + 1.6), 3.2, 1, 5.9) for sg in (-1, 1)]; [coffers(sg * DOOR, 2.2, 0) for sg in (-1, 1)]
+# the ridge
+m.add(rail([(-2.45, 4.80, CZ), (1.35, 4.80, CZ)], .34, .18, .016, 0), 'graphite'); m.add(rail([(-2.45, 4.70, CZ), (1.35, 4.70, CZ)], .16, .03, .006, 0), 'steel'); [m.add(tube([(-2.5, 4.74, CZ + s * .24), (1.35, 4.74, CZ + s * .24)], .030, 12, 0), 'copper' if s > 0 else 'foil') for s in (-1, 1)]
+crown(); doorway(DOOR); doorway(-DOOR)
+def bare(u0, u1, s0=-.06, s1=4.16): a, b = np.meshgrid(np.linspace(s0, s1, 14), np.linspace(u0, u1, 12), indexing='ij'); return toward(bent(grid(np.stack([b, a, np.zeros_like(a)], -1))), C0 + Y * 2)
+for sg in (-1, 1): m.add(bare(sg * UA, sg * NAVE), 'graphite')
+cores(UA); instruments(); starboard()
+# the two short ways in
+def overhead(z0, z1):
+    for x, y, rr, mt in ((-.86, 2.98, .10, 'foil'), (-.58, 3.10, .05, 'steel'), (-.30, 3.20, .085, 'dark'), (.06, 3.06, .045, 'brass'), (.34, 3.18, .11, 'graphite'), (.74, 3.02, .06, 'copper')): m.add(tube([(x, y, z0), (x, y, z1)], rr, 16, 0), mt); [m.add(lathe([(rr, -.02), (rr + .014, -.02), (rr + .014, .02), (rr, .02)], 18, .003), 'gun', (x, y, z), R=look(Z)) for z in (z0 + .7, z1 - .7)]
+    for z in (z0 + .7, z1 - .7): m.add(rbox(2.1, .06, .08, .010), 'graphite', (0, 2.84, z)); [m.add(rbox(.05, .62, .05, .008), 'graphite', (x, 3.14, z)) for x in (-1.02, 1.02)]
+    n = 2; [m.add(plate(3.4, (z1 - z0) / n - .02, .08, .05, .012), 'dark', (0, 3.46, z0 + (i + .5) * (z1 - z0) / n), rot=(90, 0, 0)) for i in range(n)]
+for s0, s1, e in ((0, 2.28, 0), (13.52, 16, 1)): [r.skirt(s, s0, s1) for s in (-1, 1)]; [r.wall(s, s0, s1) for s in (-1, 1)]; overhead(s0, s1)
+r.lamps([(1, 1.45), (-1, 14.75)])
+def footlamp(u, e=1.0): R = sit(u, .2); p = pt(u, .20, .60); m.lamp(p, math.degrees(math.atan2(-R[0, 2], -R[2, 2])), energy=e)
+for u in (-UA, UA): footlamp(u, .22)
+for s in (-1, 1): m.lamp((1.245, .20, CZ + s * 1.90), 90, energy=.55)
+# lamps with a body: two over the working side of the table, one over the cell
+for i, s in enumerate((-1, 1)):
+    p = np.array([-1.32, 4.18, CZ + s * 1.75]); to = C0 + [.80, .95, s * .34]; d = unit(to - p); m.add(lathe([(0, -.16), (.050, -.16), (.062, -.13), (.066, .03), (.078, .06), (.070, .06), (.056, .0), (0, .0)], 32, .004), 'gun', p, R=look(d)); m.add(face(.056), 'glow_lamp', p + d * .012, R=look(d)); m.add(tube([p - d * .10, p + [.04, .22, 0], p + [.12, .46, s * -.02]], .014, 10, .05), 'steel'); m.add(band(.080, .008, .016, 32, .002), 'brass', p + d * .045, R=look(d)); aim(m, f'spot_table_{i + 1}', p + d * .09, to, energy=5.2, range=7.5, angle=19, color='#ffdcb4', fog=.25)
+for i, s in enumerate((-1, 1)):
+    p = np.array([-.62, 4.30, CZ + s * 3.3]); to = np.array([1.5, 1.45, CZ + s * 3.3]); d = unit(to - p); m.add(lathe([(0, -.12), (.042, -.12), (.052, -.10), (.055, .03), (.064, .05), (.058, .05), (.046, .0), (0, .0)], 30, .004), 'gun', p, R=look(d)); m.add(face(.046), 'glow_lamp', p + d * .010, R=look(d)); m.add(tube([p - d * .08, p + [-.06, .16, 0], p + [-.10, .40, 0]], .012, 10, .04), 'steel'); aim(m, f'spot_rack_{i + 1}', p + d * .08, to, energy=3.4, range=6, angle=42, color='#ffd9ae', fog=.15, shadow=0)
+m.mark('spot_halo', C0 + Y * 3.36, (-90, 0, 0), energy=1.9, range=5.2, angle=66, color='#ffe2bf', fog=.5)
+for i, (x, y, z, e, rg) in enumerate(((-8.3, 3.55, 4.6, .40, 3.0), (-8.9, 3.6, 7.9, .40, 3.0), (-8.3, 3.55, 11.2, .40, 3.0), (-4.4, 4.05, 4.4, .42, 3.2), (-4.4, 4.05, 11.4, .42, 3.2), (-.4, 3.9, 7.9, .62, 3.8), (.5, 2.9, 3.9, .45, 2.8), (.5, 2.9, 11.9, .45, 2.8))): m.mark(f'omni_cove_{i + 1}', (x, y, z), energy=e, range=rg, color='#ffbe82', fog=.12)
+for i, (u, e) in enumerate(((0, .30), (2 * BAY, .30), (-2 * BAY, .30))): m.mark(f'omni_toe_{i + 1}', pt(u, .12, .72), energy=e, range=2.0, color='#ffb066', fog=0)
+# where he may walk
+A = [math.radians(a) for a in np.arange(-82.5, 83, 7.5)]; hall = [(-.725, 3.0), (-1.05, 3.12), (-1.25, 3.84), (-4.1, 3.84)] + [(CX - 4.46 * math.cos(a), CZ + 4.46 * math.sin(a)) for a in A] + [(-4.1, 11.96), (-1.25, 11.96), (-1.05, 12.68), (-.725, 12.8)]; wallrun(m, hall); wallrun(m, [(.725, 2.96), (1.20, 3.02), (1.20, CZ - 1.70), (.76, CZ - 1.66), (.76, CZ + 1.66), (1.20, CZ + 1.70), (1.20, 12.78), (.725, 12.84)]); wallrun(m, [(CX + 1.20 * math.cos(a), CZ + 1.20 * math.sin(a)) for a in np.linspace(0, tau, 41)])
+# marks
+m.mark('table', C0, (0, 0, 0)); m.mark('use_table', C0 + [1.56, 0, 0], (0, 90, 0), label='Take hold of the table'); m.mark('hand_table', C0 + [1.262, .893, -.42], (0, 90, 0)); m.mark('view_table', C0 + [3.3, 2.55, 0], (-20, 90, 0))
+m.mark('probe_a', (-3.9, 2.30, CZ), size=[11.6, 5.6, 10.8]); m.mark('probe_b', (0, 1.5, 8), size=[7.0, 5.4, 16.4], intensity=1.3); m.mark('snd_lab', (1.4, 1.4, CZ), cue='hum_lab', db=-6, range=11)
+crawlways(m, [(-1.1 + .0, 3.55, 3.10, 'wall'), (-4.3, 3.55, 3.10, 'wall'), (-7.2, 3.50, 4.0, 'wall'), (-8.95, 3.42, 7.9, 'wall'), (-7.2, 3.50, 11.8, 'wall'), (-4.3, 3.55, 12.70, 'wall'), (-1.1, 3.55, 12.70, 'wall')]); crawlways(m, [(XS - .10, 2.60, CZ + a, 'wall') for a in (-4.8, -1.84, 1.84, 4.8)])
+# shut the ends: hull round both ways in, and the machines cut back from the door frames
+hull(m, 2.30, z0=0., seed=31, lamps=False, wide=(2.72, 5.45)); hull(m, L, z0=13.50, seed=32, lamps=False, wide=(2.72, 5.45)); ends(m, L); regroup(m)
+if __name__ == '__main__' and '--nosave' not in sys.argv: m.save()

@@ -57,7 +57,8 @@ public sealed class Track
 /// <summary>
 /// A six-legged service robot. Its feet stay planted while its body moves; three step while three hold.
 /// Works on floors, walls and ceilings: +Y is away from whatever it stands on, -Z is forward.
-/// CrawlerLife gives it jobs; on its own it stands, looks about and shifts its weight.
+/// In the stops of the ship it follows ways that were measured beforehand (CrawlNet: Take, Go, Then), so that no part of it ever touches anything.
+/// Where nothing has been measured it walks along a Track and finds its own feet. CrawlerLife gives it jobs.
 /// </summary>
 public partial class Crawler : Node3D
 {
@@ -80,8 +81,8 @@ public partial class Crawler : Node3D
     public float AsideSpeed = 0.42f;
     /// <summary>Where it stands now, sidestep included.</summary>
     public Vector3 Standing => _at + _off;
-    public bool Arrived => _track == null;
-    public float Left => _track == null ? 0 : _track.Length - _s;
+    public bool Arrived => _track == null && _way == null;
+    public float Left => _way != null ? _rev ? _q : _way.Length - _q : _track == null ? 0 : _track.Length - _s;
     public float Speed => _v;
     public bool Hold;
     /// <summary>Let it run by itself, without a CrawlerLife.</summary>
@@ -122,7 +123,7 @@ public partial class Crawler : Node3D
     /// <summary>Put the robot somewhere, feet down.</summary>
     public void Place(Vector3 at, Vector3 up, Vector3 forward)
     {
-        _placed = true; _at = at; _up = up.Normalized(); _fwd = Flat(forward, _up); _track = null; _v = 0; _off = Vector3.Zero; if (_dead || _legs[0] == null) return;
+        _placed = true; _net = false; _way = _then = null; _stand = null; _at = at; _up = up.Normalized(); _fwd = Flat(forward, _up); _track = null; _v = 0; _off = Vector3.Zero; if (_dead || _legs[0] == null) return;
         Root(); foreach (var l in _legs) { l.At = Goal(l, 0, out l.Norm); l.Up = false; l.T = 1; } Solve();
     }
     /// <summary>Set the feet down where the robot is now, after a time out of sight.</summary>
@@ -158,7 +159,7 @@ public partial class Crawler : Node3D
     public void Tick(float dt)
     {
         if (_dead || !_placed) return;
-        dt = Mathf.Min(dt, 0.1f);
+        dt = Mathf.Min(dt, 0.1f); if (_net) { Measured(dt); return; }
         if (Detail >= 2) { Travel(dt); if (Working) { _job += dt; if (_job >= _jobTime) Stand(); } return; }
         if (Detail == 1) { _owed += dt; if (++_skip % 3 != 0) return; dt = _owed; _owed = 0; }
         _clock += dt; Travel(dt); Root(); Step(dt); Body(dt); Eyes(dt); Jobs(dt); Solve();
@@ -274,17 +275,88 @@ public partial class Crawler : Node3D
         }
     }
 
+    // ------------------------------------------------ on a measured way: the body and every foot are where the numbers say
+    CrawlNet.Way? _way, _then; CrawlNet.Stand? _stand; Transform3D _g = Transform3D.Identity; float _q, _sit, _pitch, _yaw, _roll; bool _net, _rev, _inAir; readonly Vector3[] _foot = new Vector3[6];
+    /// <summary>How many times its usual pace it goes: for making room.</summary>
+    public float Hurry = 1;
+    /// <summary>Sit as low as there is room for: to let him past, or to rest.</summary>
+    public bool Duck;
+    /// <summary>The way it is on, how far along it is, and whether it goes backwards.</summary>
+    public CrawlNet.Way? On => _way; public CrawlNet.Way? Next => _then; public float Along => _q; public bool Backwards => _rev; public CrawlNet.Stand? Stood => _way == null ? _stand : null;
+
+    /// <summary>Stand at a measured place. stop: where the stop is in the ship.</summary>
+    public void Take(CrawlNet.Stand s, Transform3D stop) { _placed = _net = true; _g = stop; _stand = s; _way = _then = null; _track = null; _v = 0; _off = Vector3.Zero; Now = Mode.Stand; _reach = null; _sit = _pitch = _yaw = _roll = 0; if (!_dead && _legs[0] != null) { Carry(0); Solve(); } }
+    /// <summary>Walk a measured way, or back along it.</summary>
+    public void Go(CrawlNet.Way w, Transform3D stop, bool back = false, float at = -1) { if (!_net) _v = 0; _placed = _net = true; _g = stop; _way = w; _then = null; _rev = back; _q = at >= 0 ? at : back ? w.Length : 0; _track = null; Fx?.Stop(this); Now = Mode.Walk; _reach = null; if (at >= 0 && !_dead && _legs[0] != null) { Carry(0); Solve(); } }
+    /// <summary>What to walk after this, without stopping in between.</summary>
+    public void Then(CrawlNet.Way w) => _then = w;
+    /// <summary>Change its mind: walk the way back that it came.</summary>
+    public void TurnBack() { _rev = !_rev; _then = null; _v *= 0.3f; }
+
+    void Measured(float dt)
+    {
+        if (Detail >= 2) { Ride_(dt); if (Working) { _job += dt; if (_job >= _jobTime) Stand(); } return; }
+        if (Detail == 1) { _owed += dt; if (++_skip % 3 != 0) return; dt = _owed; _owed = 0; }
+        _clock += dt; Ride_(dt); Carry(dt); Eyes(dt); if (Working) Jobs(dt); else Fidget(dt); Solve();
+    }
+    /// <summary>Go on along the way. The steps come at an even beat, so it slows by itself where the ground turns and the steps are short.</summary>
+    void Ride_(float dt)
+    {
+        if (_way is not { } w) { _v = 0; return; }
+        float left = _rev ? _q : w.Length - _q; int j = w.Stride(_rev ? _q - 1e-4f : _q + 1e-4f); float e0 = w.Ev[j], e1 = w.Ev[j + 1], want = Pace * Hurry * (w.Turn ? 0.78f : Mathf.Clamp((e1 - e0) / 0.14f, 0.38f, 1.05f)); if (_then == null) want = Mathf.Min(want, Mathf.Sqrt(1.1f * left) + 0.02f);
+        if (Hold)       // only where all six feet stand
+        {
+            if (Mathf.Min(Mathf.Abs(_q - e0), Mathf.Abs(e1 - _q)) < 0.003f) { _v = 0; return; } float stop = _rev ? _q - e0 : e1 - _q; want = Mathf.Min(want, Mathf.Sqrt(2.2f * stop) + 0.012f); _v = Mathf.MoveToward(_v, want, dt * 3); _q += Mathf.Min(_v * dt, stop) * (_rev ? -1 : 1);
+        }
+        else { _v = Mathf.MoveToward(_v, want, dt * (want > _v ? 0.55f + 0.5f * (Hurry - 1) : 1.3f)); _q += _rev ? -_v * dt : _v * dt; }
+        float u = (Mathf.Clamp(_q, e0, e1) - e0) / Mathf.Max(e1 - e0, 1e-6f); bool air = u is > CrawlNet.Go and < CrawlNet.Down; if (_inAir && !air) Landed(); _inAir = air; left = _rev ? _q : w.Length - _q; if (left > 0.0004f) return;
+        _stand = _rev ? w.From : w.To; if (_then is { } n) { _way = n; _then = null; _rev = false; _q = Mathf.Clamp(-left, 0, n.Length); return; }
+        _way = null; _v = 0; if (Now == Mode.Walk) Now = Mode.Stand; if (_rev && w.Low != null) { _way = w; _q = 0; }        // home in its burrow it stays as it lies
+    }
+    void Landed() { _bobV -= 0.035f + 0.05f * Mathf.Clamp(_v / 0.5f, 0, 1); if (_clock - _lastStep < 0.07f || Detail > 0) return; _lastStep = _clock; if (Heard == this && Sfx.I != null && _body != null) Sfx.I.At("crawl_step", _body, -27, _r.RandfRange(0.92f, 1.1f), 4f); }
+
+    /// <summary>Put body and feet where they are now. What is added to it (breath, sway, a look round) never needs more room than was found when it was measured.</summary>
+    void Carry(float dt)
+    {
+        CrawlNet.Pose b; int moving = -1; if (_way is { } w) { b = w.At(_q); w.Feet(_q, b, _foot, out moving, out _); } else if (_stand is { } s) { b = s.Pose; for (int i = 0; i < 6; i++) _foot[i] = s.Feet[i].Middle; } else return;
+        _up = (_g.Basis * b.U).Normalized(); _fwd = Flat(_g.Basis * b.F, _up); _at = _g * b.P - _up * Ride; Root(); for (int i = 0; i < 6; i++) _legs[i].At = _g * _foot[i]; if (_tapLeg >= 0) _legs[_tapLeg].At += _up * _tapLift; if (_body == null) return;
+        for (float left = dt; left > 1e-5f; left -= 0.02f) { float h = Mathf.Min(left, 0.02f); _bobV += (-_bob * 210f - _bobV * 17f) * h; _bob += _bobV * h; } if (!float.IsFinite(_bob) || !float.IsFinite(_bobV)) _bob = _bobV = 0;
+        float k = 1 - Mathf.Exp(-dt * 5), y, p = 0, t = 0, r = 0, x = 0;
+        if (_way != null)
+        {
+            float room = Mathf.Clamp((_way.Air - 0.001f) / 0.0087f, 0, 1); x = moving == 0 ? 0.003f * room : moving == 1 ? -0.003f * room : 0; r = -x * 1.6f; p = 0.005f * room * Mathf.Sin(_clock * 1.3f); y = Mathf.Clamp(_bob, -0.003f, 0.002f) * room; _sit = Mathf.Lerp(_sit, 0, 1 - Mathf.Exp(-dt * 9)); y -= Mathf.Min(_sit, 0.001f);
+        }
+        else
+        {
+            // still: it breathes, looks round with its whole body, sits down to work or to sleep
+            float low = _stand!.Low, loose = _stand.Loose * 0.8f, want = Now switch { Mode.Sleep => low, Mode.Weld or Mode.Drill or Mode.Inspect => Mathf.Min(0.03f, low), _ => Duck ? low : 0 }; _sit = Mathf.Lerp(_sit, want, 1 - Mathf.Exp(-dt * (Duck ? 7 : 3))); loose *= 1 - 0.8f * Mathf.Clamp(_sit / 0.04f, 0, 1);
+            if (Now == Mode.Stand && Watch is { } e && e.DistanceTo(_at) < 3.6f) { var q = GlobalTransform.AffineInverse() * e; t = Mathf.Clamp(Mathf.Atan2(-q.X, -q.Z), -1, 1); p = Mathf.Clamp(Mathf.Atan2(q.Y - 0.2f, new Vector2(q.X, q.Z).Length()), -1, 1); }
+            else if (Now == Mode.Stand) { t = Mathf.Clamp(_wantYaw * 1.2f, -1, 1); p = Mathf.Clamp(_wantPitch * 1.5f, -0.8f, 0.8f); r = 0.3f * Mathf.Sin(_clock * 0.37f); }
+            float sum = Mathf.Abs(t) + Mathf.Abs(p) + Mathf.Abs(r); if (sum > 1) { t /= sum; p /= sum; r /= sum; } t *= 0.09f * loose; p *= 0.09f * loose; r *= 0.09f * loose; y = Mathf.Sin(_clock * 1.1f) * (0.0008f + 0.0014f * loose) - _sit; if (Working) y += Mathf.Sin(_clock * 5.3f) * 0.001f;
+        }
+        _pitch = Mathf.Lerp(_pitch, p, k); _yaw = Mathf.Lerp(_yaw, t, _way != null ? 1 - Mathf.Exp(-dt * 12) : k); _roll = Mathf.Lerp(_roll, r, k); _sway.X = Mathf.Lerp(_sway.X, x, 1 - Mathf.Exp(-dt * 9)); _body.Transform = new Transform3D(Basis.FromEuler(new Vector3(_pitch, _yaw, _roll)), new Vector3(_sway.X, Ride + y, 0));
+    }
+    float _tapLift;
+    /// <summary>Small habits while it waits: it lifts a foot and taps, where there is room to.</summary>
+    void Fidget(float dt)
+    {
+        _reach = null; if (_tapLeg >= 0) { _tapT += dt; float t = _tapT / 0.9f; if (t >= 1 || _way != null) { _tapLeg = -1; _tapLift = 0; } else _tapLift = Mathf.Sin(t * Mathf.Pi) * 0.024f + Mathf.Abs(Mathf.Sin(t * Mathf.Pi * 3)) * 0.018f * Mathf.Sin(t * Mathf.Pi); return; }
+        if (_way != null || Now != Mode.Stand || _stand is not { } s || (_nextTwitch -= dt) > 0) return; _nextTwitch = _r.RandfRange(3f, 11f); Tap();
+    }
+    /// <summary>Lift a foot and tap with it: to a companion, to Noah, or for no reason.</summary>
+    public void Tap() { if (_tapLeg >= 0 || _stand is not { } s || s.Taps == 0 || _way != null) return; int i = _r.RandiRange(0, 5); for (int k = 0; k < 6 && (s.Taps >> i & 1) == 0; k++) i = (i + 1) % 6; _tapLeg = i; _tapT = 0; if (Heard == this && _body != null) Sfx.I?.At("crawl_servo", _body, -30, _r.RandfRange(0.9f, 1.15f), 3.5f); }
+
     // ------------------------------------------------ legs and arm
     static float Bend(float a, float b, float c) => Mathf.Acos(Mathf.Clamp((a * a + b * b - c * c) / (2 * a * b), -1, 1));
 
     void Solve()
     {
         if (_body == null) return;
-        var g = GlobalTransform * _body.Transform; var inv = g.AffineInverse();
+        var g = GlobalTransform * _body.Transform; var inv = g.AffineInverse(); float shin = _net ? Tibia - 0.014f : Tibia;       // measured ways give the middle of the round foot, tracks the spot under it
         foreach (var l in _legs)
         {
-            var q = l.Turn.Transposed() * (inv * l.At - l.Hip); float yaw = Mathf.Clamp(Mathf.Atan2(-q.X, -q.Z), -1.05f, 1.05f), r = Mathf.Max(0.03f, new Vector2(q.X, q.Z).Length() - Coxa), y = q.Y, d = Mathf.Clamp(Mathf.Sqrt(r * r + y * y), Tibia - Femur + 0.012f, Femur + Tibia - 0.004f);
-            float a = Mathf.Atan2(y, r) + Bend(Femur, d, Tibia), c = -(Mathf.Pi - Bend(Femur, Tibia, d));
+            var q = l.Turn.Transposed() * (inv * l.At - l.Hip); float yaw = Mathf.Clamp(Mathf.Atan2(-q.X, -q.Z), -1.05f, 1.05f), r = Mathf.Max(0.03f, new Vector2(q.X, q.Z).Length() - Coxa), y = q.Y, d = Mathf.Clamp(Mathf.Sqrt(r * r + y * y), shin - Femur + 0.012f, Femur + shin - 0.003f);
+            float a = Mathf.Atan2(y, r) + Bend(Femur, d, shin), c = -(Mathf.Pi - Bend(Femur, shin, d));
             l.A.Transform = new Transform3D(l.Turn * new Basis(Vector3.Up, yaw), l.Hip); l.B.Transform = new Transform3D(new Basis(Vector3.Right, a), new Vector3(0, 0, -Coxa)); l.C.Transform = new Transform3D(new Basis(Vector3.Right, c), new Vector3(0, 0, -Femur));
         }
         if (_t1 == null || _t2 == null) return;

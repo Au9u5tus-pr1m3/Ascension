@@ -59,7 +59,7 @@ public partial class SpaceView : Node3D
     public Color WorldShine { get; private set; } = Colors.Black;
     /// <summary>How fast the world turns under the ship, in degrees a second.</summary>
     public float SpinRate { get; set; } = 0.022f;
-    /// <summary>Turns everything outside, for a room whose windows would otherwise look away from the world. Set and cleared by that room while its door is shut.</summary>
+    /// <summary>Turns everything outside, for a room whose windows would otherwise look away from the world. Set it every frame while it is needed; it goes back by itself.</summary>
     public Basis RoomTurn { get; set; } = Basis.Identity;
     /// <summary>Overall brightness of space. 1 is right for Gfx.Interior().</summary>
     public float Exposure { get; set; } = 1f;
@@ -223,6 +223,7 @@ public partial class SpaceView : Node3D
             default: FarView(d); break;
         }
         _dust.Drive(d, Thrust, Brake, StarDirection, Now, Cross);
+        RoomTurn = Basis.Identity;      // whoever wants it asks again next frame, so it can never be left on
     }
 
     void Shared(ShaderMaterial m)
@@ -245,6 +246,8 @@ public partial class SpaceView : Node3D
     }
 
     // ------------------------------------------------ home: Neptune and the long dark
+    /// <summary>How bright our galaxy shows on the long dark leg, against a sky with a planet in it.</summary>
+    public static float HomeGlow = 8f;
     static readonly Color SunCol = new(0.93f, 0.965f, 1f), OrangeCol = new(1f, 0.70f, 0.43f);
     static readonly Vector3 RimCold = new(0.70f, 0.84f, 1f), RimWarm = new(1f, 0.60f, 0.27f);
 
@@ -257,7 +260,7 @@ public partial class SpaceView : Node3D
         if (Homeward) { dist = 1 + Mathf.Exp(SpaceMap.Curve(dep, -2.002f, -1.05f, 0.14f, 1.335f, 3.1f, 6.9f)); dir = SpaceMap.Path(dep, Dir(46, -50), Dir(38, -40), Dir(24, -22), Dir(14, -9), Dir(8, -4), Dir(4, -1)); }
         else { var to = sky * SpaceMap.NeptuneInOrbit * SpaceMap.OrbitRadii - Vector3.Forward * away; dist = Mathf.Max(to.Length(), 1.03f); dir = to.Normalized(); }
         bool near = Homeward ? Now == Mode.Neptune || dep < 1 || true : dist < 1500f; float gone = Ease(8f, 60f, dist);
-        m.SetShaderParameter("home_sky", SpaceMap.HomeGalaxy * sky.Transposed()); m.SetShaderParameter("sun_dir", sun); m.SetShaderParameter("sun_power", Lerp(1f, 0.55f, Homeward ? dep : Mathf.Max(gone * 0.5f, Voyage))); m.SetShaderParameter("with_neptune", near);
+        m.SetShaderParameter("home_sky", SpaceMap.HomeGalaxy * sky.Transposed()); m.SetShaderParameter("sun_dir", sun); m.SetShaderParameter("sun_power", Lerp(1f, 0.55f, Homeward ? dep : Mathf.Max(gone * 0.5f, Voyage))); m.SetShaderParameter("with_neptune", near); m.SetShaderParameter("home_gain", Lerp(3f, HomeGlow, Homeward ? Ease(0.35f, 0.9f, dep) : gone));
         _homeFor = Now == Mode.Neptune && dep < 0.0005f ? _homeFor + 1 : 0; if (_homeFor > 90) Homeward = false;      // settled in orbit: the next departure is outward again
         var turn = sky * SpaceMap.NeptuneTurn * new Basis(Vector3.Up, Mathf.DegToRad((float)(_clock * 0.045 % 360.0)));
         PlaceGlobe(m, dir, dist, turn); m.SetShaderParameter("ring_pole", (turn * Vector3.Up).Normalized()); m.SetShaderParameter("ring_gain", 1f - Ease(12f, 60f, dist)); m.SetShaderParameter("light_col", new Vector3(SunCol.R, SunCol.G, SunCol.B) * 7.2f);
@@ -323,7 +326,7 @@ public partial class SpaceView : Node3D
         m.SetShaderParameter("hush", 1f); m.SetShaderParameter("pulse", pulse); m.SetShaderParameter("homeward", _homeward); m.SetShaderParameter("world_show", show);
         m.SetShaderParameter("jump", jump); m.SetShaderParameter("draw_out", lines); m.SetShaderParameter("throat", throat); m.SetShaderParameter("flare", flare); m.SetShaderParameter("mouth", mouth); m.SetShaderParameter("warm", warm); m.SetShaderParameter("rush", _rush);
         m.SetShaderParameter("home_sky", SpaceMap.HomeGalaxy * home.Transposed()); m.SetShaderParameter("far_sky", SpaceMap.FarGalaxy * far.Turn.Transposed() * b.Transposed());
-        m.SetShaderParameter("sun_dir", sun); m.SetShaderParameter("sun_power", 0.55f); m.SetShaderParameter("star_dir", star); m.SetShaderParameter("star_size", far.StarSize); m.SetShaderParameter("star_power", 1f);
+        m.SetShaderParameter("home_gain", HomeGlow); m.SetShaderParameter("sun_dir", sun); m.SetShaderParameter("sun_power", 0.55f); m.SetShaderParameter("star_dir", star); m.SetShaderParameter("star_size", far.StarSize); m.SetShaderParameter("star_power", 1f);
         m.SetShaderParameter("light_col", far.Tint * far.Light); Storms(m, 0); Scan(m, false);
         Others(m, 0, b * far.Turn, SpaceMap.Ship(0, far.Dist)); PlaceGlobe(m, world, dist, b * SpaceMap.WorldTurn(0, _spin)); _globe = through && !_homeward;
         WorldDirection = _globe ? world : SpaceMap.GateAxis; InJump = jump * (1 - mouth); JumpLight = (_homeward ? warm : 1 - warm) > 0.5f ? new Color(0.50f, 0.72f, 1f) : new Color(1f, 0.62f, 0.32f); JumpLight = new Color(0.50f, 0.72f, 1f).Lerp(new Color(1f, 0.62f, 0.32f), warm);

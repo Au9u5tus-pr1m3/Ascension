@@ -8,6 +8,8 @@ Humanity reached Type II in machine bodies before it understood consciousness, a
 
 ## 2. Who you are
 
+> **Changed by Praj on 23 Dec 2026: Mira is not mentioned in the game. Only Lumen is.** Noah is Lumen's guest and does not know them. The history below is kept as background until Praj decides what becomes of it; nothing in it may be spoken or shown.
+
 - **You play Noah**, a fixed character: a neuroscientist who warned that uploading was too soon, was uploaded by force in the 2050s, used as the template for every synthetic brain, then shelved for about 200,000 years. The original mind, not a copy. He speaks aloud. Nobody aboard knows who he is.
 - **Mira:** his colleague and the love of his life. The second person to merge, and the first in the public record. The elite thought she volunteered as a tribute to him; she knew the truth. She has loved him for 200,000 years and founded Lumen. She uploaded hoping to save him. Woken about 100,000 years ago, she spent that time as a thinker searching every shelved mind in history for his, while infiltrating the Republic. His mind was recovered 1,000 years ago. Worn down, and with the Republic closing in, she shelved herself 100 years ago. He never speaks with her in the present: he hears her story in recordings she left in his quarters, one unlocking with each node of the Brain. She is not woken.
 - You wake in a **humanoid body** because you are from that era, and any other sleeve would have been wrong for you. You are the only humanoid aboard.
@@ -28,7 +30,7 @@ A run has seven stages. A stage ends when the player has done something, never w
 1. **Listen.** Read the light coming through the gate to learn what is on the other side. `mechanics/listen.md`
 2. **Commit.** Plot the approach, confirm, boosters, jump. `mechanics/space_and_map.md`, `mechanics/gates.md`
 3. **Arrive.** The reveal: a living system, a dead end, or a Type II civilization and the automatic escape. `mechanics/arrival_and_type_ii.md`
-4. **Survey.** Scan planets in layers, send Descenders, analyse samples, keep the fleet running. `mechanics/survey.md`
+4. **Survey.** From the lab: scan planets in layers, send Descenders, guide them, fly the drone, test samples, keep the ship running. Go down yourself to one site at a time. `mechanics/survey.md`, `mechanics/landing.md`
 5. **Understand.** Only with intelligent life: stay hidden, decode their language, then choose contact, infiltration or, last, war. `mechanics/understand_and_contact.md`
 6. **Leave.** The player decides when.
 7. **Home.** Life to the Grove, knowledge to research.
@@ -41,7 +43,7 @@ Space is full 3D. One continuous zoom runs from the Solar System map, where the 
 
 ## 6. The Ark
 
-The flagship and your home: four decks, 22 rooms, in full 3D and walked in **first person**. The fleet's larger ships travel alongside; only small craft (Descenders, Tenders) dock inside. The Great Grove is hidden inside the hull. Every room has a job in the loop. `mechanics/ark.md`
+The flagship and your home: a thinking ship with narrow paths cut through its machinery, two human spaces (Noah's cabin and the glass bridge) and one huge hidden one (the Great Grove). Full 3D, walked in **first person or over the shoulder**. The fleet's larger ships travel alongside; only small craft (Descenders, Tenders) dock inside. `mechanics/ark.md`, `design/blueprint-first-expedition.md`
 
 ## 7. How it plays
 

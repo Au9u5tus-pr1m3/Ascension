@@ -4,7 +4,8 @@ namespace Ascension;
 
 /// <summary>
 /// The Ark from outside: two armoured hulls, the lit trench between them, five engines and four forward jets.
-/// From inside the ship only the prows and the trench walls are drawn, because those are what the glass looks out on.
+/// From inside the ship only the prows are drawn, and for the rooms at the bow the trench as well, because those are what the glass looks out on.
+/// Everywhere else the hollows between the hulls are the Stacks (see <see cref="Stacks"/>).
 /// Add it once, after SpaceView and Ark: AddChild(new Exterior()). It follows Outside.Shown and the thrust and brake in SpaceView by itself.
 /// </summary>
 public partial class Exterior : Node3D
@@ -24,7 +25,7 @@ public partial class Exterior : Node3D
     /// <summary>Strength of the small windows, for a dimmed or sleeping ship.</summary>
     public float Windows { get => _windows; set { _windows = value; _win?.SetShaderParameter("energy", 3.4f * value); } }
 
-    float _windows = 1f, _thrust, _brake, _heat; static ShaderMaterial? _win, _hot, _jet, _engine; readonly List<Node3D> _always = new(), _outer = new();
+    float _windows = 1f, _thrust, _brake, _heat; static ShaderMaterial? _win, _hot, _jet, _engine; readonly List<Node3D> _always = new(), _outer = new(), _trench = new(); bool _bow;
     sealed class Plume { public MeshInstance3D[] Cones = []; public ShaderMaterial[] Mats = []; public MeshInstance3D Flare = null!; public ShaderMaterial FlareMat = null!; public OmniLight3D? Light; public float Size = 1; public bool Forward; public float Shine; }
     readonly List<Plume> _plumes = new(); static ShaderMaterial? _hull, _hullFar; float _sunFar = -1; Godot.Environment? _env; bool _fog; float _amb; DirectionalLight3D? _shine, _stars;
 
@@ -37,8 +38,8 @@ public partial class Exterior : Node3D
 
     public override void _Ready()
     {
-        Lights(); Add("ark_prows", _always, _ => true); Add("ark_trench", _always, n => !n.StartsWith("roof") && !n.StartsWith("end")); Add("ark_hull", _outer, n => n.StartsWith("hull") || n.StartsWith("stern")); Add("ark_engines", _outer, _ => false);
-        Lamps("ark_prows"); Lamps("ark_trench");
+        Lights(); Add("ark_prows", _always, _ => true); Add("ark_trench", _trench, n => !n.StartsWith("roof") && !n.StartsWith("end")); Add("ark_hull", _outer, n => n.StartsWith("hull") || n.StartsWith("stern")); Add("ark_engines", _outer, _ => false);
+        Lamps("ark_prows", _always); Lamps("ark_trench", _trench);
         AddChild(_shine = new DirectionalLight3D { Name = "PlanetShine", LightCullMask = Skin, ShadowEnabled = false, LightSpecular = 0.3f, LightVolumetricFogEnergy = 0, LightEnergy = 0, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly });
         // the band of the galaxy is the brightest thing in the sky once the Sun is far behind
         AddChild(_stars = new DirectionalLight3D { Name = "Starlight", LightCullMask = Skin, ShadowEnabled = false, LightSpecular = 0.5f, LightVolumetricFogEnergy = 0, LightEnergy = 0, Visible = false, LightColor = new Color(0.78f, 0.86f, 1f), SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly, Basis = Basis.LookingAt(new Vector3(0.55f, -0.72f, 0.42f), Vector3.Up) });
@@ -71,13 +72,13 @@ public partial class Exterior : Node3D
     }
 
     /// <summary>Work lamps on the hull that wash the plates near the glass. Each has a fitting in the model; both sides get one.</summary>
-    void Lamps(string file)
+    void Lamps(string file, List<Node3D> to)
     {
         var p = $"res://assets/models/ext/{file}.json"; if (!Godot.FileAccess.FileExists(p)) return; using var doc = System.Text.Json.JsonDocument.Parse(Godot.FileAccess.GetFileAsString(p));
         foreach (var m in doc.RootElement.GetProperty("markers").EnumerateArray())
         {
             if (!m.GetProperty("name").GetString()!.StartsWith("lamp")) continue; var a = m.GetProperty("pos"); var at = new Vector3((float)a[0].GetDouble(), (float)a[1].GetDouble(), (float)a[2].GetDouble()); var q = m.GetProperty("props"); float F(string k, float d) => q.TryGetProperty(k, out var v) ? (float)v.GetDouble() : d;
-            foreach (int s in new[] { 1, -1 }) { var l = new OmniLight3D { Position = at * new Vector3(s, 1, 1), LightColor = new Color("#ffc58c"), LightEnergy = F("energy", 1.2f), OmniRange = F("range", 9), OmniAttenuation = 1.2f, ShadowEnabled = false, LightCullMask = Skin, LightVolumetricFogEnergy = 0, LightSpecular = 0.5f, DistanceFadeEnabled = true, DistanceFadeBegin = 120, DistanceFadeLength = 40 }; AddChild(l); _always.Add(l); }
+            foreach (int s in new[] { 1, -1 }) { var l = new OmniLight3D { Position = at * new Vector3(s, 1, 1), LightColor = new Color("#ffc58c"), LightEnergy = F("energy", 1.2f), OmniRange = F("range", 9), OmniAttenuation = 1.2f, ShadowEnabled = false, LightCullMask = Skin, LightVolumetricFogEnergy = 0, LightSpecular = 0.5f, DistanceFadeEnabled = true, DistanceFadeBegin = 120, DistanceFadeLength = 40 }; AddChild(l); to.Add(l); }
         }
     }
 
@@ -134,10 +135,13 @@ public partial class Exterior : Node3D
         return p;
     }
 
+    /// <summary>The trench between the hulls: always for the outside camera, and from inside only while he is in one of the rooms at the bow, which look back along the ship.</summary>
+    public void Trench(bool bow) { _bow = bow; foreach (var n in _trench) n.Visible = IsOutside || bow; }
+
     /// <summary>From inside, draw only what the glass looks out on. From outside, draw the whole ship and let its shadows reach.</summary>
     public void ShowFor(bool outside)
     {
-        IsOutside = outside; foreach (var n in _outer) n.Visible = outside;
+        IsOutside = outside; foreach (var n in _outer) n.Visible = outside; Trench(_bow);
         // the glass rooms are part of the silhouette, wherever Noah happens to be
         if (Ark.I is { } ark) { if (outside) { foreach (var k in GlassRooms) if (ark.Places.TryGetValue(k, out var m) && !m.Visible) { m.Visible = true; _lent.Add(m); } } else { foreach (var m in _lent) if (IsInstanceValid(m)) m.Visible = false; _lent.Clear(); } }
         // no air outside, so no haze: the rooms get theirs back on return

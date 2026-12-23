@@ -9,7 +9,7 @@ The same test with the graphics card, on the real scene: --scene scenes/test_she
 """
 import json, struct, numpy as np, math, re, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); GAME = os.path.join(HERE, '..'); ARK = os.path.join(GAME, 'assets', 'models', 'ark') + '/'; EYE = 1.74
-INNER = ('glass_fibres', 'mv_glass_lift', 'mv_pod_glass', 'fine_glass')         # glass that does not look out of the ship
+INNER = ('glass_fibres', 'mv_glass_lift', 'mv_pod_glass', 'fine_glass', 'hull_glass')         # glass that does not look out of the ship
 
 # ---------------------------------------------------------------- the ship, as the game puts it together
 def load(path):
@@ -86,15 +86,23 @@ class Rays:
     def __init__(s, parts):
         from embreex import rtcore_scene as rs; from embreex.mesh_construction import TriangleMesh
         o = np.cumsum([0] + [len(p[2]) for p in parts]); s.parts = parts; s.V = np.vstack([p[2] for p in parts]); s.T = np.vstack([p[3] + k for p, k in zip(parts, o)]).astype(np.int32); s.P = np.concatenate([np.full(len(p[3]), i, np.int32) for i, p in enumerate(parts)]); a, b, c = (s.V[s.T[:, k]] for k in range(3)); s.F = np.cross(b - a, c - a)
-        g = np.array([p[1].startswith('glass') for p in parts]); w = np.array([p[1].startswith('glass') and not any(x in p[0] for x in INNER) for p in parts]); s.glass = g[s.P]; s.window = w[s.P] & (np.linalg.norm(s.F, axis=1) > .0004); s.sc = rs.EmbreeScene(); s.tm = TriangleMesh(s.sc, s.V, s.T)
-    def go(s, O, D, far=600., most=80):
+        g = np.array([p[1].startswith('glass') for p in parts]); w = np.array([p[1].startswith('glass') and not any(x in p[0] for x in INNER) for p in parts]); s.glass = g[s.P]; ar = np.linalg.norm(s.F, axis=1); big = np.array([p[1] == 'glass' and 'fine_glass' in p[0] for p in parts]); s.window = w[s.P] & (ar > .0004) | big[s.P] & (ar > .004); s.sc = rs.EmbreeScene(); s.tm = TriangleMesh(s.sc, s.V, s.T)
+    def twins(s):
+        """Triangles that have another one on the same three corners facing the other way: a sheet without thickness is seen from both sides."""
+        if not hasattr(s, 'tw'):
+            q = np.round(s.V * 2000).astype(np.int64); k = (q[:, 0] * 73856093) ^ (q[:, 1] * 19349663) ^ (q[:, 2] * 83492791); e = np.sort(k[s.T], 1); e = (e[:, 0] * 1000003) ^ (e[:, 1] * 10007) ^ e[:, 2]; o = np.argsort(e, kind='stable'); f = e[o]; n = s.F[o]; same = (f[1:] == f[:-1]) & (np.einsum('ij,ij->i', n[1:], n[:-1]) < 0); s.tw = np.zeros(len(e), bool); s.tw[o[1:][same]] = True; s.tw[o[:-1][same]] = True
+        return s.tw
+    def go(s, O, D, far=600., most=80, past=.0006):
         """What each ray meets first, looking from the front only as the game draws it: triangle or -1, distance, and whether a window was on the way."""
-        n = len(O); O = np.array(O, np.float32); D = np.asarray(D, np.float32); idx = np.arange(n); tri = np.full(n, -1); dist = np.full(n, far, np.float32); out = np.zeros(n, bool); base = np.zeros(n, np.float32)
+        n = len(O); O0 = np.array(O, np.float32); O = O0.copy(); D = np.asarray(D, np.float32); idx = np.arange(n); tri = np.full(n, -1); dist = np.full(n, far, np.float32); out = np.zeros(n, bool); base = np.zeros(n, np.float32)
         for _ in range(most):
             r = s.sc.run(O[idx], D[idx], dists=np.full(len(idx), far, np.float32), output=1); h = r['primID'].astype(np.int64); t = r['tfar']; k = h >= 0; idx, h, t = idx[k], h[k], t[k]
             if not len(idx): break
-            ok = (np.einsum('ij,ij->i', s.F[h], D[idx]) < 0) & ~s.glass[h]; tri[idx[ok]] = h[ok]; dist[idx[ok]] = base[idx[ok]] + t[ok]; out[idx[s.window[h]]] = True; idx, t = idx[~ok], t[~ok] + .0006; O[idx] += D[idx] * t[:, None]; base[idx] += t
+            ok = ((np.einsum('ij,ij->i', s.F[h], D[idx]) < 0) | (s.twins()[h] if past < 1e-4 else False)) & ~s.glass[h]; tri[idx[ok]] = h[ok]; dist[idx[ok]] = base[idx[ok]] + t[ok]; out[idx[s.window[h]]] = True; idx, t = idx[~ok], t[~ok] + past; O[idx] += D[idx] * t[:, None]; base[idx] += t
             if not len(idx): break
+        if past > 1e-4 and len(D):          # what still leaks is looked at again in finer steps: a front face lying on a back face is no hole
+            k = np.flatnonzero((tri < 0) & ~out)
+            if len(k): tri[k], dist[k], out[k] = s.go(O0[k], D[k], far, 600, 1.5e-5)
         return tri, dist, out
 
 def stands(key, step=1.0):

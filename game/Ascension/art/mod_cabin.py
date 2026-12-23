@@ -32,11 +32,11 @@ def windows():
         P([(.086, .10), (.196, .10), (.196, .232), (.150, .240), (.086, .176)], 'steel.frame', .010); P([(.128, .160), (.150, .160), (.150, .226), (.128, .206)], 'copper', .003, 1)
         # outside the pane: the hull's own thickness, stepped, and the far edge
         P([(-.008, -.135), (.060, -.135), (.060, -.028), (-.008, -.028)], 'graphite.frame', .006); P([(.052, -.26), (.070, -.26), (.070, -.12), (.052, -.12)], 'dark', .003); P([(-.004, -.40), (.075, -.40), (.075, -.245), (-.004, -.245)], 'graphite.frame', .008); P([(.02, -.56), (.13, -.56), (.13, -.39), (.02, -.39)], 'steel.frame', .008); P([(.075, -.80), (.20, -.80), (.20, -.54), (.075, -.54)], 'hull', .010)
-        m.add(holed([(-PITCH / 2, -GH / 2 - .6), (PITCH / 2, -GH / 2 - .6), (PITCH / 2, GH / 2 + .6), (-PITCH / 2, GH / 2 + .6)], OW + outw(OW) * .10, .06, .004, 88, back=True), 'hull', o + R @ [0, 0, -.80], R=R)
+        m.add(holed([(-PITCH / 2, -GH / 2 - .6), (PITCH / 2, -GH / 2 - .6), (PITCH / 2, GH / 2 + .6), (-PITCH / 2, GH / 2 + .6)], OW + outw(OW) * .17, .06, .004, 120, back=True), 'hull', o + R @ [0, 0, -.80], R=R)
         old = m.cur; m.part(f'glass_{i + 1}', o, euler(R)); m.add(disc(OW * .999, 0), 'glass', o, R=R); m.cur = old; m.pane(o + R @ [0, 0, -.02], R @ [GW / 2, 0, 0], R @ [0, GH / 2, 0], R @ [0, 0, 1], 6, 7)
         for u in np.linspace(-.40, .40, 5): m.bolts([o + R @ [s * (GW / 2 + .172), u * GH, .236] for s in (-1, 1)], R @ [0, 0, 1], .013, .008, 'brass')
         # the shutters run outside the glass and rest above it, out of sight
-        for k in range(19): c = gl(a, GH + .055 + k * .012, -.188); m.part(f'mv_blind_{i + 1}_{k + 1:02d}', W(*c), euler(R)); m.add(prism([(-.086, -.004), (.080, -.004), (.086, .006), (-.080, .006)], GW + .05, .003, 1), 'graphite.slat', W(*c), R=R @ np.column_stack([Y, Z, X])); m.body()
+        for k in range(19): c = gl(a, GH + .055 + k * .012, -.188); m.part(f'mv_blind_{i + 1}_{k + 1:02d}', W(*c), euler(R)); m.add(prism([(-.086, -.004), (.080, -.004), (.086, .006), (-.080, .006)], GW + .05, .003, 1), 'graphite.slat', W(*c), R=R @ np.column_stack([Y, Z, X])); m.part('by_window')
         # the ledge: one deep step of metal under the glass, with grilles let into it
         ab = a; sil([(.02, .515), (-.40, .535), (-.40, .40), (.02, .40)], PITCH - .006, 'steel.ledge', ab, .012, fine=.12); sil([(.035, .505), (.035, .452), (-.02, .440), (-.02, .505)], PITCH - .010, 'graphite.beam', ab, .008)
         for s in (-1, 1): R2 = RW @ facing(Y, up=(0, 0, -1)); m.vent(.52, .085, W(ab + s * .60, .531, -.20), R=R2, n=11, mat='dark', frame='graphite.beam')
@@ -69,7 +69,7 @@ def windows():
         d = unit(np.array(FAB0 + [.05, -.02]) - (p0 + [.045, .015])); c = (p0 + [.045, .015]) + d * .045; fr = Face(m, W(a, c[1], c[0]), RW @ [0, -d[0] * -1 if False else -d[0], d[1]])
         for sx in (-1, 1): fr.add(plate(.36, .030, .012, .006, .003), 'copper', sx * (clear / 2 - .28), .0, .003); fr.bolts([(sx * (clear / 2 - .05), .0, .004)], .017, .012); fr.add(rbox(.004, .075, .010, .001, 1), 'dark', sx * .44, .0, .002)
         t = unit(FAB1 - FAB0); n = np.array([t[1], -t[0]]); c = (FAB0 + FAB1) / 2; lnf = np.linalg.norm(FAB1 - FAB0); F = Face(m, W(a, c[1], c[0]), RW @ [0, n[1], n[0]]); F.cloth(clear - .04, lnf - .03, 0, 0, -.012, frame=.050, cut=.03, seed=i * 7, depth=.05)
-        top = FAB1 - t * .030 + n * .050; m.strip(W(a - clear / 2 + .16, top[1], top[0]), W(a + clear / 2 - .16, top[1], top[0]), RW @ [0, *(-t * .93 + n * -.30)[[1, 0]]], 0, .34, w=.016, reach=3.2); sil([FAB1 + n * .075 - t * .008, FAB1 + n * .070 + t * .10, FAB1 + t * .12 - n * .03, FAB1 - t * .012 - n * .02], clear, 'graphite.beam', a, .010)
+        top = FAB1 - t * .030 + n * .050; m.strip(W(a - clear / 2 + .16, top[1], top[0]), W(a + clear / 2 - .16, top[1], top[0]), RW @ [0, *(-t * .93 + n * -.30)[[1, 0]]], 0, .22, w=.020, reach=3.2, face=RW @ [0, *(-t * .45 + n * .9)[[1, 0]]]); sil([FAB1 + n * .075 - t * .008, FAB1 + n * .070 + t * .10, FAB1 + t * .12 - n * .03, FAB1 - t * .012 - n * .02], clear, 'graphite.beam', a, .010)
         # flat bays: boards of walnut between the ribs, a grille by the beam
         s0, s1 = FAB1[0] + .10, BEAM_S - .16; nb = 11; bw = (s1 - s0) / nb
         for j in range(nb):
@@ -173,15 +173,41 @@ def floor():
             if not inside(c): continue
             p = gbox(lx - .006, .03, lz - .006, .0035, (.15, 9, .15)); q3 = p.moved(W(a, -.015 + g.uniform(-.0008, .0004), s), RW); q3 = clip(q3, (XE + .02, 0, 0), (-1, 0, 0)); q3 = clip(q3, (0, 0, ZR - .4), (0, 0, 1)) if q3 is not None else None
             if q3 is not None: m.add(q3, 'deck.slab')
-    m.add(rbox(10.9, .05, 11.2, .01, 1), 'black.room', (-7.25, -.075, 6.4))
+    m.add(clip(rbox(10.9, .05, 11.2, .01, 1).moved((-7.25, -.075, 6.4)), W(0, 0, -.32), NI), 'black.room')
 
 # ---------------------------------------------------------------- the corner behind the books, and the shell that keeps the light in
 def shell():
     F = Face(m, W(-8.62), E1); F.add(gbox(1.24, 4.2, .05, .004, .36), 'graphite.panel', -.40, 2.1, -.03); F.cloth(.80, 1.9, -.50, 1.62, .0, frame=.045, cut=.05, seed=50); plates(F, -.98, -.02, .10, .60, 1); plates(F, -.98, -.02, 2.64, 3.30, 1)
     # thin dark boxes behind everything: nothing outside may shine in except through glass
-    m.add(rbox(10.2, .06, 13.2, .01, 1), 'dark', (-7.0, 4.34, 6.6)); addw(rbox(9.2, .56, .05, .01, 1), 'dark', -4.3, .24, -.42); addw(rbox(12.4, .7, .06, .01, 1), 'dark', -5.4, 4.0, .72, R=rotm(-38, 0, 0)); m.add(rbox(5.4, 4.6, .08, .01, 1), 'dark', (-4.2, 2.1, 11.6)); addw(rbox(.06, 4.6, 2.2, .01, 1), 'dark', -8.74, 2.1, .06)
+    m.add(clip(rbox(10.2, .06, 13.2, .01, 1).moved((-7.0, 4.34, 6.6)), W(0, 0, .30), NI), 'dark'); addw(rbox(9.2, .56, .05, .01, 1), 'dark', -4.3, .24, -.42); addw(rbox(12.4, .7, .06, .01, 1), 'dark', -5.4, 4.0, .72, R=rotm(-38, 0, 0)); m.add(rbox(5.4, 4.6, .06, .01, 1), 'dark', (-4.35, 2.1, 11.16)); addw(rbox(.06, 4.6, 1.2, .01, 1), 'dark', -8.72, 2.1, .72)
 
-windows(); low_ceiling(); gable(); bed_wall(); entry_wall(); floor(); shell()
+# ---------------------------------------------------------------- the wash room behind the second door: small, dark stone, one warm line of light
+def wash():
+    S0, S1, D0, D1, H = .62, 2.98, .20, 1.46, 2.46; mid = (S0 + S1) / 2; B = Face(m, W(D1), -E1); g2 = np.random.default_rng(77); m.shut.append(gbox(.04, 2.2, 1.6, .003, 9).moved(W(.10, 1.1, 1.80), RW))
+    for i in range(4):
+        for j in range(3): w, h = (S1 - S0) / 4, H / 3; B.add(gbox(w - .006, h - .006, .03, .004, .3), 'ceramic.wall', S0 + (i + .5) * w, (j + .5) * h, -.015 + g2.uniform(-.0015, .0015))
+    for s, n in ((S0, NI), (S1, -NI)):
+        F = Face(m, W((D0 + D1) / 2, 0, s), n)
+        for j in range(3): F.add(gbox(D1 - D0 + .04, H / 3 - .006, .03, .004, .3), 'ceramic.wall', 0, (j + .5) * H / 3, -.015)
+    I = Face(m, W(D0 + .02), E1); [I.add(gbox(w, H, .03, .004, .3), 'graphite.panel', a, H / 2, -.015) for a, w in ((-(S0 + .19), .38), (-(S1 - .19), .38))]; I.add(gbox(S1 - S0, .28, .03, .004, .3), 'graphite.panel', -mid, H - .12, -.015)
+    for i in range(7): addw(gbox((D1 - D0) + .02, .02, (S1 - S0) / 7 - .005, .003, (.3, 9, .3), 0, g2), 'wood.ceil', (D0 + D1) / 2, H + .01, S0 + (i + .5) * (S1 - S0) / 7)
+    addw(gbox(D1 - D0 + .1, .06, S1 - S0 + .1, .006, .4), 'dark', (D0 + D1) / 2, H + .06, mid); m.strip(W(D1 - .07, H - .012, S0 + .12), W(D1 - .07, H - .012, S1 - .12), RW @ [-.25, -.97, 0], 0, 1.35, w=.022, reach=3.2)
+    # floor: one slab, and a grate where the water goes
+    addw(gbox(D1 - D0, .03, 1.22, .004, .2), 'ceramic.wall', (D0 + D1) / 2, -.017, S0 + .61); addw(gbox(D1 - D0, .02, S1 - S0 - 1.22, .003, .4), 'black.room', (D0 + D1) / 2, -.05, (S0 + 1.22 + S1) / 2); [addw(gbox(D1 - D0 - .02, .018, .022, .004, .3), 'brass.dull', (D0 + D1) / 2, -.011, S0 + 1.245 + i * .0385) for i in range(30)]
+    # a walnut slab with a stone bowl, a spout from the wall, polished steel to look into
+    addw(gbox(.44, .055, 1.02, .012, (.12, 9, .12), 2, g2), 'wood.case', D1 - .235, .80, S0 + .54); [addw(gbox(.36, .022, .94, .006, (.12, 9, .12), 2, g2), 'wood.case', D1 - .215, .36, S0 + .54)]; [addw(gbox(.03, .44, .03, .004, .3), 'brass.dull', D1 - a, .58, S0 + b) for a in (.05, .40) for b in (.09, .99)]
+    c = W(D1 - .235, .828, S0 + .54); m.add(lathe([(0, .012), (.10, 0), (.13, .004), (.172, .060), (.192, .118), (.190, .124), (.182, .120), (.160, .064), (.115, .022), (0, .016)], 64, .004), 'ceramic.stone', c); m.add(tube([W(D1, 1.12, S0 + .54), W(D1 - .185, 1.12, S0 + .54), W(D1 - .185, 1.075, S0 + .54)], .0105, 16, .03), 'brass.rail'); m.add(lathe([(0, 0), (.030, 0), (.030, .008), (.016, .012), (0, .012)], 32, .002), 'brass.rail', W(D1, 1.12, S0 + .54), R=look(-E1)); [(m.add(lathe([(0, 0), (.017, 0), (.017, .03), (.022, .034), (.022, .044), (0, .046)], 28, .002), 'brass.rail', W(D1, 1.12, S0 + .54 + q), R=look(-E1))) for q in (-.13, .13)]
+    B.add(gprism(soft_rect(.66, .86, .05, 48), .012, .004, .4), 'steel.mirror', S0 + .54, 1.66, .010); B.add(framed(soft_rect(.66, .86, .05, 48), [(-.004, 0), (.010, 0), (.010, .020), (-.004, .020)], .003), 'brass.dull', S0 + .54, 1.66, .0)
+    [m.strip(B(S0 + .54 + q * .40, 1.30, .030), B(S0 + .54 + q * .40, 2.02, .030), RW @ [-1, 0, -q * .3], 0, .55, w=.014, reach=2.2) for q in (-1, 1)]
+    # rolled and folded cloths
+    for i in range(3): m.add(lathe([(.012, 0), (.055, 0), (.058, .02), (.058, .30), (.055, .32), (.012, .32), (.012, .30), (0, .30)], 26, .010), 'cloth.towel', W(D1 - .37, .43, S0 + .28 + i * .125), R=look(E1))
+    m.add(tube([W(D0 + .36, 1.18, S1), W(D0 + .36, 1.18, S1 - .07), W(D1 - .22, 1.18, S1 - .07), W(D1 - .22, 1.18, S1)], .0085, 12, .02), 'brass.rail'); m.add(warp(drape((0, 0, 0), .40, .02, .52, 3, .010, 5, 26, 30, .0), lambda V: V), 'cloth.towel', W((D0 + D1) / 2 + .07, 1.19, S1 - .075), R=RW @ facing(-Z)); m.add(warp(drape((0, 0, 0), .40, .02, .40, 3, .008, 9, 26, 26, .0), lambda V: V), 'cloth.towel', W((D0 + D1) / 2 + .07, 1.19, S1 - .068), R=RW)
+    # the rain: a wide rose on a bent pipe, two wheels under it
+    x, z = (D0 + D1) / 2 + .10, S1 - .62; m.add(tube([W(D1, 1.00, z), W(D1 - .06, 1.00, z), W(D1 - .06, 2.18, z), W(x, 2.18, z), W(x, 2.09, z)], .0115, 16, .07), 'brass.rail'); m.add(lathe([(0, -.016), (.128, -.016), (.132, -.008), (.126, .002), (.03, .016), (.016, .034), (0, .034)], 56, .003), 'brass.rail', W(x, 2.07, z)); m.add(face(.120, 40), 'black.mesh', W(x, 2.0535, z), R=look(-Y))
+    for q in (-.10, .10): m.add(lathe([(0, 0), (.026, 0), (.026, .010), (.011, .014), (.011, .040), (0, .040)], 28, .002), 'brass.rail', W(D1, 1.16, z + q), R=look(-E1)); m.add(loop_lathe([(.030, -.005), (.040, -.005), (.040, .005), (.030, .005)], 36, .003), 'brass.rail', W(D1 - .046, 1.16, z + q), R=look(-E1)); [m.add(tube([W(D1 - .046, 1.16, z + q), W(D1 - .046, 1.16 + math.sin(t) * .034, z + q + math.cos(t) * .034)], .0036, 8, 0), 'brass.rail') for t in np.arange(5) / 5 * tau]
+    [m.bolts([W(D1, 1.00 + y, z + q) for y in (-.018, .018) for q in (-.018, .018)], -E1, .006, .004, 'brass')]
+
+m.part('by_window'); windows(); floor(); m.body(); low_ceiling(); gable(); bed_wall(); entry_wall(); shell(); wash()
 import cabin_things as things
 things.build(m, W, RW, E1, NI, XE, ZR, QUICK)
-m.save(rays=16 if QUICK else 72, bounces=1 if QUICK else 2, still=('body',), block=('mv_chair',))
+m.save(rays=16 if QUICK else 72, bounces=1 if QUICK else 2, still=('body', 'by_window'), block=('mv_chair',))

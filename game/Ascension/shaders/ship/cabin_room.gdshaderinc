@@ -5,13 +5,13 @@ uniform vec3 sky = vec3(0.30, 0.55, 1.0);
 uniform vec3 win_at = vec3(-13.5, 1.6, 9.0);
 uniform sampler2D tex_masks : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_scratch_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-const vec3 CEIL = vec3(21.0, 13.4, 7.4); const vec3 SHELF = vec3(6.6, 3.75, 1.75); const vec3 BED = vec3(9.0, 5.2, 2.5);
-varying vec4 baked; varying vec3 lp; varying vec3 ln; varying vec3 wp; varying vec3 wn;
-#define CARRY lp = VERTEX; ln = NORMAL; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); baked = vec4(UV2, CUSTOM0.xy);
+const vec3 CEIL = vec3(21.0, 13.4, 7.4); const vec3 SHELF = vec3(6.6, 3.75, 1.75); const vec3 BED = vec3(6.0, 3.6, 1.8);
+varying vec4 baked; varying float shade; varying vec3 lp; varying vec3 ln; varying vec3 wp; varying vec3 wn;
+#define CARRY lp = VERTEX; ln = NORMAL; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); baked = vec4(UV2, CUSTOM0.xy); shade = COLOR.r;
 // light on a surface; nw is its normal with all its relief, in world space
 vec3 room_light(vec3 nw, float relief) {
 	vec3 g = normalize(wn), tw = normalize(win_at - wp); float up = (nw.y - g.y) * relief; float a = clamp(1.0 + up, 0.2, 2.2), b = clamp(1.0 + (dot(nw, tw) - dot(g, tw)) * relief, 0.15, 2.2);
-	return (CEIL * baked.x * lamps.x + SHELF * baked.y * lamps.y + BED * baked.z * lamps.z) * a + sky * baked.w * b;
+	return vec3(0.034, 0.028, 0.023) * clamp(shade, 0.0, 1.0) * (0.3 + 0.7 * max(lamps.x, max(lamps.y, lamps.z))) + (CEIL * baked.x * lamps.x + SHELF * baked.y * lamps.y + BED * baked.z * lamps.z) * a + sky * baked.w * b;
 }
 vec4 tri(sampler2D t, vec3 p, vec3 w) { return texture(t, p.zy) * w.x + texture(t, p.xz + 0.37) * w.y + texture(t, p.xy + 0.71) * w.z; }
 vec3 tri_n(sampler2D t, vec3 p, vec3 w) {

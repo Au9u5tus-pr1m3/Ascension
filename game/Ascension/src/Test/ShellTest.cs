@@ -85,7 +85,7 @@ public partial class ShellTest : Node3D
 
     // ------------------------------------------------ holes
     const int Px = 160; static readonly Vector3[] Faces = { new(0, 0, 0), new(0, 90, 0), new(0, 180, 0), new(0, -90, 0), new(90, 0, 0), new(-90, 0, 0) };
-    static readonly string[] Inner = { "glass_fibres", "mv_glass_lift", "mv_pod_glass", "fine_glass" };
+    static readonly string[] Inner = { "glass_fibres", "mv_glass_lift", "mv_pod_glass", "fine_glass", "hull_glass" };
     async Task Leaks(bool doors)
     {
         // nothing outside but one flat colour, and windows painted blue

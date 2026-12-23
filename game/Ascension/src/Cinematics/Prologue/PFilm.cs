@@ -137,6 +137,6 @@ internal abstract partial class ProFilmSet : Node3D
     protected MeshInstance3D Sky(params (string, Variant)[] p) => PKit.Put(this, new SphereMesh { Radius = 1, Height = 2, RadialSegments = 48, Rings = 24 }, new Transform3D(Basis.Identity.Scaled(Vector3.One * 9000), Vector3.Zero), PKit.Shade("sky_dusk", p), false);
     protected static (ProFolk f, ShaderMaterial m) Who(string n, params (string, Variant)[] p) { var f = ProPeople.Get(n); return (f, f.Dress(p)); }
     /// <summary>Scatter people. Each gets a clip, a phase and a speed of its own.</summary>
-    protected void Crowd(string who, IReadOnlyList<Transform3D> at, Func<int, (string clip, float speed)> act, params (string, Variant)[] p)
-    { if (at.Count == 0) return; var (f, m) = Who(who, p); var ph = new float[at.Count]; for (int i = 0; i < ph.Length; i++) ph[i] = R.Randf(); PKit.Field(this, f.Mesh, at, 12f, i => { var a = act(i); return ProPeople.Custom(a.clip, ph[i], a.speed * (0.88f + 0.24f * ph[(i + 1) % ph.Length])); }, m, true, 2.5f); }
+    protected void Crowd(string who, IReadOnlyList<Transform3D> at, Func<int, (string clip, float pace)> act, params (string, Variant)[] p)
+    { if (at.Count == 0) return; var (f, m) = Who(who, p); var ph = new float[at.Count]; for (int i = 0; i < ph.Length; i++) ph[i] = R.Randf(); PKit.Field(this, f.Mesh, at, 12f, i => { var a = act(i); return ProPeople.Custom(a.clip, ph[i], a.pace * (0.92f + 0.16f * ph[(i + 1) % ph.Length])); }, m, true, 2.5f); }
 }

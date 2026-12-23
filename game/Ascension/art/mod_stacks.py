@@ -5,7 +5,8 @@ Writes assets/models/ark/stacks.glb (the pieces) and stacks.json (the places). s
     $BPY art/mod_stacks.py            pieces and places
     $BPY art/mod_stacks.py places     places only (quick)
 
-Sets: main = seen from every hollow, p and s = the port and starboard canyon, stern = behind the aft corners, prow = inside the port prow.
+Sets: main = seen from every hollow, p and s = the port and starboard canyon, stern = behind the aft corners, prow = inside the port prow,
+fore = the open wells before the hull crossings at the bow: they face space, so they have no haze.
 """
 from parts_stacks import *
 import sys
@@ -39,6 +40,11 @@ put('seed', -31, 1, 80.2, 0, 'p')
 for sd, sx in (('p', -1), ('s', 1)):
     for x in (9.5, 16.5):
         for i in range(5): put(f'bulkhead_{(i + (x > 10)) % 2}', sx * x, 3.4 + 8 * i, 2.0, 0, sd); put(f'bulkhead_{(i + (x < 10)) % 2}', sx * x, -1.2 - 8 * (i + 1), 2.0, 0, sd)
+for sx in (-1, 1):                                          # the wells before the forward crossings, open to the stars above and ahead
+    # the flank's wall ends where the crossing passes through it (z -1.7 .. 2 belongs to the crossing's own collar); ahead lies the back of the prow, inboard the outside of the bow rooms
+    put('bulkhead_0', sx * 20.0, -2.3, -5.2, -90 * sx, 'fore'); put('fore_side', sx * 20.0, 5.7, -3.3, -90 * sx, 'fore'); put('fore_side', sx * 20.0, -10.3, -3.3, -90 * sx, 'fore'); put('yard', sx * 13, -9.4, -3.4, 0 if sx > 0 else 180, 'fore'); put('cheek', sx * 4.45, -2.6, -4.85, 90 * sx, 'fore')
+    for y in (-9.6, -1.6): put('fore_back', sx * 15.6, y, -8.25, 0, 'fore')
+    for x in (9.5, 16.5): put(f'bulkhead_{int(x > 10)}', sx * x, 3.4, 1.95, 180, 'fore'); put(f'bulkhead_{int(x < 10)}', sx * x, -9.2, 1.95, 180, 'fore')
 # towards the stern nothing closes them: the painted forest of stacks_back goes on
 
 # ---------------------------------------------------------------- slimmer towers standing free in the canyon
@@ -69,12 +75,14 @@ for a, ra, b, rb, y, st in [((0, 28.5), RG, (-26, 20.5), RG, 12.6, 'main'), ((0,
 
 # ---------------------------------------------------------------- two pockets behind round windows
 for i, (x, z) in enumerate([(-21.5, 112), (-9, 120), (-32, 126), (6, 113), (21.5, 116), (33, 124), (14, 131), (-20, 136)]): seq = ['adbas', 'sbdab', 'bcdas', 'dabsb'][i % 4]; [put(KIND[c], x, -20 + j * 8 - 3 * (i % 3), z, 50 * i + 130 * j, 'stern') for j, c in enumerate(seq)]
-for i, (x, z) in enumerate([(-30.5, -14.5), (-20.5, -20), (-33, -28), (-24, -33)]): [put(MK[c], x, -14 + j * 8 - 2 * i, z, 40 * i + 77 * j, 'prow') for j, c in enumerate(['daRd', 'cdad', 'dacd', 'adca'][i].lower())]
+for i, (x, z) in enumerate([(-28.4, -12.6), (-23.1, -16.4), (-28.2, -21.8), (-24.2, -23.0)]): [put(MK[c], x, -14 + j * 8 - 2 * i, z, 40 * i + 77 * j, 'prow') for j, c in enumerate(['daRd', 'cdad', 'dacd', 'adca'][i].lower())]
+
+for x, yw in ((-6.0, -90), (-19.95, 90)): put('casing_2', x, 0, 103.6, yw, 'stern')          # the reactor's outside and what lies across from it, behind the aft crossing
 
 if __name__ == '__main__':
     d = os.path.join(OUT, 'ark'); os.makedirs(d, exist_ok=True); json.dump(dict(pieces=place, lengths=[l for l, _ in links]), open(os.path.join(d, 'stacks.json'), 'w')); print(f'{len(place)} pieces set out, {len(links)} bridges')
     if 'places' not in sys.argv[1:]:
         m = Kit('stacks', 7)
         for q in (0, 1):
-            great(m, q); medium(m, q); bulge(m, 'bulge', q); bulge(m, 'gate', q, 6.6, True); [casing(m, f'casing_{k}', q, k, 11.0) for k in range(3)]; [bulkhead(m, f'bulkhead_{k}', q) for k in range(2)]; seed_hull(m, 'seed', q); [gantry(m, f'gantry_{n}', l, q) for n, (l, _) in enumerate(links)]
+            great(m, q); medium(m, q); bulge(m, 'bulge', q); bulge(m, 'gate', q, 6.6, True); [casing(m, f'casing_{k}', q, k, 11.0) for k in range(3)]; [bulkhead(m, f'bulkhead_{k}', q) for k in range(2)]; bulkhead(m, 'fore_side', q, 10.7); bulkhead(m, 'fore_back', q, 9.4); bulkhead(m, 'cheek', q, 6.2); yard(m, 'yard', q); seed_hull(m, 'seed', q); [gantry(m, f'gantry_{n}', l, q) for n, (l, _) in enumerate(links)]
         m.write(rays=20)

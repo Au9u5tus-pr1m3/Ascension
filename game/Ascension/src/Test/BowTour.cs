@@ -14,12 +14,13 @@ public partial class BowTour : Node3D
     async Task Go()
     {
         await Wait(Shot.F(Shot.I.Arg("shot-time", "4"))); if (Shot.I.Arg("hud") == "") Hud.I.Visible = false;
+        if (SpaceView.I is { } sky0 && !sky0.RoomTurn.IsEqualApprox(Basis.Identity)) { Shot.I.Log("PROBLEM: the sky is still turned for his room"); sky0.RoomTurn = Basis.Identity; }
         var cam = new Camera3D { Near = 0.03f, Far = 120000 }; AddChild(cam); cam.AddChild(new BodyLamp()); bool first = true;
         foreach (var line in Godot.FileAccess.GetFileAsString(Shot.I.Arg("views")).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var p = line.Split(' ', StringSplitOptions.RemoveEmptyEntries); if (p.Length < 2 || p[0].StartsWith('#')) continue; if (p[0] == "shut") { if (Ark.I?.Places.TryGetValue(p[1], out var jn) == true && jn is Junction j) j.Shut(p[2], true); continue; }
             var v = p[1].Split(',').Select(x => (float)Shot.F(x)).ToArray();
-            if (p[0] == "wait") { await Wait(v[0]); continue; }
+            if (p[0] == "wait") { await Wait(v[0]); continue; } if (p[0] == "glow") { SpaceView.HomeGlow = v[0]; continue; } if (p[0] == "gate") { SpaceView.I!.Approach = v[0]; continue; }
             if (p[0] == "out") { Outside.I?.Toggle(v[0] > 0); await Wait(2.6); continue; }
             if (p[0] == "walk") { var n = Noah.I; n.Eye.MakeCurrent(); n.CanMove = false; n.Place(new Vector3(v[0], 0.02f, v[1]), v[3], v[2]); }
             else if (p[0] == "sit") { Noah.I.Eye.MakeCurrent(); GlassBridge.I?.Helm.SitNow(); GlassBridge.I?.Helm.LookTo(GlassBridge.I.GlobalTransform * new Vector3(0, 1.33f, -23.6f) + Basis.FromEuler(new Vector3(Mathf.DegToRad(v[0]), Mathf.DegToRad(v[1]), 0)) * Vector3.Forward * 50, 0.8f); await Wait(1.2); }

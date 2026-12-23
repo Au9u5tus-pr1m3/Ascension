@@ -132,7 +132,47 @@ def columns(seed, r=6.5, w=.95, top=4.2):
             for b in range(0, 2 * k, 2): e = (b + 1) % (2 * k); T += [[a * 2 * k + b, a * 2 * k + e, (a + 1) * 2 * k + e], [a * 2 * k + b, (a + 1) * 2 * k + e, (a + 1) * 2 * k + b]]
         rn = g.random(); C = np.stack(np.broadcast_arrays(sh[:, None], np.linspace(.5, .62, len(ys))[:, None], rn, 1.), -1) * np.ones((len(ys), 2 * k, 1)); m.add(V, T, None, C); m.add(np.vstack([V[-1, ::2], [[c[0], Y + .012, c[1]]]]), [[b, (b + 1) % k, k] for b in range(k)], None, np.tile([1, .66, rn, 1.], (k + 1, 1)))
     V, N, U, C, T = m.done(); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); return (V, N, U, C, T) if f[:, 1].sum() > 0 else (V, -N, U, C, T[:, ::-1])
+# ---------------------------------------------------------------- things to find, one for each form a living thing takes
+def stalk(seed=3, n=4):
+    """A stem that bows over and carries its own bells, about 1.5 m tall."""
+    g = np.random.default_rng(seed); m = M(); P = smooth([(0, -.05, 0), (.03, .5, .02), (.02, 1.05, .10), (.0, 1.42, .34), (-.02, 1.48, .66), (-.03, 1.36, .92)], 40); s = np.linspace(0, 1, 40); tube(m, P, .034 * (1 - s * .78) + .012 * np.exp(-s * 14), 9, np.stack([s ** 1.6 * .5, np.full(40, .4), np.full(40, .15), .5 + .5 * s], -1)); b = bell(2).done()
+    for i, u in enumerate(np.linspace(.62, 1.0, n)): p = np.array([np.interp(u, s, P[:, k]) for k in range(3)]); m.take(b, rot('y', i * 1.9), p, .50 + .16 * (i % 2) + .05 * i, phase=i / n)
+    for i in range(7): a = i / 7 * tau; L = g.uniform(.16, .30); t = np.linspace(0, 1, 7); q = np.stack([np.cos(a) * t * L, .10 * np.sin(t * 2.6) * L * 2.2 - .01, np.sin(a) * t * L], 1); w = .035 * np.sin(np.clip(t * .9 + .08, 0, 1) * math.pi) ** .7; sd = np.array([-math.sin(a), 0, math.cos(a)]); V = np.stack([q - sd * w[:, None], q + [0, -.012, 0], q + sd * w[:, None]], 1); m.add(V, gridT(7, 3), None, np.stack([np.repeat((t * .1)[:, None], 3, 1), np.full((7, 3), .5), np.full((7, 3), .9), np.full((7, 3), .7)], -1))
+    return m
+def pod(seed=5):
+    """A husk the size of a helmet, split down one side, seeds still in it."""
+    g = np.random.default_rng(seed); m = M(); nu, nv = 40, 22; u = np.linspace(.12, tau - .12, nu); v = np.linspace(0, math.pi, nv); U_, V_ = np.meshgrid(u, v, indexing='xy'); gape = .10 * np.sin(V_) * np.exp(-np.minimum(U_, tau - U_) ** 2 * 1.4); r = .165 * (1 + .05 * np.cos(U_ * 9)) + gape; p = np.stack([np.sin(V_) * np.cos(U_) * r, -np.cos(V_) * .23 + .19, np.sin(V_) * np.sin(U_) * r], -1); p = np.roll(p, 0, 0); c = np.stack([np.full_like(U_, .0), np.full_like(U_, .5), np.full_like(U_, .2), .55 + .45 * np.sin(V_)], -1); T = gridT(nv, nu); m.add(p, T, np.stack([U_ / tau, V_ / math.pi], -1), c); q = p.copy(); q[..., 0] *= .90; q[..., 2] *= .90; m.add(q, T[:, ::-1], np.stack([U_ / tau, V_ / math.pi + 3], -1), c * [1, 1, 1, .5])
+    for i in range(26): a = g.uniform(-1.2, 1.2); y = g.uniform(.08, .30); rr = g.uniform(.03, .125); at = np.array([math.cos(a) * rr, y, math.sin(a) * rr]); R = rot('y', g.uniform(0, 6)) @ rot('x', g.uniform(0, 6)); uu = np.linspace(0, math.pi, 7); ww = np.arange(8) / 8 * tau; A, B = np.meshgrid(uu, ww, indexing='ij'); e = np.stack([np.sin(A) * np.cos(B) * .017, -np.cos(A) * .030, np.sin(A) * np.sin(B) * .017], -1) @ R.T + at; m.add(e, gridT(7, 8, True), np.stack([B / tau, np.full_like(A, 2.5)], -1), np.stack([np.zeros_like(A), np.full_like(A, g.random()), np.full_like(A, .8), np.ones_like(A)], -1))
+    return m
+def skin(seed=6, R=.85):
+    """A wet film laid over the stones, creased like cloth, a metre and a half across."""
+    g = np.random.default_rng(seed); m = M(); na, nr = 72, 22; a = np.linspace(0, tau, na, endpoint=False); r = np.linspace(0, 1, nr); A, Q = np.meshgrid(a, r, indexing='xy'); ph = g.uniform(0, tau, 6); E = R * (.80 + .13 * np.sin(A * 3 + ph[0]) + .07 * np.sin(A * 7 + ph[1]) + .03 * np.sin(A * 17 + ph[2])); x, z = np.cos(A) * Q * E, np.sin(A) * Q * E; y = .045 + .055 * np.sin(x * 5 + ph[3]) * np.sin(z * 6 + ph[4]) + .022 * np.sin(x * 14 + z * 9 + ph[5]) * Q + .012 * np.sin(A * 24) * Q ** 3 - .055 * Q ** 6; m.add(np.stack([x, y, z], -1), gridT(nr, na, True)[:, ::-1], np.stack([A / tau, Q], -1), np.stack([Q * .15, np.full_like(Q, .5), .45 + .55 * Q, np.ones_like(Q)], -1)); return m
+def puff(seed=7, n=9):
+    """Soft caps of powder, crowded together, each with a mouth on top."""
+    g = np.random.default_rng(seed); m = M()
+    for i in range(n): S = g.uniform(.05, .13) * (1.5 if i == 0 else 1); rr = 0 if i == 0 else g.uniform(.12, .30); a = i * 2.4; at = np.array([math.cos(a) * rr, -.01, math.sin(a) * rr]); k = 20; b = np.arange(k) / k * tau; prof = [(.35, 0), (.62, .18), (.95, .55), (1.0, .95), (.86, 1.30), (.52, 1.52), (.24, 1.60), (.20, 1.56), (.10, 1.42)]; V = np.array([[at + np.array([math.cos(q) * p * S * (1 + .04 * math.sin(q * 5 + i)), y * S, math.sin(q) * p * S * (1 + .04 * math.sin(q * 5 + i))]) for q in b] for p, y in prof]); m.add(V, gridT(len(prof), k, True)[:, ::-1], np.stack(np.broadcast_arrays((np.arange(k) / k)[None], (np.arange(len(prof)) / 8)[:, None]), -1), np.array([[[y * .04, i / n, .35 + .4 * (y > 1), .35 + .65 * min(1, y / 1.1) * (1 if j < 7 else .4)]] * k for j, (p, y) in enumerate(prof)]))
+    return m
+def knot(seed=8):
+    """Pale threads out of the ground, tied in a knot that is never the same twice."""
+    g = np.random.default_rng(seed); m = M()
+    for i in range(16):
+        a = i / 16 * tau + g.uniform(-.15, .15); L = g.uniform(.45, .95); st = np.array([math.cos(a) * L, -.01, math.sin(a) * L]); c = g.normal(size=(5, 3)) * [.10, .07, .10] + [0, .20, 0]; b = a + math.pi + g.uniform(-.9, .9); en = np.array([math.cos(b) * L * .8, -.01, math.sin(b) * L * .8]); P = smooth(np.vstack([[st], [st * .55 + [0, .06, 0]], c, [en * .55 + [0, .06, 0]], [en]]), 46); s = np.linspace(0, 1, 46); tube(m, P, .0055 + .0045 * np.sin(s * math.pi), 5, np.stack([np.sin(s * math.pi) * .18, np.full(46, i / 16), np.full(46, .6), .55 + .45 * np.sin(s * math.pi)], -1))
+    return m
+def crystal(seed=9, n=34):
+    """A spiral of blades with something moving in the seams."""
+    g = np.random.default_rng(seed); m = M()
+    for i in range(n):
+        t = i / n; a = t * tau * 2.6; r = .05 + .30 * t; h = (.52 - .34 * t) * g.uniform(.7, 1.15); w = .035 + .035 * (1 - t) * g.uniform(.6, 1.2); R = rot('y', -a + g.uniform(-.3, .3)) @ rot('z', -.25 - .75 * t); at = np.array([math.cos(a) * r, -.04, math.sin(a) * r]); k = 6; q = np.arange(k) / k * tau; low = np.stack([np.cos(q) * w, np.zeros(k), np.sin(q) * w * .7], 1); mid = low * [1.12, 1, 1.12] + [0, h * .72, 0]; tip = np.array([[w * .25, h, 0]]); V = np.vstack([low, mid, tip]); F = []
+        for j in range(k): e = (j + 1) % k; F += [[j, e, k + e], [j, k + e, k + j], [k + j, k + e, 2 * k]]
+        F = np.array(F); f = V[F].reshape(-1, 3) @ R.T + at; T = np.arange(len(f)).reshape(-1, 3); m.add(f, T[:, ::-1], np.repeat(np.stack([np.tile([0, 1, .5], len(F))[:len(f)], (V[F].reshape(-1, 3)[:, 1] / h)], 1)[:, :], 1, 0), np.stack([np.zeros(len(f)), np.full(len(f), t), np.full(len(f), .7), .5 + .5 * V[F].reshape(-1, 3)[:, 1] / h], 1))
+    return m
+def swimmer(seed=10):
+    """A clear slip of a thing, forty centimetres long, swims along +z."""
+    m = M(); nb, k = 26, 12; u = np.linspace(0, 1, nb); pr = .042 * np.sin(np.clip(u * .96 + .03, 0, 1) ** .62 * math.pi) ** .9 * (1 - u * .35); a = np.arange(k) / k * tau; V = np.array([[[math.cos(q) * r, math.sin(q) * r * .72, .20 - s * .40] for q in a] for s, r in zip(u, pr)]); m.add(V, gridT(nb, k, True), np.stack(np.broadcast_arrays((a / tau)[None], u[:, None]), -1), np.stack([np.repeat(u[:, None], k, 1), np.full((nb, k), .5), np.full((nb, k), .8), np.ones((nb, k))], -1))
+    for sd in (-1, 1): v = np.linspace(0, 1, 8); Uu, Vv = np.meshgrid(u, v, indexing='ij'); rc = .24 * np.sin(np.clip(Uu * 1.04, 0, 1) ** .8 * math.pi).clip(0) ** .75; x = sd * (np.interp(Uu, u, pr) * .7 + Vv * rc); m.add(np.stack([x, .008 * np.sin(Uu * 21 + Vv * 3) * Vv, .20 - Uu * .40 - Vv ** 1.6 * rc * .55], -1), gridT(nb, 8), np.stack([Vv, Uu], -1), np.stack([Uu, np.full_like(Uu, .5), np.ones_like(Uu), .6 + .4 * Vv], -1))
+    return m
 SETS = {
+    'finds': lambda: {'stalk': stalk(), 'pod': pod(), 'skin': skin(), 'puff': puff(), 'knot': knot(), 'crystal': crystal(), 'swimmer': swimmer()},
     'sails': lambda: {'sail_1': sail(1, 11), 'sail_2': sail(2, 9, .82, 7, 36, .35), 'sail_3': sail(5, 13, 1.14, 6, 36, -.25), 'sail_small_1': sail(8, 9, .95, 4, 18), 'sail_small_2': sail(9, 7, .80, 4, 18, .3)},
     'fronds': lambda: {'frond_1': frond(1), 'frond_2': frond(2, 7), 'frond_3': frond(3, 12, 20), 'frond_far': frond(1, 8, lod=1)},
     'hair': lambda: {'hair_1': hair(1, 20, 7, .17, .24, 5.2, .0085, 2.6), 'hair_2': hair(2, 24, 4, .24, .26, 1.0, .0062), 'hair_3': hair(3, 24, 4, .11, .24, .9, .0085, 1.3, 1.25), 'hair_4': hair(12, 18, 7, .22, .25, 4.4, .0075, 3.0), 'hair_far_1': hair(4, 9, 2, .20, .30, 1.4, .017), 'hair_far_2': hair(5, 9, 2, .26, .30, 1.0, .016), 'reed_1': hair(6, 16, 6, .95, .22, .45, .0075), 'reed_2': hair(7, 12, 6, 1.25, .20, .6, .008, 1.3, 1.5), 'cups_1': cups(1), 'cups_2': cups(2, 5, True), 'cups_3': cups(3, 9)},

@@ -4,7 +4,7 @@ slender bridges, galleries. They are few, they are shared, and src/Ship/Stacks.c
 
 All metal of a piece is one surface called 'stk'. Its vertex data says what it is made of:
   colour r = shade in corners, g = wear on edges, b = random per part, a = light of the piece's own windows falling on it (square root)
-  uv.x = which metal (see METAL)
+  uv.x = which metal (see METAL), uv.y = 1 where the shader may draw fine upright lines (name the metal with a + behind it: 'dark+')
 Windows are surfaces called 'stk_win' with uv counted in cells. 'stk_lamp' is a small lamp. 'stk_rack' is glass with lit volumes behind it.
 Every piece comes twice: name_0 for near, name_1 for the haze.
 """
@@ -100,8 +100,8 @@ def packed(p):
     """All metals of a part in one surface, with their number in uv.x."""
     V, N, C, U, G, o = [], [], [], [], {}, 0
     for m, lst in p.by.items():
-        key = 'stk' if m in METAL else m
-        for q, r, w in lst: k = len(q.V); V.append(q.V); N.append(q.N); c = np.zeros((k, 4)); c[:, 0] = 1; c[:, 1] = q.W * w; c[:, 2] = r; C.append(c); U.append(np.column_stack([np.full(k, min(METAL.index(m), 7) + .5), np.zeros(k)]) if key == 'stk' else q.U); G.setdefault(key, []).append(q.T + o); o += k
+        lines = m.endswith('+'); m = m.rstrip('+'); key = 'stk' if m in METAL else m
+        for q, r, w in lst: k = len(q.V); V.append(q.V); N.append(q.N); c = np.zeros((k, 4)); c[:, 0] = 1; c[:, 1] = q.W * w; c[:, 2] = r; C.append(c); U.append(np.column_stack([np.full(k, min(METAL.index(m), 7) + .5), np.full(k, float(lines))]) if key == 'stk' else q.U); G.setdefault(key, []).append(q.T + o); o += k
     return [np.vstack(V), None, np.vstack(N), np.vstack(C).astype(np.float32), np.vstack(U), [(m, np.vstack(t)) for m, t in G.items()]]
 GLOWS = (('stk_win', .34, 7.), ('stk_rack', 1.0, 4.), ('stk_lamp', 9., 200.))          # surface, brightness, points on each square metre
 def glow(part, stack=None, rays=36, reach=2.6, extra=None, chan=3):
@@ -182,7 +182,7 @@ def member(m, k, a, R, H, q, w, y0=0.0):
     elif k == 'pan':
         y = 0
         while y < H - .05:
-            h = min(H - y, g.uniform(1.1, 2.5) * (1 if fine else 1.6)); h = H - y if H - y - h < .5 else h; r = g.random(); mt = 'dark' if r < .62 else 'graphite' if r < .92 else 'gun'
+            h = min(H - y, g.uniform(1.1, 2.5) * (1 if fine else 1.6)); h = H - y if H - y - h < .5 else h; r = g.random(); mt = 'dark+' if r < .62 else 'graphite+' if r < .92 else 'gun'
             if fine and r > .86 and h > .6: f.vent(w * .62, h * .55, (0, y + h / 2, .03), n=int(h * 5))
             else: f.add(slab(w * .80, h - .05, .10, .016), mt, (0, y + h / 2, .09 + .05 * g.random()))
             if fine and g.random() < .5: f.add(slab(w * .5, h * .4, .06, .012), 'graphite', (g.uniform(-.1, .1), y + h * g.uniform(.35, .65), .19))
@@ -190,9 +190,9 @@ def member(m, k, a, R, H, q, w, y0=0.0):
         if fine: [f.add(post(.045, H, .12, 0, n), 'gun', (x * w * .47, 0, .12)) for x in (-1, 1)]
     elif k == 'strip':                                     # one column of cells between two thin fins
         f.add(winq(.16, H, 1, max(1, round(H / .215))), 'stk_win', (0, 0, .03)); [f.add(post(.055, H, .20, .01 if fine else 0, n), 'graphite', (x * .125, 0, .17)) for x in (-1, 1)]
-        if fine: f.add(slab(w * .28, H - .1, .08, .012), 'dark', (-w * .34, H / 2, .07)); f.add(pole(.05, H, 7, n), 'copper' if g.random() < .5 else 'dark', (w * .33, 0, .08))
+        if fine: f.add(slab(w * .28, H - .1, .08, .012), 'dark+', (-w * .34, H / 2, .07)); f.add(pole(.05, H, 7, n), 'copper' if g.random() < .5 else 'dark', (w * .33, 0, .08))
     elif k == 'win':                                       # patches of small windows, floor above floor
-        W = w * .84; c = max(2, round(W / .185)); y = .25; f.add(slab(w * .98, H, .05, .0005), 'dark', (0, H / 2, 0))
+        W = w * .84; c = max(2, round(W / .185)); y = .25; f.add(slab(w * .98, H, .05, .0005), 'dark+', (0, H / 2, 0))
         while y < H - .9:
             r = int(g.integers(2, 8)); h = r * .155
             if y + h > H - .2: break
@@ -202,7 +202,7 @@ def member(m, k, a, R, H, q, w, y0=0.0):
 def flute(m, R, H, pattern, q, hoops=(.15, 2.75, 5.45), core=True, y0=0.0, a0=0.0, arc=360.0):
     """The shaft of a tower: a dark core, upright members all round, and thin hoops that hold them."""
     n = len(pattern); w = R * math.radians(arc) / n; seg = max(3, int((96 if q == 0 else 36) * arc / 360)); ar = (a0, a0 + arc)
-    if core: m.add(spin([(R, y0), (R, y0 + H)], seg, 0, ar, cuts=max(1, round(H / (1 if q == 0 else 2.6)))), 'dark')
+    if core: m.add(spin([(R, y0), (R, y0 + H)], seg, 0, ar, cuts=max(1, round(H / (1 if q == 0 else 2.6)))), 'dark+')
     for i, k in enumerate(pattern): member(m, k, a0 + (i + .5) * arc / n, R, H, q, w, y0)
     for y in hoops: m.add(hoopv(R + .66, y0 + y, .13, .10, seg, .014 if q == 0 else 0, ar), 'gun'); (m.add(hoopv(R + .60, y0 + y - .035, .20, .30, seg, 0, ar), 'dark') if q == 0 else None)
 def cage(m, R, Rc, H, n, q, pat):
@@ -246,7 +246,7 @@ def racks(m, R, H, n, q):
         for i in range(n):
             f = m.face((i + .5) / n * 360, ra, y0)
             if g.random() < .16:
-                f.add(slab(w * .96, h, .1, .02), 'dark', (0, h / 2, 0))
+                f.add(slab(w * .96, h, .1, .02), 'dark+', (0, h / 2, 0))
                 if fine: [f.add(slab(w * .7, h * .28, .06, .014), 'graphite', (0, h * (.2 + .3 * j), .05)) for j in range(3)]
                 continue
             f.add(rackq(w * .92, h, 8, g.uniform(0, 40)), 'stk_rack')
@@ -266,7 +266,7 @@ def bulge(m, name, q, R=7.6, gate=False):
     for i, k in enumerate(pat):
         a = -A + (i + .5) * 2 * A / n
         for y0, y1 in (((LO, -.62), (3.15, HI)) if gate and abs(a) < ag + 3 else ((LO, HI),)): member(m, k, a, R, y1 - y0, q, w, y0)
-    for y0, y1, a0, a1 in (((LO, -.45, -A, A), (3.0, HI, -A, A), (-.45, 3.0, -A, -ag), (-.45, 3.0, ag, A)) if gate else ((LO, HI, -A, A),)): m.add(spin([(R, y0), (R, y1)], max(3, int(seg * (a1 - a0) / 2 / A)), 0, (a0, a1), cuts=9 if fine else 3), 'dark')
+    for y0, y1, a0, a1 in (((LO, -.45, -A, A), (3.0, HI, -A, A), (-.45, 3.0, -A, -ag), (-.45, 3.0, ag, A)) if gate else ((LO, HI, -A, A),)): m.add(spin([(R, y0), (R, y1)], max(3, int(seg * (a1 - a0) / 2 / A)), 0, (a0, a1), cuts=9 if fine else 3), 'dark+')
     for y, rows in ((4.05, 4),) if gate else ((3.30, 4), (-1.80, 3)):         # a band of windows held by two heavy hoops
         b = y + rows * .165; m.add(spin([(R + .3, y - .42), (R + .86, y - .26), (R + .86, y - .02), (R + .70, y)], seg, bv(.02), ar), 'graphite'); m.add(winband(R + .71, y, b, .225, rows, seg, ar), 'stk_win'); m.add(spin([(R + .70, b), (R + .92, b + .02), (R + .92, b + .24), (R + .3, b + .46)], seg, bv(.02), ar), 'graphite')
         if fine: [m.face(a, R + .84, y).add(post(.05, b - y, .14, .008), 'gun') for a in np.linspace(-A + 1, A - 1, 21)]
@@ -280,7 +280,7 @@ def bulge(m, name, q, R=7.6, gate=False):
 def casing(m, name, q, kind=0, L=10.0):
     """Ten metres of the outside of a path: frames, a duct, pipes, plates, narrow windows, a girder above and below. x along the wall, z out of it, y as in the ship."""
     m.piece(f'{name}_{q}'); fine = q == 0; g = m.rng; bv = lambda b: b if fine else 0
-    nx, ny = (10, 9) if fine else (4, 4); X_, Y_ = np.meshgrid(np.linspace(-L / 2, L / 2, nx + 1), np.linspace(LO, HI, ny + 1)); V = np.stack([X_.ravel(), Y_.ravel(), np.zeros(X_.size)], 1); k = nx + 1; m.add(Piece(V, [t for j in range(ny) for i in range(nx) for t in ((j * k + i, j * k + i + 1, (j + 1) * k + i + 1), (j * k + i, (j + 1) * k + i + 1, (j + 1) * k + i))], np.tile([0, 0, 1.], (len(V), 1))), 'dark')
+    nx, ny = (10, 9) if fine else (4, 4); X_, Y_ = np.meshgrid(np.linspace(-L / 2, L / 2, nx + 1), np.linspace(LO, HI, ny + 1)); V = np.stack([X_.ravel(), Y_.ravel(), np.zeros(X_.size)], 1); k = nx + 1; m.add(Piece(V, [t for j in range(ny) for i in range(nx) for t in ((j * k + i, j * k + i + 1, (j + 1) * k + i + 1), (j * k + i, (j + 1) * k + i + 1, (j + 1) * k + i))], np.tile([0, 0, 1.], (len(V), 1))), 'dark+')
     P = [(LO + .1, .30), (LO + .9, .62), (-.6, .84), (2.6, .84), (4.7, .62), (HI - .1, .30)]
     for x in np.arange(-L / 2, L / 2 - .1, 2.5):            # frames, like the ribs of a hull
         for (y0, z0), (y1, z1) in zip(P, P[1:]): m.add(strut((x, y0, z0 - .20), (x, y1, z1 - .20), .24, .40, (0, 0, 1), bv(.03)), 'graphite'); (m.add(strut((x, y0, z0 + .02), (x, y1, z1 + .02), .36, .05, (0, 0, 1), .012), 'dark') if fine else None)
@@ -311,17 +311,26 @@ def casing(m, name, q, kind=0, L=10.0):
             R_ = .52; f.add(spin([(R_ * .7, -w / 2), (R_, -w / 2 + .2), (R_, w / 2 - .2), (R_ * .7, w / 2)], 24 if fine else 10, bv(.02)), 'dark', (0, .10, .10), rot=(0, 0, 90)); [f.add(spin([(R_, -.05), (R_ + .05, -.05), (R_ + .05, .05), (R_, .05)], 24 if fine else 10, 0), 'gun', (x, .10, .10), rot=(0, 0, 90)) for x in (-.6, 0, .6)]; f.add(winq(w, .37, 10, 3, int(g.integers(40))), 'stk_win', (0, 1.02, .05)); f.add(slab(w, .09, .18, .01), 'gun', (0, .95, .16))
         if g.random() < .75: m.add(slab(1.5, .5, .10, .02), 'graphite', (c + g.uniform(-.3, .3), 4.75, .22))
         if kind == 0: m.add(slab(w, .42, .10, .02), 'graphite', (c, -1.08, .20))
-def bulkhead(m, name, q, W=7.0, H=8.0):
+def bulkhead(m, name, q, W=7.0, H=8.0, lamps=1):
     """A square of the wall that closes the hollows towards the bow and the stern: deep ribs, a run of windows, ducts. x across, z out of it, y 0 to 8."""
-    m.piece(f'{name}_{q}', H); fine = q == 0; g = m.rng; bv = lambda b: b if fine else 0; nx, ny = (8, 8) if fine else (3, 3); X_, Y_ = np.meshgrid(np.linspace(-W / 2, W / 2, nx + 1), np.linspace(0, H, ny + 1)); V = np.stack([X_.ravel(), Y_.ravel(), np.zeros(X_.size)], 1); k = nx + 1; m.add(Piece(V, [t for j in range(ny) for i in range(nx) for t in ((j * k + i, j * k + i + 1, (j + 1) * k + i + 1), (j * k + i, (j + 1) * k + i + 1, (j + 1) * k + i))], np.tile([0, 0, 1.], (len(V), 1))), 'dark')
-    for x, w in ((-W / 2 + .3, .5), (-1.15, .30), (1.15, .30), (W / 2 - .3, .5)): m.add(post(w, H, .8, bv(.03), 8 if fine else 3), 'graphite', (x, 0, .8 if w > .4 else .55)); (m.add(post(w * 1.4, H, .06, .012, 8), 'dark', (x, 0, .5)) if fine else None)
+    m.piece(f'{name}_{q}', H); fine = q == 0; g = m.rng; bv = lambda b: b if fine else 0; nx, ny = (8, 8) if fine else (3, 3); X_, Y_ = np.meshgrid(np.linspace(-W / 2, W / 2, nx + 1), np.linspace(0, H, ny + 1)); V = np.stack([X_.ravel(), Y_.ravel(), np.zeros(X_.size)], 1); k = nx + 1; m.add(Piece(V, [t for j in range(ny) for i in range(nx) for t in ((j * k + i, j * k + i + 1, (j + 1) * k + i + 1), (j * k + i, (j + 1) * k + i + 1, (j + 1) * k + i))], np.tile([0, 0, 1.], (len(V), 1))), 'dark+')
+    kx = W / 7
+    for x, w in ((-W / 2 + .3, .5), (-1.15 * kx, .30), (1.15 * kx, .30), (W / 2 - .3, .5)): m.add(post(w, H, .8, bv(.03), 8 if fine else 3), 'graphite', (x, 0, .8 if w > .4 else .55)); (m.add(post(w * 1.4, H, .06, .012, 8), 'dark', (x, 0, .5)) if fine else None)
     for y in (.1, 4.1): m.add(slab(W, .42, .7, .03), 'graphite', (0, y + .2, .66)); m.add(slab(W, .10, .2, .02), 'gun', (0, y + .48, .74)); (m.add(block(.26, .07, .012), 'stk_lamp', (float(np.random.default_rng(len(name) + int(y)).uniform(-2.6, 2.6)), y + .2, .668)) if y < 4 else None)
     for y0 in (0, 4):
-        for x, w in ((-2.05, 1.4), (0, 1.9), (2.05, 1.4)):
+        for x, w in ((-2.05 * kx, 1.4 * kx), (0, 1.9 * kx), (2.05 * kx, 1.4 * kx)):
             r = g.random(); f = Frame(m, (x, y0 + .8, .06))
             if r < .45: n = int(g.integers(2, 5)); f.add(winq(w, n * .2, round(w / .25), n, int(g.integers(40))), 'stk_win', (0, .5 + g.uniform(0, 1), .02)); f.add(slab(w, .5, .12, .02), 'graphite', (0, .1, .10)); f.add(slab(w, .6, .12, .02), 'dark', (0, 2.6, .10))
             elif r < .75: [f.add(pole(.10, 3.3, 9 if fine else 5, 3), 'copper' if j == 1 else 'dark', (-w * .3 + j * w * .3, -.2, .14)) for j in range(3)]
             else: f.add(slab(w, 1.4, .18, .025), 'graphite', (0, .8, .16)); f.add(slab(w, 1.0, .12, .02), 'gun', (0, 2.2, .12)); (f.vent(w * .6, .5, (0, .9, .17), n=8) if fine else None)
+
+def yard(m, name, q, W=15.0, D=10.8):
+    """The floor of the open well before a hull crossing: plates, ducts and boxes, seen from above. x across, z along the ship, top at about y = 0."""
+    m.piece(f'{name}_{q}'); fine = q == 0; g = m.rng; m.add(block(W, .1, D), 'dark', (0, -.6, 0))
+    for i in range(6):
+        for j in range(4): m.add(block(W / 6 - .06, g.uniform(.2, .55), D / 4 - .06, .03 if fine else 0), g.choice(['graphite', 'dark', 'gun'], p=[.5, .35, .15]), (-W / 2 + (i + .5) * W / 6, -.45, -D / 2 + (j + .5) * D / 4))
+    for x, r, mt in ((-5.2, .32, 'dark'), (-4.3, .16, 'copper'), (-.8, .42, 'graphite'), (1.6, .14, 'copper'), (4.9, .28, 'dark')): m.add(pole(r, D, 12 if fine else 7, 4), mt, (x, .05 + r, -D / 2), R=look((0, 0, 1))); [m.add(spin([(r, -.06), (r + .05, -.05), (r + .05, .05), (r, .06)], 14, .01), 'gun', (x, .05 + r, z), R=look((0, 0, 1))) for z in np.arange(-D / 2 + .9, D / 2, 1.9)] if fine else None
+    for x, z, h in ((-2.6, -2.2, 1.0), (3.2, 1.4, .8), (6.3, -3.0, 1.3), (-6.4, 2.6, .9)): m.add(block(1.5, h, 1.9, .05 if fine else 0), 'graphite', (x, h / 2 - .2, z)); m.add(winq(1.2, .32, 6, 2, int(g.integers(30))), 'stk_win', (x, h * .3, z - .955), rot=(0, 180, 0))
 
 # ---------------------------------------------------------------- slender bridges from tower to tower
 def gantry(m, name, L, q, w=1.1, d=.95):

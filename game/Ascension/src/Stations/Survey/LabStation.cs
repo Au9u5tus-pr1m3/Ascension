@@ -42,7 +42,6 @@ public partial class LabStation : Station
         if (lab is LabWindows { Model: not null } w && w.Mark("view_lab") != null)
         {
             Rig.Take(w); _view = w.At("view_lab").LookingAt(Rig.StageAt * new Vector3(0, 0.068f, 0), Vector3.Up); _fov = 21.5f;
-            LabWindows.OnUse = i => { if (i != 0 || !IsInstanceValid(this) || SurveyDirector.I is not { Begun: true }) return false; if (!Active) OpenBench(); return true; };
         }
         else { Rig.BuildOwn(); _view = new Transform3D(Basis.Identity, Rig.StageAt * new Vector3(0, 0.235f, 0.86f)).LookingAt(Rig.StageAt * new Vector3(0, 0.082f, 0), Vector3.Up); }
     }

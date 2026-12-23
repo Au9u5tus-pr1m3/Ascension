@@ -3,6 +3,7 @@ Pieces for the starboard stops: local frames, ports onto space, curved shells, f
 gauges, jointed arms, a mechanical hand, torn hull scrap and pressed cubes.
 """
 from kit import *
+from parts_shell import hull, tidy, burn, kept
 from dress import Route
 X, Y, Z = np.eye(3)
 LZ, LX = rotm(90, 0, 0), look(X)          # turned parts that face +z, or lie along x
@@ -174,11 +175,14 @@ def seal(m, L, x=5.45, y0=-2.48, y1=4.95, open_=(), z0=0.0, sides=(-1, 1), mat='
     for o, gp in zip(open_, gaps):
         for za, zb in ((o[1], gp[1]), (o[2], gp[2])): dx, dz = x - o[3], zb - za; m.add(rbox(math.hypot(dx, dz) + .16, y1 - y0, .06, .01, 1), mat, (o[0] * (x + o[3]) / 2, (y0 + y1) / 2, (za + zb) / 2), rot=(0, math.degrees(math.atan2(-dz, dx * o[0])), 0))
     if top: m.add(rbox(2 * x + .24, .08, L - z0, .01, 1), mat, (0, y1, (z0 + L) / 2)); [m.add(rbox(2 * x - .2, .16, .16, .02), mat, (0, y1 - .1, zz)) for zz in np.arange(z0 + 1, L, 2)]
-    if floor: m.add(rbox(2 * x, .06, L - z0, .01, 1), 'black', (0, y0, (z0 + L) / 2))
+    if floor: burn(m, 1); hull(m, L, x, y0, y1, z0, sides=(), roof=False, seed=int(L * 10) + len(m.id))
 def bulkhead(m, L, x=0.0, w=2.36, h=3.40, mat='graphite'):
-    """A framed opening at each end of a stop, so its neighbour's edges never show."""
+    """An arch round the door at each end of a stop. The wall itself comes with the door (art/mod_doors.py)."""
+    tidy(m, L)
+    with kept(m): _arches(m, L, x, w, h, mat)
+def _arches(m, L, x, w, h, mat):
     for z, sg in ((.045, 1), (L - .045, -1)):
-        f = F(m, (x, 0, z), rot=(0, 0 if sg > 0 else 180, 0)); c = 2.80 - h / 2; f.add(skin(ring_rect(10.96, 7.46, 128, (0, 1.24 - c)), flat, ring_rect(w, h, 128, (0, 0), .52), .06, 5, .008), 'dark', (0, c, .03)); f.add(skin(ring_rect(w + .30, h + .30, 128, (0, 0), .62), flat, ring_rect(w - .03, h - .03, 128, (0, 0), .51), .07, 2, .014), mat, (0, c, .065))
+        f = F(m, (x, 0, z), rot=(0, 0 if sg > 0 else 180, 0)); c = 2.80 - h / 2; burn(m, 1); f.add(skin(ring_rect(w + .30, h + .30, 128, (0, 0), .62), flat, ring_rect(w - .03, h - .03, 128, (0, 0), .51), .07, 2, .014), mat, (0, c, .065))
         o = ring_rect(w + .14, h + .14, 128, (0, 0), .57); [f.add(bolt(.015, .010), 'steel', (o[k][0], o[k][1] + c, .065), R=LZ) for k in range(4, 128, 8) if o[k][1] + c > .1]
 def husk_box(m, x0, x1, y0, y1, z0, z1): m.add(flip(rbox(x1 - x0, y1 - y0, z1 - z0, 0, 1)), 'black', ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
 

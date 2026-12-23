@@ -16,6 +16,11 @@ Full 3D. This is the main screen of the game.
 - **SPC-12** Any planet the fleet has visited stays on the map permanently, with what was learned there.
 - **SPC-13** A wider galaxy and universe view records every system visited, every closed gate, and every Type II civilization found. It is a record, not a place the fleet flies across.
 
+## Finding the way on foot
+Decided by Praj, 23 Dec 2026.
+- **SPC-14** A small round map sits in the corner whenever he walks. Up is the way he faces, the place he is in is named, and the way to where he is wanted is drawn in amber with the distance in metres.
+- **SPC-15** One key (Tab) opens the whole ship: every path as it really winds, every stop by name, and the way.
+
 ## Movement
 - **SPC-20** Ships move with real physics: thrust, acceleration, coasting and braking. They do not stop instantly or turn on the spot.
 - **SPC-21 Real numbers, compressed view** (decided by Praj, 17 Dec 2026). Every distance, speed and time shown to the player is the real figure (AU, days, years). Only the 3D picture is squeezed so that ships, planets and gates fit on screen; the squeeze is config. The years of a long flight are covered by fast-forward (SPC-30) or sleep (SLP-01), never by waiting.
@@ -24,7 +29,7 @@ Full 3D. This is the main screen of the game.
 - **SPC-23** Travel time for a plotted course is shown before the player confirms.
 
 ## Time controls
-- **SPC-30** The player can pause and can fast-forward. Speeds are config; start at 1x, 4x, 16x.
+- **SPC-30** The player can pause and can fast-forward. Speeds are config; start at 1x, 4x, 16x. **Not on a voyage in the walked ship:** there he works, then sleeps (SLP-04). Time keys remain in the survey.
 - **SPC-31** Fast-forward drops to 1x automatically when something needs the player (an alert, an arrival). Mini-games and scripted moments always run at 1x.
 - **SPC-32** All in-world clocks (gate countdowns, far-side years, sleep) advance with the chosen speed. Pause stops all of them.
 
@@ -34,6 +39,11 @@ The Commit stage. A small, calm interaction with no way to fail: the ship does t
 - **SPC-44 Plot.** A course line is drawn from Neptune to the intercept point, a little ahead of where the gate appears.
 - **SPC-45 Window.** Bearing counts down to 0° as the ship comes round Neptune; that is the launch window. Time can be sped up.
 - **SPC-46 Commit.** At 0° the player holds to confirm. Boosters fire and the flight begins. Until then nothing is spent and the player may pick another gate.
+
+## Leaving, as it is seen from the bridge
+Decided by Praj, 23 Dec 2026, after the first build seemed to back away from Neptune.
+- **SPC-47** The ship never moves backwards. The clamps let go, small side jets swing it until the gate stands dead ahead over the curve of the planet, other jets stop the swing, and only then do the main engines push, gently at first. Neptune passes under the keel and falls astern.
+- **SPC-48** The fleet flies with it: ships light their engines, go first, and are waiting on the far side of the gate.
 
 ## Approaching a gate
 - **SPC-40** When the fleet nears a gate the map highlights it and offers a course to it.

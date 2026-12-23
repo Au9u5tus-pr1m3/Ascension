@@ -21,51 +21,49 @@ internal sealed partial class ProEarthSet : ProFilmSet
 /// <summary>The remembered room: a tall window at dusk, a curtain that will not keep still, two people against the light.</summary>
 internal sealed partial class ProRoomSet : ProFilmSet
 {
-    public ProLead Noah = null!, Her = null!; public MeshInstance3D Veil = null!, Left = null!, Right = null!; ShaderMaterial _veil = null!, _steam = null!; DirectionalLight3D _sun = null!; public MeshInstance3D Flare = null!; Node3D _tea = null!, _chair = null!, _plant = null!;
+    public ProLead He = null!, Her = null!; public MeshInstance3D Veil = null!, Left = null!, Right = null!; ShaderMaterial _veil = null!, _steam = null!; DirectionalLight3D _sun = null!; AreaLight3D _pane = null!, _fill = null!; public MeshInstance3D Flare = null!; Node3D _tea = null!, _chair = null!, _plant = null!;
     static readonly Vector3 SunDir = new(-0.040f, 0.062f, -1f);
     public override void Build()
     {
-        Env = PKit.Env(L(1f, 0.55f, 0.28f), 0.022f, 1.0f); Haze(Env, 0.030f, 12f, L(1f, 0.80f, 0.58f), 0.55f); Mist(Env, L(0.92f, 0.36f, 0.11f), 0.62f, 0.00105f); Env.VolumetricFogSkyAffect = 0.6f; Env.SsaoRadius = 0.5f;
-        ProLook = new(V(1.06f, 0.96f, 0.86f), V(1.04f, 0.99f, 0.90f), V(1.05f, 1.0f, 0.90f), 1.06f, 1.24f, 1f, 0.060f, 0.85f, 0.62f, 0.002f, 0, 0.0022f);
+        Env = PKit.Env(L(1f, 0.62f, 0.38f), 0.020f, 1.0f); Haze(Env, 0.017f, 12f, L(1f, 0.80f, 0.58f), 0.55f); Mist(Env, L(0.92f, 0.36f, 0.11f), 0.62f, 0.00105f); Env.VolumetricFogSkyAffect = 0.6f; Env.SsaoRadius = 0.5f;
+        ProLook = new(V(1.04f, 0.97f, 0.90f), V(1.03f, 0.99f, 0.92f), V(1.05f, 1.0f, 0.90f), 1.04f, 1.22f, 1f, 0.050f, 0.70f, 0.60f, 0.001f, 0, 0.0018f);
         Sky(("low", L(1f, 0.40f, 0.10f)), ("mid", L(0.80f, 0.27f, 0.12f)), ("top", L(0.17f, 0.10f, 0.13f)), ("sun_dir", SunDir), ("sun_color", L(1f, 0.60f, 0.24f)), ("energy", 0.72f), ("sun_size", 0.026f), ("sun_energy", 7f), ("clouds", 0.7f));
-        _sun = Sun(this, V(-0.12f, 0.17f, -1f), L(1f, 0.52f, 0.20f), 3.4f, 30, 0.40f); _sun.LightAngularDistance = 1.4f;
-        Spot(this, V(0, 2.3f, -2.6f), V(0, 1.1f, 4f), L(1f, 0.56f, 0.26f), 1.7f, 15, 62, false, 0.10f); Spot(this, V(-3.4f, 2.6f, -1.6f), V(0.4f, 1.3f, 2f), L(1f, 0.44f, 0.18f), 1.1f, 12, 48, false, 0f);
+        _sun = Sun(this, V(-0.42f, 0.24f, -1f), L(1f, 0.56f, 0.24f), 4.2f, 30, 0.30f); _sun.LightAngularDistance = 1.0f;
+        // the window itself is the big soft lamp of this room; a pale wall gives a little back
+        _pane = new AreaLight3D { AreaSize = new Vector2(3.0f, 3.3f), AreaRange = 11, LightColor = L(1f, 0.60f, 0.32f), LightEnergy = 5.5f, LightVolumetricFogEnergy = 0.10f, ShadowEnabled = true, ShadowBlur = 2f, Transform = new Transform3D(Basis.LookingAt(V(0, -0.10f, 1f), Vector3.Up), V(0, 1.95f, 0.02f)) }; AddChild(_pane);
+        _fill = new AreaLight3D { AreaSize = new Vector2(3.4f, 2.4f), AreaRange = 12, LightColor = L(0.80f, 0.74f, 0.86f), LightEnergy = 0.55f, LightVolumetricFogEnergy = 0, LightSpecular = 0.3f, Transform = new Transform3D(Basis.LookingAt(V(0.62f, -0.10f, -0.8f), Vector3.Up), V(-3.4f, 1.9f, 5.2f)) }; AddChild(_fill);
         Put(this, "room", "main", Transform3D.Identity); Ground(Shade("floor_tiles", ("base", L(0.050f, 0.027f, 0.015f)), ("tile", 0.13f), ("gloss", 0.22f), ("vents", 0f)), 16, 16, V(0, 0, 7.8f));
         var pl = Mat("plaster"); foreach (int s in new[] { -1, 1 }) Put(this, new PlaneMesh { Size = new Vector2(12, 5) }, new Transform3D(new Basis(Vector3.Forward, s * Mathf.Pi / 2) * new Basis(Vector3.Up, 0), V(s * 4.1f, 2.2f, 5.5f)), pl); Put(this, new PlaneMesh { Size = new Vector2(12, 12), FlipFaces = true }, At(V(0, 4.3f, 5.8f)), pl);
         var tw = new List<Transform3D>[6]; for (int i = 0; i < 6; i++) tw[i] = new();
         for (int i = 0; i < 170; i++) { float z = -Rf(230, 1900), x = Rf(-1, 1) * (70 + -z * 0.60f); if (Mathf.Abs(x / -z + 0.040f) < 0.040f) x += -z * 0.09f * (x < 0 ? -1 : 1); tw[i % 6].Add(At(V(x, -74 + Rf(-16, 8), z), R.RandiRange(0, 3) * 90 + Rf(-8, 8), 0, 0, Rf(0.75f, 1.35f))); }
-        var city = Shade("tower", ("base", L(0.030f, 0.020f, 0.018f)), ("warm", L(1f, 0.62f, 0.28f)), ("energy", 4.5f), ("lit", 0.30f), ("bay", 2.4f)); for (int i = 0; i < 6; i++) { var m = Part("towers", $"tw_{i}"); m.SurfaceSetMaterial(0, city); Many(this, m, tw[i], null, null, false); }
+        var city = Shade("tower", ("base", L(0.030f, 0.020f, 0.018f)), ("warm", L(1f, 0.62f, 0.28f)), ("energy", 3.4f), ("lit", 0.24f), ("bay", 2.4f)); for (int i = 0; i < 6; i++) { var m = Part("towers", $"tw_{i}"); m.SurfaceSetMaterial(0, city); Many(this, m, tw[i], null, null, false); }
         MeshInstance3D Sheer(float x, float y, float w, float z, float folds, float wind, float seed, float cover) { var q = Put(this, new QuadMesh { Size = Vector2.One, SubdivideWidth = 150, SubdivideDepth = 46 }, new Transform3D(Basis.Identity.Scaled(V(w, 3.62f, 1)), V(x, y, z)), Shade("curtain", ("folds", folds), ("wind", wind), ("seed", seed), ("cover", cover), ("glow", 0.55f)), false); q.ExtraCullMargin = 2; return q; }
         Left = Sheer(-1.72f, 1.84f, 1.15f, 0.24f, 8, 0.35f, 0.31f, 0.86f); Right = Sheer(1.74f, 1.84f, 1.10f, 0.24f, 8, 0.45f, 0.77f, 0.86f); Veil = Sheer(0.42f, 1.84f, 1.75f, 0.36f, 6, 1.0f, 0.12f, 0.40f); _veil = (ShaderMaterial)Veil.MaterialOverride; Left.CastShadow = Right.CastShadow = GeometryInstance3D.ShadowCastingSetting.On;
         _tea = new Node3D { Position = V(0.92f, 0.78f, 1.35f) }; AddChild(_tea); Put(_tea, "tea", "main", At(V(0, 0.0065f, 0))); Put(_tea, "tea", "liquid", At(V(0, 0.0065f, 0)), null, false); Put(_tea, "tea", "table", Transform3D.Identity);
         _steam = Shade("puffs", ("rise", V(0.004f, 0.24f, 0)), ("drift", V(0.030f, 0, 0.004f)), ("spread0", 0.012f), ("spread1", 0.030f), ("size0", 0.013f), ("size1", 0.055f), ("speed", 0.20f), ("curl", 0.018f), ("lit", L(1f, 0.72f, 0.42f)), ("dark", L(0.30f, 0.15f, 0.07f)), ("light_dir", V(-0.2f, 0.3f, -1f)), ("opacity", 0.16f), ("energy", 0.85f), ("soft", 0.01f));
         Cards(_tea, 60, V(0, 0.09f, 0), _steam, new Aabb(V(-1, -1, -1), V(2, 2, 2)), i => new Color(i / 60f, Rf(0, 1), 0, Rf(0.7f, 1.3f)));
         _chair = Put(this, "chair", "main", At(V(-1.62f, 0, 1.55f), 118)); _plant = Put(this, "plant", "main", At(V(1.92f, 0, 0.72f), 40)); Put(this, "chair", "main", At(V(1.62f, 0, 1.75f), -128));
-        var dust = Shade("motes", ("box", V(5, 3.2f, 4.5f)), ("flow", V(0.02f, 0.012f, 0.015f)), ("wander", 0.12f), ("size", 0.0034f), ("tint", L(1f, 0.62f, 0.30f)), ("energy", 1.6f), ("flicker", 0.5f)); Cards(this, 420, V(0, 1.6f, 2.3f), dust, new Aabb(V(-4, -3, -4), V(8, 6, 8)), _ => new Color(R.Randf(), R.Randf(), R.Randf(), Rf(0.4f, 1.6f)));
-        Noah = new ProLead("noah", L(0.030f, 0.030f, 0.036f), L(0.020f, 0.020f, 0.022f), L(1f, 0.44f, 0.15f)); AddChild(Noah); Her = new ProLead("mira", L(0.075f, 0.052f, 0.036f), L(0.05f, 0.035f, 0.03f), L(1f, 0.46f, 0.16f)); AddChild(Her); Her.Hair.SetShaderParameter("wind", 1.6f);
-        Flare = Shine(this, V(-0.62f, 2.10f, -11), 3.0f, L(1f, 0.55f, 0.20f), 0.55f, 20, 0.25f);
+        var dust = Shade("motes", ("box", V(5, 3.2f, 4.5f)), ("flow", V(0.02f, 0.012f, 0.015f)), ("wander", 0.12f), ("size", 0.0026f), ("tint", L(1f, 0.62f, 0.30f)), ("energy", 1.2f), ("flicker", 0.5f)); Cards(this, 260, V(0, 1.6f, 2.3f), dust, new Aabb(V(-4, -3, -4), V(8, 6, 8)), _ => new Color(R.Randf(), R.Randf(), R.Randf(), Rf(0.4f, 1.6f)));
+        He = new ProLead("lead_he", ("cloth", L(0.055f, 0.062f, 0.080f)), ("legs", L(0.040f, 0.036f, 0.034f)), ("skin", L(0.27f, 0.155f, 0.105f)), ("knit", 0f), ("fuzz", 0.30f)); AddChild(He);
+        Her = new ProLead("lead_she", ("cloth", L(0.36f, 0.29f, 0.215f)), ("legs", L(0.075f, 0.062f, 0.055f)), ("skin", L(0.33f, 0.20f, 0.145f)), ("knit", 1f), ("fuzz", 0.45f)); AddChild(Her); He.Hair.SetShaderParameter("tint", L(0.030f, 0.019f, 0.013f)); Her.Hair.SetShaderParameter("tint", L(0.085f, 0.044f, 0.024f)); Her.Hair.SetShaderParameter("wind", 0.5f);
+        Flare = Shine(this, V(-0.62f, 2.10f, -11), 3.0f, L(1f, 0.55f, 0.20f), 0.45f, 20, 0.12f);
     }
-    const string Still = ProPeople.Stand;
-    static readonly ProPose N0 = ProPose.Of(Still + "hips:0,0,2 chest:4,0,0 neck:10,0,0 head:12,0,0 arm_L:-8,0,-33 arm_R:-10,0,32 fore_R:6,0,0"), N1 = ProPose.Of(Still + "hips:2,-4,0 spine:3,0,0 chest:6,-6,0 neck:2,-8,0 head:2,-10,0 arm_R:-34,0,30 fore_R:-30,-12,0 arm_L:-4,0,-32 fore_L:18,0,0 thigh_L:-8,0,-6 shin_L:6,0,0"),
-        N2 = ProPose.Of(Still + "hips:4,-4,0 spine:4,0,0 chest:8,-4,0 neck:4,-6,0 head:4,-8,0 arm_R:-50,0,22 fore_R:-50,-24,0 arm_L:-46,0,-22 fore_L:-46,24,0 thigh_L:-12,0,-6 shin_L:10,0,0"), N3 = ProPose.Of(Still + "hips:0,10,-2 chest:8,12,0 neck:16,14,0 head:18,12,0 arm_L:-4,0,-34 arm_R:-4,0,34"),
-        M0 = ProPose.Of(Still + "hips:0,0,-2 chest:-2,4,0 neck:0,6,0 head:-4,8,0 arm_L:-22,0,-26 fore_L:-66,40,0 arm_R:-22,0,26 fore_R:-66,-40,0"), M1 = ProPose.Of(Still + "hips:0,4,-2 chest:0,8,0 neck:2,18,0 head:2,22,0 arm_L:-16,0,-28 fore_L:-60,40,0 arm_R:-14,0,30 fore_R:-40,-30,0"), M2 = ProPose.Of(Still + "hips:0,4,-2 chest:-4,8,0 neck:-6,14,4 head:-12,12,6 arm_L:-16,0,-28 fore_L:-60,40,0 arm_R:-10,0,32 fore_R:-30,-24,0"), M3 = ProPose.Of(Still + "hips:0,0,-1 chest:3,2,0 neck:8,4,0 head:10,2,-2 arm_L:-6,0,-33 fore_L:10,0,0 arm_R:-26,0,28 fore_R:-48,-20,0");
-    static readonly ProPose[] Ns = { N0, N1, N2, N3 }, Ms = { M0, M1, M2, M3 };
-    static ProPose Key(ProPose[] set, double t, params float[] kv)
-    { for (int i = kv.Length / 2 - 1; i >= 0; i--) if (t >= kv[2 * i]) { if (i + 1 >= kv.Length / 2) return set[(int)kv[2 * i + 1]]; float a = kv[2 * i + 2] - 0.85f; return ProPose.Mix(set[(int)kv[2 * i + 1]], set[(int)kv[2 * i + 3]], SS(a, kv[2 * i + 2], t)); } return set[(int)kv[1]]; }
-    public override void Tick(double t)
-    {
-        var n = Key(Ns, t, 12.8f, 0, 15.4f, 1, 17.9f, 2, 19.4f, 0, 22.2f, 2, 23.9f, 1, 25.6f, 3, 29.0f, 0, 32.9f, 3, 36, 3); var m = Key(Ms, t, 12.8f, 0, 17.2f, 1, 19.7f, 0, 22.0f, 1, 26.4f, 2, 27.6f, 3, 33.2f, 0, 36, 0);
-        float b = Mathf.Sin((float)t * 1.35f), c = Mathf.Sin((float)t * 1.12f + 1); n = n.Copy(); n.R[2].X += 0.8f * b; n.R[4].Y += 1.4f * Mathf.Sin((float)t * 0.7f); n.R[4].X += 1.2f * Mathf.Sin((float)t * 0.9f + 2); m = m.Copy(); m.R[2].X += 0.8f * c; m.R[4].Y += 1.8f * Mathf.Sin((float)t * 0.61f + 1); m.R[4].Z += 1.2f * Mathf.Sin((float)t * 0.83f);
-        Noah.Take(n); Her.Take(m); _sun.LightEnergy = 3.4f * (0.93f + 0.07f * Mathf.Sin((float)t * 1.7f));
-    }
-    public void Block(Vector3 noah, float nyaw, Vector3 her, float hyaw, bool veil = true, bool tea = true, bool chair = true, bool plant = true) { Noah.Transform = At(noah, nyaw); Her.Transform = At(her, hyaw); Veil.Visible = veil; _tea.Visible = tea; _chair.Visible = chair; _plant.Visible = plant; }
-    public void Wind(float w, float cover) { _veil.SetShaderParameter("wind", w); _veil.SetShaderParameter("cover", cover); }
+    public override void Tick(double t) => _sun.LightEnergy = 4.2f * (0.96f + 0.04f * Mathf.Sin((float)t * 1.1f));
+    /// <summary>The two of them in one recorded scene, he on the left and she on the right as we see it from the room.</summary>
+    public void Both(string scene, double s, Vector3 at, float yaw = 0, string he = "", string she = "") { He.Visible = Her.Visible = true; He.Transform = Her.Transform = At(at, yaw); He.Play(scene + "_he", s, he); Her.Play(scene + "_she", s, she); }
+    /// <summary>One of them alone.</summary>
+    public void Only(ProLead who, string clip, double s, Vector3 at, float yaw, string more = "", float k = 1) { He.Visible = who == He; Her.Visible = who == Her; who.Transform = At(at, yaw); who.Play(clip, s, more, k); }
+    public void Nobody() => He.Visible = Her.Visible = false;
+    /// <summary>What else is in the picture. veil: where the loose curtain hangs (x, z, width), or nothing.</summary>
+    public void Dress(Vector3? veil = null, bool tea = false, bool chair = false, bool plant = false, float wind = 1, float cover = 0.4f) { Veil.Visible = veil != null; if (veil is { } v) Veil.Transform = new Transform3D(Basis.Identity.Scaled(V(v.Z, 3.62f, 1)), V(v.X, 1.84f, v.Y)); _tea.Visible = tea; _chair.Visible = chair; _plant.Visible = plant; _veil.SetShaderParameter("wind", wind); _veil.SetShaderParameter("cover", cover); }
+    /// <summary>How much of the light comes back from the room, for shots from the dark side.</summary>
+    public void Light(float window = 1, float back = 1) { _pane.LightEnergy = 5.5f * window; _fill.LightEnergy = 0.55f * back; }
 }
 
 /// <summary>The announcement: one white figure in front of more light than anybody can look at.</summary>
 internal sealed partial class ProStageSet : ProFilmSet
 {
-    public ProLead Her = null!; readonly List<(MeshInstance3D card, Vector3 at)> _pops = new(); readonly OmniLight3D[] _omni = new OmniLight3D[5]; ShaderMaterial _lamps = null!; readonly List<ShaderMaterial> _glass = new(); SpotLight3D _back = null!; Node3D _lensRow = null!, _desk = null!, _pit = null!; public ShaderMaterial Wall = null!;
+    public ProLead Her = null!; MeshInstance3D _face = null!; AreaLight3D _key = null!; readonly List<(MeshInstance3D card, Vector3 at)> _pops = new(); readonly OmniLight3D[] _omni = new OmniLight3D[5]; ShaderMaterial _lamps = null!; readonly List<ShaderMaterial> _glass = new(); SpotLight3D _back = null!; Node3D _lensRow = null!, _desk = null!, _pit = null!; public ShaderMaterial Wall = null!;
     static readonly double[] Beats = { 35.48, 35.66, 36.20, 36.48, 36.68, 37.2, 37.34, 37.48, 37.56, 38.33, 38.64, 38.96, 39.22, 39.56, 39.78, 40.38, 40.51, 41.01, 41.48, 41.72, 42.04, 42.76, 43.57, 44.32, 44.51, 45.44, 45.82, 46.12, 46.68, 47.6, 47.96, 48.7, 49.48, 50.14, 50.22, 50.8, 51.34, 52.77, 53.22, 53.38, 54.1, 54.53, 54.72, 55.04, 55.5, 55.9 };
     public override void Build()
     {
@@ -76,7 +74,9 @@ internal sealed partial class ProStageSet : ProFilmSet
         var bl = new List<Transform3D>(); for (int y = 0; y < 7; y++) for (int x = -9; x <= 9; x++) { float a = x * 0.068f; bl.Add(new Transform3D(new Basis(Vector3.Up, -a), V(Mathf.Sin(a) * 12.5f, 1.35f + y * 0.86f, 3.2f - Mathf.Cos(a) * 12.5f))); } Many(this, Part("blinder"), bl); _lamps = Shade("lamps", ("tint", L(0.93f, 0.97f, 1f)), ("energy", 6.5f), ("vary", 0.62f)); Many(this, Part("blinder", "lamp"), bl, null, _lamps, false);
         _back = Spot(this, V(0, 3.4f, -8.6f), V(0, 1.5f, 9f), L(0.88f, 0.94f, 1f), 11, 40, 36, true, 1.0f, 0, 0.7f); foreach (int s in new[] { -1, 1 }) { Spot(this, V(s * 5.5f, 5.8f, -8f), V(-s * 1.2f, 1.2f, 3f), L(0.80f, 0.90f, 1f), 7, 32, 22, false, 1.1f); Spot(this, V(s * 7f, 6.6f, -2f), V(0, 1.6f, -1.6f), L(0.9f, 0.95f, 1f), 5, 14, 16, false, 0.8f); }
         var tr = new List<Transform3D>(); for (int i = -3; i <= 3; i++) { tr.Add(At(V(i * 3, 7.6f, -4))); tr.Add(At(V(i * 3, 8.2f, 3))); tr.Add(At(V(-9.6f, 7.8f, i * 3), 90)); tr.Add(At(V(9.6f, 7.8f, i * 3), 90)); } Many(this, Part("truss"), tr); var hung = new List<Transform3D>(); for (int i = -5; i <= 5; i++) hung.Add(At(V(i * 1.7f, 7.0f, -4), 0, -24)); Many(this, Part("blinder"), hung); Many(this, Part("blinder", "lamp"), hung, null, _lamps, false);
-        Her = new ProLead("mira_white", L(0.80f, 0.82f, 0.86f), L(0.72f, 0.74f, 0.80f), L(1f, 0.97f, 0.92f)); AddChild(Her); Her.Body.SetShaderParameter("skin", L(0.9f, 0.86f, 0.84f)); Her.Body.SetShaderParameter("lit_from_inside", 0.72f); Her.Body.SetShaderParameter("fuzz", 0.9f); Her.Body.SetShaderParameter("blank", 0.35f); Her.Hair.SetShaderParameter("glow", 0.35f); Her.Hair.SetShaderParameter("tint", L(0.55f, 0.52f, 0.5f));
+        Her = new ProLead("she_white", ("cloth", L(0.78f, 0.80f, 0.84f)), ("legs", L(0.66f, 0.68f, 0.73f)), ("skin", L(0.62f, 0.50f, 0.44f)), ("knit", 0f), ("fuzz", 0.25f)); AddChild(Her); Her.Hair.SetShaderParameter("tint", L(0.10f, 0.055f, 0.032f)); Her.Hair.SetShaderParameter("through", L(1f, 0.86f, 0.70f)); Her.Hair.SetShaderParameter("wind", 0.2f);
+        _face = Shine(this, Vector3.Zero, 0.40f, L(1f, 0.98f, 0.94f), 0, 3.2f, 0.0f);
+        _key = new AreaLight3D { AreaSize = new Vector2(2.2f, 1.6f), AreaRange = 9, LightColor = L(0.86f, 0.93f, 1f), LightEnergy = 0, LightVolumetricFogEnergy = 0, Transform = new Transform3D(Basis.LookingAt(V(0.80f, -0.38f, -0.72f), Vector3.Up), V(-2.9f, 3.35f, 0.9f)) }; AddChild(_key);
         _desk = new Node3D { Position = V(0, 0.86f, -1.05f) }; AddChild(_desk); Put(_desk, "lectern", "main", At(V(0, 0, 0), 180));
         for (int i = 0; i < 11; i++) { float x = (i - 5) * 0.082f + Rf(-0.012f, 0.012f); bool big = i % 3 == 1; Put(_desk, "mic", big ? "big" : "main", At(V(x, 1.10f + (big ? 0.02f : 0), 0.22f + Rf(-0.05f, 0.05f)), 180 + Rf(-22, 22) + (big ? 0 : x * -60), big ? 24 : 0, 0, big ? 1f : Rf(0.86f, 1.05f))); }
         // the press: rows of people behind their cameras
@@ -84,10 +84,10 @@ internal sealed partial class ProStageSet : ProFilmSet
         for (int r = 0; r < 5; r++) for (int i = -9; i <= 9; i++)
             {
                 float x = i * 0.74f + Rf(-0.14f, 0.14f) + (r % 2) * 0.37f, z = 4.9f + r * 0.98f + Rf(-0.15f, 0.15f) + x * x * 0.012f; int k = R.RandiRange(0, 3); string c = r == 0 ? "press_c" : R.Randf() < 0.13f && Mathf.Abs(x) > 1.4f ? "press_b" : "press_a"; float yaw = 180 + Mathf.RadToDeg(Mathf.Atan2(x, z + 1.5f)); lists[k].Add(At(V(x, 0, z), yaw)); clip[k].Add(c);
-                var folk = ProPeople.Get(who[k]); var off = (folk.Where(c, "hand_L") + folk.Where(c, "hand_R")) * 0.5f + V(0, 0.075f, 0.055f); var b = new Basis(Vector3.Up, Mathf.DegToRad(yaw)); var p = V(x, 0, z) + b * off; cams.Add(new Transform3D(b.Scaled(V(1.22f, 1.22f, 1.22f)), p)); if (_pops.Count < 34 && R.Randf() < 0.5f) _pops.Add((Shine(this, p + b * V(0, 0.15f, 0.08f), 0.85f, L(0.90f, 0.95f, 1f), 7, 40, 0.30f), p));
+                var folk = ProPeople.Get(who[k]); var off = (folk.Where(c, "hand_L").Origin + folk.Where(c, "hand_R").Origin) * 0.5f + V(0, 0.045f, 0.075f); var b = new Basis(Vector3.Up, Mathf.DegToRad(yaw)); var p = V(x, 0, z) + b * off; cams.Add(new Transform3D(b.Scaled(V(1.22f, 1.22f, 1.22f)), p)); if (_pops.Count < 34 && R.Randf() < 0.5f) _pops.Add((Shine(this, p + b * V(0, 0.15f, 0.08f), 0.85f, L(0.90f, 0.95f, 1f), 7, 40, 0.30f), p));
             }
-        for (int k = 0; k < 4; k++) { int kk = k; Crowd(who[k], lists[k], i => (clip[kk][i], 0.18f), ("cloth", L(0.020f, 0.021f, 0.025f)), ("tint_vary", 0.5f)); } Many(this, Part("press_cam"), cams);
-        var finder = Shade("finder", ("energy", 1.1f)); foreach (var (x, z, y) in new[] { (-3.6f, 3.4f, 158f), (4.3f, 3.0f, 208f), (-6.6f, 6.4f, 145f) }) { var tv = Put(this, "tv_cam", "main", At(V(x, 0, z), y)); for (int i = 0; i < tv.Mesh.GetSurfaceCount(); i++) if (tv.Mesh.SurfaceGetMaterial(i) == Mat("screenglow")) tv.SetSurfaceOverrideMaterial(i, finder); var b = new Basis(Vector3.Up, Mathf.DegToRad(y)); Crowd("p_hood", new[] { At(V(x, 0, z) + b * V(0.0f, 0, -1.34f), y) }, _ => ("operate", 0.2f), ("cloth", L(0.02f, 0.02f, 0.024f))); }
+        for (int k = 0; k < 4; k++) { int kk = k; Crowd(who[k], lists[k], i => (clip[kk][i], 0.9f), ("cloth", L(0.020f, 0.021f, 0.025f)), ("tint_vary", 0.5f)); } Many(this, Part("press_cam"), cams);
+        var finder = Shade("finder", ("energy", 1.1f)); foreach (var (x, z, y) in new[] { (-3.6f, 3.4f, 158f), (4.3f, 3.0f, 208f), (-6.6f, 6.4f, 145f) }) { var tv = Put(this, "tv_cam", "main", At(V(x, 0, z), y)); for (int i = 0; i < tv.Mesh.GetSurfaceCount(); i++) if (tv.Mesh.SurfaceGetMaterial(i) == Mat("screenglow")) tv.SetSurfaceOverrideMaterial(i, finder); var b = new Basis(Vector3.Up, Mathf.DegToRad(y)); Crowd("p_hood", new[] { At(V(x, 0, z) + b * V(0.0f, 0, -1.34f), y) }, _ => ("press_a", 0.9f), ("cloth", L(0.02f, 0.02f, 0.024f))); }
         for (int i = 0; i < _omni.Length; i++) _omni[i] = Omni(this, Vector3.Zero, L(0.85f, 0.93f, 1f), 0, 9, false, 1.6f);
         // a rack of long lenses, for the inserts
         _lensRow = new Node3D { Position = V(0, 40, 0) }; AddChild(_lensRow); for (int i = 0; i < 7; i++) { float s = Rf(0.9f, 1.25f); var t = new Transform3D(Basis.FromEuler(new Vector3(-Mathf.Pi / 2 + Rf(-0.06f, 0.06f), 0, 0)).Rotated(Vector3.Up, Rf(-0.10f, 0.10f)).Scaled(Vector3.One * s), V((i - 3) * 0.165f, 0.015f * (i % 2) + (i % 3) * 0.02f, -0.16f * ((i * 3) % 4))); Put(_lensRow, "lens", "main", t); var g = Shade("lens", ("coat_a", i % 2 == 0 ? L(0.35f, 0.14f, 0.85f) : L(0.10f, 0.35f, 0.75f)), ("coat_b", i % 3 == 0 ? L(1f, 0.5f, 0.15f) : L(0.85f, 0.25f, 0.45f))); _glass.Add(g); Put(_lensRow, "lens", "glass", t, g, false); }
@@ -100,17 +100,15 @@ internal sealed partial class ProStageSet : ProFilmSet
     float _wall = 1;
     /// <summary>The wall of lamps: full in the wide shots, low when she has to be the brightest thing in the frame.</summary>
     public void Lamps(float k) { _wall = k; _lamps.SetShaderParameter("power", k); _back.LightEnergy = 11 * Mathf.Lerp(0.45f, 1f, k); _back.LightVolumetricFogEnergy = Mathf.Lerp(0.45f, 1f, k); }
-    /// <summary>How far she has turned into light: 0 a person in white, 1 only the light.</summary>
-    public void Spirit(float k, float beam = 1) { Her.Body.SetShaderParameter("spirit", k); Her.Hair.SetShaderParameter("glow", Mathf.Lerp(0.35f, 2.6f, k)); _back.LightVolumetricFogEnergy *= beam; }
-    public ProPose Stand_ = ProPose.Of(ProPeople.Stand + "chest:-1,0,0 head:-2,0,0 clav_L:0,-5,-8 arm_L:-5,-10,-4 fore_L:-25,-12,0 clav_R:0,5,8 arm_R:-5,10,4 fore_R:-25,12,0"),
-        Sides = ProPose.Of(ProPeople.Stand + "chest:-3,0,0 neck:-2,0,0 head:-2,0,0 clav_L:0,0,-17 arm_L:10,-6,-13 fore_L:27,0,0 clav_R:0,0,17 arm_R:10,6,13 fore_R:27,0,0"),
-        Clasp = ProPose.Of(ProPeople.Stand + "chest:-3,0,0 neck:-2,0,0 head:-2,0,0 clav_L:0,-7,-9 arm_L:6,-30,-24 fore_L:-7,-27,0 clav_R:0,6,7 arm_R:5,30,24 fore_R:-12,28,0"),
-        Talk = ProPose.Of(ProPeople.Stand + "chest:2,3,0 head:4,6,0 clav_L:0,-6,-7 arm_L:-8,-11,-4 fore_L:-25,-13,0 clav_R:0,5,4 arm_R:-16,12,9 fore_R:-49,21,0");
+    /// <summary>How far her face is lost in the light: 0 a face, 1 only light, 3 the light takes all of her.</summary>
+    float _lost;
+    public void Lost(float k, float beam = 1) { _lost = k; Her.Body.SetShaderParameter("face_glow", 1.15f * Mathf.Min(k, 1) + 2.2f * Mathf.Max(0, k - 1)); Her.Body.SetShaderParameter("spirit", Mathf.Clamp((k - 1) / 2, 0, 1)); Her.Hair.SetShaderParameter("glow", 0.9f * Mathf.Max(0, k - 1)); _back.LightVolumetricFogEnergy *= beam; }
     public override void Tick(double t)
     {
         double slot = 0.075; int n = (int)(t / slot); for (int i = 0; i < _pops.Count; i++) { float e = 0; for (int k = 0; k < 4; k++) { double q = (n - k) * slot; if (Hash((n - k) * 3.1 + i * 7.7) > 0.965f) e = Mathf.Max(e, Mathf.Exp((float)(q - t) * 15)); } foreach (var b in Beats) if (t >= b && t < b + 0.3 && Hash(b * 5.3 + i * 1.7) > 0.72f) e = Mathf.Max(e, Mathf.Exp((float)(b - t) * 15)); _pops[i].card.Visible = e > 0.02f; _pops[i].card.SetInstanceShaderParameter("level", e); }
         for (int i = 0; i < _omni.Length; i++) { float e = 0; Vector3 at = Vector3.Zero; int m = 0; foreach (var b in Beats) { m++; if (m % _omni.Length == i && t >= b && t < b + 0.35) { e = Mathf.Exp((float)(b - t) * 13); at = _pops[(int)(Hash(b * 9.1) * _pops.Count) % _pops.Count].at; } } _omni[i].LightEnergy = e * 6; _omni[i].Position = at + V(0, 0.15f, -0.1f); _omni[i].Visible = e > 0.02f; }
         float f = Flash(t); foreach (var g in _glass) g.SetShaderParameter("flash", f);
     }
-    public void Block(Vector3 at, float yaw, ProPose p, bool desk = true) { Her.Transform = At(at, yaw); Her.Take(p); _desk.Visible = desk; }
+    /// <summary>key: how much light reaches her front.</summary>
+    public void Block(Vector3 at, float yaw, string clip, double s, bool desk = true, float key = 1, string more = "", float k = 1) { Her.Transform = At(at, yaw); Her.Play(clip, s, more, k); _desk.Visible = desk; _key.LightEnergy = 1.5f * key; var h = Her.Transform * Her.Joint("head", clip, s).Origin; _face.Position = h + V(0, 0.075f, 0.05f); ((ShaderMaterial)_face.MaterialOverride).SetShaderParameter("energy", 0.30f * Mathf.Min(_lost, 2.5f)); }
 }

@@ -3,6 +3,7 @@ Pieces shared by the port side: soft things, framed holes, deep windows onto spa
 Written for the Grove, the cabin, the airlock, the lab windows and the seed vault.
 """
 from kit import *; from dress import *
+from parts_shell import hull, tidy, burn, kept
 from mathutils import noise as _nz, Vector as _Ve
 
 import kit as _kit
@@ -149,7 +150,7 @@ def shaft(m, at, d, depth, h0, h1, end, mat='dark'):
     L = [sq(h0, -depth), sq(h1, -depth - end), sq(h1 + .08, -depth - end), sq(h0 + .08, -depth + .08)]; V = np.vstack(L); T = []
     for k in range(4):
         for i in range(4): a, b, c, e = k * 4 + i, k * 4 + (i + 1) % 4, ((k + 1) % 4) * 4 + (i + 1) % 4, ((k + 1) % 4) * 4 + i; T += [[a, c, b], [a, e, c]]
-    F = V[np.array(T)].reshape(-1, 3); m.add(Piece(F, np.arange(len(F)).reshape(-1, 3)), mat, at, R=R); F2 = V[np.array(T)[:, ::-1]].reshape(-1, 3)
+    F = V[np.array(T)].reshape(-1, 3); m.add(Piece(F, np.arange(len(F)).reshape(-1, 3)), mat, at, R=R); F2 = V[np.array(T)[:, ::-1]].reshape(-1, 3); m.add(Piece(F2, np.arange(len(F2)).reshape(-1, 3)), mat, at, R=R, rnd=.5)          # solid from outside as well
     return R
 def mouth(m, at, d, depth, h, r, mat='dark'):
     """The plate that joins a round tunnel to its square well."""
@@ -164,7 +165,7 @@ def sealwall(m, side, z0, z1, x=4.6, y0=-2.5, y1=4.6, holes=(), mat='dark', t=.1
         for u, v in spans: m.add(rbox(t, v - u + .01, b - a + .01, .008, 1), mat, (side * x, (u + v) / 2, c))
 def lid(m, z0, z1, y=4.3, w=10, mat='dark'):
     """Closes the shell above and below."""
-    m.add(rbox(w, .1, z1 - z0, .02, 1), mat, (0, y, (z0 + z1) / 2)); m.add(rbox(w, .1, z1 - z0, .02, 1), 'black', (0, -2.45, (z0 + z1) / 2))
+    m.add(rbox(w, .1, z1 - z0, .02, 1), mat, (0, y, (z0 + z1) / 2)); burn(m, 1); hull(m, z1, w / 2 + .1, -2.45, y, z0, sides=(), roof=False, seed=int(z1 * 10) + len(m.id)); tidy(m, z1)
 def crawlways(m, P, prefix='way_', kind='floor'):
     """A linked run of crawler points."""
     n0 = sum(1 for k in m.marks if k['name'].startswith(prefix)); N = [f'{prefix}{n0 + i + 1:02d}' for i in range(len(P))]

@@ -12,6 +12,7 @@ uniform float star_size = 0.006;       // angular radius of the far star
 uniform float star_power = 1.0;
 uniform float shimmer = 0.0;           // engines running
 uniform float band_gain = 1.0;
+uniform float home_gain = 1.0;         // our own galaxy, brighter once there is nothing else to look at
 
 vec3 band(sampler2D tex, vec3 g, Ray k) {
 	float b = asin(clamp(g.y, -1.0, 1.0));
@@ -25,7 +26,7 @@ vec3 sky_home(Ray k) {
 	vec3 g = home_sky * k.d;
 	Ray q = k; q.d = g; q.er = home_sky * k.er; q.et = home_sky * k.et;
 	vec3 m = band(band_home, g, k); float r = lum(m);
-	vec3 c = pow(m, vec3(1.35)) * vec3(0.94, 0.98, 1.08) * 0.038 * band_gain;
+	vec3 c = pow(m, vec3(1.35)) * vec3(0.94, 0.98, 1.08) * 0.038 * band_gain * home_gain;
 	float tw = 1.0 + shimmer * 0.35 * (vnoise(vec3(g * 60.0) + clock * 7.0) - 0.5);
 	c += star_layer(q, 13.0, 11, 0.50, 0.085, 22.0, 0.00022) * tw;
 	c += star_layer(q, 37.0, 23, 0.32 + 0.4 * r, 0.030, 5.0, 0.00018) * tw;

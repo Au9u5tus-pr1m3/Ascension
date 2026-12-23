@@ -1,6 +1,8 @@
 # Stage 4: Survey
 
-The destination system's map is open. The player studies planets in the habitable zone and sends Descenders down. **The player never goes down to a planet.**
+The destination system's map is open. The player studies planets in the habitable zone and sends Descenders down.
+
+> **Changed by Praj on 23 Dec 2026.** The survey is played in the lab, at a table with the world floating over it, not from the bridge. Landing craft are seen leaving and going down to their sites. While teams are down he can guide one live, fly a scout drone, test samples or keep the ship going. **And he can go down himself**: see `landing.md`.
 
 ## Orbital scans
 - **SUR-01** A planet is scanned in separate passes the player chooses: atmosphere, heat, radio, night-side lights. More may be added by research.

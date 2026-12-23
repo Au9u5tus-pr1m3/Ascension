@@ -1,5 +1,7 @@
 # Mira's recordings: outline, draft 2
 
+> **Parked by Praj on 23 Dec 2026.** The game speaks only of Lumen. Do not build from this page.
+
 **Status: DRAFT outline for Praj's notes. Not to be built from.**
 Rules: `../mechanics/opening_story_and_crew.md` (STO-04, STO-13, STO-14) and `../lore/canon.md`.
 

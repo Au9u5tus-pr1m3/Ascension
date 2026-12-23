@@ -1,0 +1,30 @@
+{
+  // Every number the ground plays by. Times are real seconds, lengths metres, harm is a share of his body.
+  "body": { "stages": [0.75, 0.50, 0.25], "pace": [1.0, 0.94, 0.82, 0.66], "strain": [0.0, 0.35, 0.68, 1.0], "healLander": 0.05, "healShelter": 0.010, "shelterTop": 0.70, "waderDepth": 0.55, "deepDepth": 1.15, "deepHarm": 0.020 },
+  "walk": { "speed": 2.0, "hurry": 4.3, "limit": 455 },
+  "jets": { "push": 7.4, "forward": 4.0, "seconds": 0.62, "rest": 3.2, "wait": 0.5 },
+  "scan": { "seconds": 1.35, "reach": 14, "pulse": 75, "pulseEvery": 3.2 },
+  "take": { "seconds": 1.7, "reach": 1.9, "sting": 0.14 },
+  "carriers": 6,
+  "crew": { "count": 3, "walk": 0.95, "hand": 2.2, "askFirst": 130, "askEvery": 170, "askMost": 3, "askWait": 120 },
+  "extras": [6, 9],
+  "worlds": {
+    "Living": { "minutes": 14, "turn": 0.34, "warn": 0.56, "worse": 0.76, "last": 0.92, "grace": 75, "ambient": 0.0016, "gravity": 11.6 },
+    "Ice": { "minutes": 12, "turn": 0.30, "warn": 0.55, "worse": 0.76, "last": 0.92, "grace": 70, "ambient": 0.0018, "gravity": 2.0 },
+    "Ember": { "minutes": 10.5, "turn": 0.30, "warn": 0.54, "worse": 0.75, "last": 0.91, "grace": 65, "ambient": 0.0022, "gravity": 10.3 }
+  },
+  // from: how far the danger must have grown before it starts. every: seconds between strikes at that point and at the end. near: how close to him, least and most.
+  "hazards": {
+    "Storm":   { "from": 0.58, "every": [22, 5.5], "near": [5, 34], "warning": 1.9, "radius": 5.5, "harm": 0.24, "ambient": 1.0, "strike": "bolt",  "shelter": true },
+    "Tide":    { "from": 0.0,  "every": [0, 0],    "near": [0, 0],   "warning": 0,   "radius": 0,   "harm": 0,    "ambient": 0.15, "strike": "", "shelter": false },
+    "Animals": { "from": 0.50, "every": [48, 17],  "near": [9, 22],  "warning": 3.2, "radius": 6.5, "harm": 0.28, "ambient": 0.0, "strike": "beast", "shelter": true, "drawn": true },
+    "Toxins":  { "from": 0.22, "every": [40, 16],  "near": [6, 20],  "warning": 4.0, "radius": 8.0, "harm": 0.10, "ambient": 0.45, "strike": "cloud", "shelter": false, "lasts": 13 },
+    "Vents":   { "from": 0.26, "every": [30, 8],   "near": [4, 24],  "warning": 2.3, "radius": 4.2, "harm": 0.22, "ambient": 0.2, "strike": "vent", "shelter": true },
+    "Quakes":  { "from": 0.40, "every": [55, 18],  "near": [3, 14],  "warning": 1.8, "radius": 4.5, "harm": 0.18, "ambient": 0.0, "strike": "fall", "shelter": false },
+    "Dust":    { "from": 0.20, "every": [0, 0],    "near": [0, 0],   "warning": 0,   "radius": 0,   "harm": 0,    "ambient": 0.9, "strike": "", "shelter": true },
+    "Cold":    { "from": 0.08, "every": [0, 0],    "near": [0, 0],   "warning": 0,   "radius": 0,   "harm": 0,    "ambient": 1.1, "strike": "", "shelter": true },
+    "ThinIce": { "from": 0.18, "every": [34, 11],  "near": [1, 7],   "warning": 1.7, "radius": 3.6, "harm": 0.26, "ambient": 0.0, "strike": "crack", "shelter": false }
+  },
+  "crawler": { "seconds": 165, "speed": 1.35, "drill": 5.5, "charge": 1.0 },
+  "drone": { "seconds": 120, "speed": 15, "mark": 0.8, "reach": 70 }
+}

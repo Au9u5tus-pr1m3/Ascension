@@ -19,8 +19,8 @@ public partial class Stacks : Node3D
     // stops that look into the hollows: which sets they see, and what stands across from them. Draw those stops too, whenever this one is drawn
     static readonly Dictionary<string, (string[] sets, string[] over)> Over = new()
     {
-        ["bridge_p1"] = (["main", "p"], ["stacks_p", "core_p2"]), ["stacks_p"] = (["main", "p"], ["bridge_p1", "core_p2", "bridge_p3"]), ["core_p2"] = (["main", "p"], ["stacks_p", "bridge_p1", "bridge_p3"]), ["bridge_p3"] = (["main", "p", "stern"], ["core_p2", "stacks_p"]),
-        ["bridge_s1"] = (["main", "s"], ["stacks_s", "core_s2"]), ["stacks_s"] = (["main", "s"], ["bridge_s1", "core_s2"]), ["core_s2"] = (["main", "s"], ["stacks_s", "bridge_s1"]), ["P1"] = (["prow"], []), ["P3"] = (["stern"], []), ["S3"] = (["stern"], []),
+        ["bridge_p1"] = (["main", "p", "fore"], ["stacks_p", "core_p2"]), ["stacks_p"] = (["main", "p"], ["bridge_p1", "core_p2", "bridge_p3"]), ["core_p2"] = (["main", "p"], ["stacks_p", "bridge_p1", "bridge_p3"]), ["bridge_p3"] = (["main", "p", "stern"], ["core_p2", "stacks_p"]),
+        ["bridge_s1"] = (["main", "s", "fore"], ["stacks_s", "core_s2"]), ["stacks_s"] = (["main", "s"], ["bridge_s1", "core_s2"]), ["core_s2"] = (["main", "s"], ["stacks_s", "bridge_s1"]), ["P1"] = (["prow"], []), ["P3"] = (["stern"], []), ["S3"] = (["stern"], []),
     };
     /// <summary>Does this stop look into the hollows at all?</summary>
     public static bool Looks(string place) => Over.ContainsKey(place);
@@ -29,15 +29,19 @@ public partial class Stacks : Node3D
 
     readonly Dictionary<string, Node3D> _sets = new(); static readonly Dictionary<string, ShaderMaterial> _mat = new();
 
-    public override void _EnterTree() => I = this;
-    public override void _ExitTree() { if (I == this) I = null; }
+    public override void _EnterTree() { I = this; Outside.Shown += FromOutside; }
+    public override void _ExitTree() { if (I == this) I = null; Outside.Shown -= FromOutside; }
+    void FromOutside(bool on) => Visible = !on;
 
     /// <summary>Called by Ark with every place that is drawn now.</summary>
     public static void Show(HashSet<string> places)
     {
+        // the rooms at the bow look back along the ship from outside: for them the armoured trench stays, and the hollows are shut away
+        bool bow = Ark.I?.Here is "glass_bridge" or "crown" or "approach"; Exterior.I?.Trench(bow); if (bow) { I?.See(None); return; }
         if (I == null && Ark.I is { } ark && places.Any(Looks)) ark.AddChild(new Stacks { Name = "Stacks" });
         I?.See(places);
     }
+    static readonly HashSet<string> None = new();
     public void See(HashSet<string> places)
     {
         var want = new HashSet<string>(); foreach (var p in places) if (Over.TryGetValue(p, out var l)) want.UnionWith(l.sets);
@@ -51,7 +55,11 @@ public partial class Stacks : Node3D
         if (_mat.TryGetValue(shader + key, out var m)) return m; m = new ShaderMaterial { Shader = Keep.Load<Shader>($"res://shaders/ship/{shader}.gdshader") };
         foreach (var t in new[] { "tex_masks", "tex_scratch_n" }) if (Keep.Load<Texture2D>($"res://assets/textures/{t}.png") is { } tex) m.SetShaderParameter(t, tex); return _mat[shader + key] = m;
     }
-    static Material? Of(string name) => name switch { "stk" => Skin("stacks_tower"), "stk_win" => Skin("stacks_window"), "stk_lamp" => Skin("stacks_lamp"), "stk_rack" => Skin("stacks_rack"), "stk_shell" => Skin("stacks_shell"), _ => null };
+    static ShaderMaterial? Of(string name, bool clear = false)
+    {
+        if (name switch { "stk" => "stacks_tower", "stk_win" => "stacks_window", "stk_lamp" => "stacks_lamp", "stk_rack" => "stacks_rack", "stk_shell" => "stacks_shell", _ => null } is not { } f) return null;
+        var m = Skin(f, clear ? " clear" : ""); if (clear) { m.SetShaderParameter("haze_far", 1e6f); m.SetShaderParameter("haze_gain", 0f); } return m;      // clear: facing space, where there is no air
+    }
 
     static readonly string[] MetalKeys = { "base", "metal", "rough", "scratch", "grime", "wear", "wear_color", "wear_metal", "wear_rough", "scale", "bump", "pattern", "pattern_scale", "pattern_strength", "vary", "clear", "tex_masks", "tex_scratch_n", "tex_pattern_n" };
     /// <summary>The same surface as Mats gives, standing in the haze. Treads (deck_rib) get their raised grid here.</summary>
@@ -65,7 +73,7 @@ public partial class Stacks : Node3D
         if (name == "glow_lamp") { m.SetShaderParameter("tint", new Color(1f, 0.70f, 0.36f)); m.SetShaderParameter("energy", 4.4f); } else if (name == "glow_amber") m.SetShaderParameter("energy", 2.4f);
         // out here iron is browner and rails are old bronze, as in his picture
         void Look(string body, string worn, float rough = -1) { m.SetShaderParameter("base", new Color(body)); m.SetShaderParameter("wear_color", new Color(worn)); if (rough > 0) m.SetShaderParameter("rough", rough); }
-        if (name == "brass") Look("#3f2c1f", "#94735a", 0.40f); else if (name == "graphite") Look("#2a2522", "#7c6c5d"); else if (name == "gun") Look("#2f2a26", "#8a7a69"); else if (name == "dark") Look("#191716", "#5d5348");
+        if (name == "brass") Look("#5c4333", "#b08c6e", 0.36f); else if (name == "graphite") Look("#2a2522", "#7c6c5d"); else if (name == "gun") Look("#2f2a26", "#8a7a69"); else if (name == "dark") Look("#191716", "#5d5348");
         return _mat["hazed " + name] = m;
     }
     /// <summary>Give a stop's model the air of the hollows, or take it back.</summary>
@@ -89,7 +97,7 @@ public partial class Stacks : Node3D
             for (int q = 0; q < 2; q++)
             {
                 if (!mesh.TryGetValue($"{name}_{q}", out var m)) continue; var n = new MeshInstance3D { Name = $"{name}_{i}_{q}", Mesh = m, Transform = at, Layers = Deep, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled };
-                for (int s = 0; s < m.GetSurfaceCount(); s++) { var k = m.SurfaceGetMaterial(s)?.ResourceName ?? ""; n.SetSurfaceOverrideMaterial(s, Of(k) ?? Hazed(k)); }
+                for (int s = 0; s < m.GetSurfaceCount(); s++) { var k = m.SurfaceGetMaterial(s)?.ResourceName ?? ""; n.SetSurfaceOverrideMaterial(s, Of(k, set == "fore") ?? Hazed(k)); }
                 if (q == 0) n.VisibilityRangeEnd = Near; else n.VisibilityRangeBegin = Near;      // no margins: between them neither shape would be drawn
                 into.AddChild(n); n.SetInstanceShaderParameter("seed", seed);
             }
@@ -109,7 +117,8 @@ public partial class Stacks : Node3D
             for (int i = 0; i + 1 < U.Length; i++) for (int j = 0; j + 1 < V.Length; j++)
             {
                 float cu = (U[i] + U[i + 1]) / 2, cv = (V[j] + V[j + 1]) / 2; if (holes.Any(h => cu > h.a.X && cu < h.b.X && cv > h.a.Y && cv < h.b.Y)) continue; int o = _v.Count;
-                foreach (var (x, y) in new[] { (U[i], V[j]), (U[i + 1], V[j]), (U[i + 1], V[j + 1]), (U[i], V[j + 1]) }) { var p = new Vector3(); p[ax] = a[ax]; p[u] = x; p[v] = y; _v.Add(p); _n.Add(n); } _t.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });
+                foreach (var (x, y) in new[] { (U[i], V[j]), (U[i + 1], V[j]), (U[i + 1], V[j + 1]), (U[i], V[j + 1]) }) { var p = new Vector3(); p[ax] = a[ax]; p[u] = x; p[v] = y; _v.Add(p); _n.Add(n); }
+                bool turn = (_v[o + 1] - _v[o]).Cross(_v[o + 2] - _v[o]).Dot(n) > 0; _t.AddRange(turn ? new[] { o, o + 2, o + 1, o, o + 3, o + 2 } : new[] { o, o + 1, o + 2, o, o + 2, o + 3 });      // Godot's front faces run clockwise
             }
             return this;
         }
@@ -119,12 +128,15 @@ public partial class Stacks : Node3D
     {
         const float X = 31.5f, Y = 49; var slot = new[] { -1, 1 }.Select(s => (new Vector2(Mathf.Min(s * 5.5f, s * 20.5f), -1.25f), new Vector2(Mathf.Max(s * 5.5f, s * 20.5f), 3.45f))).ToArray(); Vector3 V(float x, float y, float z) => new(x, y, z);
         if (_sets.TryGetValue("main", out var main)) main.AddChild(new Sheet().Wall(V(-X, -Y, 1.9f), V(X, Y, 1.9f), Vector3.Back, slot).Wall(V(-X, -Y, 94.1f), V(X, Y, 94.1f), Vector3.Forward, slot[0]).Wall(V(-X, -Y, 1.9f), V(-X, Y, 94.1f), Vector3.Right).Wall(V(X, -Y, 1.9f), V(X, Y, 94.1f), Vector3.Left).Wall(V(-X, Y, 1.9f), V(X, Y, 94.1f), Vector3.Down).Wall(V(-X, -Y, 1.9f), V(X, -Y, 94.1f), Vector3.Up).Done("back", Skin("stacks_back")));
+        // a veil hangs in the slot where a glazed crossing lies: it puts the same distance on the crossing and on the stars behind it
+        void Veil(string set, float x, float z) { if (_sets.TryGetValue(set, out var n)) { var v = new Sheet().Wall(V(x - 7.5f, -1.25f, z), V(x + 7.5f, 3.45f, z), z < 48 ? Vector3.Back : Vector3.Forward).Done("veil", Skin("stacks_veil")); v.SortingOffset = -20; n.AddChild(v); } }
+        Veil("p", -13, 2.36f); Veil("s", 13, 2.36f); Veil("p", -13, 93.64f);
         void Pocket(string set, Vector3 a, Vector3 b, float to)
         {
             if (!_sets.TryGetValue(set, out var n)) return; var m = Skin("stacks_back", set); m.SetShaderParameter("facing", new Vector3(0, 0, Mathf.Sign(to - (a.Z + b.Z) / 2))); m.SetShaderParameter("reach", Mathf.Abs(to)); float far = to > 0 ? b.Z : a.Z;
             n.AddChild(new Sheet().Wall(V(a.X, a.Y, far), V(b.X, b.Y, far), to > 0 ? Vector3.Forward : Vector3.Back).Wall(a, V(a.X, b.Y, b.Z), Vector3.Right).Wall(V(b.X, a.Y, a.Z), b, Vector3.Left).Wall(V(a.X, b.Y, a.Z), b, Vector3.Down).Wall(a, V(b.X, a.Y, b.Z), Vector3.Up).Done("back", m));
         }
-        Pocket("stern", V(-44, -34, 98.2f), V(44, 34, 142), 142); Pocket("prow", V(-30, -9, -26), V(-14.5f, 2.6f, -2.3f), -26);
+        Pocket("stern", V(-44, -34, 98.2f), V(44, 34, 142), 142); Pocket("prow", V(-31.2f, -9, -26), V(-20.6f, 4.4f, -2.3f), -26);      // it has to stay inside the prow, clear of the open well beside it
     }
     /// <summary>A few soft shafts of light fall from high above.</summary>
     void Shafts()

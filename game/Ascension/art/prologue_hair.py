@@ -58,11 +58,11 @@ def shield(sc, V, f, half=.050):
     """An egg before the face that only hair can feel: it falls to both sides of it."""
     n, m = 26, 15; a = np.linspace(0, 2 * np.pi, n, endpoint=False); b = np.linspace(-1.5, 1.5, m); P = np.stack([np.outer(np.cos(b), np.cos(a)), np.outer(np.sin(b), np.ones(n)), np.outer(np.cos(b), np.sin(a))], -1).reshape(-1, 3); c = sc.c + [0, -.060, sc.r[2] * .62]; i = np.arange(n * m).reshape(m, n); q = np.stack([i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]], -1).reshape(-1, 4).astype(np.int32)
     v = c + P * [half, .108, .072]; q = q[:, ::-1] if (facing(v, q) * P).sum() < 0 else q; return np.vstack([V, v]), np.vstack([f, q + len(V)]).astype(np.int32)
-def bob(sc, body_v, body_f, n=15000, jaw=-.092, nape=-.066, part=.016, seed=6, lift=.50, wave=.006, tuck=-1, locks=420, clear=.050):
+def bob(sc, body_v, body_f, n=15000, jaw=-.092, nape=-.066, part=.016, seed=6, lift=.50, wave=.006, tuck=-1, locks=420, clear=.050, steps=None, soft=9e-8):
     """Hair to just under the ear, parted a little to one side and shorter at the neck. tuck: the side on which it is pushed back behind the ear (1 her left, -1 her right, 0 neither)."""
     r = np.random.default_rng(seed); g = sc.roots(900, seed); crown = sc.c + sc.r * [.14, .97, -.34]; sidef = lambda p: np.where(p[:, 0] > part, 1., -1.); sg = sidef(g)
     u = sc.out(g); fw = np.clip((g[:, 2] - crown[2]) / .05, 0, 1); back = np.where(sg == tuck, -1.15, -.30); a = tangent(np.stack([sg, np.zeros(len(g)), back], 1), u); b = tangent(g - crown, u); d = tangent(a * fw[:, None] + b * (1 - fw)[:, None], u); d = tangent(spin(d, u, r.normal(0, 7, len(g))), u)
     hi = np.clip((g[:, 1] - sc.c[1]) / sc.r[1], -.7, 1); z = np.clip((g[:, 2] - sc.c[2]) / sc.r[2] * .8 + .55, 0, 1); end = nape + (jaw - nape) * z; L = np.where(hi > 0, -end + .150 * np.arcsin(np.clip(hi, 0, 1)) / 1.57, np.maximum(g[:, 1] - sc.c[1] - end, .022)) * r.uniform(.80, 1.05, len(g)) + .010
     if clear: body_v, body_f = shield(sc, body_v, body_f, clear)
-    G = guides(sc, g, unit(d + u * (lift * r.uniform(.5, 1.5, len(g)))[:, None]), L, 14, body_v, body_f, bend=9e-8, seconds=2.0, gap=.0044, friction=.15, damp=2.4, curl=wave)
-    q = sc.roots(n, seed + 1); m = sc.roots(26000, seed + 2); m = m[(np.abs(m[:, 0] - part) < .009) & (m[:, 2] > crown[2] - .01)][:1400]; q = np.vstack([q, m]); return follow(g, G, q, sg, sidef(q), k=3, lock=.58, locks=locks, frizz=.0042, stray=.06, vary=.075, seed=seed)
+    G = guides(sc, g, unit(d + u * (lift * r.uniform(.5, 1.5, len(g)))[:, None]), L, 14, body_v, body_f, bend=soft, seconds=2.0, gap=.0044, friction=.15, damp=2.4, curl=wave)
+    q = sc.roots(n, seed + 1); m = sc.roots(26000, seed + 2); m = m[(np.abs(m[:, 0] - part) < .009) & (m[:, 2] > crown[2] - .01)][:1400]; q = np.vstack([q, m]); return follow(g, G, q, sg, sidef(q), steps, k=3, lock=.58, locks=locks, frizz=.0042, stray=.06, vary=.075, seed=seed)

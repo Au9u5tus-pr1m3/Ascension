@@ -6,7 +6,22 @@ namespace Ascension.Core.Survey;
 /// <summary>Every tunable number. The values that matter are in data/survey_rules.json.</summary>
 public sealed class SurveyConfig
 {
-    public double DaysPerSecond { get; set; } = 0.5;
+    /// <summary>Days that pass in a second of real time: when something is going on, and at most when nothing is.</summary>
+    public double DaysPerSecond { get; set; } = 1.2;
+    public double BriskDaysPerSecond { get; set; } = 3.4;
+    /// <summary>Half the width of a pass in degrees, and what a well-tuned gyroscope adds to it.</summary>
+    public double BandHalf { get; set; } = 10.5;
+    public double BandGyro { get; set; } = 3.5;
+    /// <summary>How far the storms travel in a day, in degrees to the east.</summary>
+    public double StormSpeed { get; set; } = 1;
+    /// <summary>The scout drone: days and fuel for a flight, and what it takes off the danger of a place that it has seen.</summary>
+    public double ScoutDays { get; set; } = 5;
+    public double ScoutFuel { get; set; } = 0.8;
+    public double ScoutHelps { get; set; } = 0.75;
+    public double ScoutFinds { get; set; } = 0.16;
+    /// <summary>Days that pass while he guides a team, and while he is down there himself.</summary>
+    public double GuideDays { get; set; } = 12;
+    public double DownDays { get; set; } = 16;
     public int MaxTeams { get; set; } = 4;
     public int MaxCraft { get; set; } = 8;
     public double Round { get; set; } = 19;
@@ -53,7 +68,7 @@ public sealed class SurveyConfig
     public double ExtraNerveAt { get; set; } = 0.35;
 }
 
-public sealed class ScanDef { public double Days { get; set; } public double Fuel { get; set; } public string Name { get; set; } = ""; public string Layer { get; set; } = ""; public string Never { get; set; } = ""; public string Blur { get; set; } = ""; public string Gives { get; set; } = ""; }
+public sealed class ScanDef { public double Days { get; set; } public double Fuel { get; set; } public string Name { get; set; } = ""; public string Layer { get; set; } = ""; public string Never { get; set; } = ""; public string Blur { get; set; } = ""; public string Gives { get; set; } = ""; /* which of the five it tells of */ public List<Want> Shows { get; set; } = new(); }
 public sealed class PassageDef { public int A { get; set; } public int B { get; set; } public double Days { get; set; } public double Fuel { get; set; } }
 public sealed class FitDef { public string Name { get; set; } = ""; public double Stay { get; set; } public double Pace { get; set; } = 1; public double Find { get; set; } = 1; public double Fuel { get; set; } = 3; /* sample cases aboard */ public int Cases { get; set; } = 3; public string Note { get; set; } = ""; }
 
@@ -63,6 +78,9 @@ public sealed class HazardDef
     public Scan Scan { get; set; }
     public double Base { get; set; }
     public double[]? Period { get; set; }
+    /// <summary>How many times worse it is at its height, and what is left of it at its ebb.</summary>
+    public double Peak { get; set; } = 1.7;
+    public double Ebb { get; set; } = 0.25;
     /// <summary>How much worse it gets with each round spent there.</summary>
     public double Growth { get; set; }
     /// <summary>How much of it a craft meets on the way up.</summary>
@@ -82,7 +100,9 @@ public sealed class HazardDef
 public sealed class TerrainDef { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public int World { get; set; } public Dictionary<Hazard, double> Hazards { get; set; } = new(); public List<Form> Forms { get; set; } = new(); }
 /// <summary>A real place on a world's map, and the kinds of ground it could be.</summary>
 public sealed class SpotDef { public double Lat { get; set; } public double Lon { get; set; } public List<string> Grounds { get; set; } = new(); }
-public sealed class KindDef { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public Form Form { get; set; } public int World { get; set; } public string Grows { get; set; } = ""; }
+public sealed class KindDef { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public Form Form { get; set; } public int World { get; set; } public string Grows { get; set; } = ""; public Want Want { get; set; } }
+/// <summary>One of the great storms: where it stood on the day the fleet arrived, and how far it reaches, in degrees.</summary>
+public sealed class StormDef { public double Lat { get; set; } public double Lon { get; set; } public double Reach { get; set; } = 12; }
 public sealed class FormDef { public string Name { get; set; } = ""; public int Nerve { get; set; } = 2; public double Wilts { get; set; } public List<LabTest> Opaque { get; set; } = new(); public Dictionary<LabTest, double> Tells { get; set; } = new(); }
 public sealed class TruthDef { public string Name { get; set; } = ""; public double Weight { get; set; } = 1; public bool Alive { get; set; } public int[] Finds { get; set; } = { 4, 5 }; public double[] Mix { get; set; } = { 0.4, 0.4, 0.2 }; public Hazard? Brings { get; set; } public string Sign { get; set; } = ""; public string Learnt { get; set; } = ""; }
 public sealed class GlimpseDef { public List<string> Plain { get; set; } = new(); public List<string> Inert { get; set; } = new(); public List<string> Danger { get; set; } = new(); }
@@ -127,6 +147,7 @@ public sealed class SurveyData
     public double[][] Faces { get; set; } = Array.Empty<double[]>();
     /// <summary>Where a craft could land on each world. They match the map the player sees (PLN-05).</summary>
     public List<List<SpotDef>> Spots { get; set; } = new();
+    public List<List<StormDef>> Storms { get; set; } = new();
     public List<KindDef> Kinds { get; set; } = new();
     public Dictionary<Form, FormDef> Forms { get; set; } = new();
     public Dictionary<Truth, TruthDef> Truths { get; set; } = new();

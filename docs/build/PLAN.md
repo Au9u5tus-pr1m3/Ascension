@@ -20,9 +20,9 @@ Design source, in this order of authority: `docs/design/blueprint-first-expediti
 
 ## Fixed rules from the story
 - Always "gate", never "wormhole". Warm green means real life and nothing else. Cold green means hologram or archive. Interface colour is warm amber, with pale steel for secondary.
-- Noah is the only humanoid and the only one who walks. Never a clear human face anywhere.
+- Noah is the only humanoid and the only one who walks. Never a clear human face anywhere, except Noah's own (`concepts/noah/`).
 - Atlas calls him "Commander". Atlas is cheerful, brisk and strictly professional. He must never hint that he senses a bond with Noah.
-- Noah never speaks with Mira. Her recordings are in his cabin, locked.
+- **Mira is not mentioned anywhere** (Praj, 23 Dec 2026). The secret group is Lumen, and only Lumen is spoken of. One sealed Lumen cylinder stands on the shelf in Noah's room.
 - Names, numbers and alien words are shown, not spoken.
 
 ## World space

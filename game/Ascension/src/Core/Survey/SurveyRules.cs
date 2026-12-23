@@ -33,7 +33,7 @@ public sealed record Verdict(bool Ok, Nature Was, Place Where, string Text, Life
 /// The survey beyond Gate 4, as pure rules: scans, landings, reports, events, the lab, the fleet's
 /// errands, fuel and the closing gate. Everything random is seeded, so the same orders give the same survey.
 /// Notes raised: scan, arrived, launch, landed, call, event, result, hurt, lost, lifted, stay, home, wilt, early, late,
-/// recall, fuel, fuelno, fuelturn, fleetcall, fleethome, craft, sealed, done.
+/// recall, fuel, fuelno, fuelturn, fleetcall, fleethome, craft, sealed, scouted, guided, back, done.
 /// </summary>
 public sealed partial class SurveyRules
 {
@@ -66,7 +66,7 @@ public sealed partial class SurveyRules
             var ws = new WorldState { Index = w.Index }; s.Worlds.Add(ws);
             if (w.Index < Data.SiteCounts.Length && Data.SiteCounts[w.Index] > 0) ws.Sites = SiteMaker.Make(_g.Seed, w, Data, () => s.NextId++);
         }
-        var fits = _g.Jobs.Craft.Count > 0 ? _g.Jobs.Craft : new List<CraftFit> { CraftFit.Standard, CraftFit.Standard, CraftFit.Standard, CraftFit.Standard };
+        var fits = _g.Jobs.Done(Job.Hangar) && _g.Jobs.Craft.Count > 0 ? _g.Jobs.Craft : new List<CraftFit> { CraftFit.Standard, CraftFit.Armoured, CraftFit.DeepSampler, CraftFit.LongStay };
         foreach (var f in fits.Take(C.MaxCraft)) s.Craft.Add(new CraftState { Id = s.NextId++, Fit = f, Status = CraftStatus.Ready });
         s.Cradles.Add(new CradleState()); s.Cradles.Add(new CradleState());
     }
@@ -94,7 +94,7 @@ public sealed partial class SurveyRules
 
     /// <summary>What is known of a layer at a site. Never "nothing there" when nobody has looked (SUR-04).</summary>
     public Sight SightOf(SiteState site, Scan scan) => site.Clear.Contains(scan) ? Sight.Clear : site.Blurred.Contains(scan) ? Sight.Blurred : Sight.Unknown;
-    public Sight SightOf(SiteState site, Hazard h) => site.Met.Contains(h) ? Sight.Clear : SightOf(site, Data.Hazards[h].Scan);
+    public Sight SightOf(SiteState site, Hazard h) => h == Hazard.Storm || site.Met.Contains(h) ? Sight.Clear : SightOf(site, Data.Hazards[h].Scan);      // a storm can be seen from here by anybody
     public bool Knows(SiteState site, Hazard h) => site.Hazards.Any(x => x.Kind == h) && SightOf(site, h) == Sight.Clear;
 
     /// <summary>Signs of life from the air scan: 0 none, 1 faint, 2 clear, 3 strong. Null when unknown.</summary>
@@ -106,23 +106,34 @@ public sealed partial class SurveyRules
     /// <summary>What kind of life glows there, from the night side. Null when unknown, empty when nothing glows.</summary>
     public string? Glow(SiteState s) => SightOf(s, Scan.Night) != Sight.Clear ? null : Data.Truths[s.Truth].Alive ? s.Kind : "";
 
-    /// <summary>0 at a hazard's ebb, 1 at its height. Hazards that never change return 0.5.</summary>
-    public static double Swell(HazardState h, double day) => h.Period <= 0 ? 0.5 : 0.5 + 0.5 * Math.Sin(Math.Tau * (day / h.Period + h.Offset));
+    /// <summary>0 at a hazard's ebb, 1 at its height. Hazards that never change return 0.5. A storm is as bad as it is near.</summary>
+    public double Swell(SiteState site, HazardState h, double day) => h.Kind == Hazard.Storm ? StormOver(site, day) : h.Period <= 0 ? 0.5 : 0.5 + 0.5 * Math.Sin(Math.Tau * (day / h.Period + h.Offset));
+    /// <summary>The same for a whole round: a tide is judged by the middle of it, a storm by the worst it does while they are there.</summary>
+    double SwellRound(SiteState site, HazardState h, double mid, double days) => h.Kind == Hazard.Storm ? WorstStorm(site, mid - days / 2, mid + days / 2) : Swell(site, h, mid);
     static bool Rising(HazardState h, double day) => h.Period > 0 && Math.Cos(Math.Tau * (day / h.Period + h.Offset)) > 0;
     /// <summary>Days until a changing hazard is next at its ebb.</summary>
-    public static double DaysToEbb(HazardState h, double day) { if (h.Period <= 0) return 0; double at = day / h.Period + h.Offset, f = at - Math.Floor(at); double to = 0.75 - f; if (to < 0) to += 1; return to * h.Period; }
-
-    string Phrase(HazardState h, double day)
+    public double DaysToEbb(SiteState site, HazardState h, double day)
     {
-        var d = Data.Hazards[h.Kind]; if (h.Period <= 0) return d.Steady;
-        return Swell(h, day) < 0.2 ? d.Calm : Rising(h, day) ? d.Rise : d.Fall;
+        if (h.Kind == Hazard.Storm) { for (double t = 0; t < 120; t += 2) if (StormOver(site, day + t) < 0.05) return t; return 120; }
+        if (h.Period <= 0) return 0; double at = day / h.Period + h.Offset, f = at - Math.Floor(at); double to = 0.75 - f; if (to < 0) to += 1; return to * h.Period;
     }
 
-    const double TopStrength = 1.35, TopSwell = 1.7;
+    /// <summary>What to say about a hazard, over the days from one to the other.</summary>
+    string Phrase(SiteState site, HazardState h, double from, double to)
+    {
+        var d = Data.Hazards[h.Kind];
+        if (h.Kind == Hazard.Storm) { if (StormOver(site, from) > 0.3) return d.Rise; double when = StormComes(site, from, to); return when < 0 ? d.Calm : $"storm in {Math.Max(1, when - _now):0} days"; }
+        double day = (from + to) / 2; if (h.Period <= 0) return d.Steady; return Swell(site, h, day) < 0.2 ? d.Calm : Rising(h, day) ? d.Rise : d.Fall;
+    }
+
+    const double TopStrength = 1.35;
     double Rate(HazardDef d, double strength, double swell, CraftFit fit, int rounds, bool hurt) =>
         d.Base * strength * swell * (1 + (C.RoundGrowth + d.Growth) * rounds) * (d.Fit.TryGetValue(fit, out var f) ? f : 1) * (hurt ? C.HurtFactor : 1);
-    double Rate(HazardState h, CraftFit fit, double day, int rounds, bool hurt) =>
-        Rate(Data.Hazards[h.Kind], h.Strength, h.Period <= 0 ? 1 : 0.25 + (TopSwell - 0.25) * Swell(h, day), fit, rounds, hurt);
+    double Rate(SiteState site, HazardState h, CraftFit fit, double day, double days, int rounds, bool hurt)
+    {
+        var d = Data.Hazards[h.Kind]; double k = h.Kind != Hazard.Storm && h.Period <= 0 ? 1 : d.Ebb + (d.Peak - d.Ebb) * SwellRound(site, h, day, days);
+        return Math.Min(0.9, Rate(d, h.Strength, k, fit, rounds, hurt) * (site.Scouted ? C.ScoutHelps : 1));
+    }
 
     /// <summary>Hazards a place like this could have. What has not been scanned for is judged by these.</summary>
     IEnumerable<Hazard> Plausible(SiteState s)
@@ -134,15 +145,15 @@ public sealed partial class SurveyRules
     /// <summary>The odds for one round at a site, with the reasons.</summary>
     public Odds Look(SiteState site, CraftFit fit, double midRound, int rounds = 0, bool hurt = false, double shift = 0, double? liftDay = null)
     {
-        var o = new Odds(); double lo = 1, hi = 1, real = 1, llo = 1, lhi = 1, lreal = 1; double ld = liftDay ?? midRound; string lw = "clear air above";double lwTop = 0;
+        var o = new Odds(); double lo = 1, hi = 1, real = 1, llo = 1, lhi = 1, lreal = 1; double span = RoundDays(fit), ld = liftDay ?? midRound; string lw = "clear air above"; double lwTop = 0;
         foreach (var h in site.Hazards)
         {
-            var d = Data.Hazards[h.Kind]; double r = Rate(h, fit, midRound, rounds, hurt), l = d.Lift > 0 ? Rate(h, fit, ld, rounds, hurt) * d.Lift : 0;
+            var d = Data.Hazards[h.Kind]; double r = Rate(site, h, fit, midRound, span, rounds, hurt), l = d.Lift > 0 ? Rate(site, h, fit, ld, 2, rounds, hurt) * d.Lift : 0;
             switch (SightOf(site, h.Kind))
             {
                 case Sight.Clear:
                     r *= C.KnownHelps; l *= C.KnownHelps; lo *= 1 - r; hi *= 1 - r; real *= 1 - r; llo *= 1 - l; lhi *= 1 - l; lreal *= 1 - l;
-                    o.Risks.Add(new Why(Phrase(h, midRound), r, r, h.Kind)); if (l > lwTop) { lwTop = l; lw = Phrase(h, ld); } break;
+                    o.Risks.Add(new Why(Phrase(site, h, midRound - span / 2, midRound + span / 2), r, r, h.Kind)); if (l > lwTop) { lwTop = l; lw = Phrase(site, h, ld, ld + 1); } break;
                 case Sight.Blurred:
                     lo *= 1 - r * 0.6; hi *= 1 - Math.Min(0.9, r * 1.5); real *= 1 - r; llo *= 1 - l * 0.6; lhi *= 1 - Math.Min(0.9, l * 1.5); lreal *= 1 - l;
                     o.Risks.Add(new Why(Data.Scans[d.Scan].Blur, r * 0.6, Math.Min(0.9, r * 1.5), null, d.Scan)); if (l > lwTop) { lwTop = l; lw = Data.Scans[d.Scan].Blur; } break;
@@ -153,7 +164,7 @@ public sealed partial class SurveyRules
         {
             if (SightOf(site, scan) != Sight.Unknown) continue;
             double top = 1, ltop = 1; bool any = false;
-            foreach (var k in Plausible(site)) { var d = Data.Hazards[k]; if (d.Scan != scan || site.Met.Contains(k)) continue; any = true; double r = Rate(d, TopStrength, d.Period == null ? 1 : TopSwell, fit, rounds, hurt); top *= 1 - Math.Min(0.9, r); ltop *= 1 - Math.Min(0.9, r * d.Lift); }
+            foreach (var k in Plausible(site)) { var d = Data.Hazards[k]; if (k == Hazard.Storm || d.Scan != scan || site.Met.Contains(k)) continue; any = true; double r = Rate(d, TopStrength, d.Period == null ? 1 : d.Peak, fit, rounds, hurt); top *= 1 - Math.Min(0.9, r); ltop *= 1 - Math.Min(0.9, r * d.Lift); }
             if (!any) continue;
             hi *= top; lhi *= ltop; o.Risks.Add(new Why(Data.Scans[scan].Never, 0, 1 - top, null, scan)); if (1 - ltop > lwTop) { lwTop = 1 - ltop; lw = Data.Scans[scan].Never; }
         }
@@ -163,10 +174,10 @@ public sealed partial class SurveyRules
         if (hurt) o.Risks.Add(new Why("craft already damaged", 0, 0));
         o.Risks.Sort((a, b) => b.Hi.CompareTo(a.Hi));
 
-        var fd = Data.Fits[fit]; double bas = Math.Min(0.95, C.FindBase * fd.Find);
+        var fd = Data.Fits[fit]; double bas = Math.Min(0.95, C.FindBase * fd.Find + (site.Finds.Count > 0 && site.Finds[0].Marked ? C.ScoutFinds : 0));
         if (site.Finds.Count == 0) { o.FindLo = o.FindHi = 0; o.FindWhy = "nothing more here"; }
         else if (fit == CraftFit.DeepSampler) { o.FindLo = o.FindHi = bas; o.FindWhy = "the long arm reaches it"; }
-        else if (SightOf(site, Scan.Radio) == Sight.Clear || rounds > 1) { bool deep = site.Finds[0].Deep; o.FindLo = o.FindHi = deep ? bas * C.DeepWithout : bas; o.FindWhy = deep ? "it lies deep" : "within easy reach"; }
+        else if (SightOf(site, Scan.Radio) == Sight.Clear || rounds > 1 || site.Finds[0].Marked) { bool deep = site.Finds[0].Deep; o.FindLo = o.FindHi = deep ? bas * C.DeepWithout : bas; o.FindWhy = deep ? "it lies deep" : "within easy reach"; }
         else { o.FindLo = bas * C.DeepWithout; o.FindHi = bas; o.FindWhy = "depth not known"; }
         return o;
     }
@@ -207,14 +218,10 @@ public sealed partial class SurveyRules
 
     public (double days, double fuel) ScanCost(Scan scan)
     {
-        var d = Data.Scans[scan]; double k = (_g.Jobs.Power == PowerRoute.Sensors ? C.SensorSaving : 1) * (Here.Scans.Contains(scan) ? 0.6 : 1);
-        return (d.Days * k, d.Fuel * k);
+        var d = Data.Scans[scan]; double k = _g.Jobs.Power == PowerRoute.Sensors ? C.SensorSaving : 1; return (d.Days * k, d.Fuel * k);
     }
     /// <summary>0 to 1: how much of a layer comes back sharp.</summary>
     public double Sharpness(bool again) => Clamp(C.SharpBase + C.SharpGyro * _g.Jobs.Of(Job.Gyroscope) + (_g.Jobs.Power == PowerRoute.Sensors ? C.SharpSensors : 0) + (again ? C.SharpAgain : 0), 0, 1);
-    /// <summary>True when a second pass would clear something up.</summary>
-    public bool WorthRepeating(Scan scan) => Here.Scans.Contains(scan) && !Here.Twice.Contains(scan) && Here.Sites.Any(s => s.Blurred.Contains(scan));
-
     Act Free()
     {
         if (S.Finished) return Act.No("The survey is over.");
@@ -222,29 +229,29 @@ public sealed partial class SurveyRules
         return Act.Yes;
     }
 
-    public Act StartScan(Scan scan)
+    /// <summary>Swing a ring over the globe and let it go: the ship flies along it and looks down one way (SUR-01). x, y, z is the pole of the ring.</summary>
+    public Act StartPass(Scan scan, double x, double y, double z)
     {
         if (Free() is { Ok: false } no) return no;
         if (Busy) return Act.No(S.Scanning != null ? "One pass at a time." : "Not while we are under way.");
-        if (Here.Scans.Contains(scan) && !WorthRepeating(scan)) return Act.No("There is nothing more to see that way.");
         var (days, fuel) = ScanCost(scan); if (Burn(fuel) is { Ok: false } b) return b;
-        S.Scanning = scan; S.BusyFrom = _now; S.BusyUntil = _now + days; return Act.Yes;
+        double n = Math.Max(1e-9, Math.Sqrt(x * x + y * y + z * z)); S.Scanning = scan; S.Pass = new PassState { Scan = scan, X = x / n, Y = y / n, Z = z / n, Half = BandHalf, Day = _now }; S.BusyFrom = _now; S.BusyUntil = _now + days; return Act.Yes;
     }
 
     void EndScan()
     {
-        var scan = S.Scanning!.Value; bool again = Here.Scans.Contains(scan); double sharp = Sharpness(again); int clear = 0, blurred = 0;
-        if (again) Here.Twice.Add(scan); else Here.Scans.Add(scan);
+        var scan = S.Scanning!.Value; var pass = S.Pass ?? new PassState { Scan = scan, Y = 1, Half = 90 }; int clear = 0, blurred = 0, fresh = 0, landing = 0;
+        if (!Here.Scans.Contains(scan)) Here.Scans.Add(scan); Here.Passes.Add(pass);
         foreach (var s in Here.Sites)
         {
-            double u = new Rng(Rng.Mix(S.Seed + (ulong)s.Id * 31UL, scan.ToString())).Unit();
-            if (s.Clear.Contains(scan)) { clear++; continue; }
-            s.Blurred.Remove(scan);
-            if (u < sharp) { s.Clear.Add(scan); clear++; } else { s.Blurred.Add(scan); blurred++; }
+            if (!InBand(pass, s)) continue; if (s.Clear.Contains(scan)) { clear++; continue; }
+            var was = StageOf(s); bool again = s.Blurred.Remove(scan); double u = new Rng(Rng.Mix(S.Seed + (ulong)s.Id * 31UL, scan.ToString())).Unit();
+            if (u < Sharpness(again)) { s.Clear.Add(scan); clear++; } else { s.Blurred.Add(scan); blurred++; }
+            if (was == Found.Hidden) fresh++; if (was != Found.Landing && StageOf(s) == Found.Landing) landing++;
             if (s.Clear.Contains(Scan.Night) && s.Clear.Contains(Scan.Atmosphere) && s.Clear.Contains(Scan.Heat)) s.TruthKnown = true;
         }
-        S.Knowledge += again ? 1 : 2.5; S.Scanning = null;
-        LastScan = scan; Tell("scan", blurred == 0 ? "clear" : clear == 0 ? "blurred" : "mixed");
+        S.Knowledge += 1 + 0.4 * (clear + blurred); S.Scanning = null; S.Pass = null;
+        LastScan = scan; Tell("scan", landing > 0 ? "landing" : fresh > 0 ? "trace" : clear + blurred == 0 ? "nothing" : blurred > clear ? "blurred" : "clear");
     }
 
     public PassageDef? Passage(int from, int to) => Data.Passages.FirstOrDefault(p => (p.A == from && p.B == to) || (p.A == to && p.B == from));
@@ -265,6 +272,7 @@ public sealed partial class SurveyRules
         if (S.HeadingFor >= 0) return Act.No("Not while we are under way.");
         if (Site(siteId) is not { } site || site.World != S.World) return Act.No("That site is on another world.");
         if (TeamAt(siteId) != null) return Act.No("A team is already there.");
+        if (StageOf(site) != Found.Landing) return Act.No("One more layer, and we will know where to put her down.");
         if (site.Finds.Count == 0) return Act.No("There is nothing more here.");
         if (S.Teams.Count >= C.MaxTeams) return Act.No("Four teams are as many as we can listen to.");
         if (CraftOf(craftId) is not { Status: CraftStatus.Ready }) return Act.No("That craft isn't ready.");
@@ -323,7 +331,7 @@ public sealed partial class SurveyRules
     Hazard Blame(TeamState t, bool lift, Odds o)
     {
         var site = Site(t.Site)!; var fit = CraftOf(t.Craft)!.Fit; double mid = t.Phase == TeamPhase.Working ? t.From + RoundDays(fit) / 2 : _now;
-        var w = site.Hazards.Select(h => (h.Kind, W: Rate(h, fit, mid, t.Rounds, t.Hurt) * (SightOf(site, h.Kind) == Sight.Clear ? C.KnownHelps : 1) * (lift ? Data.Hazards[h.Kind].Lift : 1))).Where(x => x.W > 0).ToList();
+        var w = site.Hazards.Select(h => (h.Kind, W: Rate(site, h, fit, mid, RoundDays(fit), t.Rounds, t.Hurt) * (SightOf(site, h.Kind) == Sight.Clear ? C.KnownHelps : 1) * (lift ? Data.Hazards[h.Kind].Lift : 1))).Where(x => x.W > 0).ToList();
         if (w.Count == 0) return site.Hazards.Count > 0 ? site.Hazards[0].Kind : Hazard.Storm;
         double r = Roll("blame").Unit() * w.Sum(x => x.W); foreach (var x in w) { r -= x.W; if (r <= 0) return x.Kind; }
         return w[^1].Kind;
@@ -356,7 +364,7 @@ public sealed partial class SurveyRules
         else
         {
             var next = site.Finds.Count > 0 && CasesLeft(t) > 0 ? site.Finds[0] : null; t.Rounds++;
-            double chance = next == null ? 0 : Math.Min(0.95, C.FindBase * Data.Fits[fit].Find) * (next.Deep && fit != CraftFit.DeepSampler ? C.DeepWithout : 1);
+            double chance = next == null ? 0 : Math.Min(0.95, C.FindBase * Data.Fits[fit].Find + (next.Marked ? C.ScoutFinds : 0)) * (next.Deep && fit != CraftFit.DeepSampler ? C.DeepWithout : 1);
             if (next != null && Roll("find").Unit() < chance) { site.Finds.RemoveAt(0); t.Finds.Add(next); t.News = $"They have a {Data.Forms[next.Form].Name}."; }
             else t.News = next == null ? "They have been over all of it." : next.Deep && fit != CraftFit.DeepSampler ? "It lies deeper than they can reach." : "Nothing in the cases this time.";
             if (t.Rounds >= 2 && !site.TruthKnown) { site.TruthKnown = true; S.Knowledge += 2; t.News = Data.Truths[site.Truth].Learnt; }
@@ -376,13 +384,14 @@ public sealed partial class SurveyRules
     {
         S.Teams.Remove(t); var craft = CraftOf(t.Craft)!; craft.From = _now; int kept = 0;
         if (t.Hurt) { craft.Status = CraftStatus.Damaged; craft.Until = 0; } else { craft.Status = CraftStatus.Turnaround; craft.Until = _now + C.Turnaround; }
-        foreach (var f in t.Finds)
-        {
-            int cradle = Emptier(); if (cradle < 0) { S.Knowledge += 1 + 2 * f.Value; continue; }
-            double wilts = Data.Forms[f.Form].Wilts; kept++;
-            S.Samples.Add(new SampleState { Id = S.NextId++, Form = f.Form, Nature = f.Nature, Kind = f.Kind, Value = f.Value, Tell = f.Tell, Site = t.Site, Cradle = cradle, Arrived = _now, Wilts = wilts > 0 ? _now + wilts : 0, Look = f.Look });
-        }
+        foreach (var f in t.Finds) if (Shelve(f, t.Site)) kept++;
         Tell("home", kept.ToString(), t.Id, t.Site);
+    }
+    /// <summary>Put a find on the lab's shelf. False when both Cradles are sealed and it can only be written down.</summary>
+    bool Shelve(Find f, int site)
+    {
+        int cradle = Emptier(); if (cradle < 0) { S.Knowledge += 1 + 2 * f.Value; return false; } double wilts = Data.Forms[f.Form].Wilts;
+        S.Samples.Add(new SampleState { Id = S.NextId++, Form = f.Form, Nature = f.Nature, Kind = f.Kind, Value = f.Value, Tell = f.Tell, Site = site, Cradle = cradle, Arrived = _now, Wilts = wilts > 0 ? _now + wilts : 0, Look = f.Look }); return true;
     }
     int Emptier()
     {
@@ -450,7 +459,7 @@ public sealed partial class SurveyRules
     {
         if (S.Finished) return Act.No("The survey is over.");
         if (S.Leaving) return Act.Yes;
-        S.Leaving = true; S.Scanning = null; S.HeadingFor = -1; S.BusyUntil = _now;
+        S.Leaving = true; S.Scanning = null; S.Pass = null; S.HeadingFor = -1; S.BusyUntil = _now;
         foreach (var t in S.Teams.ToArray()) if (t.Phase is not (TeamPhase.Climbing or TeamPhase.Descending)) Climb(t);
         if (S.Teams.Count == 0) Finish();
         return Act.Yes;
@@ -474,14 +483,14 @@ public sealed partial class SurveyRules
     {
         if (S.Finished) return;
         foreach (var r in S.Runs) { double done = Clamp((_now - r.From) / Math.Max(1, r.Due - r.From), 0, 1) * 0.6 * r.Load; if (r.Who == "harvester") _g.Stores.Fuel = Math.Min(100, _g.Stores.Fuel + C.HarvestFuel * done); else _g.Stores.Materials = Math.Min(100, _g.Stores.Materials + C.ForgeMaterials * done); }
-        S.Runs.Clear(); S.Finished = true; S.FinishedDay = _now; S.Scanning = null; S.HeadingFor = -1; Tell("done", "");
+        S.Runs.Clear(); S.Finished = true; S.FinishedDay = _now; S.Scanning = null; S.Pass = null; S.HeadingFor = -1; Tell("done", "");
     }
 
     /// <summary>What is coming home. Can be asked for at any time; the lab may still add to it on the way back.</summary>
     public SurveyResult Result() => new()
     {
         Life = S.Cradles.SelectMany(c => c.Pieces).OrderByDescending(p => p.Vigour).ToList(), Knowledge = Math.Round(S.Knowledge + S.Samples.Sum(s => 1 + 2 * s.Value), 1),
-        CraftLost = S.Losses.Count, CradlesSealed = S.Cradles.Count(c => c.Sealed), Landings = S.Landings, ScansMade = S.Worlds.Sum(w => w.Scans.Count + w.Twice.Count),
+        CraftLost = S.Losses.Count, CradlesSealed = S.Cradles.Count(c => c.Sealed), Landings = S.Landings, ScansMade = S.Worlds.Sum(w => w.Passes.Count), Filled = Enum.GetValues<Want>().Where(w => Filled(w) != null).ToList(),
         DaysUsed = (S.Finished ? S.FinishedDay : _now) - S.ArrivalDay, Recalled = S.Recalled, Untested = S.Samples.Count
     };
 

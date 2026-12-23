@@ -8,16 +8,15 @@ public partial class CabinPassage : ArkModule
 {
     /// <summary>Hold the door shut for a story beat.</summary>
     public bool Locked { get; set; }
-    /// <summary>0 shut, 1 open.</summary>
-    public float DoorOpen { get; private set; }
+    /// <summary>How far his door stands open: 0 shut, 1 open.</summary>
+    public float DoorOpen => _door?.Open ?? 0;
     public event Action<bool>? DoorMoved;
-    Node3D? _door; Vector3 _home, _at; bool _want; float _t; readonly Node3D?[] _lung = new Node3D?[3], _head = new Node3D?[3]; readonly Vector3[] _headAt = new Vector3[3];
-    const float Lung = 0.46f, Travel = 1.02f;
+    Door? _door; float _t; readonly Node3D?[] _lung = new Node3D?[3], _head = new Node3D?[3]; readonly Vector3[] _headAt = new Vector3[3];
+    const float Lung = 0.46f;
 
     protected override void Built()
     {
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; if (Model != null) PortSide.Reskin(Model, PortSide.Pane);
-        _door = Part("mv_cabin_door"); if (_door != null) _home = _door.Position; _at = Mark("door")?.At.Origin ?? new Vector3(-1.7f, 0, 7);
         for (int i = 0; i < 3; i++) { _lung[i] = Part($"mv_lung_{i + 1}"); _head[i] = Part($"mv_head_{i + 1}"); if (_head[i] is { } h) _headAt[i] = h.Position; }
     }
 
@@ -29,10 +28,8 @@ public partial class CabinPassage : ArkModule
             if (_lung[i] is not { } l || _head[i] is not { } h) continue;
             float b = Breath(_t * 0.115f + i * 0.21f), s = 0.62f + 0.42f * b; l.Scale = new Vector3(1 + (1 - s) * 0.10f, s, 1 + (1 - s) * 0.10f); h.Position = _headAt[i] + new Vector3(0, Lung * (s - 1), 0);
         }
-        if (_door == null) return;
-        var e = PortSide.Eye(this); bool near = e is { } p && new Vector2(p.X - _at.X, (p.Z - _at.Z) * 1.15f).Length() < (_want ? 2.1f : 1.75f) && Mathf.Abs(p.Y) < 3; near &= !Locked;
-        if (near != _want) { _want = near; DoorMoved?.Invoke(near); if (IsVisibleInTree()) Sfx.I.At(near ? "door_open" : "door_close", _door, -9, 1.12f, 9); }
-        DoorOpen = Mathf.MoveToward(DoorOpen, _want ? 1 : 0, d * (_want ? 1.15f : 0.8f)); _door.Position = _home + new Vector3(0, 0, Travel * PortSide.Ease(DoorOpen));
+        // the door itself is one of the ship's own, hung by Ark; this only passes on what the story asks of it
+        if (_door == null && Ark.I?.Gate("cabin_passage", "cabin") is { } g) { _door = g; g.Moved += open => DoorMoved?.Invoke(open); } if (_door != null) _door.Held = Locked;
     }
 
     /// <summary>In for two counts, held for one, out for three.</summary>

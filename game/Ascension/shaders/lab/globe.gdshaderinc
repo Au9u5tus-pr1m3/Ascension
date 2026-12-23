@@ -80,7 +80,7 @@ vec3 paint(vec3 col, vec3 q, float nv, float px, bool fine) {
 			float deep = 1.0 - smoothstep(0.16, 0.44, high); vec3 a = abs(q); vec2 g = a.x > a.y && a.x > a.z ? q.yz : a.y > a.z ? q.xz : q.xy; vec2 c = fract(g * 74.0) - 0.5; float dotw = 0.10 + 0.30 * deep;
 			o += (PALE * iso(high * 13.0) * 0.36 + PALE * (1.0 - smoothstep(dotw - 0.06, dotw + 0.06, length(c))) * 0.17 * smoothstep(0.012, 0.004, px)) * edge * k.z;
 		}
-		if (k.w > 0.0) o = o * mix(1.0, 0.52, k.w) + night * 3.4 * k.w * (0.8 + 0.2 * sin(clock * 0.9 + q.x * 30.0));
+		if (k.w > 0.0) o = o * mix(1.0, 0.52, k.w) + night * 2.1 * k.w * (0.8 + 0.2 * sin(clock * 0.9 + q.x * 30.0));
 		col = o;
 	}
 	col += mix(AMBER, PALE, 0.55) * rim * 0.24 * edge + mix(AMBER, vec3(1.0, 0.92, 0.80), 0.5) * front * 1.5 * edge;
@@ -136,6 +136,23 @@ vec4 whole_world(vec3 c, mat3 turn, vec3 rd, vec3 s, float px, bool fine) {
 	w = giant_world(c, turn, rd, s, px); w.a = max(w.a, 0.0);
 #endif
 	Look k = look_at_globe(turn * c, turn * rd, px, 1.0);
+	// the side away from the star is never quite black: the room is not
+	if (k.any && k.cover > 0.0) {
+		vec3 q = k.p; float away = 1.0 - smoothstep(-0.30, 0.16, dot(q, turn * s)), nv = max(dot(q, -(turn * rd)), 0.0), l = lod_of(px * k.t / sqrt(max(nv, 0.05)), 4096.0) + 0.3;
+#ifdef T_LIVING
+		vec3 al = textureLod(living_map, globe(q), l).rgb + vec3(0.010, 0.022, 0.036);
+#endif
+#ifdef T_ICE
+		vec3 al = textureLod(ice_map, globe(q), l).rgb * 0.7;
+#endif
+#ifdef T_EMBER
+		vec3 al = textureLod(ember_map, globe(q), l).rgb;
+#endif
+#ifdef T_GIANT
+		vec3 al = textureLod(giant_map, globe(q), l).rgb * 0.8;
+#endif
+		w.rgb += al * vec3(0.115, 0.098, 0.086) * away * (0.30 + 0.70 * nv) * k.cover;
+	}
 	if (k.any && k.cover > 0.0) { vec3 q = k.p; float nv = max(dot(q, -(turn * rd)), 0.02), foot = px * k.t / sqrt(nv); w.rgb = mix(w.rgb, paint(w.rgb, q, nv, foot, fine), k.cover); }
 	if (whole < 1.0) {                                     // it comes together out of points of light, and goes the same way
 		vec3 q = k.any ? k.p : normalize(turn * (rd * dot(rd, c) - c)); float n = 0.55 * vnoise(q * 9.0) + 0.30 * vnoise(q * 27.0) + 0.15 * vnoise(q * 80.0), at = whole * 1.12 - 0.06, in_ = smoothstep(n - 0.02, n + 0.02, at), e = exp(-sq((n - at) / 0.035)) * step(0.001, whole) * (k.any ? 1.0 : 0.0);

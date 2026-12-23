@@ -1,8 +1,9 @@
 """
-The walk through a forward hollow: from the door in the side of the hull crossing (z 0) to the gap in the rail of the core crossing (z 44).
+The walk through a forward hollow: to port from the door in the side of the hull crossing (z 0) to the gap in the rail of the core crossing (z 44).
 Steps down between lit racks, a round landing with a bench at y -3, steps up past a machine, and a long bridge between the towers.
 The second flight and the bridge are laid out after Praj's picture of Noah on the stairs (concepts/noah/noah_back_stairs.png): stand on the landing and look up.
-The same model serves both sides of the ship; to starboard it is turned round, so he walks it the other way.
+The same model serves both sides of the ship; to starboard it is turned round: there z 0 is the gap in the rail and z 44 the door. So both ends are made twice,
+head_hull and end_core to port, head_core and end_hull to starboard.
 """
 from parts_walk import *
 from parts_walk import _head
@@ -22,6 +23,15 @@ for s in (-1, 1):                                          # one rail from the d
     foot = C + (s * hw, 0); c2 = C2 + r1 * (-s * hw); c3 = C3 + r1 * (-s * hw); P = [(s * 1.315, 0, .42), (s * 1.315, 0, B[1] - .10), (s * hw, 0, B[1] + .02), (s * hw, LOW, foot[1] + .02), at3(c2, LOW), at3(c3 - u1 * .05, LOW)]; railing(W0, P)
     guard_wall(m, [(s * 1.25, 0, 0), (s * 1.25, 0, B[1]), (s * 1.0, 0, B[1]), (s * 1.0, LOW, foot[1]), at3(C2 - r1 * s * 1.0, LOW), at3(C3 - r1 * s * 1.0, LOW)], 2.2); edge_run(m, [tuple(foot), tuple(c2), tuple(c3)], LOW, s)
 slab_solid(m, [(-1.3, -.05), (1.3, -.05), (1.3, B[1]), (-1.3, B[1])])
+def door_wall(Q, way, spot):
+    """The wall the door stands in: it hides the leaves when they slide apart. Q has its z leading away from the door."""
+    for s in (-1, 1):                                          # the wall the door stands in: it hides the leaves when they slide apart
+        Q.add(prism([(s * 1.05, -1.25), (s * 2.42, -1.25), (s * 2.42, 3.45), (s * 1.05, 3.45)][::s], .10, .014, 2), 'dark', (0, 0, .20)); Q.panel(1.10, 1.02, (s * 1.76, .62, .25), mat='graphite', c=.08, t=.03, inset=.07, br=.014); Q.panel(1.10, .82, (s * 1.76, 1.62, .25), mat='gun', c=.08, t=.03, inset=.07, br=.014); Q.panel(1.10, .62, (s * 1.76, -.42, .25), mat='graphite', c=.06, t=.03); Q.panel(1.10, .70, (s * 1.76, 2.62, .25), mat='graphite', c=.06, t=.03)
+        Q.add(rbox(.13, 4.7, .20, .018, 2), 'graphite', (s * 2.40, 1.1, .26)); Q.add(rbox(.10, 2.75, .15, .014, 2), 'graphite', (s * 1.14, 1.30, .26)); [Q.add(_head(.017), 'steel', (s * 1.14, y, .337), R=LZ) for y in np.arange(.15, 2.6, .40)]; ember(Q, (s * 1.76, 2.10, .262), 0, .50, .026, .030); [Q.add(pole(r, 4.6, 12, 6), mt, (s * (2.22 - j * .15), -1.2, .33)) for j, (r, mt) in enumerate(((.05, 'copper'), (.035, 'dark')))]
+    Q.add(prism([(-1.05, 2.58), (1.05, 2.58), (1.05, 3.45), (-1.05, 3.45)], .10, .014, 2), 'dark', (0, 0, .20)); Q.panel(1.9, .34, (0, 3.10, .25), mat='graphite', c=.06, t=.03); Q.add(rbox(4.9, .16, .30, .02, 2), 'graphite', (0, 3.40, .30)); Q.add(prism([(-.62, 0), (.62, 0), (.52, .11), (-.52, .11)], .34, .014, 2), 'graphite', (0, 2.72, .42)); Q.add(quad(1.02, .20), 'glow_lamp', (0, 2.716, .44), rot=(90, 0, 0)); m.dots.append((Q.p((0, 2.68, .46)), Q.d((0, -1., .35)), .16, way)); aim(m, 'spot_' + spot, Q.p((0, 2.66, .46)), Q.p((0, 0, 1.25)), energy=2.2, range=5.5, angle=60, color='#ffc68c', fog=.4)
+m.either = (('head_hull', 'end_core'), ('head_core', 'end_hull')); m.part('head_hull'); door_wall(W0, 'a', 'c'); m.part('head_core')
+for s in (-1, 1): railing(W0, [(s * 1.5, 0, .02), (s * 1.315, 0, .40)], end=False); edge_run(m, [(s * 1.505, .02), (s * 1.315, .32)], 0, -s); polyfloor(m, [(s * 1.25, .012), (s * 1.44, .012), (s * 1.25, .36)][::s], 0, 0)
+m.body()
 # ---------------------------------------------------------------- 2. the short way to the landing
 P = [q(C, v2((1, 0)), -w / 2), q(C, v2((1, 0)), w / 2), q(C2, r1, -w / 2), q(C3, r1, -w / 2), q(C3 + u1 * .35, r1, 0), q(C3, r1, w / 2), q(C2, r1, w / 2)]; polyfloor(m, P, LOW, a1); slab_solid(m, P, LOW); Wa = Frame(m, at3(C2, LOW), a1); La = float(np.linalg.norm(C3 - C2)); truss(Wa, La, w, 0, (.9, .8, 1.3), 1.0)
 brick(Wa, (hw - .13, 0, 1.0), 90); brick(Wa, (-hw + .13, 0, 2.2), 90)
@@ -61,7 +71,8 @@ W2 = Frame(m, at3(F, 0), a2 + 180); steps(W2, N, 1 / 6, RUN, w, 2, -1, 1, (5, 13
 f = Frame(m, at3(E, LOW), a2); polyfloor(m, [tuple(D + v2((sind(t), cosd(t))) * R) for t in np.linspace(a2 - 20.4, a2 + 20.4, 9)] + [q(E, r2, -w / 2), q(E, r2, w / 2)], LOW - .001, a2)
 # the platform at their head, with a bay to stand aside in, and the start of the bridge
 K = [q(F, r2, -w / 2), q(F, r2, w / 2), q(H, rb, w / 2), q(H, rb, -w / 2)]; K1 = F - r2 * (w / 2) ; K2 = K1 - r2 * .55 + d2 * .10; K3 = K2 + d2 * 1.75; K4 = H + ub * 1.55 - rb * (w / 2); PF = [K[1], tuple(K2 + r2 * .02), tuple(K3), tuple(K4), q(H + ub * .0, rb, w / 2)]; PF = [q(F, r2, w / 2), tuple(K1), tuple(K2), tuple(K3), tuple(K4), tuple(H + ub * 1.55 + rb * (w / 2)), q(H, rb, w / 2)]; polyfloor(m, PF, 0, ab); slab_solid(m, PF); edge_run(m, [tuple(K1 - r2 * .04), tuple(K2), tuple(K3), tuple(K4 - rb * .065)], 0, 1)
-Rr = [at3(E + r2 * hw, LOW), at3(F + r2 * hw, 0), at3(H + rb * hw, 0), at3(I + rb * hw, 0), (-1.5, 0, 43.98)]; railing(Frame(m), Rr); Rl0 = [at3(E - r2 * hw, LOW), at3(F - r2 * hw, 0)]; railing(Frame(m), Rl0); Rl = [at3(F - r2 * hw + d2 * .02, 0), at3(K2 - r2 * .0, 0), at3(K3, 0), at3(K4 - rb * .065, 0), at3(I - rb * hw, 0), (1.5, 0, 43.98)]; railing(Frame(m), Rl, start=False)
+Rr = [at3(E + r2 * hw, LOW), at3(F + r2 * hw, 0), at3(H + rb * hw, 0), at3(I + rb * hw, 0)]; railing(Frame(m), Rr); Rl0 = [at3(E - r2 * hw, LOW), at3(F - r2 * hw, 0)]; railing(Frame(m), Rl0); Rl = [at3(F - r2 * hw + d2 * .02, 0), at3(K2 - r2 * .0, 0), at3(K3, 0), at3(K4 - rb * .065, 0), at3(I - rb * hw, 0)]; railing(Frame(m), Rl, start=False)
+m.part('end_core'); [railing(Frame(m), [at3(I - rb * hw * t, 0), (t * 1.5, 0, 43.98)], start=False) for t in (-1, 1)]; m.part('end_hull'); [railing(Frame(m), [at3(I - rb * hw * t, 0), (t * 1.315, 0, 43.60)], start=False) for t in (-1, 1)]; door_wall(Frame(m, (0, 0, 44), 180), 'b', 'd'); m.body()
 guard_wall(m, [at3(E + r2, LOW), at3(F + r2, 0), at3(H + rb, 0), at3(I + rb, 0), (-1.42, 0, 44.05)], 2.2); guard_wall(m, [at3(E - r2, LOW), at3(F - r2, 0), at3(K2 + r2 * .1 + d2 * .1, 0), at3(K3 + r2 * .1 - d2 * .1, 0), at3(K4 + rb * .05, 0), at3(I - rb, 0), (1.42, 0, 44.05)], 2.2)
 
 # ---------------------------------------------------------------- 5. the long bridge

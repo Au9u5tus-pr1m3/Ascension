@@ -22,7 +22,7 @@ void fragment() {
 	vec2 m = vec2(UV.x, UV.y * shelf); vec3 c = vec3(0.0); float s = seed;
 	float row = floor(UV.y); float y0 = row * shelf;
 	// where the ray meets the front of the volumes, 5 cm in; the shelf board or the board above may come first
-	float front = 0.05; vec2 a = m + dir.xy / -dir.z * front; float fy = (a.y - y0) / shelf; float fx, tall, glow, id; vec3 warm = vec3(0.92, 0.275, 0.030);
+	float front = 0.05; vec2 a = m + dir.xy / -dir.z * front; float fy = (a.y - y0) / shelf; float fx, tall, glow, id; vec3 warm = vec3(0.92, 0.250, 0.020);
 	vec3 col;
 	if (fy < 0.055 || fy > 0.975) { // the edge of a board
 		col = vec3(0.030, 0.021, 0.013) * (0.6 + 1.6 * exp(-abs(fy - 0.5) * 2.0));

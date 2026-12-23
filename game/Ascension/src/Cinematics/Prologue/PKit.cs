@@ -10,8 +10,8 @@ internal static class PKit
     static readonly Dictionary<string, Material> Cache = new();
     static readonly List<ShaderMaterial> Clocked = new();
 
-    public static Texture2D Noise => Keep.Load<Texture2D>(Tex + "noise.png");
-    public static Texture2D Texture(string n) => Keep.Load<Texture2D>(Tex + n);
+    public static Texture2D Noise => Keep.Load<Texture2D>(Tex + "noise.png")!;
+    public static Texture2D Texture(string n) => Keep.Load<Texture2D>(Tex + n)!;
 
     public static void Reset() { Files.Clear(); Cache.Clear(); Clocked.Clear(); }
 
@@ -20,7 +20,7 @@ internal static class PKit
 
     public static ShaderMaterial Shade(string shader, params (string, Variant)[] p)
     {
-        var s = Keep.Load<Shader>($"{Sh}{shader}.gdshader");
+        var s = Keep.Load<Shader>($"{Sh}{shader}.gdshader")!;
         var m = new ShaderMaterial { Shader = s };
         foreach (var u in s.GetShaderUniformList())
         {

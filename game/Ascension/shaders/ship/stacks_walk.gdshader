@@ -51,7 +51,7 @@ void fragment() {
 	vec3 nw = normalize(mat3(MODEL_MATRIX) * normalize(n + g)), v = normalize(CAMERA_POSITION_WORLD - wp); float ao = COLOR.r;
 	// pale light from above, and what the metal mirrors of the hall
 	float high = clamp(0.42 + wp.y / 62.0, 0.10, 1.0) * air; vec3 up = vec3(0.30, 0.43, 0.56) * (0.10 + 0.90 * clamp(0.5 + 0.5 * nw.y, 0.0, 1.0)) * high; vec3 f0 = mix(vec3(0.04), col, m); vec3 fr = f0 + (max(vec3(1.0 - r), f0) - f0) * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 5.0);
-	vec3 e = col * (1.0 - m * 0.75) * up * 0.8 + fr * stacks_mirror(reflect(-v, nw), r) * 0.8 * air * mix(ao, 1.0, 0.2); float lamp = COLOR.a * COLOR.a * far_lamps; e += (col * (1.0 - m * 0.6) * 9.0 + fr * 2.5) * vec3(1.0, 0.60, 0.28) * lamp; e *= mix(1.0, ao, 0.95);
+	vec3 e = col * (1.0 - m * 0.75) * up * 0.8 + fr * stacks_mirror(reflect(-v, nw), r) * 1.25 * air * mix(ao, 1.0, 0.2); float lamp = COLOR.a * COLOR.a * far_lamps; e += (col * (1.0 - m * 0.6) * 9.0 + fr * 2.5) * vec3(1.0, 0.60, 0.28) * lamp; e *= mix(1.0, ao, 0.95);
 	vec4 hz = haze_to(wp, CAMERA_POSITION_WORLD); hz.a *= smoothstep(4.0, 14.0, distance(wp, CAMERA_POSITION_WORLD)); float keep = 1.0 - hz.a;
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz); ALBEDO = col * keep; METALLIC = m; ROUGHNESS = r; SPECULAR = 0.5 * keep; AO = mix(1.0, ao, 0.95); AO_LIGHT_AFFECT = 0.45; EMISSION = e * keep + hz.rgb * hz.a;
 	if (clear > 0.0) { CLEARCOAT = clear * keep; CLEARCOAT_ROUGHNESS = 0.12 + 0.2 * big.r; }

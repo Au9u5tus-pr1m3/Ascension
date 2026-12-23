@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx, cull_back;
+render_mode diffuse_burley, specular_disabled, cull_back;
 // The dark glass in the table, with the living world standing on its head in it.
 #define LIVING
 #define T_LIVING

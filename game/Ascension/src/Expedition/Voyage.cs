@@ -73,6 +73,8 @@ public partial class Expedition
         }
         S.Clock.DaysPerSecond = 0; S.Clock.Speed = 1; S.Clock.Boost = 1; MaySleep = false;
     }
+    /// <summary>For tests: the work is over and the bed is his.</summary>
+    public void MayRest() { Open.Clear(); MaySleep = true; Board(); }
     /// <summary>He has been woken for the end of this leg and stays up for it.</summary>
     bool Awake => S.Stage == Stage.Homeward && S.FlightProgress > 0.82;
     static string Readout(double p, double span) => $"{Gate4.RangeAu * (1 - p):0} AU   {(1 - p) * span:0} days";

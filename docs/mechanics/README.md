@@ -15,6 +15,7 @@ Words used the same way everywhere:
 | `listen.md` | Stage 1: reading the light through a gate |
 | `arrival_and_type_ii.md` | Stage 3: the jump, the reveal, dead ends, the Type II escape |
 | `survey.md` | Stage 4: scans, Descenders, samples, fleet upkeep |
+| `landing.md` | Going down: walking a landing site, what builds there, what comes home |
 | `understand_and_contact.md` | Stage 5: study, contact, infiltration, war |
 | `worlds_and_species.md` | How planets and intelligent species are generated |
 | `species_traits.md` | Starting trait lists and links for species (proposal) |

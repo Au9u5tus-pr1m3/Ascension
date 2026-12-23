@@ -2,7 +2,7 @@
 Pieces shared by the five stops of the spine: mind archive, switchgear, fibre arch, magnetic spine, reactor shield.
     F = Frame(m, at, yaw)      # work as if standing in front of a wall: x right, y up, z towards you
 """
-import kit; from kit import *; from dress import *
+import kit; from kit import *; from dress import *; from parts_shell import hull, tidy, burn, kept
 X, Y, Z = np.eye(3)
 
 @lru_cache(None)
@@ -110,17 +110,14 @@ def foil(p, amp=.02, f=8., seed=3):
 
 # ---------------------------------------------------------------- the shell of a stop
 def shell(m, L, hw=5.42, lo=-2.46, hi=4.94, mouth=((-1.42, 1.42), 2.86), ends=(1, 1)):
-    """Black plates all round, and closed ends with an opening for the path, so no gap can show open space."""
-    c = (lo + hi) / 2
-    for s in (-1, 1): m.add(rbox(.06, hi - lo, L, .002, 1), 'black', (s * hw, c, L / 2))
-    for y in (lo, hi): m.add(rbox(hw * 2, .06, L, .002, 1), 'black', (0, y, L / 2))
-    (x0, x1), top = mouth
-    for z, on in ((.02, ends[0]), (L - .02, ends[1])):
-        if not on: continue
-        if on == 2: m.add(rbox(hw * 2, hi - lo, .04, .002, 1), 'black', (0, c, z)); continue
-        for a, b, d, e in ((-hw, x0, lo, hi), (x1, hw, lo, hi), (x0, x1, top, hi), (x0, x1, lo, -.24)): m.add(rbox(b - a, e - d, .04, .002, 1), 'black', ((a + b) / 2, (d + e) / 2, z))
+    """The hull round a stop of the spine. Its ends are closed by the bulkheads that come with the doors (art/mod_doors.py); an end marked 2 has no door and gets a wall here."""
+    burn(m, 4 + sum({1: 4, 2: 1}.get(e, 0) for e in ends)); hull(m, L, hw + .10, lo, hi - .02, seed=int(L * 10) + len(m.id)); tidy(m, L, both=(ends[0] == 1, ends[1] == 1))
+    for z, on in ((.03, ends[0]), (L - .03, ends[1])):
+        if on == 2: m.add(rbox(hw * 2 + .2, hi - lo, .06, .006, 1), 'dark', (0, (lo + hi) / 2, z), rnd=.5)
 def portal(m, z, face, pale=True, w=1.20, top=2.72):
     """The bulkhead frame between two stops. face is +1 if the stop lies towards +z of it."""
+    with kept(m): _portal(m, z, face, pale, w, top)
+def _portal(m, z, face, pale, w, top):
     F = Frame(m, (0, 0, z), 0 if face > 0 else 180); P = [(-w, -.08, 0), (-w, 1.92, 0), (-w + .48, top, 0), (w - .48, top, 0), (w, 1.92, 0), (w, -.08, 0)]
     F.add(rail([np.array(p) + [0, 0, .13] for p in P], .24, .22, .022, .07, 4), 'graphite'); k = [np.array(p) * [.905, 1, 1] - [0, .085 if p[1] > 2 else 0, -.13] for p in P]; F.add(rail(k, .12, .035, .010, .06, 4), 'steel'); F.add(rail([np.array(p) * [1.18, 1.055, 1] + [0, 0, .07] for p in P], .13, .26, .02, .07, 4), 'dark')
     for s in (-1, 1):
@@ -137,16 +134,16 @@ def valve(F, at, r=.022, mat='brass', wh=True):
     """A globe valve on a pipe that runs up and down."""
     F.add(lathe([(r, -r * 3.2), (r * 1.7, -r * 3.1), (r * 1.7, -r * 2.5), (r * 1.15, -r * 2.3), (r * 1.9, -r * 1.0), (r * 1.9, r * 1.0), (r * 1.15, r * 2.3), (r * 1.7, r * 2.5), (r * 1.7, r * 3.1), (r, r * 3.2)], 20, r * .1), mat, at); F.add(lathe([(0, 0), (r * 1.2, 0), (r * 1.2, r * 2.0), (r * .7, r * 2.3), (r * .7, r * 3.4), (0, r * 3.4)], 16, r * .1), mat, at, rot=(90, 0, 0)); (wheel(F, np.asarray(at, float) + [0, 0, r * 3.2], r * 2.3) if wh else None)
 def b_manifold(F, w, y0=1.02, y1=1.94):
-    g = F.m.rng; n = max(3, int(w / .19)); F.add(tube([(-w / 2, y1, -.44), (w / 2, y1, -.44)], .058, 20, 0), g.choice(['steel', 'graphite', 'foil'])); [F.flange((x, y1, -.44), (1, 0, 0), .058, mat='gun', w=.05) for x in (-w / 2 + .05, w / 2 - .05)]
+    g = F.m.rng; n = max(3, int(w / .19)); F.add(tube([(-w / 2 - .09, y1, -.44), (w / 2 + .09, y1, -.44)], .058, 20, 0), g.choice(['steel', 'graphite', 'foil'])); [F.flange((x, y1, -.44), (1, 0, 0), .058, mat='gun', w=.05) for x in (-w / 2 + .05, w / 2 - .05)]
     for i in range(n):
         x = (i + .5) / n * w - w / 2; zf = -.30 - .07 * (i % 2); mt = g.choice(['brass', 'copper', 'steel']); r = g.choice([.017, .021, .026]); yv = y0 + .26 + .13 * (i % 3); F.add(lathe([(0, 0), (r * 1.9, 0), (r * 1.9, .03), (r * 1.3, .045), (0, .045)], 16, .003), 'gun', (x, y1 - .045, -.44), R=look((0, -1, 0))); F.add(tube([(x, y1 - .06, -.44), (x, y1 - .25, -.44), (x, y1 - .36, zf), (x, y0 - .02, zf)], r, 12, .07), mt); valve(F, (x, yv, zf), r, 'brass' if mt != 'brass' else 'gun'); F.add(lathe([(r, 0), (r * 2.1, 0), (r * 2.1, .016), (r * 1.3, .030), (r, .030)], 18, .002), 'gun', (x, y0, zf))
 def b_bottles(F, w, y0=1.02, y1=1.96):
     g = F.m.rng; n = max(2, int(w / .33)); R = min(.150, w / n * .44); h = g.uniform(.52, .66); mt = g.choice(['pale', 'graphite', 'steel'])
     for i in range(n):
-        x = (i + .5) / n * w - w / 2; F.add(lathe([(0, 0), (R * .6, 0), (R * .92, R * .28), (R, R * .6), (R, h - R * .8), (R * .90, h - R * .40), (R * .55, h - R * .10), (R * .26, h), (R * .26, h + .05), (0, h + .05)], 40, .012, n=3), mt, (x, y0 + .02, -.40)); F.add(lathe([(.030, 0), (.044, 0), (.044, .035), (.030, .045), (.022, .09), (0, .09)], 6 if i % 2 else 18, .002), 'brass', (x, y0 + h + .06, -.40)); F.add(tube([(x, y0 + h + .13, -.40), (x, y1, -.40), (x + .001, y1 + .10, -.52)], .015, 10, .05), 'brass')
+        x = (i + .5) / n * w - w / 2; F.add(lathe([(0, 0), (R * .6, 0), (R * .92, R * .28), (R, R * .6), (R, h - R * .8), (R * .90, h - R * .40), (R * .55, h - R * .10), (R * .26, h), (R * .26, h + .05), (0, h + .05)], 40, .012, n=3), mt, (x, y0 + .02, -.40)); F.add(lathe([(.030, 0), (.044, 0), (.044, .035), (.030, .045), (.022, .09), (0, .09)], 6 if i % 2 else 18, .002), 'brass', (x, y0 + h + .06, -.40)); F.add(tube([(x, y0 + h + .13, -.40), (x, y1, -.40), (x + .001, y1 + .10, -.52), (x + .001, y1 + .10, -.80)], .015, 10, .05), 'brass')
         for y in (.17, h - .16): F.add(band(R + .007, .010, .034, 40, .003), 'steel', (x, y0 + y, -.40)); F.add(rbox(.030, .040, .034, .005), 'gun', (x, y0 + y, -.40 + R + .012)); F.bolts([(x, y0 + y, -.40 + R + .029)], r=.008)
         F.add(band(R + .001, .004, .022, 40, .001), 'amber', (x, y0 + h * .62, -.40))
-    F.add(prism(octo(w * .96, .07, .02), .34, .010), 'gun', (0, y0 + .015, -.42)); F.add(rail([(-w / 2, y0 + .33, -.40 - R * .8), (w / 2, y0 + .33, -.40 - R * .8)], .05, .09, .008, 0), 'graphite'); F.add(tube([(-w / 2, y1 + .02, -.52), (w / 2, y1 + .02, -.52)], .026, 12, 0), 'copper')
+    F.add(prism(octo(w * .96, .07, .02), .34, .010), 'gun', (0, y0 + .015, -.42)); F.add(rail([(-w / 2, y0 + .33, -.40 - R * .8), (w / 2, y0 + .33, -.40 - R * .8)], .05, .09, .008, 0), 'graphite'); F.add(tube([(-w / 2 - .09, y1 + .02, -.52), (w / 2 + .09, y1 + .02, -.52)], .026, 12, 0), 'copper')
 def b_loom(F, w, y0=1.02, y1=1.96):
     g = F.m.rng; n = 13; e = w / 2
     for i in range(n): a, b = y0 + .14 + i * .058, y0 + .14 + ((i * 5) % n) * .058; F.add(tube([(-e, a, -.36), (-e + .12, a, -.36), (-e * .3, a - g.uniform(.02, .10), -.30 - .06 * (i % 3)), (e * .3, b - g.uniform(.02, .10), -.30 - .06 * ((i + 1) % 3)), (e - .12, b, -.36), (e, b, -.36)], g.choice([.010, .013, .017]), 8, .14, 5), g.choice(['rubber', 'rubber', 'rubber', 'copper', 'brass', 'graphite']))
@@ -158,13 +155,13 @@ def b_fins(F, w, y0=1.02, y1=1.96):
     e = n * .013 + .02
     for j, z in enumerate((-.32, -.40, -.48)): P = [(-e, hy - .20, z)] + sum([[(e * (1 if k % 2 == 0 else -1) + .03 * (1 if k % 2 == 0 else -1), hy - .20 + k * .10, z), (e * (1 if k % 2 == 0 else -1) + .03 * (1 if k % 2 == 0 else -1), hy - .10 + k * .10, z)] for k in range(4)], []) + [(-e, hy + .20, z)]; F.add(tube(P, .012, 9, .045, 4), 'copper')
     for x in (-1, 1): F.add(prism(octo(.34, .64, .085), .05, .012, 3), 'graphite', (x * (e + .10), hy, -.40), rot=(0, 90, 0)); F.panel(.20, .36, (x * (e + .125), hy, -.40), rot=(0, 90 * x, 0), mat='pale' if g.random() < .5 else 'graphite', c=.05, t=.014, inset=.03, amber=.35 if x > 0 else 0); F.socks([(x * (e + .10), hy + y, -.23) for y in (-.20, .20)], r=.012)
-    F.add(rail([(-e - .1, hy + .36, -.40), (e + .1, hy + .36, -.40)], .30, .035, .008, 0), 'graphite'); F.add(tube([(0, hy + .37, -.40), (0, y1 + .02, -.40), (.12, y1 + .10, -.52)], .036, 14, .08), 'brass')
+    F.add(rail([(-e - .1, hy + .36, -.40), (e + .1, hy + .36, -.40)], .30, .035, .008, 0), 'graphite'); F.add(tube([(0, hy + .37, -.40), (0, y1 + .02, -.40), (.12, y1 + .10, -.52), (.12, y1 + .10, -.80)], .036, 14, .08), 'brass')
 def b_drum(F, w, y0=1.02, y1=1.96):
     g = F.m.rng; R = .175; l = w * .60; P = [(0, -l / 2 - .06), (R * .55, -l / 2 - .06), (R * .92, -l / 2)]; k = int(l / .034)
     for i in range(k): y = -l / 2 + (i + .5) * l / k; P += [(R * .92, y - .010), (R * 1.06, y - .007), (R * 1.06, y + .007), (R * .92, y + .010)]
     P += [(R * .92, l / 2), (R * .55, l / 2 + .06), (0, l / 2 + .06)]; c = (0, y0 + .30, -.42); F.add(lathe(P, 40, .002, n=1), g.choice(['graphite', 'gun']), c, rot=(0, 0, 90))
     for x in (-1, 1): F.add(band(R * 1.16, R * .26, .035, 40, .005), 'pale', np.array(c) + [x * (l / 2 - .004), 0, 0], rot=(0, 0, 90)); F.add(prism([(-.045, -.29), (.045, -.29), (.03, -.13), (-.03, -.13)], .30, .008), 'graphite', np.array(c) + [x * l * .33, 0, 0]); F.add(lathe([(0, 0), (.05, 0), (.05, .05), (.034, .06), (.034, .12), (0, .12)], 24, .003), 'brass', np.array(c) + [x * (l / 2 + .055), 0, 0], rot=(0, 0, -90 * x))
-    F.add(prism(octo(.20, .11, .02), .13, .010), 'pale', np.array(c) + [0, R + .05, .03]); F.socks([np.array(c) + [x, R + .05, .097] for x in (-.07, .07)], r=.010); F.add(tube([np.array(c) + [.05, R + .10, 0], np.array(c) + [.05, R + .25, 0], np.array(c) + [.20, R + .42, -.06], np.array(c) + [.24, y1 - c[1] + .05, -.10]], .020, 10, .09), 'rubber'); F.add(tube([np.array(c) + [-.06, R + .10, 0], np.array(c) + [-.06, R + .33, 0], np.array(c) + [-.22, R + .40, -.05], np.array(c) + [-w / 2, R + .40, -.05]], .014, 9, .08), 'copper')
+    F.add(prism(octo(.20, .11, .02), .13, .010), 'pale', np.array(c) + [0, R + .05, .03]); F.socks([np.array(c) + [x, R + .05, .097] for x in (-.07, .07)], r=.010); F.add(tube([np.array(c) + [.05, R + .10, 0], np.array(c) + [.05, R + .25, 0], np.array(c) + [.20, R + .42, -.06], np.array(c) + [.24, y1 - c[1] + .05, -.10], np.array(c) + [.24, y1 - c[1] + .05, -.38]], .020, 10, .09), 'rubber'); F.add(tube([np.array(c) + [-.06, R + .10, 0], np.array(c) + [-.06, R + .33, 0], np.array(c) + [-.22, R + .40, -.05], np.array(c) + [-w / 2 - .09, R + .40, -.05]], .014, 9, .08), 'copper')
 def b_relays(F, w, y0=1.02, y1=1.96):
     """Rows of small sealed relays, a few of them faintly awake."""
     g = F.m.rng; n = int(w * .86 / .064); F.add(prism(octo(w * .94, .80, .05), .05, .010), 'dark', (0, y0 + .46, -.50)); cup = lathe([(.017, 0), (.017, .014), (.014, .018), (.014, .026), (0, .026)], 12, 0); bulb = lathe([(.0125, 0), (.0125, .044), (.0105, .053), (.005, .058), (0, .058)], 12, 0)

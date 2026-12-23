@@ -1,6 +1,10 @@
 # The Ark
 
-The flagship, Atlas's body, and the player's home. Layout approved by Praj on 16 Dec 2026: `../design/ark-layout-v2.md`, drawn in `../ark_floor_plan_v2.png`. **The floor plan is binding. The look is Astra's.**
+The flagship, Atlas's body, and the player's home.
+
+> **Changed on 22 and 23 Dec 2026.** The Ark is now a **thinking ship**: it never needed a body aboard, so there are no decks and almost no rooms, only narrow paths cut through the machinery for Noah. The ship as built is in `../design/blueprint-first-expedition.md` (sections 2 to 4) and `../build/PLAN.md` (the map). The four decks and 22 rooms below are the older ship, kept because the jobs of those rooms still have to find a place on the paths.
+
+Older layout, approved by Praj on 16 Dec 2026: `../design/ark-layout-v2.md`, drawn in `../ark_floor_plan_v2.png`.
 
 ## Exterior
 - **ARK-01** Compact and heavy: about four to five times as long as it is wide, with a thick hull. An armoured wedge bow, a heavy engine block at the stern, open hangar bays in the flanks.
@@ -39,8 +43,8 @@ Each of these rooms opens one station screen. The same screen opens from the spa
 Rooms without a station (communal hall, crew quarters, chapel, medical bay and sleeve workshop, Biovault, engineering, fabrication and dry dock, armoury) hold crew, lore and small interactions.
 
 ## First person
-- **ARK-50** Inside the Ark the player sees through their own eyes. There is no third-person camera of the player anywhere in the game.
-- **ARK-51** The player's body is not shown, with two possible exceptions that are **Astra's call after trying them**: their hands, and a faint reflection of their humanoid body in glass or polished surfaces. If hands look wrong or get in the way, leave them out. If reflections cost too much or look wrong, leave them out. Record the choice in `tracking/DECISIONS.md` and show Praj both ways in the first review.
+- **ARK-50** Inside the Ark the player sees through their own eyes, and can look over Noah's shoulder at any time with one key (C). (Changed by Praj, 23 Dec 2026; it was first person only.)
+- **ARK-51** Noah has a whole body, seen when he looks down, in third person, and from beside when he sits, stands up, lies down and sleeps. He is the man in `../../concepts/noah/`: pearl skin, silver seams, gold lines at the right temple, amber eyes. His face is shown; nobody else's is.
 - **ARK-52** Movement: walk, look, use. No jumping puzzles, no combat. Lifts carry the player between decks.
 - **ARK-53** A station is opened by looking at its console and pressing Use. It opens the same station screen as every other play mode (UI-01).
 - **ARK-54** **Windows show the real scene.** Through the bridge's glass wall and every other window, the player sees the actual current space view: the planet below, the system's star, the fleet, a gate ahead. Not a painted backdrop.

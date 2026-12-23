@@ -60,7 +60,7 @@ def bookcase(m, S, E):
             if 0 < j < 6: bd(w + .004, .034, D - .02, mid, b - .017, -D / 2 - .004, 0, .007, (.09, 9, .075))
             if j == 0: continue
             u = b - .034 if j < 6 else b - .001; n = 3
-            for k in range(n): e0, e1 = a0 + .035 + (w - .07) * k / n, a0 + .035 + (w - .07) * (k + 1) / n; m.strip(K.at(e0, u - .001, -.105), K.at(e1, u - .001, -.105), K.rot((e0 + e1) / 2) @ [0, -.80, -.60], 1, .62, w=.013, reach=.95, h=.005)
+            for k in range(n): e0, e1 = a0 + .035 + (w - .07) * k / n, a0 + .035 + (w - .07) * (k + 1) / n; m.strip(K.at(e0, u - .001, -.105), K.at(e1, u - .001, -.105), K.rot((e0 + e1) / 2) @ [0, -.80, -.60], 1, .62, w=.014, reach=.95, h=.006, face=K.rot((e0 + e1) / 2) @ [0, -.96, .28])
         for j, b in enumerate(B):
             y = b + .118; m.add(K.bend(tube([(x, y, -.012) for x in np.linspace(a0, a1, 16)], .0048, 8, 0)), 'brass.rail')
             for x, s in ((a0, 1), (a1, -1)): m.add(lathe([(0, 0), (.013, 0), (.013, .003), (.008, .006), (.0072, .016), (0, .016)], 16, .0015), 'brass.rail', K.at(x, y, -.012), R=K.rot(x) @ look((s, 0, 0)))
@@ -166,7 +166,7 @@ def chair(m, C, yaw):
     # the head roll
     hc = bk(0, .845, .040); prof = superell(.166, .186, 2.7, 44); xs = np.array([-.235, -.234, -.226, -.212, -.19, -.142, -.136, -.124, -.118, -.06, 0, .06, .118, .124, .136, .142, .19, .212, .226, .234, .235]); k_ = np.array([.60, .72, .88, .965, 1.0, 1.005, .975, .975, 1.004, 1.010, 1.012, 1.010, 1.004, .975, .975, 1.005, 1.0, .965, .88, .72, .60])
     V = np.stack([np.column_stack([np.full(44, x), prof[:, 1] * k, prof[:, 0] * k]) for x, k in zip(xs, k_)]); V[..., 1:] += noise3(V.reshape(-1, 3), 9, 4).reshape(V.shape[:2])[..., None] * .003; r_ = grid(V, False, True, U=np.stack([np.repeat(xs, 44), np.tile(np.arange(44) * .0125, len(xs))], 1)); r_ = r_ if (r_.V * r_.N)[:, 1:].sum(1).mean() > 0 else Piece(r_.V, r_.T[:, ::-1], -r_.N, None, r_.U); add(r_, 'leather.chair', hc, BK)
-    for s in (-1, 1): cap = dome(np.column_stack([prof[:, 0], prof[:, 1]]) * .80, .012, 7, seed=20 + s); add(cap, 'leather.chair', hc + BK @ [s * .234, 0, 0], BK @ np.column_stack([[0, 0, -s], Y, [s, 0, 0]])); q = prof * .905; add(tube(np.column_stack([np.full(44, s * .2285), q[:, 1], q[:, 0]]), .0052, 8, 0, closed=True), 'leather.pipe', hc, BK); q = prof * 1.012; add(sweep(np.array([(-.011, -.002), (.011, -.002), (.011, .002), (-.011, .002)]), np.column_stack([np.full(44, s * .130), q[:, 1], q[:, 0]]), True), 'leather.pipe', hc, BK)
+    for s in (-1, 1): cap = dome(np.column_stack([prof[:, 0], prof[:, 1]]) * .80, .012, 7, seed=20 + s); add(cap, 'leather.chair', hc + BK @ [s * .234, 0, 0], BK @ np.column_stack([[0, 0, -s], Y, [s, 0, 0]])); q = prof * .905; add(tube(np.column_stack([np.full(44, s * .2285), q[:, 1], q[:, 0]]), .0052, 8, 0, closed=True), 'leather.pipe', hc, BK); q = prof * 1.040; add(sweep(np.array([(-.0125, -.003), (.0125, -.003), (.0125, .003), (-.0125, .003)]), np.column_stack([np.full(44, s * .130), q[:, 1], q[:, 0]]), True), 'leather.pipe', hc, BK)
     add(tube([hc + BK @ [-.10, -.018, .094], hc + BK @ [.10, -.018, .094]], .0085, 14, 0), 'brass.bronze'); add(prism(octo(.075, .040, .008), .014, .004), 'brass.bronze', hc + BK @ [0, -.030, .096], BK); [add(rbox(.016, .036, .018, .004), 'brass.bronze', hc + BK @ [s * .098, -.018, .090], BK) for s in (-1, 1)]
     # right arm: hinge, tube, elbow, and the radio turned to him
     j0 = np.array([.362, .588, -.365]); add(lathe([(0, -.040), (.044, -.040), (.047, -.034), (.047, .034), (.044, .040), (0, .040)], 40, .003), 'brass.bronze', j0, look(X)); add(lathe([(0, 0), (.030, 0), (.030, .006), (.012, .008), (0, .008)], 32, .002), 'steel.room', j0 + [.041, 0, 0], look(X)); add(rbox(.034, .052, .060, .008), 'brass.bronze', j0 + [0, -.012, .040])
@@ -182,6 +182,15 @@ def chair(m, C, yaw):
     m.mark('chair_sit', put(0, .455, -.055), (0, yaw, 0)); m.mark('chair', C, (0, yaw, 0)); return put
 
 # ---------------------------------------------------------------- the bed
+def pillow(w, h, t, seed=0, n=46):
+    """A full pillow lying flat (x across, z towards the feet, y up): drawn-in sides, soft peaks at the corners, creases that run in from the seams."""
+    u, v = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n), indexing='ij'); u, v = np.sin(u * math.pi / 2) * .35 + u * .65, np.sin(v * math.pi / 2) * .35 + v * .65; g = np.random.default_rng(seed); out = []
+    for s in (1, -1):
+        X = u * w / 2 * (1 - .085 * (1 - v ** 2) * np.abs(u) ** 3); Z_ = v * h / 2 * (1 - .10 * (1 - u ** 2) * np.abs(v) ** 3); f = np.clip(1 - np.abs(u) ** 2.7, 0, 1) ** .62 * np.clip(1 - np.abs(v) ** 2.7, 0, 1) ** .62; H = f * t * (.54 if s > 0 else .40); ang = np.arctan2(v, u); rr = np.maximum(np.abs(u), np.abs(v)); cr = np.zeros_like(u)
+        for c in range(4):
+            cu, cv = [(1, 1), (-1, 1), (-1, -1), (1, -1)][c]; d = np.hypot(u - cu, v - cv); a = np.arctan2(v - cv, u - cu); cr += np.sin(a * g.uniform(9, 13) + g.uniform(0, 6)) * np.exp(-(d / .55) ** 2) * .55
+        cr += np.sin(ang * 23 + noise3(np.stack([u, v, u * 0], -1), 2.0, seed).reshape(u.shape) * 4) * np.clip((rr - .52) / .48, 0, 1) ** 1.2 * .38; q = np.stack([X, H * s, Z_], -1); lump = noise3(q * [1, 0, 1], 3.6, seed + 3).reshape(u.shape); q[..., 1] += s * (cr * .0062 + lump * .010) * np.clip(f * 2.2, 0, 1) - .014 * np.exp(-((u - .1) ** 2 + (v + .1) ** 2) / .16) * (s > 0); out.append(grid(q, flip=s < 0, U=np.stack([X.ravel(), Z_.ravel()], 1)))
+    p = join(*out); N = p.N.copy(); return Piece(p.V, p.T, None, None, p.U) if ((p.V - p.V.mean(0)) * N).sum(1).mean() > 0 else Piece(p.V, p.T[:, ::-1], None, None, p.U)
 def bed(m, x0, x1, z0, z1, H, g):
     """Dark metal round a walnut plinth that glows, a deep mattress, linen and wool. The head lies in the niche at z0."""
     w, l, cx, cz = x1 - x0, z1 - z0, (x0 + x1) / 2, (z0 + z1) / 2; RH = .315
@@ -195,15 +204,17 @@ def bed(m, x0, x1, z0, z1, H, g):
     for s in (-1, 1): m.strip((cx + s * (w / 2 - .035), RH - .134, z0 + .15), (cx + s * (w / 2 - .035), RH - .134, z1 - .05), (-s * .18, -1, 0), 2, .85, w=.014, reach=1.6)
     m.strip((cx - w / 2 + .06, RH - .134, z1 - .030), (cx + w / 2 - .06, RH - .134, z1 - .030), (0, -1, -.18), 2, .85, w=.014, reach=1.6); m.add(rbox(w - .02, .03, l - .02, .004), 'dark', (cx, RH - .02, cz))
     MT = slab(w - .055, l - .045, .230, .075, .018, 34, lump=.006, seed=31); m.add(MT, 'cloth.sheet', (cx, RH + .095, cz - .012), R=rotm(-90, 0, 0)); top = RH + .095 + .115 + .010
-    if os.path.exists(CLOTH):
-        d = np.load(CLOTH)
-        for n in ('sheet', 'blanket', 'pillow1', 'pillow2', 'throw'):
-            if n + '_V' in d: V, T, U = d[n + '_V'], d[n + '_T'], d[n + '_U']; p = Piece(V, T, None, None, U); m.add(p, {'sheet': 'cloth.sheet', 'blanket': 'cloth.blanket', 'throw': 'cloth.blanket'}.get(n, 'cloth.pillow'), (cx, 0, cz))
-    else:
-        for y, h, t, z, q, sd in ((top + .085, .46, .10, z0 + .30, -16, 3), (top + .10, .42, .085, z0 + .20, -52, 8)):
-            for k, r in ((1, -90), (.7, 90)): m.add(cushion(.72, h, t * k, .10, 34, 28, None, seed=sd + k, lump=.014, pinch=.7), 'cloth.pillow', (cx + (.0 if sd == 3 else -.04), y, z), R=rotm(q, 2, 0) @ rotm(r, 0, 0))
-        def lie(V): V = V.copy(); V[:, 1] += noise3(np.column_stack([V[:, 0] * 1.1, V[:, 2] * .8, V[:, 2] * 0]), 3.0, 21) * .016 + .008; return V
-        m.add(warp(drape((0, 0, 0), l * .60, w / 2 - .02, .20, 6, .012, 4, 90, 60, .02), lie), 'cloth.blanket', (cx, top, cz + .32), R=rotm(0, 90, 0)); m.add(warp(drape((0, 0, 0), l * .60, w / 2 - .02, .20, 6, .012, 9, 90, 60, .02), lie), 'cloth.blanket', (cx, top, cz + .32), R=rotm(0, -90, 0))
+    # pillows: a big one propped against the back, another leaning on it
+    for wd, ht, th, at, rot, sd in ((.80, .54, .245, (cx - .17, top + .235, z0 + .160), (64, 3, 4), 3), (.82, .56, .265, (cx + .12, top + .175, z0 + .400), (34, -4, -3), 8)): m.add(pillow(wd, ht, th, sd), 'cloth.pillow', at, R=rotm(*rot))
+    d = np.load(CLOTH); C = {}
+    for n in ('sheet', 'blanket'): V, T, U = d[n + '_V'], d[n + '_T'], d[n + '_U']; k = len(V) // 3; C[n] = (V + [0, .008 if n == 'blanket' else 0, 0], T[~((T >= k) & (T < 2 * k)).all(1)], U, k)
+    # where the wool lies on the linen, the linen is left out: the two would only fight for the same place
+    from mathutils.kdtree import KDTree
+    V, T, U, k = C['blanket']; edge = np.zeros(len(V), bool); e = np.sort(np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1); edge[2 * k:] = True; kt = KDTree(k); [kt.insert(v, i) for i, v in enumerate(V[:k].tolist())]; kt.balance(); ke = KDTree(len(V) - 2 * k); hem = np.unique(T[(T >= 2 * k).any(1)]); hem = hem[hem < k]; ke = KDTree(len(hem)); [ke.insert(V[i].tolist(), j) for j, i in enumerate(hem)]; ke.balance()
+    Vs, Ts, Us, ks = C['sheet']; hit = [kt.find(v) for v in Vs.tolist()]; dist = np.array([h[2] for h in hit]); hemd = np.array([ke.find(v)[2] for v in Vs.tolist()]); near = (dist < .05) & (hemd > .075)
+    # and towards the hem it dives under, smoothly
+    Np = Piece(V, T).N; q = np.array([h[1] for h in hit]); w = np.clip((.15 - dist) / .11, 0, 1); w = w * w * (3 - 2 * w); over = ((Vs - V[q]) * Np[q]).sum(1); Vs = Vs - Np[q] * ((np.clip(over, -.02, .03) + .024) * w * (over > -.03))[:, None]; C['sheet'] = (Vs, Ts[~near[Ts].all(1)], Us, ks)
+    for n, mt in (('sheet', 'cloth.sheet'), ('blanket', 'cloth.blanket')): V, T, U, _ = C[n]; m.add(Piece(V, T, None, None, U), mt, (cx, 0, cz))
     return top
 
 # ---------------------------------------------------------------- the rug
@@ -221,21 +232,46 @@ def cabinet(m, XE, z0, z1, g):
         if i in (0, 3): bd(dw - .007, h - .185, .022, u, (h - .02 + .145) / 2, d - .015, 1); hy, hx = (h + .10) / 2, u + (dw / 2 - .055) * (1 if i == 0 else -1); F.add(framed(soft_rect(.040, .16, .008, 60), [(-.004, -.004), (.007, -.004), (.007, .0035), (-.004, .001)], .0014), 'brass.rail', hx, hy, d - .003); F.add(prism(soft_rect(.038, .158, .008, 60), .003, .0005, 1), 'brass.deep', hx, hy, d - .006)
         else:
             for k in range(3): dh = (h - .185) / 3; v = .150 + (k + .5) * dh; bd(dw - .007, dh - .007, .022, u, v, d - .015); F.add(framed(soft_rect(.128, .036, .007, 60), [(-.004, -.004), (.007, -.004), (.007, .0035), (-.004, .001)], .0014), 'brass.rail', u, v + .02, d - .003); F.add(prism(soft_rect(.126, .034, .007, 60), .003, .0005, 1), 'brass.deep', u, v + .02, d - .006)
+    # on it: the Ark, small enough to hold, on two brass posts
+    q = -.52; top = h + .019; F.add(gbox(.62, .034, .20, .008, .12, 0, g), 'wood.dark', q, top + .017, d * .5); F.add(gbox(.585, .004, .165, .001, .3), 'brass.dull', q, top + .035, d * .5); A = np.load(os.path.join(HERE, 'cabin_ship.npz')); S = F.R @ rotm(0, 90, 0) @ rotm(-3, 0, 5); o = F(q, top + .185, d * .5)
+    for f, mt in (('ark_hull', 'pale.ship'), ('ark_prows', 'brass.ship'), ('ark_engines', 'brass.ship')): V, T, G = A[f + '_V'], A[f + '_T'], A[f + '_G']; m.add(Piece(V, T[~G]), mt, o, R=S); (m.add(Piece(V, T[G]), 'amber', o, R=S) if G.any() else None)
+    for a in (-.15, .17): m.add(tube([F(q + a, top + .036, d * .5), F(q + a, top + .150, d * .5)], .0042, 12, 0), 'brass.rail'); m.add(lathe([(0, 0), (.015, 0), (.016, .004), (.007, .009), (0, .009)], 24, .001), 'brass.rail', F(q + a, top + .036, d * .5))
+    # a shallow bowl of stones from somewhere, an open book with a tree in it, a lens on a stand, a lamp
+    c = F(.36, top, d * .52); m.add(lathe([(0, .010), (.050, .010), (.054, 0), (.066, 0), (.104, .030), (.128, .062), (.126, .066), (.119, .062), (.094, .034), (.050, .018), (0, .017)], 56, .003), 'ceramic.dark', c); [m.add(crumple(ball(1, 18, 11, *(g.uniform(.016, .030, 3) * [1, .62, 1])), .004, 30, i * 5), ('ceramic.stone', 'pale.stone', 'gun.box', 'ceramic.wall')[i % 4], c + [math.cos(i * 2.4) * .045 * (i > 0), .030 + .010 * (i % 3), math.sin(i * 2.4) * .045 * (i > 0)], rot=tuple(g.uniform(0, 360, 3))) for i in range(8)]
+    b = F(.86, top, d * .55); Rb = F.R @ rotm(0, 7, 0); bw_, bh = .165, .235; m.add(prism(soft_rect(2 * bw_ + .012, bh + .010, .006, 32), .005, .0015), 'leather.pipe', b + Y * .0025, R=Rb @ rotm(-90, 0, 0))
+    for sd in (-1, 1): u = np.linspace(0, 1, 16); hh = .020 * np.sin(np.clip(u * 3.0, 0, math.pi / 2)) * (1 - u * .35) + .003; m.add(toward(grid(np.stack([np.column_stack([sd * u * bw_, hh, np.full(16, v)]) for v in np.linspace(-bh / 2, bh / 2, 7)]), U=np.stack([np.tile(sd * u * bw_, 7), np.repeat(np.linspace(-bh / 2, bh / 2, 7), 16)], 1)), (0, 9, 0)), 'cloth.paper', b + Y * .003, R=Rb); m.add(toward(grid(np.stack([np.column_stack([np.full(6, sd * bw_), np.full(6, y), np.linspace(-bh / 2, bh / 2, 6)]) for y in (0, hh[-1])])), (sd * 9, 0, 0)), 'cloth.paper', b + Y * .003, R=Rb)
+    q_ = np.random.default_rng(5); segs = []
+    def grow(p, a, ln, w_, k):
+        if k == 0: return
+        pts = [p]
+        for _ in range(4): a += q_.normal(0, .13); p = p + np.array([math.sin(a), math.cos(a)]) * ln / 4; pts.append(p)
+        segs.append((np.array(pts), w_)); [grow(p, a + q_.uniform(.22, .62) * (1 if i % 2 else -1), ln * q_.uniform(.62, .80), w_ * .66, k - 1) for i in range(2 if k > 1 else 3)]
+    grow(np.array([0., 0.]), 0, .30, .0085, 6)
+    for pts, w_ in segs: P = np.column_stack([pts * .165, np.zeros(len(pts))]); dd = np.gradient(P, axis=0); dd /= np.linalg.norm(dd, axis=1, keepdims=True) + 1e-9; sd = np.column_stack([-dd[:, 1], dd[:, 0], dd[:, 2] * 0]) * w_ * .165 * .5; m.add(toward(grid(np.stack([P - sd, P + sd], 1)), (0, 0, 9)), 'black.room', b + Rb @ [.082, .0262, .080], R=Rb @ rotm(-90, 0, 0))
+    m.add(lathe([(0, 0), (.0014, .006), (.0034, .016), (.0034, .150), (0, .150)], 10, .0004), 'brass.rail', b + Rb @ [-.02, .0275, .03], R=Rb @ look((.8, .02, .5)))
+    e = F(1.28, top, d * .45); m.add(lathe([(0, 0), (.070, 0), (.073, .006), (.060, .014), (.018, .022), (.0085, .034), (.0075, .250), (.012, .256), (.012, .268), (0, .270)], 40, .002), 'brass.rail', e); m.add(lathe([(.058, .262), (.094, .190), (.0955, .190), (.0595, .264)], 44, .001), 'brass.old', e); m.add(lathe([(.057, .261), (.092, .191)], 44, 0), 'brass.deep', e)
+    old = m.cur; m.part('glow_ceil'); Mod.add(m, ball(.022, 18, 12), 'glow_lamp.ceil', e + Y * .222); m.cur = old; m.light(e + Y * .205, (0, -1, 0), 0, .30, 1.8); m.light(e + Y * .262, (0, 1, 0), 0, .16, 1.6)
+    c = F(-1.18, top, d * .5); m.add(lathe([(0, 0), (.052, 0), (.055, .006), (.040, .014), (.010, .022), (.007, .034), (.007, .120), (0, .120)], 36, .002), 'brass.rail', c); m.add(loop_lathe([(.068, -.006), (.076, -.006), (.076, .006), (.068, .006)], 56, .002), 'brass.rail', c + Y * .195, R=look(F.R @ [.25, .1, 1])); m.part('glass_lens', c + Y * .195, euler(look(F.R @ [.25, .1, 1]))); m.add(lathe([(.068, 0), (.050, .006), (.026, .010), (0, .0115)], 40, 0), 'glass', c + Y * .195, R=look(F.R @ [.25, .1, 1])); m.cur = old
     m.strip(F(-w / 2 + .20, .102, d - .10), F(w / 2 - .20, .102, d - .10), (0, -1, 0), 0, .55, w=.012, reach=1.6)
     return F, h + .019
 
+def bedside(m, x, z, g):
+    """A small walnut shelf in the niche by the pillow: a round lamp, a book, a glass of water."""
+    m.add(gbox(.30, .030, .21, .007, .08, 0, g), 'wood.case', (x, 1.02, z)); [m.add(tube([(x + s * .10, 1.008, z - .10), (x + s * .10, .93, z - .098), (x + s * .10, 1.006, z + .06)], .006, 10, .03), 'brass.rail') for s in (-1, 1)]
+    c = np.array([x - .075, 1.036, z - .02]); m.add(lathe([(0, 0), (.040, 0), (.043, .005), (.036, .014), (.024, .020), (0, .020)], 36, .002), 'brass.rail', c); old = m.cur; m.part('glow_bed'); Mod.add(m, ball(.050, 30, 18), 'glow_globe', c + Y * .064); m.cur = old; m.light([c + Y * .064 + np.array(o) * .035 for o in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, 0, 1))], None, 2, .085, 2.6)
+    k, pg = volume(.024, .20, .14, 9, .005); R = rotm(0, 14, 0) @ rotm(0, 0, 90); m.add(k, 'leather.book', (x + .075, 1.048, z + .055), R=R, rnd=.38); m.add(pg, 'cloth.paper', (x + .075, 1.048, z + .055), R=R)
 def build(m, W, RW, E1, NI, XE, ZR, quick):
     g = np.random.default_rng(12); m.body()
     S, E = (XE - .0, 10.02), (-5.98, 9.42); K, places = bookcase(m, S, E); things_on_shelves(m, K, places, g)
-    rug(m, W, RW, -7.35, -2.30, 2.15, 5.30, g); BX0, BX1, BZ0, BZ1 = -7.52, -5.98, 1.50, 3.72; top = bed(m, BX0, BX1, BZ0, BZ1, .6, g); cab, ch = cabinet(m, XE, 2.15, 5.15, g)
-    CC = W(-6.72, 0, 1.46); YAW = 120.0; put = chair(m, CC, YAW)
+    rug(m, W, RW, -7.35, -2.30, 2.15, 5.30, g); BX0, BX1, BZ0, BZ1 = -7.52, -5.98, 1.50, 3.72; top = bed(m, BX0, BX1, BZ0, BZ1, .6, g); cab, ch = cabinet(m, XE, 2.15, 5.15, g); bedside(m, -5.86, ZR - .20, g)
+    CC = W(-6.72, 0, 1.46); YAW = 77.0; put = chair(m, CC, YAW)
     # ---- unseen: where he can walk, and what he bumps into
-    P = lambda *a: W(*a)[[0, 2]]; ground(m, -12.4, XE + .25, 1.2, 11.4); arc = [K.at(a, 0, .12)[[0, 2]] for a in np.linspace(0, K.L, 14)]; wl = lambda q, h=2.4: wallrun(m, [tuple(x) for x in q], h)
-    wl([(XE - .02, 7.80), (XE - .02, 10.0)] ); wl(arc + [K.at(K.L + .02, 0, -.40)[[0, 2]], P(-8.60, 0, 1.0), P(-8.60, 0, .04), P(0, 0, .04), P(-.02, 0, 1.02)]); wl([P(-.02, 0, 2.58), P(-.02, 0, 3.1), (BX0 - .06, ZR + .05), (BX0 - .06, BZ1 + .08), (BX1 + .06, BZ1 + .08), (BX1 + .06, ZR + .05), (XE - .02, ZR + .05)]); wl([(XE - .50, ZR), (XE - .50, 5.20), (XE - .02, 5.20), (XE - .02, 6.20)])
+    P = lambda *a: W(*a)[[0, 2]]; ground(m, -12.9, XE + .25, .62, 11.4); arc = [K.at(a, 0, .12)[[0, 2]] for a in np.linspace(0, K.L, 14)]; wl = lambda q, h=2.4: wallrun(m, [tuple(x) for x in q], h)
+    wl([(XE - .02, 7.80), (XE - .02, 10.0)] ); wl(arc + [K.at(K.L + .02, 0, -.40)[[0, 2]], P(-8.60, 0, 1.0), P(-8.60, 0, .04), P(0, 0, .04), P(-.02, 0, 1.02)]); wl([P(-.02, 0, 1.02), P(.20, 0, 1.02), P(.20, 0, .66), P(.98, 0, .66), P(.98, 0, 1.72), P(1.40, 0, 1.72), P(1.40, 0, 2.94), P(.20, 0, 2.94), P(.20, 0, 2.58), P(-.02, 0, 2.58), P(-.02, 0, 3.1), (BX0 - .06, ZR + .05), (BX0 - .06, BZ1 + .08), (BX1 + .06, BZ1 + .08), (BX1 + .06, ZR + .05), (XE - .02, ZR + .05)]); wl([(XE - .50, ZR), (XE - .50, 5.20), (XE - .02, 5.20), (XE - .02, 6.20)])
     wl([(CC[0] + math.cos(t) * .53, CC[2] + math.sin(t) * .53) for t in np.linspace(0, tau, 15)], 1.2)
     # ---- places to be
     cx, cz = (BX0 + BX1) / 2, (BZ0 + BZ1) / 2; m.mark('use_bunk', (BX1 + .42, 0, 2.95), (0, -90, 0), label='Lie down'); m.mark('hand_bunk', (BX1 - .15, top + .02, 2.95), (0, 90, 0)); m.mark('bed_edge', (BX1 - .16, top + .005, 2.95), (0, -90, 0)); m.mark('bed_lie', (cx, top + .01, cz - .02), (0, 180, 0)); aim(m, 'view_bed_side', np.array([-3.55, 1.28, 2.18]), np.array([-7.1, .86, 3.75])); aim(m, 'view_bunk', np.array([cx, top + .30, BZ0 + .36]), W(-3.4, 1.7, 0))
-    m.mark('use_chair', put(.0, 0, .80), (0, YAW, 0), label='Sit'); m.mark('hand_chair', put(.10, 1.26, .43), (0, YAW, 0)); aim(m, 'view_chair_side', put(-2.0, 1.22, 1.45), put(.05, .92, -.25)); m.mark('use_lights', (XE - .30, 0, 8.35), (0, -90, 0), label='Lights'); m.mark('hand_lights', (XE - .04, 1.24, 8.35), (0, -90, 0)); m.mark('use_blinds', W(-2.92, 0, .42), tuple(euler(np.column_stack([-NI if False else E1 * 0 + np.cross(Y, NI), Y, NI]))), label='Blinds'); m.mark('hand_blinds', W(-2.92, 1.22, .02), (0, 125 - 180, 0))
+    m.mark('use_chair', put(.0, 0, .80), (0, YAW, 0), label='Sit'); m.mark('hand_chair', put(.10, 1.26, .43), (0, YAW, 0)); aim(m, 'view_chair_side', put(1.55, 1.12, 1.75), put(.10, .86, -.40)); m.mark('use_lights', (XE - .30, 0, 8.35), (0, -90, 0), label='Lights'); m.mark('hand_lights', (XE - .04, 1.24, 8.35), (0, -90, 0)); m.mark('use_blinds', W(-2.92, 0, .42), tuple(euler(np.column_stack([-NI if False else E1 * 0 + np.cross(Y, NI), Y, NI]))), label='Blinds'); m.mark('hand_blinds', W(-2.92, 1.22, .02), (0, 125 - 180, 0))
     m.mark('use_lumen', K.at(places['lumen'][0], 0, .62), tuple(euler(K.rot(places['lumen'][0]))), label='Look at it'); m.mark('hand_lumen', K.at(places['lumen'][0], places['lumen'][1] + .13, .03), (0, 180, 0)); aim(m, 'view_lumen', K.at(places['lumen'][0] - .05, 1.60, .50), K.at(places['lumen'][0], places['lumen'][1] + .11, -.15)); m.mark('door2', W(.10, 0, 1.80), tuple(euler(np.column_stack([np.cross(Y, E1), Y, E1]))))
     m.mark('probe_a', (-6.2, 2.0, 6.2), size=[10.6, 4.6, 11.0], intensity=1.0); m.mark('fog_out', W(-4.3, 1.6, -9.0), (0, 125, 0), size=[26, 14, 16]); m.mark('snd_quiet', (-5, 1.6, 6), cue='bed_cabin', db=-8, range=10)
     m.mark('win_mid', W(-4.3, 1.95, .1)); m.mark('case_mid', K.at(K.L * .55, 1.6, 0), tuple(euler(K.rot(K.L * .55)))); m.mark('niche', (cx, 1.55, ZR + .25))

@@ -55,7 +55,7 @@ public partial class LabGlobe : Node3D
     {
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; ProcessPriority = 550;
         // a black ball inside gives depth, shadow and movement; the world itself is painted over it
-        _core = new MeshInstance3D { Name = "Core", Mesh = new SphereMesh { Radius = 0.985f, Height = 1.97f, RadialSegments = 96, Rings = 48 }, MaterialOverride = new StandardMaterial3D { AlbedoColor = Colors.Black, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded }, GIMode = GeometryInstance3D.GIModeEnum.Disabled }; AddChild(_core);
+        _core = new MeshInstance3D { Name = "Core", Mesh = new SphereMesh { Radius = 0.985f, Height = 1.97f, RadialSegments = 96, Rings = 48 }, MaterialOverride = new StandardMaterial3D { AlbedoColor = Colors.Black, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded }, GIMode = GeometryInstance3D.GIModeEnum.Disabled, Layers = 1 | LabTable.Casts }; AddChild(_core);
         _sky = new MeshInstance3D { Name = "World", Mesh = new SphereMesh { Radius = 1, Height = 2, RadialSegments = 64, Rings = 32 }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled }; AddChild(_sky);
         _shine = new OmniLight3D { Name = "Shine", OmniRange = 4.2f, OmniAttenuation = 1.1f, LightSpecular = 0.25f, LightVolumetricFogEnergy = 0.4f, ShadowEnabled = false }; AddChild(_shine); SpaceMap.Build(); Show(World);
     }
@@ -66,8 +66,8 @@ public partial class LabGlobe : Node3D
     ShaderMaterial Make(ShaderMaterial?[] set, string kind, int i)
     {
         if (set[i] is { } had) return had; var m = new ShaderMaterial { Shader = Keep.Load<Shader>($"res://shaders/lab/{kind}_{Names[i]}.gdshader") }; if (kind == "globe") m.RenderPriority = -20;
-        foreach (var n in Needs[Names[i]]) { var p = n.Split('='); var f = $"res://assets/textures/space/{p[^1]}.{(p[^1] == "rings" ? "png" : "jpg")}"; if (ResourceLoader.Exists(f)) m.SetShaderParameter(p[0], Keep.Load<Texture2D>(f)); }
-        if (kind == "mirror" && ResourceLoader.Exists("res://assets/textures/tex_masks.png")) m.SetShaderParameter("tex_masks", Keep.Load<Texture2D>("res://assets/textures/tex_masks.png"));
+        foreach (var n in Needs[Names[i]]) { var p = n.Split('='); var f = $"res://assets/textures/space/{p[^1]}.{(p[^1] == "rings" ? "png" : "jpg")}"; if (ResourceLoader.Exists(f)) m.SetShaderParameter(p[0], Keep.Load<Texture2D>(f)!); }
+        if (kind == "mirror" && ResourceLoader.Exists("res://assets/textures/tex_masks.png")) m.SetShaderParameter("tex_masks", Keep.Load<Texture2D>("res://assets/textures/tex_masks.png")!);
         var v = SpaceMap.Vantages[i]; m.SetShaderParameter("light_col", v.Tint * v.Light); if (i == 1) m.SetShaderParameter("vents", SpaceMap.Vents); return set[i] = m;
     }
 

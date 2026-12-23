@@ -1,5 +1,7 @@
 # The opening, the story and the crew
 
+> **Changed by Praj on 23 Dec 2026: Mira is not mentioned in the game, only Lumen.** No line, recording, picture or label may name her. The one sealed cylinder in Noah's room belongs to Lumen and opens when the work is done. The history on this page stays as background until Praj decides what becomes of it.
+
 Designed with Praj, 16 Dec 2026. This file fixes the shape. **Dialogue and scene scripts are not written yet and are OPEN.** Astra does not write story: where a script is missing, use plain placeholder lines marked `PLACEHOLDER` and list them in the review request.
 
 ## The opening

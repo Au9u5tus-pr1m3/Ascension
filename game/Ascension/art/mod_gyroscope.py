@@ -1,9 +1,9 @@
 """The gyroscope: three nested rings round a polished rotor the size of a car, slowly holding the ship's idea of level."""
-from kit import *; from dress import *
+from kit import *; from dress import *; from parts_shell import hull, tidy, burn, kept, cover, _screw
 m = Mod('gyroscope', 14, 11); r = Route(m, [(0, 0), (-.35, 3), (-1.0, 7), (-.35, 11), (0, 14)])
 C = np.array([2.2, 2.05, 7.0]); X, Y, Z = np.eye(3)
 r.keepout(1, 2.6, 11.4, .0, 9)
-r.floor(); r.skirt(-1); r.skirt(1, 0, 2.7); r.skirt(1, 11.3); r.wall(-1); r.wall(1, 0, 2.6); r.wall(1, 11.4); r.frames(4.6, 2.2); r.overhead(n=8)
+r.floor(); r.skirt(-1); r.skirt(1, 0, 2.7); r.skirt(1, 11.3); r.wall(-1); r.wall(1, 0, 2.6); r.wall(1, 11.4); r.frames(4.6, 2.2); r.overhead(n=8); hull(m, 14, 5.62, seed=14); tidy(m, 14)
 
 def trunnion(at, d, r0=.13, part=None):
     m.add(lathe([(0, 0), (r0, 0), (r0, .10), (r0 * .78, .12), (r0 * .78, .22), (r0 * 1.12, .24), (r0 * 1.12, .32), (0, .32)], 36, .008), 'brass', at, R=look(d), part=part); m.add(lathe([(r0 * .8, .115), (r0 * .86, .125), (r0 * .86, .205), (r0 * .8, .215)], 36, .004), 'steel', at, R=look(d), part=part)
@@ -37,7 +37,8 @@ for s in (-1, 1):
     m.add(prism([(x, y) for x, y in P], .52, .035, 3), 'graphite', (C[0], -.05, zc)); m.add(prism([(x * .8, y * .86 + .12) for x, y in P], .60, .025, 3), 'pale', (C[0], -.02, zc)); m.add(lathe([(0, -.38), (.30, -.38), (.33, -.34), (.33, .34), (.30, .38), (0, .38)], 48, .014), 'steel', C + Z * s * 2.52, R=look(Z)); m.add(lathe([(.2, -.42), (.26, -.42), (.26, .42), (.2, .42)], 48, .01), 'brass', C + Z * s * 2.52, R=look(Z))
     for x in (-.36, .36): m.panel(.3, .62, (C[0] + x * .72, .72, zc - s * .31), rot=(0, 180 if s > 0 else 0, x * 14), mat='pale', amber=.4)
     m.panel(.42, .5, (C[0] - .47, .72, zc), rot=(9, -90, 0), mat='pale', amber=.45); m.piston((C[0] - .75, .1, zc + s * .5), (C[0] - .12, 1.75, zc + s * .28), .07); m.piston((C[0] + .75, .1, zc + s * .5), (C[0] + .12, 1.75, zc + s * .28), .07)
-    m.pipe([(C[0] - .55, .05, zc - s * .5), (C[0] - .55, .5, zc - s * .42), (C[0] - .2, 1.5, zc - s * .34), (C[0] - .2, 2.6, zc - s * .3), (C[0] + .3, 3.6, zc)], .03, 'brass', .14, 2)
+    m.pipe([(C[0] - .55, -.06, zc - s * .5), (C[0] - .55, .5, zc - s * .42), (C[0] - .2, 1.5, zc - s * .34), (C[0] - .2, 2.6, zc - s * .3), (C[0] + .3, 3.6, zc), (C[0] + .3, 4.66, zc)], .03, 'brass', .14, 2)
+    for x in (-.75, .75): m.add(prism([(-.13, 0), (.13, 0), (.13, .05), (.07, .19), (-.07, .19), (-.13, .05)], .17, .012, 3), 'gun', (C[0] + x, -.056, zc + s * .5), rot=(0, 90, 0), rnd=.4); [m.add(_screw(.015), 'steel', (C[0] + x + a, -.004, zc + s * .5 + b), rnd=.5) for a in (-.06, .06) for b in (-.105, .105)]
 # sprung cradle under the rings: two curved beams, bellows, hoses and the cable tray that feeds it
 def ringpt(rad, a, y): return np.array([C[0] - math.cos(a) * rad, y, C[2] + math.sin(a) * rad])
 aa = np.radians(np.linspace(-62, 62, 40))
@@ -58,8 +59,41 @@ sk = [ringpt(2.70, a, 0) for a in aa]; m.add(rail([p + Y * .03 for p in sk], .05
 # a second set, dark, deep in the hull behind
 for rad, ax in ((1.5, unit([1, .2, .3])), (1.25, unit([.6, .8, 0]))): m.add(band(rad, .14, .16, 72, .012), 'dark', (4.9, 2.3, 10.4), R=look(ax))
 m.add(lathe([(0, -.7)] + [(math.sin(t) * .7, -math.cos(t) * .7) for t in np.linspace(.1, 3.04, 20)] + [(0, .7)], 40, 0), 'dark', (4.9, 2.3, 10.4))
-for z in np.arange(1.4, 13, 1.0): m.add(plate(1.02, 6.4, .1, .06, .012), 'dark', (5.6, 1.8, z), rot=(0, -90, 0))
-for k in range(9): x, y, rr = m.rng.uniform(3.9, 5.2), m.rng.uniform(.2, 5), m.rng.choice([.06, .1, .16]); m.add(tube([(x, y, .4), (x, y, 13.6)], rr, 14, 0), m.rng.choice(['dark', 'graphite', 'foil']))
+burn(m, 12)
+for k in range(9): x, y, rr = m.rng.uniform(3.9, 5.2), m.rng.uniform(.2, 5), m.rng.choice([.06, .1, .16]); m.add(tube([(x, y, 0), (x, y, 14)], rr, 14, 0), m.rng.choice(['dark', 'graphite', 'foil']))
+# ---- the bed it all stands on: one great casting from the edge of the path to the hull, so there is no pit under the machine
+add = lambda pc, mt, at=(0, 0, 0), k=.5, **kw: m.add(pc, mt, at, rnd=k, **kw); BY = -.055; za, zb = 2.72, 11.28
+E0 = [r.at(q, r.w / 2 + .05) for q in np.linspace(r.z_to_s(za), r.z_to_s(zb), 34)]; add(prism([(p[0], -p[2]) for p in E0] + [(5.52, -zb), (5.52, -za)], .34, .014, 3), 'graphite', (0, BY - .17, 0), rot=(-90, 0, 0), k=.35)
+for z in (za - .02, zb + .02): add(rail([(r.at(r.z_to_s(z), r.w / 2 + .05)[0], BY - .10, z), (5.5, BY - .10, z)], .10, .26, .016, 0), 'gun')
+def on_bed(x, z): return x > np.interp(z, [p[2] for p in E0], [p[0] for p in E0]) + .12
+# deck plates laid on it in rings round the rotor, screwed down, with a shadow gap between them
+for r0, r1, n, mts in ((1.78, 2.30, 12, ('deck', 'deck_rib')), (2.80, 3.36, 16, ('deck_rib', 'deck')), (3.40, 4.05, 18, ('deck', 'deck', 'graphite'))):
+    for i in range(n):
+        a0, a1 = i / n * 360 + .35 / r0 * 2, (i + 1) / n * 360 - .35 / r0 * 2; t = np.radians(np.linspace(a0, a1, 6)); Q = [(C[0] + math.cos(v) * q, C[2] + math.sin(v) * q) for q, vs in ((r1, t), (r0, t[::-1])) for v in vs]
+        if any(not on_bed(x, z) or x > 5.35 or z < za + .10 or z > zb - .10 for x, z in Q): continue
+        P = [(x, -z) for x, z in Q]; ar = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(P, P[1:] + P[:1])); add(prism(P if ar > 0 else P[::-1], .030, .005, 2), mts[i % len(mts)], (0, BY + .010, 0), rot=(-90, 0, 0), k=(i * .37) % 1)
+        for v in (a0 + 2.2, a1 - 2.2): add(_screw(.011), 'steel', (C[0] + math.cos(math.radians(v)) * (r0 + .06), BY + .024, C[2] + math.sin(math.radians(v)) * (r0 + .06)))
+for z0_, z1_ in ((za + .10, 4.35), (9.65, zb - .10)):             # the corners between the path and the rings
+    for i in range(5):
+        x0 = 1.05 + i * .86
+        if x0 + .8 < 5.4 and on_bed(x0 - .1, z0_) and on_bed(x0 - .1, z1_): add(cover(.80, abs(z1_ - z0_) - .42, .030, .06), ('deck_rib', 'graphite', 'deck')[i % 3], (x0 + .40, BY + .012, (z0_ + z1_) / 2 + (.12 if z0_ > 7 else -.12)), rot=(-90, 0, 0), k=.2 * i)
+# under the rotor: a coaming, vanes, and a ring of light that shines up into the rings
+add(loop_lathe([(1.58, -.02), (1.74, -.02), (1.74, .10), (1.70, .15), (1.62, .15), (1.58, .10)], 72, .012), 'steel', (C[0], BY, C[2])); add(lathe([(1.58, .012), (.42, .012), (.36, .05), (.30, .09), (0, .10)][::-1], 64, .008), 'dark', (C[0], BY, C[2])); add(loop_lathe([(1.40, .014), (1.47, .014), (1.47, .030), (1.40, .030)], 72, 0), 'glow_amber', (C[0], BY, C[2]))
+for i in range(24): a = i / 24 * tau; add(rbox(.030, .075, 1.02, .008), 'gun', (C[0] + math.sin(a) * .92, BY + .055, C[2] + math.cos(a) * .92), rot=(0, math.degrees(a), 0), k=(i * .31) % 1)
+for i in range(16): a = (i + .5) / 16 * tau; add(_screw(.016), 'steel', (C[0] + math.sin(a) * 1.66, BY + .15, C[2] + math.cos(a) * 1.66))
+m.mark('omni_bowl', (C[0], .16, C[2]), energy=.55, range=2.6, color='#ffa850', fog=0)
+# ---- where the curved beams end: a cast block at each side that takes all four of them, as heavy as the pylon behind it
+BEAMS = ((2.42, .62, .30, .20), (2.44, .36, .16, .10), (2.12, .70, .20, .16), (2.50, .06, .34, .22))
+for s in (-1, 1):
+    a = math.radians(62 * s); t = np.array([math.sin(a), 0, math.cos(a)]) * s; rad = np.array([-math.cos(a), 0, math.sin(a)]); R = np.column_stack([np.cross(Y, t), Y, t]); su = 1 if np.cross(Y, t) @ rad > 0 else -1; at = lambda u, y, d: C * [1, 0, 1] + rad * u + Y * (y + BY) + t * d
+    sec = [(-.40, 0), (.40, 0), (.40, .58), (.33, .80), (.22, .90), (-.24, .90), (-.40, .76)]; sec = [(x * su, y) for x, y in sec]; sec = sec if su > 0 else sec[::-1]
+    add(prism(sec, .60, .032, 4), 'pale', at(2.36, .05, .30), R=R, k=.3); add(prism(octo(1.04, .84, .10), .085, .018, 3), 'graphite', at(2.36, .040, .31), R=R @ rotm(-90, 0, 0), k=.6); [add(_screw(.030), 'steel', at(2.36 + u, .083, .31 + d)) for u in (-.45, .45) for d in (-.32, .32)]
+    for rb, y, w, h in BEAMS: add(plate(w + .10, h + .10, .06, .030, .010, 3), 'gun', at(rb, y - BY, -.012), R=R, k=.4)
+    f = at(2.36 + .402, .42, .31); F = np.column_stack([np.cross(Y, rad), Y, rad]); m.rng, keep_rng = np.random.default_rng(3), m.rng; m.panel(.42, .40, f, R=F, mat='graphite', t=.022, c=.07, inset=.04, br=.012); m.rng = keep_rng
+    add(rbox(.045, .64, .006, .002, 1), 'amber', at(2.36 + .401, .36, .055), R=F); add(rail([at(2.02, .60, .56), at(2.02, .60, .86)], .16, .16, .02, 0), 'graphite')
+    add(lathe([(0, 0), (.10, 0), (.10, .05), (.085, .065), (.085, .11), (.05, .12), (0, .12)], 32, .006), 'brass', at(2.34, .95, .30)); m.pipe([at(2.34, 1.05, .30), at(2.34, 1.32, .30), at(1.95, 1.62, .52)], .028, 'copper', .12, 1) if False else add(tube([at(2.34, 1.05, .30), at(2.34, 1.30, .30), at(1.80, 1.62, .62)], .028, 12, .14), 'copper')
+# the second set, deep in the hull, has legs of its own
+for dz in (-1.72, 1.72): add(prism([(-.42, 0), (.42, 0), (.20, 2.55), (-.20, 2.55)], .30, .02, 2), 'dark', (4.9, BY, 10.4 + dz), k=.2)
 r.lamps([(-1, 2.0), (-1, 5.4), (-1, 9.0), (1, 12.3)]); m.mark('spot_key', (.3, 4.3, 5.2), euler(rotm(0, 0, 0)), energy=0) if False else None
 def aim(name, at, to, **k):
     d = unit(np.asarray(to, float) - at); m.mark(name, at, (math.degrees(math.asin(d[1])), math.degrees(math.atan2(-d[0], -d[2])), 0), **k)

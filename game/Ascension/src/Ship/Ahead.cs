@@ -5,11 +5,11 @@ namespace Ascension;
 /// <summary>
 /// Gets the ship ready in its first dark second, so that nothing stutters later when it is met for the first time.
 /// It reads the sounds from disk on the engine's loading threads, makes the endless copies of the room tones,
-/// and draws every stop once into a small hidden picture, so the graphics card has already built all it needs before a door opens on it.
+/// and wakes every stop once in a small hidden picture, so the graphics card and the physics have already built all they need before a door opens on it.
 /// </summary>
 public partial class Ahead : Node
 {
-    readonly Queue<string> _todo = new(), _tones = new(["bed_spine", "bed_flank", "bed_core", "bed_grove_empty", "bed_bridge"]); readonly List<string> _now = new(); readonly Queue<ArkModule> _stops = new(); readonly List<(ArkModule M, bool Was)> _shown = new(); SubViewport? _view; int _wait = 1;
+    readonly Queue<string> _todo = new(), _tones = new(["bed_spine", "bed_flank", "bed_core", "bed_grove_empty", "bed_bridge"]); readonly List<string> _now = new(); readonly Queue<ArkModule> _stops = new(); readonly List<ArkModule> _shown = new(); SubViewport? _view; int _wait = 1;
 
     public override void _Ready()
     {
@@ -33,9 +33,10 @@ public partial class Ahead : Node
     }
     void Draw()
     {
-        if (_view == null) return; foreach (var (m, was) in _shown) if (IsInstanceValid(m)) { m.Visible = was; foreach (var p in m.GetChildren()) if (p is ReflectionProbe r) r.Visible = true; } _shown.Clear();
-        if (_wait-- > 0) return; if (_stops.Count == 0) { _view.QueueFree(); _view = null; return; }
-        for (int i = 0; i < 5 && _stops.TryDequeue(out var m); i++) { if (m.Visible) { i--; continue; } _shown.Add((m, false)); foreach (var p in m.GetChildren()) if (p is ReflectionProbe r) r.Visible = false; m.Visible = true; }        // a probe is taken once, and must not be taken now
+        // each group stays awake for three frames: it is drawn, its own clockwork runs once, and its walls are handed to the physics
+        if (_view == null || _wait-- > 0) return; foreach (var m in _shown) if (IsInstanceValid(m)) { if (Ark.I?.Drawn.Contains(m.Name.ToString()) != true) m.SetNear(false, false); foreach (var p in m.GetChildren()) if (p is ReflectionProbe r) r.Visible = true; } _shown.Clear();
+        if (_stops.Count == 0) { _view.QueueFree(); _view = null; return; } _wait = 2;
+        while (_shown.Count < 6 && _stops.TryDequeue(out var m)) { if (m.Visible) continue; foreach (var p in m.GetChildren()) if (p is ReflectionProbe r) r.Visible = false; m.SetNear(false, true); _shown.Add(m); }        // a probe is taken once, and must not be taken now
     }
     void Read()
     {

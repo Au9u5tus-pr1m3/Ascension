@@ -19,19 +19,19 @@ public static class SiteMaker
         for (int i = 0; i < n; i++)
         {
             var (spot, ground) = places[i]; var t = d.Terrain(ground); bool alive = !dead.Contains(i);
-            var s = new SiteState { Id = id(), World = world.Index, Terrain = t.Id, Lat = Math.Round(spot.Lat + r.Range(-0.6, 0.6), 1), Lon = Math.Round(spot.Lon + r.Range(-0.6, 0.6), 1) };
+            var s = new SiteState { Id = id(), World = world.Index, Terrain = t.Id, Lat = Math.Round(spot.Lat + r.Range(-0.6, 0.6), 1), Lon = Math.Round(spot.Lon + r.Range(-0.6, 0.6), 1) }; s.Seed = Rng.Mix(seed * 131UL + (ulong)s.Id, t.Id);
             var truths = d.Truths.Where(x => x.Value.Alive == alive && (x.Value.Brings == null || world.Index < 2)).ToList();
             s.Truth = Weighted(truths.Select(x => (x.Key, x.Value.Weight)), r); var truth = d.Truths[s.Truth];
             var fits = kinds.Where(k => t.Forms.Contains(k.Form)).ToList(); if (fits.Count == 0) fits = kinds;
             int least = fits.Min(k => used[k.Id]); var kind = r.Pick(fits.Where(k => used[k.Id] == least).ToList()); if (alive) used[kind.Id]++;
             s.Kind = kind.Id;
             AddHazards(s, t, truth, d, r);
-            int finds = r.Int(truth.Finds[0], truth.Finds[1] + 1); bool met = false;
+            int finds = r.Int(truth.Finds[0], truth.Finds[1] + 1); bool met = false; if (alive) finds++;
             for (int f = 0; f < finds; f++)
             {
                 double u = r.Unit(); var nature = u < truth.Mix[0] ? Nature.Useful : u < truth.Mix[0] + truth.Mix[1] ? Nature.Inert : Nature.Danger;
                 if (alive && f == 2 && !met) nature = Nature.Useful;
-                s.Finds.Add(MakeFind(s, t, kind, nature, f, !met, d, r)); if (nature == Nature.Useful) met = true;
+                s.Finds.Add(MakeFind(s, t, kind, nature, f, !met, d, r)); s.Finds[^1].Id = s.Id * 100 + f; if (nature == Nature.Useful) met = true;
             }
             sites.Add(s);
         }
@@ -59,7 +59,9 @@ public static class SiteMaker
     static void AddHazards(SiteState s, TerrainDef t, TruthDef truth, SurveyData d, Rng r)
     {
         var picked = new List<Hazard>(); if (truth.Brings is { } b) picked.Add(b);
-        foreach (var (h, w) in t.Hazards.OrderByDescending(x => x.Value * r.Range(0.7, 1.3))) if (!picked.Contains(h) && picked.Count < 4 && (picked.Count < 2 || r.Chance(w * 0.62))) picked.Add(h);
+        // only a place on a storm's way has storms to fear
+        bool stormy = s.World < d.Storms.Count && d.Storms[s.World].Any(x => Math.Abs(x.Lat - s.Lat) < x.Reach);
+        foreach (var (h, w) in t.Hazards.OrderByDescending(x => x.Value * r.Range(0.7, 1.3))) if ((h != Hazard.Storm || stormy) && !picked.Contains(h) && picked.Count < 4 && (picked.Count < 2 || r.Chance(w * 0.62))) picked.Add(h);
         foreach (var h in picked) { var hd = d.Hazards[h]; s.Hazards.Add(new HazardState { Kind = h, Strength = r.Range(0.65, 1.35), Period = hd.Period is { } p ? r.Range(p[0], p[1]) : 0, Offset = r.Unit() }); }
     }
 

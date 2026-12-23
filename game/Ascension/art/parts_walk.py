@@ -8,10 +8,15 @@ from parts_stacks import _head
 
 class Walk(Mod):
     """A stop in the open. As it is saved, the light of its own lamps is baked into the surfaces, for when it is seen from far away with the real lamps off."""
-    def __init__(s, *a, **k): super().__init__(*a, **k); s.dots = []
+    def __init__(s, *a, **k): super().__init__(*a, **k); s.dots = []; s.either = None
     def _bake(s, parts, rays=28, dist=.75):
+        """A model that is used in two places can have ends made twice: either = (names used in the one, names used in the other). Each is shaded without the other in its way."""
+        if not s.either: return s._shade(parts, rays)
+        A, B = s.either; s._shade({n: v for n, v in parts.items() if n not in B}, rays, 'a'); had = {n: parts[n][3].copy() for n in parts if n not in B}; s._shade({n: v for n, v in parts.items() if n not in A}, rays, 'b')
+        for n, c in had.items(): parts[n][3][:] = c
+    def _shade(s, parts, rays, way=''):
         super()._bake(parts, rays, .9); V, N, T, o = [], [], [], 0; todo = [n for n in parts if not n.endswith('-colonly') and not n.startswith('glow_')]
-        lamps = [(np.array(k['pos']), rotm(*k['rot']) @ np.array([0, -.42, -.9]), .055 * k['props'].get('energy', 1)) for k in s.marks if k['name'].startswith('lamp_')] + s.dots
+        lamps = [(np.array(k['pos']), rotm(*k['rot']) @ np.array([0, -.42, -.9]), .055 * k['props'].get('energy', 1)) for k in s.marks if k['name'].startswith('lamp_')] + [d[:3] for d in s.dots if len(d) < 4 or d[3] == way]
         for n in todo:
             for m, t in parts[n][5]:
                 if not m.startswith(('glass', 'glow')): T.append(parts[n][0][t])
@@ -32,6 +37,8 @@ def heading(a, b):
     a, b = np.asarray(a, float), np.asarray(b, float); return math.degrees(math.atan2(b[0] - a[0], b[2] - a[2]))
 def tread(w, l, t=.036, b=.006, cut=1): return subdivide(rbox(w, t, l, b, 1), cut)
 
+def _p(W, q): q = np.asarray(q, float); return W.p(q) if callable(W.p) else np.asarray(W.p, float) + W.R @ q          # a point, in either kind of frame
+def _d(W, v): return W.R @ np.asarray(v, float)
 # ---------------------------------------------------------------- floor
 def girder(W, sd, L, w, z0=0.0, rows=1.2, kick=True):
     """The box girder along one side of a deck, in lengths with cover plates at the joints."""
@@ -52,20 +59,20 @@ def deck(W, L, w, z0=0.0, edge=True, rows=1.2, under=True, hatch=True):
     if edge: [girder(W, sd, L, w, z0, rows) for sd in (-1, 1)]
 def block_lamp(W, at, yaw, w=.21, h=.062, energy=.9):
     """The lamp of his picture: a small block of light in a dark socket. Faces its own -z, like Mod.lamp, and carries a real lamp in the game."""
-    W.m.lamp(W.p(at), math.degrees(math.atan2(W.R[0, 2], W.R[2, 2])) + yaw, None, energy, w, h)
+    W.m.lamp(_p(W, at), math.degrees(math.atan2(W.R[0, 2], W.R[2, 2])) + yaw, None, energy, w, h)
 def glowblock(W, at, yaw, w=.21, h=.062, power=.045):
     """The same block of light without a real lamp behind it: its light is baked into what stands round it. Faces its own -z."""
     r = rotm(0, yaw, 0); W.add(plate(w + .055, h + .05, .05, .014, .006), 'graphite', np.asarray(at, float) + r @ [0, 0, .020], R=r); W.add(rbox(w + .02, .010, .030, .003, 1), 'gun', np.asarray(at, float) + r @ [0, h / 2 + .012, -.012], R=r); W.add(quad(w, h), 'glow_lamp', np.asarray(at, float) + r @ [0, 0, -.0065], R=r @ rotm(0, 180, 0)); [W.add(rbox(.005, h, .005, .0015, 1), 'dark', np.asarray(at, float) + r @ [x * w / 6, 0, -.009], R=r) for x in (-1, 1)]
-    W.m.dots.append((W.p(np.asarray(at, float) + r @ np.array([0, 0, -.03])), W.d(r @ np.array([0, -.42, -.9])), power))
+    W.m.dots.append((_p(W, np.asarray(at, float) + r @ np.array([0, 0, -.03])), _d(W, r @ np.array([0, -.42, -.9])), power))
 def brick(W, at, yaw=0, w=.23, h=.070, d=.075, power=.050):
     """The lamp on the edge of a deck in his picture: a block of light in an iron frame, lit on all sides. yaw: which way its long side faces."""
-    F_ = Frame(W.m, W.p(at), R=W.R @ rotm(0, yaw, 0)); F_.add(rbox(w + .05, .022, d + .05, .006, 1), 'graphite', (0, .011, 0)); F_.add(rbox(w + .035, .014, d + .035, .005, 1), 'graphite', (0, h + .030, 0)); F_.add(block(w, h, d), 'glow_lamp', (0, .022 + h / 2, 0))
+    F_ = Frame(W.m, _p(W, at), R=W.R @ rotm(0, yaw, 0)); F_.add(rbox(w + .05, .022, d + .05, .006, 1), 'graphite', (0, .011, 0)); F_.add(rbox(w + .035, .014, d + .035, .005, 1), 'graphite', (0, h + .030, 0)); F_.add(block(w, h, d), 'glow_lamp', (0, .022 + h / 2, 0))
     for x in (-w / 2, -w / 6, w / 6, w / 2): [F_.add(rbox(.009, h + .01, .009, .002, 1), 'graphite', (x, .022 + h / 2, z)) for z in (-d / 2, d / 2)]
     for sd in (-1, 1): F_.add(_head(.008), 'steel', (sd * (w / 2 + .012), .022, 0))
     for v in ((0, .15, 1), (0, .15, -1), (1, .15, 0), (-1, .15, 0)): W.m.dots.append((F_.p(np.array([0, .03 + h / 2, 0]) + np.array(v) * [w / 2 + .02, 0, d / 2 + .02]), F_.d(np.array(v, float)), power * (.5 if abs(v[2]) else .25)))
 def ember(W, at, yaw=0, w=.13, h=.045, power=.012, R=None):
     """A small light that only glows."""
-    r = rotm(0, yaw, 0) if R is None else R; W.add(rbox(w + .035, h + .03, .034, .007, 1), 'graphite', at, R=r); q = np.asarray(at, float) + r @ [0, 0, .0185]; W.add(quad(w, h), 'glow_amber', q, R=r); W.m.dots.append((W.p(q), W.d(r @ np.array([0, -.3, 1.])), power))
+    r = rotm(0, yaw, 0) if R is None else R; W.add(rbox(w + .035, h + .03, .034, .007, 1), 'graphite', at, R=r); q = np.asarray(at, float) + r @ [0, 0, .0185]; W.add(quad(w, h), 'glow_amber', q, R=r); W.m.dots.append((_p(W, q), _d(W, r @ np.array([0, -.3, 1.])), power))
 
 # ---------------------------------------------------------------- rails
 def handrail(W, P, r=.043, step=.62, mat='brass'):
@@ -122,7 +129,7 @@ def steps(W, n, rise=1 / 6, run=.30, w=2.1, lamps=2, side=-1, first=1, real=()):
     for i in range(n - 1):                                  # treads
         y, z = -(i + 1) * rise, i * run; W.add(tread(w - .012, run + .022, .034, .006), 'deck_rib', (0, y - .017, z + run / 2)); W.add(rbox(w - .02, .030, .034, .007, 1), 'gun', (0, y - .012, z + run - .004)); [W.add(_head(.009), 'steel', (x * w / 2 * .93, y, z + run - .06)) for x in (-1, -.34, .34, 1)]
     for i in range(n):                                      # risers, closed
-        y, z = -i * rise, i * run - .012; W.add(subdivide(rbox(w - .012, rise - .040, .014, .003, 1), 1), 'deck_rib', (0, y - rise / 2 - .016, z))
+        y, z = -i * rise, i * run - .012; W.add(subdivide(rbox(w - .006, rise - .022, .014, .003, 1), 1), 'deck_rib', (0, y - rise / 2 - .017, z))
         if (i + first) % lamps == 0: (block_lamp if i in real else glowblock)(W, (side * (w / 2 - .20), y - rise / 2 - .010, z + .034), 180, .20, .062)
     a = np.array([0, .02, -.02]); b = np.array([0, yb + .02, Lz + .02]); d = unit(b - a); ang = math.degrees(math.atan2(-(b - a)[1], (b - a)[2]))
     for sd in (-1, 1):                                      # strings and skirts

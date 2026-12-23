@@ -1,7 +1,7 @@
 """
 The bedding in Noah's room, dropped and settled by Blender's cloth solver, then kept in cabin_cloth.npz for mod_cabin.py.
 Bed space: x across, y from head (-) to foot (+), z up from the floor; written out as the ship's x, y up, z.
-Run: bl.sh cabin_drape.py [name ...]    names: pillows, blanket
+Run: bl.sh cabin_drape.py [name ...]    names: pillows, linen, wool
 """
 import bpy, numpy as np, math, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, 'cabin_cloth.npz'); W, L, TOP, RAIL = 1.485, 2.175, .530, .345
@@ -53,22 +53,30 @@ def pillows():
 
 def frame(): 
     m = hard(box('mat', -W / 2, W / 2, -L / 2, L / 2, .25, TOP, .075), .005, 60); [hard(box(f'r{i}', *b, .012), .004, 40) for i, b in enumerate(((-W / 2 - .092, -W / 2 - .018, -L / 2, L / 2 + .09, .10, RAIL), (W / 2 + .018, W / 2 + .092, -L / 2, L / 2 + .09, .10, RAIL), (-W / 2 - .09, W / 2 + .09, L / 2 + .012, L / 2 + .092, .10, RAIL)))]; return m
-def blanket():
-    d = np.load(OUT); r = np.random.default_rng(7)
-    def pil():
-        for n in ('pillow1', 'pillow2'): V, T = d[n + '_V'], d[n + '_T']; hard(obj(n, np.stack([V[:, 0], V[:, 2], V[:, 1]], 1), T[:, ::-1]), .004, 30)
+def pil():
+    d = np.load(OUT)
+    for n in ('pillow1', 'pillow2'): V, T = d[n + '_V'], d[n + '_T']; hard(obj(n, np.stack([V[:, 0], V[:, 2], V[:, 1]], 1), T[:, ::-1]), .004, 60)
+def finish(n, V, T, U, t):
+    N = normals(V, T); T = T if N[:, 2].mean() > 0 else T[:, ::-1]; V, T, U = solid(V, T, U, t); vv, tt, uu = out(V, T, U); save(**{n + '_V': vv, n + '_T': tt, n + '_U': uu}); print(n, len(tt), V.min(0).round(3), V.max(0).round(3), flush=True)
+def linen():
+    r = np.random.default_rng(7)
     # linen: lies from under the pillows to the foot, its top turned back over the wool
     s = clear(); frame(); pil(); wd, ln = W + .50, 1.62; nx, ny = 92, 76
     def f(u, v): x = (u - .5) * wd; y = L / 2 + .02 - v * ln; z = TOP + .05 + .02 * np.sin(u * 9) * np.sin(v * 7) + .01 * r.random(u.shape) + np.clip(np.abs(x) - W / 2, 0, 1) * -.2; return np.stack([x, y, z], -1)
     P, F, u, v = sheet(nx, ny, f); o = obj('linen', P, F); m = cloth(o, .22, 12, .25, 4, .005, False, 6); V = run(s, 46, o); T = quads(F); U = np.stack([u * wd, v * ln], 1); V = smooth(V, T, 1, .35); lin = (V, T, U)
-    # wool: heavier, thrown over the lower two thirds, slipping off towards the room, its top edge folded back
-    s = clear(); frame(); pil(); q = obj('linen', V, F); hard(q, .006, 60); wd, ln, back = W + .62, 1.74, .30; nx, ny = 100, 92
+    save(raw_V=V, raw_F=np.array(F)); finish('sheet', V, T, U, .004)
+def wool():
+    """Heavier: thrown over the lower two thirds, slipping off towards the room, its top edge folded back."""
+    d = np.load(OUT); r = np.random.default_rng(7); s = clear(); frame(); pil(); q = obj('linen', d['raw_V'], d['raw_F']); hard(q, .006, 60); wd, ln, back = W + .62, 1.74, .30; nx, ny = 80, 70
     def g(u, v):
         x = (u - .5) * wd + .05 + .05 * (v - .5); w = v * ln; flat = ln - back; y = np.where(w < flat, L / 2 + .20 - w, L / 2 + .20 - flat + (w - flat)); up = np.where(w < flat, 0, .030 + .012 * np.clip((w - flat) / .05, 0, 1)); th = .10 * (u - .5); return np.stack([x + th * (y - .2) * .8, y + th * x * .3, TOP + .065 + up + .016 * np.sin(u * 7 + v * 3) * np.sin(v * 6) + .02 * np.exp(-((u - .32 - .22 * v) / .035) ** 2) + .03 * np.exp(-((u - .62 + .15 * v) / .045) ** 2) + .006 * r.random(u.shape)], -1)
-    P, F, u, v = sheet(nx, ny, g); o = obj('wool', P, F); m = cloth(o, .55, 14, 2.2, 6, .008, True, 7); V2 = run(s, 58, o); T2 = quads(F); U2 = np.stack([u * wd, v * ln], 1); V2 = smooth(V2, T2, 2, .4)
-    for n, (V, T, U), t in (('sheet', lin, .004), ('blanket', (V2, T2, U2), .013)):
-        N = normals(V, T); T = T if N[:, 2].mean() > 0 else T[:, ::-1]; V, T, U = solid(V, T, U, t); vv, tt, uu = out(V, T, U); save(**{n + '_V': vv, n + '_T': tt, n + '_U': uu}); print(n, len(tt), V.min(0).round(3), V.max(0).round(3), flush=True)
+    P, F, u, v = sheet(nx, ny, g); o = obj('wool', P, F); m = cloth(o, .55, 14, 2.2, 6, .009, True, 5); t0 = time.time(); V = run(s, 44, o, lambda f: print(f, f'{time.time() - t0:.0f}s', flush=True) if f % 10 == 0 else None); T = quads(F); U = np.stack([u * wd, v * ln], 1); V = smooth(V, T, 1, .4); V, T, U = finer(V, nx, ny, U); finish('blanket', V, T, U, .013)
+def finer(V, nx, ny, U):
+    """Twice as many points, on smooth curves through the old ones."""
+    def up(A, ax):
+        A = np.moveaxis(A, ax, 0); n = len(A); a = np.concatenate([2 * A[:1] - A[1:2], A, 2 * A[-1:] - A[-2:-1]]); mid = (-a[:n - 1] + 9 * a[1:n] + 9 * a[2:n + 1] - a[3:n + 2]) / 16; out = np.empty((2 * n - 1,) + A.shape[1:]); out[::2] = A; out[1::2] = mid; return np.moveaxis(out, 0, ax)
+    G = up(up(V.reshape(ny, nx, 3), 0), 1); H = up(up(U.reshape(ny, nx, 2), 0), 1); ny2, nx2 = G.shape[:2]; F = [(j * nx2 + i, j * nx2 + i + 1, (j + 1) * nx2 + i + 1, (j + 1) * nx2 + i) for j in range(ny2 - 1) for i in range(nx2 - 1)]; T = quads(F); return smooth(G.reshape(-1, 3), T, 1, .3), T, H.reshape(-1, 2)
 
 if __name__ == '__main__':
-    t = time.time(); J = dict(pillows=pillows, blanket=blanket)
+    t = time.time(); J = dict(pillows=pillows, linen=linen, wool=wool)
     for n in [a for a in sys.argv[1:] if a in J] or J: J[n](); print(n, f'{time.time() - t:.0f}s', flush=True)

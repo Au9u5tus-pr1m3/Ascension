@@ -21,6 +21,6 @@ Decided by Praj, 16 Dec 2026: **sleep is only a way to wait or skip time.** It i
 - **SLP-01** The player can sleep in their quarters to skip in-world time. They choose how long, or "until the next thing that needs me" (an arrival, a team report, research finishing). **Sleeps are long: years, and sometimes hundreds of years.** (This replaces the earlier "a couple of hours".)
 - **SLP-02** While asleep, in-world time runs very fast and a bar shows the years passing. Everything continues: travel, gate countdowns, teams on a planet, research, detection.
 - **SLP-03** **The player is always woken for anything important.** Every alert in `../ui_ux.md` (UI-20) wakes them, at once, at 1x speed.
-- **SLP-04** There is no tiredness, no sleep meter and no cost for never sleeping. Fast-forward (SPC-30) remains available everywhere; sleep is the in-world version of it.
-- **SLP-05** Sleep can be started without walking to the quarters, from the space view or the bridge (`../ui_ux.md`, UI-03).
+- **SLP-04** There is no tiredness, no sleep meter and no cost for never sleeping. **On a voyage, sleep is the only way to hurry time** (Praj, 23 Dec 2026): the rest of the leg goes by in about fifteen seconds, and he is woken just before braking.
+- **SLP-05** He sleeps in his own bed, and is seen lying down, sleeping and getting up. The days pass on a thin line low in the picture, and the sky turns in his windows. He can wake early with the same key.
 - **SLP-06** While asleep, the player may see a returning memory of Earth before the Upload (decided by Praj, 16 Dec 2026; STO-05 in `opening_story_and_crew.md`). Otherwise: a simple, calm sleep view with the time bar. A memory never delays waking for an alert (SLP-03).

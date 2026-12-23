@@ -2,7 +2,7 @@
 from parts_bow import *
 from parts_bow import _head, _scr
 import sys
-which = sys.argv[1:] or ['node', 'hull_bridge', 'core_bridge', 'approach']
+which = sys.argv[1:] or ['node', 'approach']          # hull_bridge and core_bridge are built by mod_crossings.py now
 Y = np.array([0, 1., 0])
 
 def node():
@@ -58,7 +58,14 @@ def node():
         m.solid(rbox(1.5, 3, .2, 0), put((0, 1.5, 1.95)), R=R)
         s_ = m.parts.pop('walls-colonly'); b_ = s_.by['black'].pop(); m.parts['walls-colonly'] = s_; m.parts.setdefault(f'stop_{n}-colonly', Part()).by.setdefault('black', []).append(b_)
     m.solid(Piece([(-2, 0, -2), (2, 0, -2), (2, 0, 2), (-2, 0, 2)], [(0, 1, 2), (0, 2, 3), (0, 2, 1), (0, 3, 2)]))
-    m.add(plate(4.16, 4.16, .08, .1, .01), 'black', (0, 3.08, 0), rot=(90, 0, 0)); m.add(rbox(4.16, .1, 4.16, .01, 1), 'black', (0, -.6, 0)); m.mark('spot_up', (0, H - .10, 0), (-90, 0, 0), energy=2.4, range=4, angle=62, color='#ffe4c4'); m.mark('probe_a', (0, 1.4, 0), size=[4.4, 3.4, 4.4]); fine(hush(indoors(m), lambda c, d: (math.hypot(c[0], c[2]) > 1.60 and c[1] > .92) or c[1] > 2.3 or c[1] < -.01)).save()          # niches and dome: lit from inside, no shadows needed
+    m.add(plate(4.16, 4.16, .08, .1, .01), 'dark', (0, 3.08, 0), rot=(90, 0, 0)); m.add(rbox(4.16, .1, 4.16, .01, 1), 'black', (0, -.6, 0));
+    # ---- the hull round it: a sole plate under the whole floor, and walls behind the machines with ribs on them, open only where the ways go through
+    m.add(plate(4.10, 4.10, .036, .02, .006), 'deck_rib', (0, -.076, 0), rot=(-90, 0, 0), rnd=.3)
+    for k in range(4):
+        R = rotm(0, k * 90, 0); put = lambda v: R @ np.asarray(v, float)
+        for s in (-1, 1): m.add(plate(1.27, 3.62, .030, .02, .006), 'dark', put((s * 1.455, 1.24, 2.052)), R=R, rnd=.4); [m.add(rbox(.05, 3.5, .06, .008, 1), 'graphite', put((s * x, 1.24, 2.02)), R=R, rnd=.5) for x in (1.36, 1.80)]; m.add(rbox(.10, 2.9, .10, .012), 'graphite', put((s * .905, 1.36, 1.405)), R=R, rnd=.5)
+        m.add(plate(1.72, .90, .030, .02, .006), 'dark', put((0, 2.63, 2.052)), R=R, rnd=.4)
+    m.mark('spot_up', (0, H - .10, 0), (-90, 0, 0), energy=2.4, range=4, angle=62, color='#ffe4c4'); m.mark('probe_a', (0, 1.4, 0), size=[4.4, 3.4, 4.4]); fine(hush(indoors(m), lambda c, d: (math.hypot(c[0], c[2]) > 1.60 and c[1] > .92) or c[1] > 2.3 or c[1] < -.01)).save()          # niches and dome: lit from inside, no shadows needed
 
 def ell(th, a=1.45, b=1.63, y0=1.05): t = math.radians(th); return np.array([a * math.cos(t), y0 + b * math.sin(t)])
 def hull_bridge():

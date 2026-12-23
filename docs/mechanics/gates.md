@@ -13,6 +13,11 @@ The numbers behind these rules (the pi digits, the full schedule, distances and 
 - **GAT-09 The start.** The game begins at the Waking, about the year 202,060 (TIM-06). Gates 0 to 3 are already lost. **Gates 4, 5 and 6 are open, with 3, 43 and 163 years left.** A test builds the schedule from the digits of pi and checks it against the table in the lore file for the first 20 gates.
 - **GAT-05** Each gate leads to exactly one destination system, fixed by the game seed. **Gate 4 always leads to the guided first run**: a world with life and no civilisation (RUN-20). Gate 5 is the first that can hold a civilisation.
 
+## Going through, as it is seen from the bridge
+Decided by Praj, 23 Dec 2026: he asked for the feeling of a jump in Star Wars, and for the new system to be impossible to miss. The look is our own.
+- **GAT-23** One unbroken shot of about 46 seconds: nine to the lip of the ring, two while the stars stretch into lines, sixteen in the tunnel, whose colour goes from home's blue to the far star's own, then a hard stop.
+- **GAT-24** The new world hangs whole and dead ahead with its star beside it, and the ship glides in. The star's name and distance from the Sun are written on the glass, then each world is named as it is seen.
+
 ## Warnings
 - **GAT-10** Warnings come in order: early, urgent, closed. Start at 25% and 5% of the window remaining (config).
 - **GAT-11** If the fleet is on the far side when the window ends: a final warning, then a forced recall. Accepting brings the fleet home with what it has. Refusing loses the fleet.
