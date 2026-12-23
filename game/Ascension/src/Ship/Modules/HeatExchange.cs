@@ -27,7 +27,7 @@ public partial class HeatExchange : ArkModule
     public float Valve(int i) => i >= 1 && i <= Valves ? _open[i - 1] : 0;
     /// <summary>Gauge beside valve i, 0 to 1.2. The amber marks start at 0.72 of the dial, which is level 0.85.</summary>
     public void SetHeat(int i, float level) { if (i >= 1 && i <= Valves) _heat[i - 1] = Mathf.Clamp(level, 0, 1.2f); }
-    /// <summary>How hot a duct looks, 1 to 6: 0 cold copper, 1 glowing, 1.5 bright.</summary>
+    /// <summary>How hot a duct looks, 1 to 6: 0 cold copper, 0.15 a dull glow, 0.6 red hot, 1.5 blinding.</summary>
     public void SetDuct(int i, float glow) { if (i >= 1 && i <= Ducts) _duct[i - 1] = Mathf.Clamp(glow, 0, 2f); }
     /// <summary>The wheel itself, for turning by hand, and where the hand goes.</summary>
     public Node3D? Wheel(int i) => i >= 1 && i <= Valves ? _wheel[i - 1] : null;
@@ -47,7 +47,7 @@ public partial class HeatExchange : ArkModule
     public override void _Process(double delta)
     {
         float d = Mathf.Min((float)delta, 0.1f); _t += d; if (_drum != null) _drum.RotateY(d * 0.16f);
-        if (!Held) for (int i = 0; i < Ducts; i++) _duct[i] = i == 0 ? 0.10f + 0.05f * Mathf.Sin(_t * 0.4f) : 0;
+        if (!Held) for (int i = 0; i < Ducts; i++) _duct[i] = i == 0 ? 0.022f + 0.012f * Mathf.Sin(_t * 0.4f) : 0;
         Pose(d);
     }
     void Pose(float d)

@@ -52,7 +52,7 @@ public partial class Carrier : Node3D
 public partial class CrawlerLife : Node3D
 {
     public static CrawlerLife? I { get; private set; }
-    public int Robots = 30, Carriers = 6;
+    public int Robots = 38, Carriers = 6;
     /// <summary>Average cost over the last sixty frames, in milliseconds.</summary>
     public double Cost { get; private set; }
     /// <summary>Robots drawn and moving now.</summary>
@@ -172,7 +172,7 @@ public partial class CrawlerLife : Node3D
                 var at = m.GlobalTransform * w.At.Origin; bool perch = w.Name.StartsWith("perch_"); var near = ids.Select(i => _stops[i]).MinBy(s => s.At.DistanceTo(at)); if (near == null || near.At.DistanceTo(at) > 2.4f) continue;
                 float h = (at - near.At).Dot(near.Up); var z = (m.GlobalTransform.Basis * w.At.Basis.Z).Normalized(); var back = near.At - at + near.Up * h;
                 var n = Mathf.Abs(h) < 0.14f || perch ? near.Up : z.Dot(near.At - at) > 0.05f || back.LengthSquared() < 0.01f ? z : back.Normalized();
-                AddSpot(key, near, at, n, !perch, perch); if (!perch) welds++;
+                AddSpot(key, near, at, n, !perch, perch); if (perch) { var q = _spots[^1]; var y = (m.GlobalTransform.Basis * w.At.Basis.Y).Normalized(); q.Normal = y; q.Stand = at; q.Face = -z; } else welds++;
             }
             // more to do: joints low on the walls beside the lanes, and seams on the plates between way points
             foreach (var id in ids)
@@ -193,7 +193,7 @@ public partial class CrawlerLife : Node3D
     void Hire()
     {
         // every stop with work gets someone; long stops get more, the bay most of all
-        var want = new List<string>(); foreach (var (k, ids) in _by) { if (_places[k].Id == "node" || _spots.All(s => s.Place != k)) continue; int n = _places[k].Id == "crawler_bay" ? 4 : Mathf.Clamp(ids.Count / 6, 1, 3); for (int i = 0; i < n; i++) want.Add(k); }
+        var want = new List<string>(); foreach (var (k, ids) in _by) { if (_places[k].Id == "node" || _spots.All(s => s.Place != k)) continue; int n = _places[k].Id switch { "crawler_bay" => 4, "fabrication" or "scrap_recovery" or "mind_archive" or "fibre_arch" or "airlock" or "seed_vault" => 3, "hull_bridge" or "cabin_passage" or "grove" => 1, _ => 2 }; for (int i = 0; i < n; i++) want.Add(k); }
         want = want.OrderBy(_ => _r.Next()).ToList(); if (want.Count > 0)
         {
             var all = new List<string>(); while (all.Count < Robots && all.Count < want.Count * 2) all.AddRange(want); var seen = new Dictionary<string, int>();
@@ -215,11 +215,35 @@ public partial class CrawlerLife : Node3D
         }
     }
 
+    // ------------------------------------------------ the crew keeps to the part of the ship Noah is in
+    float _gather, _since = 99; string _was = ""; Vector3 _walk, _lastEyes; bool _had;
+    static int Wanted(string id) => id switch { "crawler_bay" => 5, "fabrication" or "scrap_recovery" or "mind_archive" or "fibre_arch" or "magnetic_spine" or "seed_vault" or "airlock" => 4, "hull_bridge" or "core_bridge" or "cabin_passage" or "grove" or "reactor_shield" => 2, _ => 3 };
+
+    /// <summary>Robots with nothing to do far away are found work in the stops ahead of Noah, before he gets there. Only ever moves one he cannot see, to a place he cannot see.</summary>
+    void Gather(float dt, Vector3? eyes)
+    {
+        if (eyes is { } h) { var v = _had && dt > 0 ? (h - _lastEyes) / dt : Vector3.Zero; v.Y = 0; if (v.Length() > 6) v = Vector3.Zero; _walk = _walk.Lerp(v, 1 - Mathf.Exp(-dt * 6)); _lastEyes = h; _had = true; }
+        if (Ark.I is not { } ark || ark.Here == "" || eyes is not { } e) return; _since += dt; if (ark.Here != _was) { _was = ark.Here; _since = 0; _gather = 0; }
+        if ((_gather -= dt) > 0) return; _gather = 0.5f;
+        var near = new Dictionary<string, int> { [ark.Here] = 0 }; var q = new Queue<string>(); q.Enqueue(ark.Here);
+        while (q.TryDequeue(out var c)) { if (near[c] >= 3) continue; foreach (var n in Ark.Map.First(s => s.Key == c).Next) if (near.TryAdd(n, near[c] + 1)) q.Enqueue(n); }
+        var count = new Dictionary<string, int>(); foreach (var w in _crew) { var k = _stops[w.At].Place; count[k] = count.GetValueOrDefault(k) + 1; }
+        foreach (var (k, depth) in near.OrderBy(x => x.Value))
+        {
+            if (!_by.TryGetValue(k, out var ids) || !_places.TryGetValue(k, out var m) || count.GetValueOrDefault(k) >= Wanted(m.Id) || _spots.All(s => s.Place != k)) continue;
+            // somebody idle and out of sight, from the far end of the ship first
+            var w = _crew.Where(x => x.Body.Detail == 2 && !_stops[x.At].Hull && (!near.TryGetValue(_stops[x.At].Place, out var d) || count.GetValueOrDefault(_stops[x.At].Place) > Wanted(_places[_stops[x.At].Place].Id))).OrderByDescending(x => x.Body.Spot.DistanceTo(e)).FirstOrDefault(); if (w == null) return;
+            var free = ids.Where(i => !_stops[i].Hull && (!m.Visible || _stops[i].At.DistanceTo(e) > 21f) && _crew.All(o => o == w || o.Body.Spot.DistanceTo(_stops[i].At) > 1.1f)).ToList(); if (free.Count == 0) continue;
+            var s = _stops[free[_r.Next(free.Count)]]; count[_stops[w.At].Place]--; count[k] = count.GetValueOrDefault(k) + 1;
+            if (w.Spot != null) { w.Spot.Taken = null; w.Spot = null; } w.Body.Stand(); w.At = s.Id; w.Home = k; w.Phase = 0; w.Wait = (float)_r.NextDouble() * 1.5f; w.Body.Stance = s.Kind == Kind.Floor ? 0.70f : 0.86f; w.Body.Place(s.At, s.Up, s.Next.Count > 0 ? _stops[s.Next[0]].At - s.At : s.Out);
+        }
+    }
+
     Vector3? Eyes() => Noah.I != null && IsInstanceValid(Noah.I) ? Noah.I.GlobalPosition + new Vector3(0, 1.62f, 0) : GetViewport()?.GetCamera3D()?.GlobalPosition;
 
     public override void _Process(double delta)
     {
-        ulong t0 = Time.GetTicksUsec(); float dt = (float)delta; _beat += dt; var eyes = Eyes(); int awake = 0;
+        ulong t0 = Time.GetTicksUsec(); float dt = (float)delta; _beat += dt; var eyes = Eyes(); int awake = 0; Gather(dt, eyes);
         foreach (var w in _crew)
         {
             var b = w.Body; bool vis = !_places.TryGetValue(_stops[w.At].Place, out var m) || m.Visible; float d = eyes is { } e ? e.DistanceTo(b.Spot) : 0; int detail = !vis || d > 26 ? 2 : d > 9.5f ? 1 : 0;
@@ -257,19 +281,26 @@ public partial class CrawlerLife : Node3D
             if (b.Hold) { w.Held += dt; if (w.Held > 2.2f) { b.Hold = false; if (w.Held > 5) w.Held = 0; } } else w.Held = 0;
         }
         var aside = Vector3.Zero;
-        if (eyes is { } e && s.Kind == Kind.Floor && !s.Hull)
+        // judged by where it stands now, not by where it is going: one leaving for the wall must clear his way too
+        if (eyes is { } e && b.Upward.Y > 0.7f && Mathf.Abs(e.Y - 1.62f - b.Spot.Y) < 0.4f)
         {
-            var flat = b.Spot - e; flat.Y = 0; float near = flat.Length();
-            if (near < 1.6f) { float k = Mathf.Clamp((1.6f - near) / 0.7f, 0, 1); aside = s.Out * 0.20f * k + (near > 0.05f ? flat / near * 0.10f * k : Vector3.Zero); if (near < 0.75f) b.Hold = true; }
+            // clear the line he is walking along: at once when he is coming this way, politely when he only stands near
+            var flat = b.Spot - e; flat.Y = 0; float near = flat.Length(), pace = _walk.Length(); var way = pace > 0.25f ? _walk / pace : near > 0.05f ? flat / near : s.Out; float ahead = flat.Dot(way), coming = pace > 0.25f && ahead > -0.5f ? 1 : 0, start = Mathf.Lerp(1.6f, 3.2f, coming), full = Mathf.Lerp(0.9f, 1.9f, coming);
+            if (near < start)
+            {
+                var across = way.Cross(Vector3.Up).Normalized(); float lat = flat.Dot(across); var side = Mathf.Abs(lat) > 0.10f ? across * Mathf.Sign(lat) : across * (s.Out.Dot(across) >= 0 ? 1 : -1); float k = Mathf.Clamp((start - near) / (start - full), 0, 1);
+                aside = side * Mathf.Clamp(0.74f - Mathf.Abs(lat), 0, 0.52f) * k; b.AsideSpeed = Mathf.Lerp(0.42f, 0.95f, coming * k); if (near < 1.25f && ahead > -0.2f) b.Hold = true;
+            }
+            else b.AsideSpeed = 0.42f;
         }
         else if (eyes is { } e2 && !b.Arrived && e2.DistanceTo(b.Spot) < 1.0f) b.Hold = true;
         // shoulder room between robots on the same surface
         foreach (var o in _crew)
         {
-            if (o == w || o.Body.Detail == 2) continue; var v = b.Spot - o.Body.Spot; float gap = v.Length(); if (gap > 0.86f || gap < 0.02f || o.Body.Upward.Dot(b.Upward) < 0.7f) continue;
+            if (o == w || o.Body.Detail == 2) continue; var v = b.Spot - o.Body.Standing; float gap = v.Length(); if (gap > 0.86f || gap < 0.02f || o.Body.Upward.Dot(b.Upward) < 0.7f) continue;
             if (!b.Arrived || o.Body.Arrived) aside += v / gap * (0.86f - gap) * 0.55f;
         }
-        b.Aside = aside.LimitLength(0.32f);
+        b.Aside = aside.LimitLength(0.55f);
     }
 
     // ------------------------------------------------ jobs
@@ -281,7 +312,7 @@ public partial class CrawlerLife : Node3D
             case 0: Choose(w); break;
             case 1:     // at the spot
                 if (w.Spot is not { } s) { w.Phase = 0; break; }
-                if (s.Perch) { b.Sleep(); w.Wait = 14 + (float)_r.NextDouble() * 30; w.Phase = 2; w.Sleepy = 0; break; }
+                if (s.Perch) { b.Face(s.Face); b.Sleep(); w.Wait = 14 + (float)_r.NextDouble() * 30; w.Phase = 2; w.Sleepy = 0; break; }
                 float secs = w.Do switch { Crawler.Mode.Weld => 7 + (float)_r.NextDouble() * 6, Crawler.Mode.Drill => 3.5f + (float)_r.NextDouble() * 2, _ => 4 + (float)_r.NextDouble() * 4 };
                 var along = s.Normal.Cross(_stops[s.Stop].Up); if (along.LengthSquared() < 0.05f) along = b.Facing.Cross(b.Upward);
                 b.Work(w.Do, s.At, s.Normal, along, secs); w.Wait = 0.8f + (float)_r.NextDouble() * 1.6f; w.Phase = 2; break;
@@ -303,7 +334,7 @@ public partial class CrawlerLife : Node3D
         var ids = new List<int>(); for (int c = best.Stop; c != w.At; c = far[c].From) ids.Add(c); ids.Reverse(); var t = new Track(); t.Add(w.Body.Spot, w.Body.Upward); int prev = w.At;
         foreach (var id in ids) { Lay(t, _stops[prev], _stops[id]); prev = id; }
         // the last step is on the surface as measured, not as marked
-        var up = t.EndNormal; var stand = best.Stand - up * (best.Stand - t.End).Dot(up) * (best.Perch ? 0 : 1); if (t.End.DistanceTo(stand) > 0.03f) t.To(stand, best.Perch ? _stops[best.Stop].Up : up); if (!best.Perch) t.Add(stand + (best.Face - up * best.Face.Dot(up)) * 0.012f, up);
+        var up = t.EndNormal; var stand = best.Stand - up * (best.Stand - t.End).Dot(up) * (best.Perch ? 0 : 1); if (t.End.DistanceTo(stand) > 0.03f) t.To(stand, best.Perch ? best.Normal : up); if (!best.Perch) t.Add(stand + (best.Face - up * best.Face.Dot(up)) * 0.012f, up);
         w.At = best.Stop; w.Phase = 1; w.Wait = 0.35f; w.Body.Walk(t);
     }
 

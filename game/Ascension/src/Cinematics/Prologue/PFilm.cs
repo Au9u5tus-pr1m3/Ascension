@@ -30,7 +30,7 @@ internal sealed partial class ProFilm : CanvasLayer
     {
         Layer = 1; ProcessMode = ProcessModeEnum.Always;
         _black = new ColorRect { Color = Colors.Black }; _black.SetAnchorsPreset(Control.LayoutPreset.FullRect); AddChild(_black);
-        Stage = new SubViewport { OwnWorld3D = true, UseHdr2D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always, HandleInputLocally = false, GuiDisableInput = true, PositionalShadowAtlasSize = Gfx.ShotMode ? 2048 : 6144, PhysicsObjectPicking = false };
+        Stage = new SubViewport { OwnWorld3D = true, UseHdr2D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always, HandleInputLocally = false, GuiDisableInput = true, PositionalShadowAtlasSize = Gfx.ShotMode ? 2048 : 6144, PhysicsObjectPicking = false, MeshLodThreshold = 2f };
         Stage.PositionalShadowAtlasQuad0 = Viewport.PositionalShadowAtlasQuadrantSubdiv.Subdiv1; Stage.PositionalShadowAtlasQuad1 = Viewport.PositionalShadowAtlasQuadrantSubdiv.Subdiv4; Stage.PositionalShadowAtlasQuad2 = Viewport.PositionalShadowAtlasQuadrantSubdiv.Subdiv4; Stage.PositionalShadowAtlasQuad3 = Viewport.PositionalShadowAtlasQuadrantSubdiv.Subdiv16;
         if (Gfx.ShotMode) Stage.ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Fxaa;
         else { Stage.Msaa3D = Gfx.Quality == Gfx.Level.High ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled; Stage.ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Smaa; Stage.Scaling3DMode = Viewport.Scaling3DModeEnum.Fsr; Stage.FsrSharpness = 0.6f; }
@@ -80,7 +80,7 @@ internal sealed partial class ProTitleCard : Control
     public double T; TextureRect? _mark; const float Left = 150, Base = 872;
     public override void _Ready()
     {
-        _mark = new TextureRect { Texture = PKit.Texture("95.png"), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, TextureFilter = TextureFilterEnum.LinearWithMipmaps, Position = new Vector2(1642, 196), Size = new Vector2(262, 262), Material = new ShaderMaterial { Shader = new Shader { Code = "shader_type canvas_item; render_mode unshaded; uniform float a = 1.0; void fragment(){ float i = 1.0 - texture(TEXTURE, UV).r; COLOR = vec4(vec3(0.95,0.97,1.0), a * smoothstep(0.02,0.98,i)); }" } } };
+        _mark = new TextureRect { Texture = PKit.Texture("95.png"), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, TextureFilter = TextureFilterEnum.LinearWithMipmaps, Position = new Vector2(1642, 196), Size = new Vector2(262, 262), Material = new ShaderMaterial { Shader = new Shader { Code = "shader_type canvas_item; render_mode unshaded; uniform float a = 1.0; void fragment(){ float i = 1.0 - texture(TEXTURE, UV).r; COLOR = vec4(vec3(1.0), a * smoothstep(0.02,0.90,i)); }" } } };
         AddChild(_mark);
     }
     static float SS(double a, double b, double x) => Mathf.SmoothStep(0f, 1f, (float)Math.Clamp((x - a) / (b - a), 0, 1));
@@ -92,6 +92,7 @@ internal sealed partial class ProTitleCard : Control
     public override void _Draw()
     {
         double t = T; const float gap = 24;
+        if (Prologue.Waiting) { Cursor(0, gap, Time.GetTicksMsec() / 1000.0); return; }
         float m = SS(3.45, 4.5, t) * (1 - SS(6.1, 7.4, t)); if (m > 0.001f) { const string s = "STUDIO 95"; for (int i = 0; i < s.Length; i++) DrawString(Hud.SansBold, new Vector2(1660 + i * 26.5f, 500), s[i].ToString(), HorizontalAlignment.Left, -1, 22, new Color(0.95f, 0.97f, 1f, m)); }
         if (t >= 8.2 && t < 12.8) { const string s = "EARTH · 2052"; int n = Math.Min(s.Length, 1 + (int)((t - 8.2) / 0.119)); float a = 1 - SS(11.15, 12.08, t); Type(s[..n], Left, Base, 32, gap, a); if (t < 11.3) Cursor(n, gap, n < s.Length ? 0 : t - 9.6); }
         if (t >= 35.2 && t < 36.55) { int n = Math.Clamp(1 + (int)Math.Floor((t - 35.4) / 0.085), 0, 4); Type("2060"[..n], Left, Base, 32, gap, 1); Cursor(n, gap, 0); }

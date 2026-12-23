@@ -22,7 +22,7 @@ public partial class BodyLamp : Node3D
     public override void _Process(double delta)
     {
         if (GetParent() is not Node3D eye) return;
-        var want = eye.GlobalBasis.Orthonormalized().GetRotationQuaternion(); _q = _q == Quaternion.Identity ? want : _q.Slerp(want, 1 - Mathf.Exp(-(float)delta * 7f));
+        var want = eye.GlobalBasis.Orthonormalized().GetRotationQuaternion(); _q = _q == Quaternion.Identity ? want : _q.Normalized().Slerp(want.Normalized(), 1 - Mathf.Exp(-(float)delta * 7f)).Normalized();
         var b = new Basis(_q); GlobalTransform = new Transform3D(b, eye.GlobalPosition + b * new Vector3(0.22f, 0.34f, 0.12f));
         _key.LightEnergy = 1.5f * Level; _near.LightEnergy = 0.18f * Level;
     }

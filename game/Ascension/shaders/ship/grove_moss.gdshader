@@ -2,8 +2,8 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // Moss and its lights. Each tuft waits for its turn (INSTANCE_CUSTOM.x), then swells out of the soil.
 #include "res://shaders/ship/grove_life.gdshaderinc"
-uniform vec3 deep : source_color = vec3(0.035, 0.105, 0.014);
-uniform vec3 light : source_color = vec3(0.36, 0.56, 0.08);
+uniform vec3 deep : source_color = vec3(0.030, 0.100, 0.014);
+uniform vec3 light : source_color = vec3(0.24, 0.44, 0.05);
 uniform vec3 lamp : source_color = vec3(0.92, 0.95, 0.42);
 uniform float grow = 0.0;
 uniform float lamps = 0.0;            // 1 for the stalks with a light in their head
@@ -19,8 +19,8 @@ void vertex() {
 }
 void fragment() {
 	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0); float head = step(0.97, vein) * lamps;
-	vec3 col = mix(deep, light, clamp(t_v * 0.95 + (rnd - 0.5) * 0.45 + young * 0.35, 0.0, 1.0)); col = mix(col, vec3(0.34, 0.20, 0.07), lamps * (1.0 - head) * 0.55);
+	vec3 col = mix(deep, light, clamp(t_v * 0.95 + (rnd - 0.5) * 0.45 + young * 0.12, 0.0, 1.0)); col = mix(col, vec3(0.34, 0.20, 0.07), lamps * (1.0 - head) * 0.55);
 	ALBEDO = mix(col, lamp * 0.5, head); BACKLIGHT = light * vec3(1.3, 1.1, 0.4) * (0.35 + 0.65 * t_v);
-	ROUGHNESS = mix(0.62, 0.30, wet * t_v); SPECULAR = 0.5; AO = mix(0.45, 1.0, clamp(t_v * 1.9, 0.0, 1.0)); AO_LIGHT_AFFECT = 0.6;
+	ROUGHNESS = mix(0.80, 0.52, wet * t_v); SPECULAR = 0.25; AO = mix(0.45, 1.0, clamp(t_v * 1.9, 0.0, 1.0)); AO_LIGHT_AFFECT = 0.6;
 	EMISSION = light * 0.035 * t_v * (0.6 + young) + light * vec3(1.2, 1.0, 0.4) * 0.05 * pow(1.0 - ndv, 3.0) * t_v + lamp * head * (0.15 + 1.7 * pulse);
 }

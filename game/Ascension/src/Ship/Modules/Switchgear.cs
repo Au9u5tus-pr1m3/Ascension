@@ -39,6 +39,7 @@ public partial class Switchgear : ArkModule
         var route = Game.I?.S.Jobs.Power ?? PowerRoute.None;
         for (int i = 1; i <= Breakers; i++) { SetBreaker(i, (int)route == i ? 1 : 0); SetLoad(i, (int)route == i ? 0.72f : 0.06f); }
         SetIsolator(1);
+        if (int.TryParse(Shot.I.Arg("breaker"), out var r) && r is >= 1 and <= Breakers) { SetBreaker(r, 1); SetLoad(r, 0.7f); }   // review pictures: --breaker 2
     }
 
     /// <summary>How far breaker i (1 to 3) is closed, 0 to 1.</summary>

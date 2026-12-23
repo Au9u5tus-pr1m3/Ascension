@@ -8,6 +8,7 @@ uniform vec4 m_worn[16];   // worn colour, worn metal
 uniform vec4 m_more[16];   // worn rough, scale, bump, vary
 uniform vec4 m_pat[16];    // pattern, pattern scale, pattern strength, clear coat
 uniform float dust = 0.0;
+uniform float nicks = 0.0;         // more chips and dings in the paint
 uniform sampler2D tex_masks : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_scratch_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_pattern_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -40,9 +41,9 @@ void fragment() {
 		g += tri_n(tex_pattern_n, lp * mp.y + off, w) * mp.z * 0.6;
 	}
 	float edge = COLOR.g * smoothstep(0.26, 0.56, big.r * 0.55 + fine.r * 0.55);
-	float chip = smoothstep(0.71, 0.76, fine.b * 0.72 + big.b * 0.28) * smoothstep(0.35, 0.75, big.r);
+	float chip = smoothstep(0.71 - nicks, 0.75 - nicks, fine.b * 0.72 + big.b * 0.28) * smoothstep(0.35 - nicks * 2.0, 0.75 - nicks * 2.0, big.r);
 	float sc = smoothstep(0.35, 0.85, fine.g) * ms.y;
-	float wr = clamp((edge + chip * 0.55) * ms.w + sc * 0.34 * max(ms.w, 0.4), 0.0, 1.0);
+	float wr = clamp((edge + chip * (0.55 + nicks * 4.0)) * ms.w + sc * 0.34 * max(ms.w, 0.4), 0.0, 1.0);
 	vec3 col = mb.rgb * (1.0 + (COLOR.b - 0.5) * 2.0 * mm.w + (big.r - 0.5) * 0.16 + (fine.r - 0.5) * 0.10);
 	if (pat == 1) col *= 0.82 + 0.36 * streak;
 	col = mix(col, mw.rgb, wr);

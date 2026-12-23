@@ -95,7 +95,7 @@ public partial class LabWindows : ArkModule
             {
                 var a = _arm[w, q]; if (a is not { Ok: true }) continue;
                 if (!a.Mine && !(w == 0 && InUse)) Idle(a, w * 2 + q, d);
-                float r = 1 - Mathf.Exp(-d * a.Speed); a.At = a.At.Lerp(a.Goal, r); a.Dir = a.Dir.Slerp(a.Want, r).Normalized(); a.Grip = Mathf.Lerp(a.Grip, a.GripWant, 1 - Mathf.Exp(-d * 6)); Pose(a);
+                float r = 1 - Mathf.Exp(-d * a.Speed); a.At = a.At.Lerp(a.Goal, r); a.Dir = (a.Dir.Lerp(a.Want, r) + new Vector3(0, 0, 1e-6f)).Normalized(); a.Grip = Mathf.Lerp(a.Grip, a.GripWant, 1 - Mathf.Exp(-d * 6)); Pose(a);
             }
         }
         foreach (var (g, i) in Parts("glow_lab_").Concat(Parts("glow_port_")).Select((g, i) => (g, i))) PortSide.Level(g, 0.35f + 0.65f * (Mathf.Sin(_t * (0.6f + i * 0.13f) + i * 2.1f) > -0.4f ? 1 : 0.15f));

@@ -57,12 +57,13 @@ public static class Mats
         if (name.StartsWith("scr_"))
         {
             var sc = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ship/screen.gdshader") };
-            sc.SetShaderParameter("kind", name switch { "scr_radar" => 0, "scr_bars" => 1, "scr_wave" => 2, "scr_orbit" => 3, _ => 4 });
+            sc.SetShaderParameter("kind", name switch { "scr_radar" => 0, "scr_bars" => 1, "scr_wave" => 2, "scr_orbit" => 3, "scr_dial" => 5, "scr_key" => 6, "scr_level" => 7, _ => 4 });
             return sc;
         }
         switch (name)
         {
-            case "glass_floor": return Glass(new Color(0.55f, 0.66f, 0.74f), 0.03f, 0.22f, 1.6f);
+            case "glass_floor": return Named("bow_floor");      // the bridge floor: dark glass that mirrors the room (see BowMirror)
+            case "chrome": return Named("bow_chrome");
             case "glass": return Glass(new Color(0.80f, 0.90f, 0.94f), 0.05f, 0.03f);
             case "glass_warm": return Glass(new Color(1f, 0.88f, 0.70f), 0.10f, 0.05f);
             case "glass_frost": return Glass(new Color(0.86f, 0.92f, 0.95f), 0.32f, 0.55f);
@@ -85,6 +86,9 @@ public static class Mats
         if (pat != "") Tex(s, "tex_pattern_n", pat);
         return s;
     }
+
+    /// <summary>A surface with a shader of its own in shaders/ship.</summary>
+    static ShaderMaterial Named(string file) { var s = new ShaderMaterial { Shader = GD.Load<Shader>($"res://shaders/ship/{file}.gdshader") }; Tex(s, "tex_masks", "tex_masks"); return s; }
 
     static void Tex(ShaderMaterial s, string slot, string file)
     {

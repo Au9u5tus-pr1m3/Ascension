@@ -18,7 +18,7 @@ for sd, zs in ((-1, PORT), (1, STAR)):
 SHELL = [[(.52, .0), (.66, .05), (.80, .24), (.855, .44)], [(.862, .456), (.875, .66), (.862, .86)], [(.855, .876), (.80, 1.12), (.655, 1.36), (.56, 1.44)], [(.545, 1.455), (.40, 1.56), (.30, 1.585)]]
 def skin(pts, th=.028): a, b = pts[0], pts[-1]; return [(a[0] - th, a[1] + .003), *pts, (b[0] - th, b[1] - .003)]   # outside and turned-in edges only
 def dome(at, yaw, deep=0, drawer=None, mat='pale'):
-    R = rotm(0, yaw, 0); at = np.asarray(at, float); seg = 64 if not deep else 28; core = [(0, .0), (.48, .0), (.62, .06), (.76, .26), (.815, .5), (.82, .8), (.76, 1.1), (.61, 1.34), (.40, 1.5), (0, 1.54)]
+    R = rotm(0, yaw, 0); at = np.asarray(at, float); seg = 56 if not deep else 24; core = [(0, .0), (.48, .0), (.62, .06), (.76, .26), (.815, .5), (.82, .8), (.76, 1.1), (.61, 1.34), (.40, 1.5), (0, 1.54)]
     if not drawer: m.add(lathe(core, seg, 0), 'dark', at, R=R)
     else:
         m.add(lathe([(0, .0), (.48, .0), (.62, .06), (.76, .26), (.815, .45), (0, .45)], seg, 0), 'dark', at, R=R); m.add(lathe([(0, .868), (.82, .868), (.76, 1.1), (.61, 1.34), (.40, 1.5), (0, 1.54)], seg, 0), 'dark', at, R=R); m.add(lathe([(.82, .45), (.82, .87)], 48, 0, 248), 'dark', at, R=R @ rotm(0, 56, 0))
@@ -105,7 +105,8 @@ r.frames(3.96, 2.08, 15.5); r.overhead(n=7); r.lamps([(-1, 2.15), (1, 3.95), (1,
 # ---- the window
 wp = r.edge(-1, WZ) + [-.16, 1.52, 0]; port(m, wp, X, .29, .95, .55, 'steel', 'graphite', 12); S = np.array([wp[0], wp[1], wp[2]]); mouth(m, wp, X, .95, .8, .29 * 1.55); shaft(m, wp, X, .95, .8, 1.35, 4.75 + wp[0] - .95)
 m.add(holed(octo(1.62, 1.5, .28), circle(.44, 64), .10, .014, 96), 'graphite', wp - X * .10, R=facing(X)); m.add(prism(octo(1.66, .86, .1), .5, .02), 'graphite', wp + [-.32, -1.05 + .36, 0], R=facing(X))
-for a in (45, 135, 225, 315): c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); m.panel(.30, .22, wp + [.002, s * .555, c * .60], R=facing(X) @ rotm(0, 0, 0), t=.02, mat='pale', c=.05, amber=.4 if a == 45 else 0)
+m.add(framed(oct_soft(1.36, 1.24, .30, .03, 96), [(0, 0), (.05, 0), (.05, .022), (.034, .034), (0, .03)], .006), 'steel', wp, R=facing(X)); m.bolts([wp + [.03, y * .60, z * .66] for y, z in ((-.62, -1), (.62, -1), (-.62, 1), (.62, 1), (0, -1.0), (0, 1.0))], X, .016, .011); m.add(rail([wp + [0, -.56, -.34], wp + [.07, -.56, -.34], wp + [.07, -.56, .34], wp + [0, -.56, .34]], .022, .022, .006, .03), 'steel', wear=1); [m.add(rbox(.07, .02, .004, .001, 1), 'amber', wp + [.003, .52, dz], R=facing(X)) for dz in (-.12, 0, .12)]
+for a in (45, 135, 225, 315): c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); m.panel(.24, .17, wp + [.002, s * .555, c * .60], R=facing(X) @ rotm(0, 0, 0), t=.02, mat='pale', c=.05, amber=.4 if a == 45 else 0)
 m.add(prism(octo(1.62, .9, .12), .6, .02), 'dark', wp + [-.38, 1.22, 0], R=facing(X))
 sealwall(m, 1, 0, L, 5.0); sealwall(m, -1, 0, L, 4.8, holes=[(WZ, wp[1], 1.42)]); lid(m, 0, L, 4.25)
 

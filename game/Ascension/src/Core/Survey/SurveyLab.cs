@@ -64,7 +64,7 @@ public sealed partial class SurveyRules
             S.Samples.Remove(s);
             if (s.Nature == Nature.Danger)
             {
-                c.Sealed = true; c.SealedBy = Data.Forms[s.Form].Name; int lost = c.Pieces.Count; c.Pieces.Clear(); S.Samples.RemoveAll(x => x.Cradle == i);
+                c.Sealed = true; c.SealedBy = Data.Forms[s.Form].Name; int lost = c.Pieces.Count; c.Pieces.Clear();
                 Tell("sealed", lost > 0 ? "with life" : ""); return new(true, Nature.Danger, where, s.Done.Contains(s.Tell) ? "The bench had shown it." : $"Nobody ran the test that would have shown it.", null, true);
             }
             if (s.Nature == Nature.Inert) { S.Knowledge += 1; Spend(C.FailedCultureDays); return new(true, Nature.Inert, where, s.Spoiled ? "It was dead before it got there." : "Nothing grew. There was nothing in it to grow."); }

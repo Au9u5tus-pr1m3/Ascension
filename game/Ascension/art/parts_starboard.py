@@ -48,8 +48,9 @@ def oriented(V, T):
 def _quads(rows, n, close_rows=False, close_n=True):
     i, j = np.meshgrid(np.arange(rows if close_rows else rows - 1), np.arange(n if close_n else n - 1), indexing='ij'); i, j = i.ravel(), j.ravel(); i2, j2 = (i + 1) % rows, (j + 1) % n
     return np.vstack([np.stack([i * n + j, i * n + j2, i2 * n + j2], 1), np.stack([i * n + j, i2 * n + j2, i2 * n + j], 1)])
-def ell(w, h, p=2.0, n=96, c=(0, 0), taper=0.0):
-    """A soft oval (p=2 ellipse, 4 squarish). taper narrows the bottom."""
+def ell(w, h, p=2.0, n=96, c=(0, 0), taper=0.0, even=None):
+    """A soft oval (p=2 ellipse, 4 squarish). taper narrows the bottom. even=(kx, ky) spaces the points equally, with x and y weighed like that."""
+    if even: P = ell(w, h, p, n * 24, (0, 0), taper); Q = np.vstack([P, P[:1]]); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q * even, axis=0), axis=1))]); u = np.linspace(0, L[-1], n, endpoint=False); return np.stack([np.interp(u, L, Q[:, 0]), np.interp(u, L, Q[:, 1])], 1) + np.asarray(c, float)
     a = np.linspace(0, tau, n, endpoint=False); x = np.sign(np.cos(a)) * np.abs(np.cos(a)) ** (2 / p) * w / 2; y = np.sign(np.sin(a)) * np.abs(np.sin(a)) ** (2 / p) * h / 2
     return np.stack([x * (1 + taper * y / h * 2) + c[0], y + c[1]], 1)
 def ring_rect(w, h, n=96, c=(0, 0), cut=0.0):
@@ -158,22 +159,22 @@ def window_bay(m, r, z, side=1, L=2.5, rad=.42, y=1.6, name='port', mat='pale'):
         f.add(prism([(-.13, .28), (-.13, 2.45), (-.05, 2.62), (.13, 2.62), (.13, .28)], .52, .022, 3), 'graphite', (sx * (L / 2 - .02), 0, -.24), scale=(sx, 1, 1)); f.panel(.17, .9, (sx * (L / 2 - .02), 1.55, .021), mat='pale' if mat != 'pale' else 'steel', amber=.3 if sx > 0 else 0); f.bolts([(sx * (L / 2 - .02), v, .02) for v in (.55, .75, 2.3)], r=.014)
     f.add(prism([(.02, 2.30), (.06, 2.46), (.06, 2.80), (-.12, 3.05), (-.55, 3.05), (-.55, 2.30)], L + .1, .018, 3), 'graphite', R=SIDE); f.panel(L * .62, .22, (.1, 2.63, .062), mat=mat, inset=.03, amber=.4)
     return f
-def seal(m, L, x=5.45, y0=-2.48, y1=4.95, open_=(), z0=0.0, sides=(-1, 1), mat='dark', ribs=True, top=True, floor=True):
-    """Closes the stop off from space. open_ lists (side, z0, z1, x) stretches where a window wall stands instead."""
+def seal(m, L, x=5.45, y0=-2.48, y1=4.95, open_=(), z0=0.0, sides=(-1, 1), mat='dark', ribs=True, top=True, floor=True, flare=2.3):
+    """Closes the stop off from space. open_ lists (side, z0, z1, x) stretches where a window wall stands instead; the hull flares away from it so the view is wide."""
+    gaps = [(o[0], max(z0 + .1, o[1] - flare), min(L - .1, o[2] + flare)) for o in open_]
     for sd in sides:
         z = z0
         while z < L - .01:
-            e = min(z + 2.0, L); hit = [o for o in open_ if o[0] == sd and o[1] < e - .01 and o[2] > z + .01]
+            e = min(z + 2.0, L); hit = [o for o in gaps if o[0] == sd and o[1] < e - .01 and o[2] > z + .01]
             if hit: e = max(z + .02, min(e, hit[0][1])) if hit[0][1] > z + .01 else min(L, hit[0][2])
             if hit and hit[0][1] <= z + .01: z = e; continue
             m.add(rbox(.08, y1 - y0, e - z - .012, .012, 1), mat, (sd * x, (y0 + y1) / 2, (z + e) / 2))
-            if ribs: m.add(rbox(.14, y1 - y0, .14, .02), mat, (sd * (x - .06), (y0 + y1) / 2, e - .07))
+            if ribs: m.add(rbox(.14, y1 - y0, .14, .02), mat, (sd * (x - .06), (y0 + y1) / 2, min(e, L - .07)))
             z = e
-    for o in open_:
-        for zz in (o[1], o[2]): m.add(rbox(x - o[3] + .1, y1 - y0, .06, .01, 1), mat, (o[0] * (x + o[3]) / 2, (y0 + y1) / 2, zz))
+    for o, gp in zip(open_, gaps):
+        for za, zb in ((o[1], gp[1]), (o[2], gp[2])): dx, dz = x - o[3], zb - za; m.add(rbox(math.hypot(dx, dz) + .16, y1 - y0, .06, .01, 1), mat, (o[0] * (x + o[3]) / 2, (y0 + y1) / 2, (za + zb) / 2), rot=(0, math.degrees(math.atan2(-dz, dx * o[0])), 0))
     if top: m.add(rbox(2 * x + .24, .08, L - z0, .01, 1), mat, (0, y1, (z0 + L) / 2)); [m.add(rbox(2 * x - .2, .16, .16, .02), mat, (0, y1 - .1, zz)) for zz in np.arange(z0 + 1, L, 2)]
     if floor: m.add(rbox(2 * x, .06, L - z0, .01, 1), 'black', (0, y0, (z0 + L) / 2))
-
 def bulkhead(m, L, x=0.0, w=2.36, h=2.86, mat='graphite'):
     """A framed opening at each end of a stop, so its neighbour's edges never show."""
     for z, sg in ((.045, 1), (L - .045, -1)):
@@ -212,7 +213,7 @@ def mech_hand(f, prefix, k=1.0, side=1):
     f.add(skin(ell(.082 * k, .078 * k, 4.5, 64, (0, .058 * k), .12), S, None, .004 * k, 8, .0014), 'pale'); f.add(skin(ell(.056 * k, .022 * k, 4, 48, (0, .006 * k)), S, None, .004 * k, 5, .0012), 'pale')
     for x in (-.026, .026): f.add(bolt(.0036 * k, .002 * k), 'steel', S(np.float64(x * k), np.float64(.03 * k)), R=LZ)
     f.add(seam([(-.03 * k, .074 * k), (0, .066 * k), (.034 * k, .074 * k)], S, .0016 * k, .001), 'black'); f.add(lathe([(0, -.055 * k), (.022 * k, -.055 * k), (.026 * k, -.04 * k), (.026 * k, -.012 * k), (.020 * k, .012 * k), (0, .012 * k)], 28, .002), 'dark'); f.add(lathe([(.0262 * k, -.040 * k), (.030 * k, -.038 * k), (.030 * k, -.024 * k), (.0262 * k, -.022 * k)], 28, .001), 'brass')
-    for i in range(4): x = (-.0305 + i * .0205) * k * side; y = (.103 + (.004, .009, .007, -.002)[i]) * k; finger(f.sub((x, y, .002 * k), rot=(0, 0, -side * (-6 + i * 4))), f'{prefix}_{i + 1}', k * (1.0, 1.1, 1.03, .84)[i], ((20, 24, 18), (14, 22, 18), (20, 28, 22), (28, 34, 26))[i])
+    for i in range(4): x = (-.0305 + i * .0205) * k * side; y = (.103 + (.004, .009, .007, -.002)[i]) * k; finger(f.sub((x, y, .002 * k), rot=(0, 0, -side * (-6 + i * 4))), f'{prefix}_{i + 1}', k * (1.0, 1.1, 1.03, .84)[i], ((7, 13, 11), (4, 11, 10), (8, 15, 12), (13, 20, 15))[i])
     finger(f.sub((-side * .040 * k, .038 * k, -.004 * k), rot=(-8, -side * 35, side * 46)), f'{prefix}_5', k * 1.02, (16, 20, 16))
     for i in range(4): x = (-.024 + i * .016) * k; f.add(tube([(x, -.05 * k, .012 * k), (x * 1.1, -.02 * k, .020 * k), (x * 1.2, .01 * k, .014 * k)], .0022 * k, 6, .01), 'steel')
 
@@ -232,7 +233,7 @@ def cube(s, seed=0, n=12):
         for sg in (-1, 1): A, B = np.meshgrid(g, g, indexing='ij'); C = np.full_like(A, sg * .5); Q = [None] * 3; Q[ax] = C; Q[(ax + 1) % 3] = A; Q[(ax + 2) % 3] = B; P.append((np.stack(Q, -1).reshape(-1, 3), sg))
     V = np.vstack([p for p, _ in P]); T = np.vstack([_quads(n + 1, n + 1, False, False)[:, ::1 if sg > 0 else -1] + i * (n + 1) ** 2 for i, (_, sg) in enumerate(P)]); K = np.round(V * 4096).astype(int); _, first, inv = np.unique(K, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1); V, T = V[first], inv[T]; r = V / np.maximum(np.linalg.norm(V, axis=1, keepdims=True), 1e-9); out = []
     for v, d in zip(V * .88 + r * .07, r): q = Ve((v * 3.4 + seed * 3.7).tolist()); vd, _ = nz.voronoi(q); out.append(v + d * .06 * (min(vd[1] - vd[0], .5) * 2 - .6) + np.array(nz.noise_vector(q * 1.6)) * .02)
-    V = np.array(out) * s; T = oriented(V, T); fl = V[T].reshape(-1, 3); return Piece(fl, np.arange(len(fl)).reshape(-1, 3))
+    V = np.array(out) * s; return Piece(V, oriented(V, T))
 _FLAPS = {}
 def flap(i):
     """One of forty scraps, cut once and used many times."""
@@ -240,8 +241,8 @@ def flap(i):
     return _FLAPS[i]
 def scrap_cube(f, s, seed, at=(0, 0, 0), rot=(0, 0, 0), mats=('steel', 'steel', 'gun', 'pale', 'foil', 'steel')):
     """A pressed cube: torn sheet folded into every face, then flattened by the platens."""
-    g = np.random.default_rng(seed); q = f.sub(at, rot); q.add(cube(s * .97, seed), 'gun', wear=.4); lim = s * .515
-    for ax, k in ((Z, 4), (X, 3), (-X, 3), (Y, 3), (-Z, 2)):
+    g = np.random.default_rng(seed); q = f.sub(at, rot); q.add(cube(s * .95, seed), 'dark', wear=.4); lim = s * .515
+    for ax, k in ((Z, 4), (X, 3), (-X, 3), (Y, 2)):
         R0 = look(ax) @ rotm(-90, 0, 0)
         for i in range(k):
             for j in range(k):
@@ -264,3 +265,14 @@ def ik(S, T, L1, L2, up=True):
     """Two-link reach. Returns yaw, a1, a2 in degrees: links run along their own +y, tilted about x towards +z of the yawed frame."""
     d = np.asarray(T, float) - S; h, v = math.hypot(d[0], d[2]), d[1]; D = min(math.hypot(h, v), L1 + L2 - 1e-4); f = math.atan2(h, v); b = math.acos(np.clip((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)); c = math.acos(np.clip((D * D - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1)); s = 1 if up else -1
     return math.degrees(math.atan2(d[0], d[2])), math.degrees(f - b * s), math.degrees(c * s)
+
+def chunk(m, step=4.4, long=5.0, zones=()):
+    """Cut the still part of a stop into slices, so far slices drop detail, unseen ones are skipped and each lamp only shades what it reaches.
+    zones: (name, test on a centre point) for places that should keep to themselves. Call just before m.save()."""
+    b = m.parts['body']; keep = {}
+    for mat, lst in b.by.items():
+        for q, r, w in lst:
+            lo, hi = q.V.min(0), q.V.max(0); c = (lo + hi) / 2; name = next((n for n, t in zones if t(c)), 'body'); sl = 'long' if (hi - lo).max() > long else f'{int((c[2] + 1000) // step - 1000 // step):02d}'
+            if name + '_' + sl not in m.parts: m.parts[f'{name}_{sl}'] = Part()
+            m.parts[f'{name}_{sl}'].by.setdefault(mat, []).append((q, r, w))
+    b.by = {}; return m

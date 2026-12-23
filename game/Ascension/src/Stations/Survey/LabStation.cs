@@ -141,7 +141,7 @@ public partial class LabStation : Station
 
     void Press(float d, SampleBody b, Transform3D s, float ease)
     {
-        _tool = new Vector2(0, Mathf.Clamp(_tool.Y, 0.008f, 0.32f)); Rig.Working = true; Rig.Want = s * new Vector3(0, Mathf.Max(_tool.Y, b.Top * 0.16f), 0); Rig.WantAim = Vector3.Down; float y = (s.AffineInverse() * Rig.ToolTip).Y, was = Depth; bool soft = Now!.Form is Form.Film or Form.Frond or Form.Thread or Form.Lantern;
+        _tool = new Vector2(0, Mathf.Clamp(_tool.Y, 0.008f, 0.32f)); Rig.Working = true; Rig.Want = s * new Vector3(0, Mathf.Max(_tool.Y, b.Top * 0.16f), 0); Rig.WantAim = LabRig.Plumb; float y = (s.AffineInverse() * Rig.ToolTip).Y, was = Depth; bool soft = Now!.Form is Form.Film or Form.Frond or Form.Thread or Form.Lantern;
         Depth = Mathf.Clamp((b.Top - y) / (b.Top * 0.80f), 0, 1.1f); if (Depth > 0.03f) Begin(); if (Seen == Reading.Murky && Begun) { b.Swell = Mathf.Lerp(b.Swell, Depth * 0.7f, ease); b.Press = 0; } else if (Depth > 0.02f) { b.Press = Depth * (soft ? 1 : 0.22f); if (Depth > was + 0.0005f) _after = -1; }
         if (Begun && Depth < 0.05f && was >= 0.05f && _after < 0) { _after = 0; Tones.Play(this, Seen switch { Reading.Alive => Tones.Alive, Reading.Wrong => Tones.Wrong, Reading.Still => Tones.Dead, _ => Tones.Loose }, -5); }
         if (_after >= 0) { _after += d; float back = Echo(Seen, _after); if (Depth < 0.05f && Seen != Reading.Murky) { b.Press = Seen == Reading.Still ? Mathf.Lerp(b.Press, soft ? 0.32f : 0, ease * 0.4f) : Mathf.Max(0, -back * 0.7f); b.Swell = Seen == Reading.Wrong ? Mathf.Max(0, back) : Mathf.Max(0, back * 0.35f); } }
@@ -265,7 +265,7 @@ public sealed partial class LabSheet : Instrument
         var l = _st.Trace; if (l.Count > 2) { var p = new Vector2[l.Count]; for (int i = 0; i < l.Count; i++) p[i] = new Vector2(r.End.X - (l.Count - 1 - i) * r.Size.X / 330f, mid - l[i] * r.Size.Y * 0.62f); Path(p, Amber, 2.4f); Dot(p[^1], 4, Pale); }
         // how hard, beside the arm
         if (_st.OnScreen(new Vector3(0.16f, _st.Body?.Top ?? 0.1f, 0)) is { } a && _st.OnScreen(new Vector3(0.16f, 0.01f, 0)) is { } b) { Line(a, b, Pale with { A = 0.4f }, 1.3f); for (int i = 0; i <= 10; i++) { var q = a.Lerp(b, i / 10f); Line(q, q + new Vector2(i % 5 == 0 ? 14 : 8, 0), Pale with { A = 0.5f }, 1.1f, 0.3f); } for (float k = 0.86f; k < 1; k += 0.05f) { var q = a.Lerp(b, k); Line(q + new Vector2(3, 5), q + new Vector2(13, -1), Alert, 2, 0.2f); } var m = a.Lerp(b, Mathf.Clamp(_st.Depth, 0, 1)); Line(a + new Vector2(-4, 0), m + new Vector2(-4, 0), Mix(Amber, Alert, (_st.Depth - 0.7f) * 4), 5); Fill(new[] { m + new Vector2(-9, 0), m + new Vector2(-21, -7), m + new Vector2(-21, 7) }, Pale); }
-        if (!_st.Begun) Text(new Vector2(W / 2, H - 206), "press down, then let go", Hud.Sans, 20, Pale, HorizontalAlignment.Center);
+        if (!_st.Begun) Plate(new Rect2(W / 2 - 130, H - 230, 260, 36), 0.5f); Text(new Vector2(W / 2, H - 206), "press down, then let go", Hud.Sans, 20, Pale, HorizontalAlignment.Center);
     }
 
     /// <summary>A strip of light with its dark lines.</summary>
@@ -283,7 +283,7 @@ public sealed partial class LabSheet : Instrument
         var r = new Rect2(W * 0.5f - 340, H - 262, 680, 58); Band(r, _st.Begun ? _st.Seen : Reading.Murky, _st.Shift, false, _st.Matched); DrawRect(r, Pale with { A = 0.4f * Alpha }, false, 1.2f, true); var c = _st.Matched ? Pale : Amber; float y = r.Position.Y - 22, x0 = r.Position.X + r.Size.X * (Teeth[_st.Tooth][0] + _st.Comb), x1 = r.Position.X + r.Size.X * (Teeth[_st.Tooth][^1] + _st.Comb);
         Line(new Vector2(x0 - 14, y), new Vector2(x1 + 14, y), c, 3); foreach (var t in Teeth[_st.Tooth]) { float x = r.Position.X + r.Size.X * (t + _st.Comb); Line(new Vector2(x, y), new Vector2(x, r.Position.Y - 2), c, 2.2f); Line(new Vector2(x, r.Position.Y), new Vector2(x, r.End.Y + 10), c with { A = _st.Matched ? 0.25f : 0.8f }, 1.4f, 0.2f); }
         // the two combs
-        for (int i = 0; i < 2; i++) { var o = new Vector2(W * 0.5f + (i == 0 ? -66 : 66), y - 40); bool on = _st.Tooth == i; Glyph(i == 0 ? "Frond" : "Crystal", o + new Vector2(-30, 0), 22, on ? Amber : Dim, 1.7f); Text(o + new Vector2(-12, 6), i == 0 ? "living" : "stone", Hud.Sans, 20, on ? Pale : Dim); if (on) Line(o + new Vector2(-42, 17), o + new Vector2(36, 17), Amber, 1.8f); }
+        Plate(new Rect2(W * 0.5f - 190, y - 64, 330, 48), 0.6f); for (int i = 0; i < 2; i++) { var o = new Vector2(W * 0.5f + (i == 0 ? -66 : 66), y - 40); bool on = _st.Tooth == i; Glyph(i == 0 ? "Frond" : "Crystal", o + new Vector2(-30, 0), 22, on ? Amber : Dim, 1.7f); Text(o + new Vector2(-12, 6), i == 0 ? "living" : "stone", Hud.Sans, 20, on ? Pale : Dim); if (on) Line(o + new Vector2(-42, 17), o + new Vector2(36, 17), Amber, 1.8f); }
         KeyCap(new Vector2(W * 0.5f - 148, y - 40), Pad ? "A" : "click", Dim);
     }
 

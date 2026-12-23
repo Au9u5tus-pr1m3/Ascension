@@ -19,7 +19,7 @@ m.vent(.78, .34, hp(1.45, 1.20, .112), R=F, n=9); m.vent(.55, .26, hp(-1.44, 1.0
 for a in (1.05, 3.0): m.add(framed(oct_soft(.20, .20, .05, .01), [(-.035, 0), (.02, 0), (.02, .09), (-.035, .09)], .01), 'steel', hp(a, 3.12, .06), R=F)
 for a in np.arange(.9, 3.2, .16): m.add(prism([(-.045, -.03), (.02, -.03), (.045, .03), (-.02, .03)], .004, .001, 1), 'amber', hp(a, .52, .076), R=F) if a > 2.0 else None
 # pipes that once ran straight across, cut and carried up and over the door
-for i, (y, rr, mt) in enumerate(((2.02, .040, 'copper'), (2.11, .030, 'steel'), (2.19, .050, 'brass'), (2.30, .026, 'steel'))):
+for i, (y, rr, mt) in enumerate(((2.02, .040, 'gun'), (2.11, .030, 'steel'), (2.19, .050, 'brass'), (2.30, .026, 'steel'))):
     c = .10 + i * .012; up = 2.42 + i * .098; m.pipe([hp(3.4, y, c), hp(.86 + i * .03, y, c), hp(.74 + i * .02, up, c), hp(-.74 - i * .02, up, c), hp(-.86 - i * .03, y - .28, c), hp(-3.4, y - .28, c)], rr, mt, .12, 0); [m.add(lathe([(rr, -.03), (rr * 1.45, -.03), (rr * 1.45, .03), (rr, .03)], 18, .005), 'graphite', hp(a, y - (.28 if a < 0 else 0), c), R=look(Z)) for a in (3.0, 2.1, 1.25, -1.35, -2.1, -3.0)]; m.add(lathe([(rr, -.03), (rr * 1.45, -.03), (rr * 1.45, .03), (rr, .03)], 18, .005), 'graphite', hp(.3 - i * .1, up, c), R=look(Z))
 for a, y in ((3.42, 2.16), (-3.42, 1.88)): m.add(prism(octo(.30, .52, .07), .26, .016, 3), 'graphite', hp(a, y, .10), R=F); m.panel(.22, .40, hp(a, y, .23), R=F, t=.016, mat='pale', c=.04, br=.008, amber=.3 if a > 0 else 0)        # where the pipes go back into the machine
 for a in (1.7, 2.6, -1.7, -2.6): m.add(prism(octo(.09, .46, .02), .05, .01), 'dark', hp(a, 2.15 - (.28 if a < 0 else 0), .055), R=F)
@@ -36,11 +36,11 @@ m.add(rbox(.80, .014, .80, .004), 'deck_rib', (XF - .36, .008, DZ), rot=(0, 90, 
 hl = hp(0, 2.235, .06); m.add(prism([(0, .06), (.02, .075), (.16, .02), (.16, .0), (.14, .0), (.02, .045), (0, .045)], .46, .006), 'pale', hl, R=F @ np.column_stack([Z, Y, -X])); m.add(rbox(.34, .012, .035, .004), 'glow_lamp', hl + F @ [0, .028, .05], R=F); m.bolts([hl + F @ [a, .045, .022] for a in (-.19, .19)], X, .009, .006)
 # the leaf
 XL = XF - .235; LO = soft_rect(DW + .07, DH + .05, .30, 96); lp = lambda a, b, c=0: np.array([XL, DC, DZ]) + F @ np.array([a, b, c], float); m.part('mv_cabin_door', (XL, DC, DZ)); pw = circle(.115, 64) + [0, .52]
-m.add(holed(LO, pw, .024, .008, 128, (0, .52)), 'hull_pale', lp(0, 0, .004), R=F); m.add(holed(LO, pw, .024, .008, 128, (0, .52)), 'leather', lp(0, 0, -.004), R=facing(-X)); m.add(framed(circle(.115, 64), [(-.012, -.034), (.022, -.034), (.022, .036), (.010, .044), (-.012, .036)], .005), 'brass', lp(0, .52), R=F); m.add(disc(circle(.106, 48), .0), 'glass_warm', lp(0, .52, .0), R=F)
+m.add(holed(LO, pw, .024, .008, 128, (0, .52)), 'pale', lp(0, 0, .004), R=F); m.add(prism(soft_rect(DW - .16, .30, .05, 48), .006, .002), 'steel', lp(0, -.78, .029), R=F, wear=1); m.bolts([lp(a, b, .032) for a in (-.35, .35) for b in (-.88, -.68)], X, .008, .004); m.add(prism(soft_rect(.13, .62, .05, 40), .005, .0018), 'brass', lp(-.33, -.02, .029), R=F, wear=1); m.add(holed(LO, pw, .024, .008, 128, (0, .52)), 'leather', lp(0, 0, -.004), R=facing(-X)); m.add(framed(circle(.115, 64), [(-.012, -.034), (.022, -.034), (.022, .036), (.010, .044), (-.012, .036)], .005), 'brass', lp(0, .52), R=F); m.add(disc(circle(.106, 48), .0), 'glass_warm', lp(0, .52, .0), R=F)
 m.add(framed(soft_rect(DW - .10, DH - .12, .24, 96), [(-.006, .026), (.010, .026), (.010, .034), (-.006, .034)], .003), 'graphite', lp(0, 0), R=F)
 for sx in (-1, 1): m.add(warp(tube([(0, -.24, 0), (0, -.24, .055), (0, .24, .055), (0, .24, 0)], .012, 12, .03), lambda V: V), 'steel', lp(-.33, -.02, .028) if sx > 0 else lp(-.33, -.02, -.028), R=F if sx > 0 else facing(-X)); m.add(lathe([(0, -.17), (.017, -.17), (.0205, -.13), (.0205, .13), (.017, .17), (0, .17)], 20, .004), 'wood', lp(-.33, -.02, sx * .083), R=look(Y))
-for b in (-.80, .84): m.add(rbox(.62, .012, .006, .002, 1), 'graphite', lp(0, b, .030), R=F)
-m.add(rbox(.10, .018, .003, .001, 1), 'amber', lp(.30, -.76, .0305), R=F); m.body()
+m.add(framed(soft_rect(.50, .80, .10, 72), [(-.004, .026), (.006, .026), (.006, .031), (-.004, .031)], .002), 'graphite', lp(.10, -.12), R=F)
+m.add(rbox(.10, .018, .003, .001, 1), 'amber', lp(.30, .80, .0285), R=F); m.body()
 m.add(rbox(.05, .06, 2.3, .01), 'steel', (XL, DH + .075, DZ + .5)); m.add(rbox(.05, .03, 2.3, .008), 'steel', (XL, .0 - .012, DZ + .5))
 sealp = holed([(-3.9, -1.2), (3.85, -1.2), (3.85, 3.4), (-3.9, 3.4)], DO + outw(DO) * .04, .06, .006, 128, back=True); m.add(sealp, 'dark', db(0, 0, -.50), R=F)
 ground(m, XF - .80, XF + .15, DZ - .46, DZ + .46); wallrun(m, [(-1.44, 6.50), (-2.24, 6.50)]); wallrun(m, [(-1.44, 7.50), (-2.24, 7.50)])

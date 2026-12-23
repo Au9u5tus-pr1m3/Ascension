@@ -20,7 +20,7 @@ public partial class SampleBody : Node3D
     public Vector3 Target;
     /// <summary>Height of its top above the bench when at rest.</summary>
     public float Top { get; private set; } = 0.16f;
-    readonly List<ShaderMaterial> _mats = new(); readonly List<(Node3D node, Transform3D rest, float phase)> _hinges = new(), _swim = new(); Rng _r = null!; float _clock; Node3D _turn = null!; static Shader? _flesh, _glass, _motes; static Texture2D? _noise;
+    readonly List<ShaderMaterial> _mats = new(); readonly List<(Node3D node, Transform3D rest, float phase)> _hinges = new(), _swim = new(); Rng _r = null!; float _clock; Node3D _turn = null!; static Shader? _flesh, _glass, _motes, _shade; static StandardMaterial3D? _water, _brim; static Texture2D? _noise;
     static readonly (string skin, string deep, string glow)[] Palettes = { ("#b9a7c9", "#3d2350", "#d9a6ff"), ("#d8c3a2", "#6a3a1e", "#ffb765"), ("#93a9c4", "#1d2c4d", "#8fc3ff"), ("#c98f7e", "#5a1a1c", "#ff8a5c"), ("#d9d3cb", "#4b4252", "#ffe0b0"), ("#8c7fa8", "#201a3a", "#b79cff"), ("#c7a35e", "#4a2a12", "#ffc56a") };
     Color _skin, _deep, _glowC;
 
@@ -47,8 +47,8 @@ public partial class SampleBody : Node3D
         foreach (var (n, rest, ph) in _swim)
         {
             // still ones float where they are; living ones go round; dangerous ones turn on the tool
-            float a = _clock * (0.55f + ph * 0.25f) + ph * 6.3f; var ring = new Vector3(Mathf.Cos(a) * (0.062f + 0.018f * ph), 0.052f + 0.014f * Mathf.Sin(a * 1.7f), Mathf.Sin(a) * (0.062f + 0.018f * ph)); var at = rest.Origin.Lerp(ring, Smooth(Wake)); var facing = new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a));
-            var look = local - at; look.Y *= 0.4f; if (Reach > 0.01f) { var edge = look.Normalized() * (0.074f + 0.012f * Mathf.Sin(_clock * 11 + ph * 9)); edge.Y = 0.055f + 0.01f * ph; at = at.Lerp(edge, Smooth(Reach)); facing = facing.Slerp(look.Normalized(), Mathf.Clamp(Reach, 0, 1)); }
+            float a = _clock * (0.55f + ph * 0.25f) + ph * 6.3f; var ring = new Vector3(Mathf.Cos(a) * (0.040f + 0.022f * ph), 0.026f + 0.026f * ph + 0.008f * Mathf.Sin(a * 1.7f), Mathf.Sin(a) * (0.040f + 0.022f * ph)); var at = rest.Origin.Lerp(ring, Smooth(Wake)); var facing = new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a));
+            var look = local - at; look.Y *= 0.4f; if (Reach > 0.01f) { var edge = look.Normalized() * (0.056f + 0.012f * Mathf.Sin(_clock * 11 + ph * 9)); edge.Y = 0.036f + 0.024f * ph; at = at.Lerp(edge, Smooth(Reach)); facing = LabRig.Turn(facing, look.Normalized(), Reach); }
             float awake = Mathf.Max(Wake, Reach); var b = Basis.LookingAt(facing.LengthSquared() > 0.01f ? facing : Vector3.Forward, Vector3.Up); var q = rest.Basis.GetRotationQuaternion().Slerp(b.GetRotationQuaternion(), Smooth(awake)); n.Transform = new Transform3D(new Basis(q).Scaled(rest.Basis.Scale), at);
         }
     }
@@ -98,26 +98,33 @@ void fragment() {
 	vec3 e = glow_col * (vein * 0.9 + 0.28 * tip + spot * 1.4 + rim * 0.35) * (glow * (0.35 + 0.65 * beat) * 2.6 + wake * 0.16 * beat) * (1.0 - dead); e += vec3(1.0, 0.33, 0.10) * lunge * (0.35 + vein * 1.6) * 0.9; e += vec3(1.0, 0.30, 0.06) * pow(clamp(heat, 0.0, 1.2), 3.0) * 0.22 * (0.4 + rim);
 	float edge = burn * 1.25 - (a.r * 0.75 + b.b * 0.35); if (edge > 0.0) discard; e += vec3(1.0, 0.42, 0.10) * smoothstep(-0.13, 0.0, edge) * step(0.001, burn) * 9.0; col *= 1.0 - smoothstep(-0.3, -0.06, edge) * step(0.001, burn) * 0.9;
 	float fr = smoothstep(1.0 - frost, 1.18 - frost, a.r * 0.5 + b.r * 0.5 + 0.06) * step(0.001, frost); col = mix(col, vec3(0.80, 0.86, 0.90), fr * 0.9);
-	ALBEDO = col; ROUGHNESS = clamp(mix(rough + (a.b - 0.5) * 0.22, 0.85, max(dead * 0.7, fr)), 0.06, 1.0); SPECULAR = 0.55; METALLIC = 0.0; CLEARCOAT = wet * (1.0 - dead) * (1.0 - fr); CLEARCOAT_ROUGHNESS = 0.10; BACKLIGHT = mix(deep, skin, 0.6) * thin * (1.0 - fr); RIM = 0.35 * (1.0 - dead); RIM_TINT = 0.6; EMISSION = e;
+	ALBEDO = col; ROUGHNESS = clamp(mix(rough + (a.b - 0.5) * 0.22, 0.85, max(dead * 0.7, fr)), 0.20, 1.0); SPECULAR = 0.36; METALLIC = 0.0; CLEARCOAT = wet * 0.55 * (1.0 - dead) * (1.0 - fr); CLEARCOAT_ROUGHNESS = 0.26; BACKLIGHT = mix(deep, skin, 0.6) * thin * (1.0 - fr); RIM = 0.35 * (1.0 - dead); RIM_TINT = 0.6; EMISSION = e;
 	NORMAL_MAP = vec3(0.5 + (a.r - 0.5) * 0.5, 0.5 + (b.b - 0.5) * 0.5, 1.0); NORMAL_MAP_DEPTH = 0.55;
 }" };
 
     /// <summary>Clear flesh and crystal: seen by its edges and by what is inside it.</summary>
-    static Shader GlassShader => _glass ??= new Shader { Code = "shader_type spatial;\nrender_mode cull_disabled, specular_schlick_ggx, depth_prepass_alpha;\n" + Moves + @"
+    static Shader GlassShader => _glass ??= new Shader { Code = "shader_type spatial;\nrender_mode cull_disabled, specular_schlick_ggx, depth_draw_always;\n" + Moves + @"
 uniform vec3 skin : source_color; uniform vec3 deep : source_color; uniform vec3 glow_col : source_color; uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable; uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
-uniform float bend = 0.05; uniform float body = 0.25; uniform float seams = 0.0; uniform float rough = 0.06;
+uniform float bend = 0.05; uniform float body = 0.25; uniform float seams = 0.0; uniform float rough = 0.06; uniform float fine = 0.13; uniform float veil = 0.0; uniform float shine = 1.0;
 void vertex() { tip = UV2.x; rnd = UV2.y; op = VERTEX; float go; VERTEX = move(VERTEX, NORMAL, UV, UV2, go); lunge = go; }
 void fragment() {
 	float ndv = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), f = pow(1.0 - ndv, 3.0); vec3 n1 = texture(noise_tex, op.xy * 7.0 + rnd).rgb, n2 = texture(noise_tex, op.zy * 5.0 - rnd + clock * 0.012 * wake).rgb;
 	vec3 behind = textureLod(screen, SCREEN_UV - NORMAL.xy * bend * (0.4 + 0.6 * n1.r), (rough + dead * 0.4 + frost * 0.6) * 6.0).rgb;
 	// something lives in the seams
-	float seam = smoothstep(0.13, 0.015, n1.g) * seams, run = 0.5 + 0.5 * sin(clock * 1.3 + op.y * 34.0 + n2.r * 9.0), wild = step(0.55, fract(n2.b * 3.0 + clock * 2.3));
-	vec3 e = glow_col * seam * ((0.10 + wake * (0.25 + 1.1 * run) + glow * (0.5 + 2.2 * run)) * (1.0 - dead)) + vec3(1.0, 0.30, 0.08) * seam * wild * reach * 5.0 + vec3(1.0, 0.30, 0.06) * pow(heat, 3.0) * 0.25;
-	e += glow_col * glow * f * 0.7 * (1.0 - dead) + vec3(1.0, 0.33, 0.10) * lunge * f * 0.8;
+	float seam = smoothstep(fine, fine * 0.12, n1.g) * seams * mix(1.0, smoothstep(0.44, 0.60, n2.r), veil), run = 0.5 + 0.5 * sin(clock * 1.3 + op.y * 34.0 + n2.r * 9.0), wild = step(0.55, fract(n2.b * 3.0 + clock * 2.3));
+	vec3 e = glow_col * seam * ((0.05 + wake * (0.25 + 1.1 * run) + glow * (0.5 + 2.2 * run)) * (1.0 - dead)) + vec3(1.0, 0.30, 0.08) * seam * wild * reach * 5.0 + vec3(1.0, 0.30, 0.06) * pow(heat, 3.0) * 0.25;
+	// two soft windows of light to catch on its faces: the warm lamp above and the cold one beside it
+	vec3 rw = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL * sign(dot(NORMAL, VIEW) + 0.0001)), 0.0)).xyz; float up = smoothstep(0.35, 0.95, rw.y), side = smoothstep(0.55, 0.95, abs(rw.x)); vec3 sheen = (vec3(1.0, 0.90, 0.76) * up * (0.10 + 0.9 * f) + vec3(0.62, 0.74, 0.90) * side * (0.03 + 0.35 * f)) * shine * (1.0 - dead * 0.7) * 0.55;
+	e += sheen + glow_col * glow * f * 0.7 * (1.0 - dead) + vec3(1.0, 0.33, 0.10) * lunge * f * 0.8;
 	float edge = burn * 1.25 - (n1.r * 0.7 + n2.r * 0.4); if (edge > 0.0) discard; e += vec3(1.0, 0.42, 0.10) * smoothstep(-0.12, 0.0, edge) * step(0.001, burn) * 9.0;
 	vec3 tint = mix(vec3(1.0), skin, 0.55 + 0.35 * f); float milk = clamp(body * (0.5 + 0.8 * n2.r) + dead * 0.45 + frost * 0.8 * n1.r, 0.0, 0.95);
-	ALBEDO = mix(vec3(0.0), mix(skin, vec3(0.75, 0.8, 0.84), max(frost, dead * 0.5)), milk) * 0.8; EMISSION = behind * tint * (1.0 - milk) * (1.0 - f * 0.55) + e + deep * f * 0.10; ROUGHNESS = clamp(rough + dead * 0.4 + frost * 0.5, 0.04, 1.0); SPECULAR = 0.7; METALLIC = 0.0; RIM = 0.3;
+	ALBEDO = mix(vec3(0.0), mix(skin, vec3(0.75, 0.8, 0.84), max(frost, dead * 0.5)), milk) * 0.8; EMISSION = behind * tint * (1.0 - milk) * (1.0 - f * 0.55) + e + deep * f * 0.10; ROUGHNESS = clamp(rough + dead * 0.4 + frost * 0.5, 0.14, 1.0); SPECULAR = 0.42; METALLIC = 0.0;
 }" };
+
+    /// <summary>Clear things still throw half a shadow. An unseen copy casts it, moving as the seen one moves.</summary>
+    static Shader ShadeShader => _shade ??= new Shader { Code = "shader_type spatial;\nrender_mode cull_disabled, unshaded;\n" + Moves + @"
+void vertex() { float go; VERTEX = move(VERTEX, NORMAL, UV, UV2, go); op = VERTEX; tip = go; rnd = 0.0; lunge = go; }
+void fragment() { if (fract((floor(FRAGCOORD.x) + floor(FRAGCOORD.y)) * 0.5) < 0.25 || burn > 0.75) discard; ALBEDO = vec3(0.0); }" };
 
     static Shader MoteShader => _motes ??= new Shader { Code = "shader_type spatial;\nrender_mode diffuse_burley, specular_schlick_ggx;\n" + Moves + @"
 uniform vec3 skin : source_color; uniform vec3 deep : source_color; uniform vec3 glow_col : source_color; varying float r1;
@@ -138,6 +145,8 @@ void fragment() {
         var m = new ShaderMaterial { Shader = s }; m.SetShaderParameter("mode", mode); m.SetShaderParameter("skin", _skin); m.SetShaderParameter("deep", _deep); m.SetShaderParameter("glow_col", _glowC); m.SetShaderParameter("noise_tex", Noise()); foreach (var (k, v) in more) m.SetShaderParameter(k, v); _mats.Add(m); return m;
     }
     MeshInstance3D Put(Mesh mesh, Material m, Node3D? on = null, Transform3D? at = null) { var i = new MeshInstance3D { Mesh = mesh, MaterialOverride = m, Transform = at ?? Transform3D.Identity, ExtraCullMargin = 0.3f }; (on ?? _turn).AddChild(i); return i; }
+    void Clear(Mesh mesh, ShaderMaterial skin, ShaderMaterial shade, Node3D? on = null) { Put(mesh, skin, on).CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; Put(mesh, shade, on).CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly; }
+    static StandardMaterial3D Wet(float alpha, float rim) => new() { Transparency = BaseMaterial3D.TransparencyEnum.Alpha, AlbedoColor = new Color(0.60f, 0.71f, 0.74f, alpha), Roughness = 0.16f, MetallicSpecular = 0.5f, RimEnabled = rim > 0, Rim = rim, RimTint = 0.1f, CullMode = BaseMaterial3D.CullModeEnum.Disabled, RenderPriority = 1 };
     float R(double a, double b) => (float)_r.Range(a, b);
 
     // ================================================================ building
@@ -184,13 +193,14 @@ void fragment() {
 
     void Swimmer()
     {
-        Top = 0.10f; int n = _r.Int(2, 5); var body = new Weave(); body.Tube(Curve(26, k => new Vector3(0, 0, -0.030f + 0.060f * k)), k => 0.0085f * Mathf.Pow(Mathf.Sin(Mathf.Clamp(k * 0.93f + 0.05f, 0, 1) * Mathf.Pi), 0.7f), 18, 0, 1, 0.5f, 1.45f);
+        Top = 0.10f; int n = _r.Int(4, 8); var body = new Weave(); body.Tube(Curve(26, k => new Vector3(0, 0, -0.030f + 0.060f * k)), k => 0.0085f * Mathf.Pow(Mathf.Sin(Mathf.Clamp(k * 0.93f + 0.05f, 0, 1) * Mathf.Pi), 0.7f), 18, 0, 1, 0.5f, 1.45f);
         foreach (int side in new[] { -1, 1 }) { int f = body.Count; for (int y = 0; y < 9; y++) for (int x = 0; x < 9; x++) { float u = x / 8f, v = y / 8f; body.Add(new Vector3(0.0007f * Mathf.Sin(u * 14), side * (0.006f + v * 0.017f * Mathf.Sin(u * 2.7f + 0.2f)), 0.010f + u * 0.036f + v * 0.010f), new Vector2(u, v), u, 0.5f); } body.Grid(f, 9, 9); } var mesh = body.Mesh();
-        var gut = new Weave(); gut.Tube(Curve(12, k => new Vector3(0, 0.001f, -0.020f + 0.028f * k)), k => 0.0032f * Mathf.Sin(Mathf.Clamp(k, 0.04f, 0.96f) * Mathf.Pi), 9, 0, 0.6f, 0.5f); var gm = gut.Mesh(); var clear = Skin(GlassShader, 4, ("body", 0.16f), ("bend", 0.03f), ("seams", 0.6f)); var dark = Skin(FleshShader, 2, ("veins", 0.8f), ("wet", 1f), ("thin", 0.6f));
-        for (int i = 0; i < n; i++) { var b = new Node3D(); _turn.AddChild(b); float s = R(0.75, 1.25), a = R(0, 6.28), r = R(0.01, 0.06); var rest = new Transform3D((new Basis(Vector3.Up, R(0, 6)) * new Basis(Vector3.Back, 1.25f)).Scaled(Vector3.One * s), new Vector3(Mathf.Cos(a) * r, 0.022f + 0.004f * i, Mathf.Sin(a) * r)); b.Transform = rest; _swim.Add((b, rest, R(0, 1))); Put(mesh, clear, b); Put(gm, dark, b); }
+        var gut = new Weave(); gut.Tube(Curve(12, k => new Vector3(0, 0.001f, -0.020f + 0.028f * k)), k => 0.0032f * Mathf.Sin(Mathf.Clamp(k, 0.04f, 0.96f) * Mathf.Pi), 9, 0, 0.6f, 0.5f); var gm = gut.Mesh(); var clear = Skin(GlassShader, 4, ("body", 0.26f), ("bend", 0.03f), ("seams", 0.6f)); var cast = Skin(ShadeShader, 4); var dark = Skin(FleshShader, 2, ("veins", 0.8f), ("wet", 1f), ("thin", 0.6f));
+        for (int i = 0; i < n; i++) { var b = new Node3D(); _turn.AddChild(b); float s = R(0.50, 0.82), a = i * Mathf.Tau / n + R(0, 0.7), r = R(0.012, 0.034); var rest = new Transform3D((new Basis(Vector3.Up, R(0, 6)) * new Basis(Vector3.Back, 1.25f)).Scaled(Vector3.One * s), new Vector3(Mathf.Cos(a) * r, 0.020f + 0.0045f * i, Mathf.Sin(a) * r)); b.Transform = rest; _swim.Add((b, rest, R(0, 1))); Clear(mesh, clear, cast, b); Put(gm, dark, b); }
         // the bowl they came in
         var bowl = new Weave(); bowl.Turned(k => { float t = k * 1.9f; return (0.100f * Mathf.Pow(Mathf.Sin(Mathf.Min(t, 1.571f)), 0.8f) + 0.0005f + (t > 1.571f ? (t - 1.571f) * 0.006f : 0), 0.004f + 0.074f * (1 - Mathf.Cos(Mathf.Min(t, 1.571f))) + Mathf.Max(0, t - 1.571f) * 0.055f); }, 30, 72, k => 0, 0.2f); Put(bowl.Mesh(), Mats.Get("glass")).CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
-        var water = new Weave(); water.Turned(k => (0.0985f * k + 0.0002f, 0.076f), 18, 60, k => k, 0.3f); var wm = Skin(GlassShader, 1, ("body", 0.03f), ("bend", 0.02f), ("rough", 0.02f)); wm.SetShaderParameter("skin", new Color("#b8ccd8")); Put(water.Mesh(), wm).CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+        var brim = new Weave(); brim.Turned(k => (0.0972f * k + 0.0002f, 0.0745f + 0.0016f * Mathf.Pow(k, 14)), 26, 72, k => k, 0.3f, (_, k) => 0); Put(brim.Mesh(), _brim ??= Wet(0.20f, 0.9f)).CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+        var water = new Weave(); water.Turned(k => { float t = k * 1.53f; return (0.0975f * Mathf.Pow(Mathf.Sin(t), 0.8f) + 0.0002f, 0.0055f + 0.0718f * (1 - Mathf.Cos(t))); }, 24, 60, k => k, 0.3f); Put(water.Mesh(), _water ??= Wet(0.10f, 0.3f)).CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
     }
 
     void Frond()
@@ -217,7 +227,7 @@ void fragment() {
             // flat faces, each with its own corners, so the edges stay sharp
             for (int s = 0; s < 6; s++) { int f = w.Count; w.Add(Q(s, 0, 1.08f), new Vector2(s / 6f, 0), 0, rn); w.Add(Q(s + 1, 0, 1.08f), new Vector2((s + 1) / 6f, 0), 0, rn); w.Add(Q(s, cut, 1), new Vector2(s / 6f, cut), 0.5f, rn); w.Add(Q(s + 1, cut, 1), new Vector2((s + 1) / 6f, cut), 0.5f, rn); w.Tri(f, f + 1, f + 2); w.Tri(f + 1, f + 3, f + 2); var tip = o + axis * h + x * r * skew * 0.4f; f = w.Count; w.Add(Q(s, cut, 1), new Vector2(s / 6f, cut), 0.5f, rn); w.Add(Q(s + 1, cut, 1), new Vector2((s + 1) / 6f, cut), 0.5f, rn); w.Add(tip, new Vector2(s / 6f, 1), 1, rn); w.Tri(f, f + 1, f + 2); }
         }
-        Put(Faceted(w), Skin(GlassShader, 5, ("body", 0.22f), ("bend", 0.075f), ("seams", 1.0f), ("rough", 0.05f), ("tall", Top)));
+        Clear(Faceted(w), Skin(GlassShader, 5, ("body", 0.12f), ("bend", 0.085f), ("seams", 1.3f), ("fine", 0.055f), ("veil", 0.9f), ("shine", 1.5f), ("rough", 0.05f), ("tall", Top)), Skin(ShadeShader, 5, ("tall", Top)));
         var bed = new Weave(); bed.Turned(k => (0.074f * Mathf.Pow(1 - k, 0.5f) + 0.0003f, 0.022f * k), 18, 60, k => 0, 0.3f, (a, k) => 0.16f * Mathf.Sin(a * 3 + 2) + 0.10f * Mathf.Sin(a * 8) + 0.05f * Mathf.Sin(a * 21 + k * 9)); var rock = Skin(FleshShader, 9, ("grain", 13f), ("rough", 0.7f), ("wet", 0.1f), ("veins", 0.35f), ("thin", 0f)); rock.SetShaderParameter("skin", new Color("#4b4540")); rock.SetShaderParameter("deep", new Color("#1b1715")); Put(bed.Mesh(), rock);
     }
     /// <summary>Crystal keeps one normal per face.</summary>
@@ -233,7 +243,7 @@ void fragment() {
     void Lantern()
     {
         Top = 0.20f; const float hang = 0.105f; float r = R(0.050, 0.060); int lobes = _r.Int(6, 11); var w = new Weave();
-        w.Turned(k => { float th = (1 - k) * 1.86f; return (r * Mathf.Sin(th) * (th > 1.5f ? 1 + (th - 1.5f) * 0.10f : 1) + 0.0003f, hang + r * 1.18f * Mathf.Cos(th)); }, 40, 96, k => 1 - k, 0.4f, (a, k) => 0.045f * Mathf.Cos(a * lobes) * (1 - k) + 0.02f * Mathf.Cos(a * lobes * 2) * Mathf.Pow(1 - k, 4)); Put(w.Mesh(), Skin(GlassShader, 3, ("body", 0.30f), ("bend", 0.045f), ("seams", 0.5f), ("rough", 0.10f), ("tall", Top)));
+        w.Turned(k => { float th = (1 - k) * 1.86f; return (r * Mathf.Sin(th) * (th > 1.5f ? 1 + (th - 1.5f) * 0.10f : 1) + 0.0003f, hang + r * 1.18f * Mathf.Cos(th)); }, 40, 96, k => 1 - k, 0.4f, (a, k) => 0.045f * Mathf.Cos(a * lobes) * (1 - k) + 0.02f * Mathf.Cos(a * lobes * 2) * Mathf.Pow(1 - k, 4)); Clear(w.Mesh(), Skin(GlassShader, 3, ("body", 0.24f), ("bend", 0.045f), ("seams", 0.5f), ("rough", 0.10f), ("tall", Top)), Skin(ShadeShader, 3, ("tall", Top)));
         var core = new Weave(); core.Turned(k => (r * 0.36f * Mathf.Sin(k * Mathf.Pi) * (1.1f - 0.4f * k) + 0.0003f, hang + (k - 0.25f) * r * 1.0f), 24, 36, k => k * 0.5f, 0.7f, (a, k) => 0.16f * Mathf.Sin(a * 4 + k * 6)); Put(core.Mesh(), Skin(FleshShader, 2, ("veins", 1f), ("thin", 1.4f), ("rough", 0.2f), ("wet", 1f)));
         var arms = new Weave(); int n = lobes + 4; for (int i = 0; i < n; i++) { float a = i * Mathf.Tau / n + R(-0.1, 0.1), rr = i % 3 == 0 ? r * 0.3f : r * 0.88f, ln = R(0.075, 0.118), p = R(0, 6); var o = new Vector3(Mathf.Cos(a) * rr, hang - r * 0.30f, Mathf.Sin(a) * rr); var outw = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); arms.Tube(Curve(34, k => o + Vector3.Down * ln * k * 0.84f + outw * (0.014f * Mathf.Sin(k * 5 + p) + 0.018f * k * k)), k => (i % 3 == 0 ? 0.0036f : 0.0019f) * (1 - 0.75f * k) * (1 + 0.22f * Mathf.Sin(k * 60)), 7, 0.05f, 1, R(0, 1), i % 3 == 0 ? 0.35f : 1); } Put(arms.Mesh(), Skin(FleshShader, 0, ("veins", 0.3f), ("thin", 1.3f), ("rough", 0.25f), ("wet", 1f), ("tall", Top)));
     }

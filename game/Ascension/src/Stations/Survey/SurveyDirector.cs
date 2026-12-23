@@ -55,6 +55,7 @@ public partial class SurveyDirector : Node
     {
         // the last tenth is for getting everyone aboard
         _autoLeft -= d; double days = R.DaysLeft, span = _autoSpan * 0.9, left = _autoLeft - _autoSpan * 0.1; if (left <= 0 && !R.S.Leaving) R.Leave(); double rate = R.S.Leaving ? 60 / Math.Max(1, _autoSpan * 0.1) : Math.Clamp(days / Math.Max(0.5, left), 0.5, 4 * R.S.WindowDays / span);
+        if (SpaceView.I is { Travelling: false } v && v.World != R.S.World) _ = v.GoToWorld(R.S.World, 0);
         Game.I.S.Clock.Days += rate * d; _autoWait -= (float)d; for (int i = 0; i < 12 && _autoWait <= 0 && !Finished; i++) if (!_pilot!.Act(R)) break; if (_autoWait <= 0) _autoWait = (float)Math.Min(0.1, _autoSpan / 600);
     }
 

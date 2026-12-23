@@ -7,7 +7,7 @@ namespace Ascension;
 public partial class Outside : Node3D
 {
     public static Outside? I { get; private set; } public bool On { get; private set; }
-    Camera3D _cam = null!; float _yaw = 0.7f, _pitch = 0.16f, _dist = 250, _want = 250, _idle; Camera3D? _back; bool _busy, _clean;
+    Camera3D _cam = null!; float _yaw = 0.7f, _pitch = 0.16f, _dist = 360, _want = 330, _idle; Camera3D? _back; bool _busy, _clean;
     public override void _EnterTree() => I = this; public override void _ExitTree() { if (I == this) I = null; }
     public override void _Ready() { _cam = new Camera3D { Fov = 48, Near = 0.5f, Far = 120000 }; AddChild(_cam); }
     static bool Can => Game.I.Stage is > Stage.FirstWalk and not (Stage.Launch or Stage.Braking or Stage.Crossing or Stage.ReturnCrossing) || (Game.I.Stage is Stage.Launch or Stage.Braking && !Hud.I.Clean);
@@ -18,11 +18,11 @@ public partial class Outside : Node3D
     }
     /// <summary>Raised when the view goes outside or comes back, so the hull can show itself.</summary>
     public static event Action<bool>? Shown;
-    public override void _Input(InputEvent e) { if (!On) return; if (e is InputEventMouseMotion m) { _yaw -= m.Relative.X * 0.0022f; _pitch = Mathf.Clamp(_pitch + m.Relative.Y * 0.0018f, -1.1f, 1.2f); _idle = 0; } if (e is InputEventMouseButton { Pressed: true } b) { if (b.ButtonIndex == MouseButton.WheelUp) _want *= 0.88f; if (b.ButtonIndex == MouseButton.WheelDown) _want *= 1.13f; _want = Mathf.Clamp(_want, 95, 620); } }
+    public override void _Input(InputEvent e) { if (!On) return; if (e is InputEventMouseMotion m) { _yaw -= m.Relative.X * 0.0022f; _pitch = Mathf.Clamp(_pitch + m.Relative.Y * 0.0018f, -1.1f, 1.2f); _idle = 0; } if (e is InputEventMouseButton { Pressed: true } b) { if (b.ButtonIndex == MouseButton.WheelUp) _want *= 0.88f; if (b.ButtonIndex == MouseButton.WheelDown) _want *= 1.13f; _want = Mathf.Clamp(_want, 120, 900); } }
     void Place(float d)
     {
-        _idle += d; if (_idle > 2) _yaw += d * 0.022f * Mathf.Min(1, (_idle - 2) / 3); var s = Input.GetVector("look_left", "look_right", "look_up", "look_down"); _yaw -= s.X * d * 1.4f; _pitch = Mathf.Clamp(_pitch + s.Y * d, -1.1f, 1.2f); _want = Mathf.Clamp(_want * (1 + Input.GetAxis("fwd", "back") * d * 0.8f), 95, 620); _dist = Mathf.Lerp(_dist, _want, 1 - Mathf.Exp(-d * 4));
-        var c = new Vector3(0, 0, 38); var dir = new Vector3(Mathf.Sin(_yaw) * Mathf.Cos(_pitch), Mathf.Sin(_pitch), Mathf.Cos(_yaw) * Mathf.Cos(_pitch)); _cam.GlobalPosition = c + dir * _dist; _cam.LookAt(c, Vector3.Up);
+        _idle += d; if (_idle > 2) _yaw += d * 0.022f * Mathf.Min(1, (_idle - 2) / 3); var s = Input.GetVector("look_left", "look_right", "look_up", "look_down"); _yaw -= s.X * d * 1.4f; _pitch = Mathf.Clamp(_pitch + s.Y * d, -1.1f, 1.2f); _want = Mathf.Clamp(_want * (1 + Input.GetAxis("fwd", "back") * d * 0.8f), 120, 900); _dist = Mathf.Lerp(_dist, _want, 1 - Mathf.Exp(-d * 4));
+        var c = new Vector3(0, 0, 98); var dir = new Vector3(Mathf.Sin(_yaw) * Mathf.Cos(_pitch), Mathf.Sin(_pitch), Mathf.Cos(_yaw) * Mathf.Cos(_pitch)); _cam.GlobalPosition = c + dir * _dist; _cam.LookAt(c, Vector3.Up);
     }
     public override void _Process(double delta)
     {

@@ -157,7 +157,7 @@ def b_fins(F, w, y0=1.02, y1=1.96):
     for i in range(n): F.add(fin, 'steel' if i % 5 else 'gun', ((i - (n - 1) / 2) * .026, hy, -.40), rot=(0, 90, 0))
     e = n * .013 + .02
     for j, z in enumerate((-.32, -.40, -.48)): P = [(-e, hy - .20, z)] + sum([[(e * (1 if k % 2 == 0 else -1) + .03 * (1 if k % 2 == 0 else -1), hy - .20 + k * .10, z), (e * (1 if k % 2 == 0 else -1) + .03 * (1 if k % 2 == 0 else -1), hy - .10 + k * .10, z)] for k in range(4)], []) + [(-e, hy + .20, z)]; F.add(tube(P, .012, 9, .045, 4), 'copper')
-    for x in (-1, 1): F.add(prism(octo(.05, .64, .015), .34, .008), 'graphite', (x * (e + .10), hy, -.40)); F.socks([(x * (e + .10), hy + y, -.23) for y in (-.26, .26)], r=.012)
+    for x in (-1, 1): F.add(prism(octo(.34, .64, .085), .05, .012, 3), 'graphite', (x * (e + .10), hy, -.40), rot=(0, 90, 0)); F.panel(.20, .36, (x * (e + .125), hy, -.40), rot=(0, 90 * x, 0), mat='pale' if g.random() < .5 else 'graphite', c=.05, t=.014, inset=.03, amber=.35 if x > 0 else 0); F.socks([(x * (e + .10), hy + y, -.23) for y in (-.20, .20)], r=.012)
     F.add(rail([(-e - .1, hy + .36, -.40), (e + .1, hy + .36, -.40)], .30, .035, .008, 0), 'graphite'); F.add(tube([(0, hy + .37, -.40), (0, y1 + .02, -.40), (.12, y1 + .10, -.52)], .036, 14, .08), 'brass')
 def b_drum(F, w, y0=1.02, y1=1.96):
     g = F.m.rng; R = .175; l = w * .60; P = [(0, -l / 2 - .06), (R * .55, -l / 2 - .06), (R * .92, -l / 2)]; k = int(l / .034)

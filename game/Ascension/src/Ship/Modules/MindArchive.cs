@@ -27,7 +27,7 @@ public partial class MindArchive : ArkModule
         if (Part("glow_pips") is MeshInstance3D pips && GD.Load<Shader>("res://shaders/ship/fibre.gdshader") is { } sh)
         {
             var m = new ShaderMaterial { Shader = sh };
-            m.SetShaderParameter("mode", 1); m.SetShaderParameter("tint", new Color(0.25f, 0.95f, 0.62f)); m.SetShaderParameter("energy", 7f);
+            m.SetShaderParameter("mode", 1); m.SetShaderParameter("tint", new Color(0.25f, 0.95f, 0.62f)); m.SetShaderParameter("energy", 10f);
             pips.SetSurfaceOverrideMaterial(0, m);
         }
         foreach (var tag in new[] { "a", "b" }) if (Make(tag) is { } p) _pickers.Add(p);

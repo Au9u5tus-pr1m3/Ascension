@@ -22,8 +22,8 @@ public partial class FibreArch : ArkModule
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
         if (GD.Load<Shader>("res://shaders/ship/fibre.gdshader") is { } sh)
         {
-            _glass = new ShaderMaterial { Shader = sh }; _near = new ShaderMaterial { Shader = new Shader { Code = sh.Code.Replace("#define SWAY", "") } };   // the twelve near ones hold still, so their shadows can be kept
-            _near.SetShaderParameter("radius", 0.0034f); _near.SetShaderParameter("spacing", 1.1f); _near.SetShaderParameter("speed", 0.75f); _near.SetShaderParameter("busy", 0.95f); _near.SetShaderParameter("tail", 5.5f); _near.SetShaderParameter("energy", 8f);
+            _glass = new ShaderMaterial { Shader = sh }; _near = new ShaderMaterial { Shader = new Shader { Code = sh.Code.Replace("#define SWAY", "#define CLEAR").Replace("shadows_disabled;", "shadows_disabled, depth_prepass_alpha;") } };   // the twelve near ones are clear, and hold still so their shadows can be kept
+            _near.SetShaderParameter("radius", 0.0034f); _near.SetShaderParameter("spacing", 1.1f); _near.SetShaderParameter("speed", 0.75f); _near.SetShaderParameter("busy", 0.95f); _near.SetShaderParameter("tail", 5.5f); _near.SetShaderParameter("energy", 4.2f);
         }
         if (Part("glass_fibres") is MeshInstance3D f && _glass != null) for (int i = 0; i < f.Mesh.GetSurfaceCount(); i++) f.SetSurfaceOverrideMaterial(i, _glass);
         for (int i = 1; i <= Strands; i++)
@@ -42,6 +42,7 @@ public partial class FibreArch : ArkModule
             var rows = pts.EnumerateArray().Select(r => r.EnumerateArray().Select(v => (float)v.GetDouble()).ToArray()).ToArray();
             _q = rows.Select(r => r[0]).ToArray(); _at = rows.Select(r => new Vector3(r[1], 0, r[2])).ToArray(); _yaw = rows.Select(r => Mathf.DegToRad(r[3])).ToArray(); _pos = _from = _to = 5.6f; Slide();
         }
+        if (int.TryParse(Shot.I.Arg("dead"), out var n2) && n2 is >= 1 and <= Strands) Kill(n2);   // review pictures: --dead 7
     }
 
     // ---- what the job uses. Strands are numbered 1 to 12, left to right as you face the bay.
@@ -71,13 +72,16 @@ public partial class FibreArch : ArkModule
     /// <summary>How busy the whole arch is, 0 to 1. Turn it up when the samples are being read.</summary>
     public void SetTraffic(float busy) => _glass?.SetShaderParameter("busy", Mathf.Clamp(0.25f + 0.7f * busy, 0, 1));
 
-    Vector3 Loose(int i) => _home[i].Basis * new Vector3((i % 3 - 1) * 0.012f, -0.085f, 0.060f);
+    // Pulled out and hanging by its strand: a little below its socket, tail up.
+    Vector3 Loose(int i) => _home[i].Basis * new Vector3((i % 3 - 1) * 0.014f, -0.060f, 0.075f);
+    static readonly Vector3 Tail = new(0, 0, 0.092f);
     void Push(int i)
     {
         if (_plug[i] is not { } p) return;
         float s = _seat[i]; var o = Loose(i) * (1 - s) + _off[i];
-        p.Transform = new Transform3D(_home[i].Basis * Basis.FromEuler(new Vector3(0.62f * (1 - s), 0.18f * (i % 3 - 1) * (1 - s), 0)), _home[i].Origin + o);
-        _strand[i]?.SetInstanceShaderParameter("tug", o);
+        p.Transform = new Transform3D(_home[i].Basis * Basis.FromEuler(new Vector3(-0.75f * (1 - s), 0.22f * (i % 3 - 1) * (1 - s), 0)), _home[i].Origin + o);
+        if (_strand[i] is not { } g) return;
+        g.SetInstanceShaderParameter("tug", g.Basis.Inverse() * (p.Transform * Tail - _home[i] * Tail));
     }
 
     public override void _Process(double delta)

@@ -53,7 +53,7 @@ void fragment() {
 		g += tri_n(tex_pattern_n, lp * pattern_scale + off, w) * pattern_strength * (pattern == 6 ? 0.6 : 1.0);
 	} else if (pattern == 4) {
 		float s = lp.z * pattern_scale * 6.2831853;
-		float up = smoothstep(0.8, 0.95, n.y);
+		float up = smoothstep(0.8, 0.95, n.y) * (1.0 - smoothstep(0.5, 2.0, fwidth(s)));
 		g.z += cos(s) * 0.55 * pattern_strength * up;
 		streak = 0.5 + 0.5 * sin(s) * up;
 	} else if (pattern == 7) {

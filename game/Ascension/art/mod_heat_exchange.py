@@ -6,7 +6,7 @@ r.keepout(-1, s_(1.65), s_(12.35)); r.keepout(1, s_(.5), s_(9.35)); r.keepout(1,
 seal(m, 14, open_=[(1, 10.15, 12.65, 1.70)]); bulkhead(m, 14)
 
 # ================================================================ the drum, port side
-C = np.array([-3.55, 0, 7.0]); RD = 2.86; A0, A1 = -8, 188       # azimuths from +z towards +x
+C = np.array([-3.55, 0, 7.0]); RD = 2.86; A0, A1 = -26, 206       # azimuths from +z towards +x
 def az(p, rad, y=0): a = math.radians(p); return C + [math.sin(a) * rad, y, math.cos(a) * rad]
 def face(p, rad=RD, y=0, part=None): return F(m, az(p, rad, y), rot=(0, p, 0), part=part)      # +z outwards, +x along the rim
 def rim(prof, mat, a0=A0, a1=A1, seg=110, b=.01): m.add(loop_lathe(prof, seg, b, a1 - a0), mat, C, R=rotm(0, a0, 0))
@@ -114,4 +114,4 @@ m.mark('probe_a', (-.4, 1.8, 7), size=[10, 5.4, 14]); m.mark('snd_heat', (-1.6, 
 m.mark('use_heat', (.95, 0, Z0), (0, -90, 0)); m.mark('view_heat', (.22, 1.50, Z0), (-2, -90, 0)); m.mark('fx_steam_1', B(.3, .9, -.1), kind='steam'); m.mark('fx_steam_2', az(92, R1 + .2, 3.3), kind='steam')
 m.mark('weld_a', az(80, R1 + .15, 1.2), euler(look(az(80, 1) - C))); m.mark('weld_b', B(-1.3, 1.3, -.33)); m.mark('perch_01', az(150, RD + .1, .93))
 ways(m, 'a', [(-.5, .02, .4), (.05, .02, 2.2), (.55, .02, 4.6), (.58, .02, 7), (.50, .02, 9.4), (.1, .02, 11.8), (-.5, .02, 13.6)]); ways(m, 'b', [az(50, RD + .16, .5), az(75, RD + .16, .5), az(100, RD + .16, .5), az(128, RD + .16, .5)], 'wall', np.array([az(p, 1) - C for p in (50, 75, 100, 128)]))
-m.save()
+chunk(m); m.save()

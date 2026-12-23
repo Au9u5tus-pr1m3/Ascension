@@ -14,7 +14,7 @@ public partial class Shot : Node
     public static Shot I { get; private set; } = null!;
     public Dictionary<string, string> Args { get; } = new();
     public bool Active => Args.ContainsKey("shot") || Args.ContainsKey("play") || Args.ContainsKey("views");
-    double _t, _next; int _n; Camera3D? _cam; readonly System.Text.StringBuilder _log = new(); ulong _t0;
+    double _t, _next, _dieAt; int _n; Camera3D? _cam; readonly System.Text.StringBuilder _log = new(); ulong _t0;
 
     public override void _EnterTree()
     {
@@ -22,6 +22,7 @@ public partial class Shot : Node
         var a = OS.GetCmdlineUserArgs().ToList();
         if (a.Count == 0 && Godot.FileAccess.FileExists("res://autotest.txt")) a = Godot.FileAccess.GetFileAsString("res://autotest.txt").Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).ToList();
         for (int i = 0; i < a.Count; i++) if (a[i].StartsWith("--")) Args[a[i][2..]] = i + 1 < a.Count && !a[i + 1].StartsWith("--") ? a[++i] : "1";
+        _dieAt = Args.ContainsKey("gpu") || Args.ContainsKey("play") || Args.ContainsKey("shot") || Args.ContainsKey("views") ? F(Arg("max", "170")) : 0;
         Gfx.ShotMode = (Args.ContainsKey("shot") || Args.ContainsKey("views")) && !Args.ContainsKey("gpu");
         if (Args.TryGetValue("haste", out var h)) Say.Haste = F(h);
         if (Args.TryGetValue("stage", out var s) && Enum.TryParse<Stage>(s, true, out var st)) CallDeferred(nameof(ForceStage), (int)st);
@@ -44,6 +45,8 @@ public partial class Shot : Node
 
     public override void _Process(double delta)
     {
+        // a review run never outlives its welcome on Praj's PC
+        if (_dieAt > 0 && (Time.GetTicksMsec() - _t0) / 1000.0 > _dieAt) { _dieAt = 0; Log("TIME LIMIT reached"); SaveLog(Args.ContainsKey("play") ? "res://captures/play.png" : Arg("shot", "res://captures/views.png")); GetTree().Quit(); return; }
         if (!Args.TryGetValue("shot", out var path)) return;
         _t += delta;
         if (_cam == null && Args.TryGetValue("cam", out var c))

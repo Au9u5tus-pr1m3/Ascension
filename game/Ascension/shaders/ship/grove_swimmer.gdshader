@@ -13,7 +13,7 @@ void vertex() {
 }
 void fragment() {
 	float ndv = abs(dot(NORMAL, VIEW)); float rim = pow(1.0 - ndv, 2.0); float body = 1.0 - step(0.001, v); float gut = body * mark;
-	vec3 col = mix(clear_col, vec3(0.9, 1.0, 0.75), mark * 0.5); ALBEDO = col * 0.35; ROUGHNESS = 0.22; SPECULAR = 0.35; BACKLIGHT = clear_col;
+	vec3 col = mix(clear_col, vec3(0.9, 1.0, 0.75), mark * 0.5); ALBEDO = col * 0.16; ROUGHNESS = 0.35; SPECULAR = 0.2; BACKLIGHT = clear_col;
 	EMISSION = clear_col * (0.04 + 0.40 * rim + 0.42 * mark * (1.0 - body)) + heart * gut * (0.7 + 1.2 * power);
-	ALPHA = clamp(0.12 + rim * 0.60 + mark * 0.50 + body * 0.16 + step(1.0, s) * 0.3, 0.0, 1.0);
+	ALPHA = clamp(0.05 + rim * 0.55 + mark * 0.42 + body * 0.20 + step(1.0, s) * 0.3, 0.0, 1.0);
 }

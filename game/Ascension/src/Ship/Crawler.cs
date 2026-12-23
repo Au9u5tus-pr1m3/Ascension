@@ -76,6 +76,10 @@ public partial class Crawler : Node3D
     public Vector3? Watch;
     /// <summary>A sideways step to let someone past, in world space.</summary>
     public Vector3 Aside;
+    /// <summary>How quickly it takes that sidestep, in metres a second.</summary>
+    public float AsideSpeed = 0.42f;
+    /// <summary>Where it stands now, sidestep included.</summary>
+    public Vector3 Standing => _at + _off;
     public bool Arrived => _track == null;
     public float Left => _track == null ? 0 : _track.Length - _s;
     public float Speed => _v;
@@ -90,8 +94,8 @@ public partial class Crawler : Node3D
         public Node3D A = null!, B = null!, C = null!; public Vector3 Hip, Home; public Basis Turn; public Vector3 At, Norm = Vector3.Up, From; public float T = 1, Time = 0.2f, Lift = 0.04f; public bool Up; public int Set;
     }
     readonly Leg[] _legs = new Leg[6]; Node3D? _body, _eye, _t1, _t2; MeshInstance3D? _glowEye; Vector3 _tool; Transform3D _t2Home;
-    Track? _track; float _s, _v, _clock, _bob, _bobV, _crouch; Vector3 _fwd = Vector3.Forward, _up = Vector3.Up, _at, _off, _lean, _leanV, _sway, _tilt; Quaternion _tiltQ = Quaternion.Identity;
-    float _eyeYaw, _eyePitch, _wantYaw, _wantPitch, _nextLook, _nextTwitch = 3, _blink, _nextBlink = 2, _level = 1, _job, _jobTime, _nextChirp, _lastStep; int _lastSet = 1; bool _placed, _dead; Vector3 _work, _workN, _along; Vector3? _reach; float _reachT; int _skip; float _owed, _lift1; int _tapLeg = -1; float _tapT;
+    Track? _track; float _slide, _s, _v, _clock, _bob, _bobV, _crouch; Vector3 _fwd = Vector3.Forward, _up = Vector3.Up, _at, _off, _lean, _leanV, _sway, _tilt; Quaternion _tiltQ = Quaternion.Identity;
+    float _eyeYaw, _eyePitch, _wantYaw, _wantPitch, _nextLook, _nextTwitch = 3, _blink, _nextBlink = 2, _level = 1, _job, _jobTime, _nextChirp, _lastStep; int _lastSet = 1; bool _placed, _dead; Vector3 _work, _workN, _along; Vector3? _reach, _turnTo; float _reachT; int _skip; float _owed, _lift1; int _tapLeg = -1; float _tapT;
     readonly RandomNumberGenerator _r = new();
 
     public override void _Ready()
@@ -99,7 +103,7 @@ public partial class Crawler : Node3D
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _r.Randomize(); _clock = _r.RandfRange(0, 60); _nextChirp = _r.RandfRange(3, 14);
         const string path = "res://assets/models/props/crawler.glb";
         if (!ResourceLoader.Exists(path) || GD.Load<PackedScene>(path) is not { } scene) { GD.Print("[crawler] no model yet"); _dead = true; return; }
-        var m = scene.Instantiate<Node3D>(); AddChild(m); FineMats.Dress(m, 1.8f, 0.45f, 0.70f); FineMats.Dust(1.8f, 0.45f, 0.70f, 0.22f);
+        var m = scene.Instantiate<Node3D>(); AddChild(m); FineMats.Dress(m, 1.8f, 0.45f, 0.70f); FineMats.Dust(1.8f, 0.45f, 0.70f, 0.22f); FineMats.Nicks(1.8f, 0.45f, 0.70f, 0.05f);
         _body = m.FindChild("mv_body", true, false) as Node3D; _eye = m.FindChild("mv_eye", true, false) as Node3D; _t1 = m.FindChild("mv_tool_1", true, false) as Node3D; _t2 = m.FindChild("mv_tool_2", true, false) as Node3D; _glowEye = m.FindChild("glow_eye", true, false) as MeshInstance3D;
         if (_body == null) { _dead = true; return; }
         if (_t1 != null) _tool = _t1.Position; if (_t2 != null) _t2Home = _t2.Transform;
@@ -119,12 +123,16 @@ public partial class Crawler : Node3D
     }
     /// <summary>Set the feet down where the robot is now, after a time out of sight.</summary>
     public void Settle() { if (_dead || _legs[0] == null) return; Root(); foreach (var l in _legs) { l.At = Goal(l, 0, out l.Norm); l.Up = false; l.T = 1; } Solve(); }
+    /// <summary>Turn one direction towards another. Safe when they are the same or opposite.</summary>
+    static Vector3 Lean(Vector3 a, Vector3 b, float t) { var v = a.Lerp(b, t); if (v.LengthSquared() < 0.02f) v += (Mathf.Abs(a.Y) < 0.9f ? Vector3.Up : Vector3.Right) * 0.2f; return v.Normalized(); }
     static Vector3 Flat(Vector3 f, Vector3 up) { f -= up * f.Dot(up); if (f.LengthSquared() < 1e-5f) { f = Mathf.Abs(up.Y) < 0.9f ? Vector3.Up : Vector3.Forward; f -= up * f.Dot(up); } return f.Normalized(); }
 
     // ------------------------------------------------ orders
     public Vector3 Spot => _at; public Vector3 Upward => _up; public Vector3 Facing => _fwd;
-    public void Walk(Track t) { if (t.Count < 2 || t.Length < 0.02f) { _track = null; return; } _track = t; _s = 0; Now = Mode.Walk; _reach = null; Fx?.Stop(this); }
+    public void Walk(Track t) { if (t.Count < 2 || t.Length < 0.02f) { _track = null; return; } _track = t; _s = 0; Now = Mode.Walk; _reach = null; _turnTo = null; Fx?.Stop(this); }
     public void Stand() { Fx?.Stop(this); Now = Mode.Stand; _reach = null; }
+    /// <summary>Turn on the spot to look this way.</summary>
+    public void Face(Vector3 way) => _turnTo = way.LengthSquared() > 1e-6f ? way.Normalized() : null;
     /// <summary>Lower the body, fold the legs in and dim the eyes.</summary>
     public void Sleep() { Fx?.Stop(this); Now = Mode.Sleep; _reach = null; }
     /// <summary>Work on a point on the surface: weld a seam, drill, or sweep a scan over it.</summary>
@@ -159,10 +167,10 @@ public partial class Crawler : Node3D
             _v = Mathf.MoveToward(_v, want, dt * (want > _v ? 0.55f : 1.1f)); _s += _v * dt; _track.Smooth(_s, 0.16f, out p, out n, out d); _at = p; up = n;
             if (left < 0.012f) { _at = _track.End; up = _track.EndNormal; _track = null; if (Now == Mode.Walk) Now = Mode.Stand; }
         }
-        else _v = Mathf.MoveToward(_v, 0, dt * 1.2f);
-        _up = _up.Slerp(up, 1 - Mathf.Exp(-dt * 14)).Normalized();
-        var f0 = Flat(_fwd, _up); fwd = Flat(fwd, _up); float a = f0.SignedAngleTo(fwd, _up), most = dt * 1.9f; _fwd = Mathf.Abs(a) > 1e-4f ? f0.Rotated(_up, Mathf.Clamp(a * (1 - Mathf.Exp(-dt * 6)), -most, most)) : f0; _fwd = Flat(_fwd, _up);
-        _off = _off.MoveToward(Aside - _up * Aside.Dot(_up), dt * 0.42f);
+        else { _v = Mathf.MoveToward(_v, 0, dt * 1.2f); if (_turnTo is { } w) { fwd = Flat(w, _up); if (_fwd.Dot(fwd) > 0.9995f) _turnTo = null; } }
+        _up = Lean(_up, up, 1 - Mathf.Exp(-dt * 14));
+        var f0 = Flat(_fwd, _up); fwd = Flat(fwd, _up); float a = f0.SignedAngleTo(fwd, _up), most = dt * 1.9f; if (Mathf.Abs(a) > 1e-4f) { float k = Mathf.Clamp(a * (1 - Mathf.Exp(-dt * 6)), -most, most); f0 = f0 * Mathf.Cos(k) + _up.Cross(f0) * Mathf.Sin(k); } _fwd = Flat(f0, _up);
+        var was = _off; _off = _off.MoveToward(Aside - _up * Aside.Dot(_up), dt * AsideSpeed); _slide = dt > 0 ? (_off - was).Length() / dt : 0;
     }
 
     void Root() => GlobalTransform = new Transform3D(new Basis(_fwd.Cross(_up).Normalized(), _up, -_fwd), _at + _off);
@@ -180,7 +188,7 @@ public partial class Crawler : Node3D
 
     void Step(float dt)
     {
-        float q = Mathf.Clamp(_v / 0.5f, 0, 1), time = Mathf.Lerp(0.30f, 0.17f, q), reach = Mathf.Lerp(0.030f, 0.075f, q); int busy = 0; bool landed = false; float e0 = 0, e1 = 0;
+        float q = Mathf.Clamp(Mathf.Max(_v, _slide) / 0.5f, 0, 1), time = Mathf.Lerp(0.30f, 0.17f, q), reach = Mathf.Lerp(0.030f, 0.075f, q); int busy = 0; bool landed = false; float e0 = 0, e1 = 0;
         foreach (var l in _legs)
         {
             if (l.Up)
@@ -193,7 +201,7 @@ public partial class Crawler : Node3D
         foreach (var l in _legs) { if (l.Up || _tapLeg >= 0 && _legs[_tapLeg] == l) continue; float e = l.At.DistanceTo(Goal(l, 0, out _)); if (l.Set == 0) e0 = Mathf.Max(e0, e); else e1 = Mathf.Max(e1, e); }
         if (landed) { _bobV -= 0.05f + 0.05f * q; if (_clock - _lastStep > 0.07f && Detail == 0) { _lastStep = _clock; if (Watch is { } w && Sfx.I != null && w.DistanceSquaredTo(_at) < 49 && _body != null) Sfx.I.At("crawl_step", _body, -13, _r.RandfRange(0.92f, 1.1f), 7f); } }
         if (busy != 0) return;
-        int set = e0 > e1 + 0.004f ? 0 : e1 > e0 + 0.004f ? 1 : 1 - _lastSet; float worst = Mathf.Max(e0, e1); bool walking = _v > 0.03f || _off.DistanceTo(Aside) > 0.02f;
+        int set = e0 > e1 + 0.004f ? 0 : e1 > e0 + 0.004f ? 1 : 1 - _lastSet; float worst = Mathf.Max(e0, e1); bool walking = _v > 0.03f || _turnTo != null || _off.DistanceTo(Aside) > 0.02f;
         if (walking && worst > reach * 0.6f) set = 1 - _lastSet;
         if (worst < (walking ? reach : 0.022f)) return;
         _lastSet = set; foreach (var l in _legs) if (l.Set == set) { l.From = l.At; l.T = 0; l.Time = time * _r.RandfRange(0.94f, 1.06f); l.Lift = Mathf.Lerp(0.030f, 0.046f, q) + (_track != null && l.Norm.Dot(_up) < 0.98f ? 0.05f : 0); l.Up = true; }

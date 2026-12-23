@@ -77,7 +77,7 @@ TG = V.p((.17, -.20, .03)); m.parts['mv_tag'] = Part(TG); m.cur = 'mv_tag'; m.ad
 
 # ---------------------------------------------------------------- lights and markers
 for s in (-1, 1): m.lamp((s * 1.085, .185, 5.22), s * 108, energy=1.0)
-r.lamps([(1, 2.0)]); D.aim('spot_a', (-1.05, -1.18, 1.10), (-.35, .05, 0), energy=3.4, range=4.2, angle=62, color='#ffc68a', shadow=1); D.aim('spot_b', (1.05, -1.18, 1.10), (.35, .05, 0), energy=3.4, range=4.2, angle=62, color='#ffc68a', shadow=1); D.aim('spot_c', (0, 1.50, 2.9), (0, -.1, 0), energy=2.6, range=5.0, angle=44, color='#ffe2c0')
+r.lamps([(1, 2.0)]); D.aim('spot_a', (-1.05, -1.18, 1.10), (-.40, .0, 0), energy=4.2, range=4.2, angle=62, color='#ffc68a', shadow=1); D.aim('spot_b', (1.05, -1.18, 1.10), (.40, .0, 0), energy=4.2, range=4.2, angle=62, color='#ffc68a', shadow=1); D.aim('spot_c', (0, 1.50, 2.9), (0, -.1, 0), energy=1.5, range=5.0, angle=44, color='#ffe2c0')
 G = Frame(m, D.p((0, 1.56, 2.98)), R=D.R); G.add(prism(octo(.24, .12, .03), .16, .012, 3), 'graphite'); D.part('glow_spot_c', (0, 1.50, 2.9)); D.add(rbox(.14, .004, .05, .001, 1), 'glow_lamp', (0, 1.497, 2.94)); D.body()
 D.aim('spot_core', (0, 0, -.70), (0, .03, 3.0), energy=1.2, range=7.5, angle=13, color='#7db4ff', shadow=0, fog=3.0); D.mark('omni_core', (0, 0, -.45), energy=.35, range=1.1, color='#6aa8ff'); m.mark('probe_a', (0, 1.6, 4.2), size=[8, 7, 8.4])
 m.mark('use_reactor', (0, 0, 5.35), (0, 180, 0)); m.mark('hand_reactor', (.0, 1.30, 6.90), (0, 180, 0)); m.mark('view_reactor', (0, 1.58, 5.75), (-1.5, 180, 0)); m.mark('snd_reactor', (0, 1.5, 6.8), cue='hum_reactor', db=1, range=13)

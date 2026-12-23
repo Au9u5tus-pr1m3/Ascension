@@ -103,7 +103,7 @@ public partial class Expedition : Node
     async Task Waking()
     {
         Stand(Stage.Waking); Hud.I.FadeNow(1); Hud.I.Clean = true; Hud.I.Objective(""); N.CanMove = false; N.CanUse = false; N.CanLook = false; N.Lamp.Visible = false; N.FloorKind = "metal";
-        var pod = WakingPod.I ?? throw new InvalidOperationException("no pod"); var w = new PodEyes(pod); AddChild(w); await Wait(0.6);
+        var pod = WakingPod.I ?? throw new InvalidOperationException("no pod"); N.Place(pod.StandOutside.Origin with { Y = 0.02f }, 180); var w = new PodEyes(pod); AddChild(w); await Wait(0.6);
         pod.Frost = 1; pod.RoomLight = 0; w.Begin(); Sfx.I.Music("mus_waking", 6f, -8f); await Wait(1.6);
         // the eyes open twice before they stay open
         await Hud.I.Fade(0.35f, 1.5f / (float)Say.Pace); await Hud.I.Fade(1f, 0.5f); await Wait(0.8); _ = Hud.I.Fade(0f, 2.6f); await Wait(1.2); pod.ArmAway(); await Wait(1.6);

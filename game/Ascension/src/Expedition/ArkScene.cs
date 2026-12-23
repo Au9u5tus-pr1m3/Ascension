@@ -19,7 +19,7 @@ public partial class ArkScene : Node3D
         Space = new SpaceView { Name = "Space" }; AddChild(Space); Ark = new Ark { Name = "Ark" }; AddChild(Ark);
         AddChild(new Noah { Name = "Noah", Position = Ark.Places.TryGetValue("glass_bridge", out var b) ? b.GlobalPosition + new Vector3(0.9f, 0.02f, -1.6f) : Vector3.Zero });
         Fly = new Flight { Name = "Flight" }; AddChild(Fly); Story = new Expedition { Name = "Story", Ark = Ark, Space = Space, Fly = Fly }; AddChild(Story);
-        AddChild(new Outside { Name = "Outside" }); AddChild(new ShipMap { Name = "Map" }); AddChild(new PauseMenu { Name = "Pause" }); AddChild(new Sleeper { Name = "Sleeper" }); AddChild(new Jobs { Name = "Jobs" });
+        AddChild(new Outside { Name = "Outside" }); AddChild(new Exterior { Name = "Exterior" }); AddChild(new ShipMap { Name = "Map" }); AddChild(new PauseMenu { Name = "Pause" }); AddChild(new Sleeper { Name = "Sleeper" }); AddChild(new Jobs { Name = "Jobs" });
         if (Shot.I.Arg("nocrawl") == "") AddChild(new CrawlerLife { Name = "Crawlers" });
         Ark.Entered += p => Bed(p); if (Shot.I.Arg("play") != "") AddChild(new Playthrough { Name = "Playthrough" });
         Callable.From(Story.Run).CallDeferred();

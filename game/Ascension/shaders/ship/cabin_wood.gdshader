@@ -26,7 +26,7 @@ void fragment() {
 	vec4 fib = texture(tex_masks, vec2(q.z * 0.9, dot(q.xy, vec2(9.0, 7.0)))); vec4 pore = texture(tex_masks, vec2(q.z * 2.2, dot(q.xy, vec2(31.0, 23.0))));
 	vec4 big = tri(tex_masks, lp * 0.8 + off, w); vec4 fine = tri(tex_masks, lp * 2.4 + off, w);
 	float pores = smoothstep(0.62, 0.80, pore.a) * (0.35 + 0.65 * (1.0 - band));
-	vec3 col = mix(early, late, band * 0.72 + (fib.a - 0.5) * 0.35); col = mix(col, late * 0.45, pores * 0.55); col *= 0.80 + 0.42 * slow.r + (COLOR.b - 0.5) * 0.24;
+	vec3 col = mix(early, late, band * 0.58 + (fib.a - 0.5) * 0.22); col = mix(col, late * 0.45, pores * 0.38); col *= 0.80 + 0.42 * slow.r + (COLOR.b - 0.5) * 0.24;
 	float rub = clamp(COLOR.g * smoothstep(0.25, 0.6, big.r * 0.6 + fine.r * 0.5) + smoothstep(0.60, 0.82, big.r) * 0.45, 0.0, 1.0) * worn; col = mix(col, bare * (0.75 + 0.4 * fib.a), rub * 0.62);
 	float scr = smoothstep(0.45, 0.9, fine.g); col = mix(col, bare * 0.9, scr * 0.28 * worn); float dent = smoothstep(0.66, 0.78, fine.b * 0.7 + big.b * 0.3) * worn; col *= 1.0 - dent * 0.45;
 	float dirt = clamp((1.0 - COLOR.r) * 1.2 + smoothstep(0.55, 0.25, big.r) * 0.35, 0.0, 1.0); col *= mix(vec3(1.0), vec3(0.34, 0.26, 0.20), dirt * 0.8);

@@ -28,6 +28,8 @@ public static class FineMats
     }
     /// <summary>How much dust lies on machines dressed with these settings.</summary>
     public static void Dust(float fine, float bump, float tone, float dust) => Multi(fine, bump, tone).SetShaderParameter("dust", dust);
+    /// <summary>How knocked about the paint is: 0 as the ship's own panels, 0.1 a working machine.</summary>
+    public static void Nicks(float fine, float bump, float tone, float amount) => Multi(fine, bump, tone).SetShaderParameter("nicks", amount);
     static ShaderMaterial Multi(float fine, float bump, float tone)
     {
         if (Cache.TryGetValue((fine, bump, tone), out var hit)) return hit;
@@ -103,7 +105,7 @@ public partial class HandRig : Node3D
     {
         const string path = "res://assets/models/props/hand.glb";
         if (!ResourceLoader.Exists(path) || GD.Load<PackedScene>(path) is not { } scene) { GD.Print("[hand] no model yet"); return; }
-        var model = scene.Instantiate<Node3D>(); AddChild(model); FineMats.Dress(model, 3.4f, 0.7f, 0.80f); Quiet(model);
+        var model = scene.Instantiate<Node3D>(); AddChild(model); FineMats.Dress(model, 3.4f, 0.7f, 0.80f); FineMats.Nicks(3.4f, 0.7f, 0.80f, 0.07f); Quiet(model);
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _hand = model.FindChild("mv_hand", true, false) as Node3D; _arm = model.FindChild("mv_arm", true, false) as Node3D;
         for (int f = 0; f < 5; f++) for (int j = 0; j < 3; j++) { var n = model.FindChild($"mv_f{f}_{j + 1}", true, false) as Node3D; _finger[f, j] = n; if (n != null) _home[f, j] = n.Transform.Basis; }
         if (_hand != null) _handHome = _hand.Transform; if (_arm != null) _armHome = _arm.Transform;
@@ -183,7 +185,7 @@ public partial class HandRig : Node3D
         var d = GlobalTransform.AffineInverse() * e.Value - shift; if (d.LengthSquared() < 1e-6f) return _armTurn; d = d.Normalized();
         float a = Mathf.Acos(Mathf.Clamp(d.Z, -1, 1)); const float most = 1.13f;    // 65 degrees
         var axis = Vector3.Back.Cross(d); var q = axis.LengthSquared() < 1e-8f ? Quaternion.Identity : new Quaternion(axis.Normalized(), Mathf.Min(a, most));
-        _armTurn = _armSet ? _armTurn.Slerp(q, 0.35f) : q; _armSet = true; return _armTurn;
+        _armTurn = _armSet ? _armTurn.Normalized().Slerp(q.Normalized(), 0.35f).Normalized() : q; _armSet = true; return _armTurn;
     }
 
     /// <summary>World position of a fingertip pad: 0 thumb to 4 little finger. For touching things exactly.</summary>

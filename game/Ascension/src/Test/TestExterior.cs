@@ -36,10 +36,29 @@ public partial class TestExterior : Node3D
     {
         var ark = new ArkScene(); AddChild(ark); if (Exterior.I == null) ark.AddChild(new Exterior { Name = "Exterior" }); await Wait(4);
         var stops = new (string, Vector3, float, float)[] { ("bridge_port", new(0.9f, 0, -20), 62, 3), ("bridge_star", new(-0.9f, 0, -24), -70, 2), ("cross_s1", new(9, 0, 0), 196, 2), ("bay", new(26, 0, 51), 180, -12), ("bay_back", new(26, 0, 62.5f), 2, -12), ("archive", new(0, 0, 5), 180, -10), ("fibre", new(0, 0, 27), 180, -10), ("fab", new(26, 0, 5), 180, -12), ("scrap", new(26, 0, 27), 180, -12), ("vault", new(-26, 0, 52), 180, -10), ("hangar", new(26, 0, 68), 180, -10), ("spine", new(0, 0, 80), 180, -10) };
+        if (Shot.I.Args.ContainsKey("walk")) stops = []; else if (Shot.I.Arg("pick") is { Length: > 0 } pk) stops = stops.Where(s => pk.Split(',').Contains(s.Item1)).ToArray();
         foreach (var (name, at, yaw, pitch) in stops)
         {
             Noah.I.Place(at + new Vector3(0, 0.05f, 0), yaw, pitch); await Wait(Shot.F(Shot.I.Arg("stay", "3.5"))); ulong t0 = Time.GetTicksUsec(); for (int i = 0; i < 60; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             Shot.I.Log($"{name}: {(Time.GetTicksUsec() - t0) / 60000.0:0.00} ms a frame at {Ark.I?.Here}, crawlers {CrawlerLife.I?.Awake} awake cost {CrawlerLife.I?.Cost:0.000} ms"); Shot.I.Grab($"res://captures/game_{name}.jpg");
+        }
+        if (Shot.I.Args.ContainsKey("walk"))
+        {
+            // walk the starboard side and the spine at Noah's own pace, and note how near the robots let him come
+            foreach (var (from, to) in new[] { (new Vector3(26, 0.05f, 3), 62f), (new Vector3(0, 0.05f, 3), 46f) })
+            {
+                Noah.I.Place(from, 180, -14); await Wait(1.2); double t = 0, stuck = 0; float least = 9, z0 = from.Z; int bumps = 0, seen = 0; bool touching = false; var met = new HashSet<Crawler>(); int k = 0; double next = 4;
+                while (Noah.I.GlobalPosition.Z < to && t < 60)
+                {
+                    float d = (float)GetProcessDeltaTime(); t += d; var p = Noah.I.GlobalPosition; var m = Ark.I!.Places[Ark.I.Here]; float want = 0; if (m.Mark("path") is { } pm && pm.Props.TryGetValue("pts", out var v)) { var l = m.GlobalTransform.AffineInverse() * p; var ahead = v.EnumerateArray().Select(q => new Vector3((float)q[0].GetDouble(), 0, (float)q[1].GetDouble())).FirstOrDefault(q => q.Z > l.Z + 0.9f, new Vector3(0, 0, l.Z + 2)); var w = m.GlobalTransform * ahead - p; want = Mathf.Atan2(-w.X, -w.Z); } else want = Mathf.Pi;
+                    Noah.I.Look = new Vector2(Mathf.LerpAngle(Noah.I.Look.X, want, 1 - Mathf.Exp(-d * 4)), Mathf.DegToRad(-14)); Noah.I.Drive = new Vector2(0, -1); if (p.Z - z0 < 0.002f) stuck += d; z0 = p.Z;
+                    bool touch = false; foreach (var c in CrawlerLife.I!.All) { if (c.Detail > 0 || c.Upward.Y < 0.7f) continue; var q = c.Standing - p; if (Mathf.Abs(q.Y) > 0.5f) continue; q.Y = 0; float g = q.Length(); if (g < 3) met.Add(c); least = Mathf.Min(least, g); if (g < 0.42f) touch = true; } if (touch && !touching) bumps++; touching = touch; seen = Math.Max(seen, CrawlerLife.I.Awake);
+                    if (t > next && DisplayServer.GetName() != "headless") { next = t + 4; Shot.I.Grab($"res://captures/walk_{(from.X > 5 ? "s" : "c")}{k++}.jpg"); }
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                }
+                Noah.I.Drive = null; GD.Print($"now at {Noah.I.GlobalPosition} in {Ark.I!.Here}"); Shot.I.Log($"walk from {from}: {t:0} s, met {met.Count} robots, nearest {least:0.00} m, walked into {bumps}, stood still {stuck:0.0} s, most awake {seen}, cost {CrawlerLife.I!.Cost:0.000} ms");
+            }
+            Shot.I.SaveLog("res://captures/game.png"); GetTree().Quit(); return;
         }
         if (Outside.I is { } o) { o.Toggle(true); await Wait(3); Shot.I.Grab("res://captures/game_outside.jpg"); o.Toggle(false); await Wait(2); Shot.I.Grab("res://captures/game_back.jpg"); }
         Shot.I.SaveLog("res://captures/game.png"); GetTree().Quit();

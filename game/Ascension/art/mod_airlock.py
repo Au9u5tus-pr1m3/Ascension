@@ -75,7 +75,7 @@ m.panel(.84, .10, sb(.02, .235), R=SB, t=.02, mat='pale', c=.02, amber=.5); m.pa
 rc = sb(.20, 1.63, .30); m.add(prism([(-.23, -.34), (.12, -.34), (.27, -.18), (.27, .18), (.12, .34), (-.23, .34)], .12, .018, 3), 'pale', rc + [-.255, 0, -.04], R=facing(X)); m.bolts([rc + [-.19, a, b - .04] for a, b in ((-.27, .14), (.27, .14), (-.27, -.12), (.27, -.12))], X, .016, .011); m.add(prism(octo(.62, .16, .04), .26, .016, 3), 'graphite', rc + [0, -.36, -.18], R=SB); m.add(prism(octo(.62, .12, .03), .2, .014, 3), 'graphite', rc + [0, .37, -.2], R=SB); m.add(rbox(.62, .78, .08, .014), 'dark', rc + [0, 0, -.27], R=SB)
 m.add(lathe([(0, 0), (.05, 0), (.05, .10), (.07, .12), (.07, .17), (0, .17)], 32, .008), 'steel', rc + X * .20, R=look(X)); m.add(prism([(-.07, -.36), (.07, -.36), (.05, .06), (-.05, .06)], .05, .012, 3), 'pale', rc + [.34, 0, 0], R=facing(X)); m.bolts([rc + [.366, y, 0] for y in (-.30, -.18)], X, .014, .010)
 m.part('mv_reel', rc); m.add(lathe([(0, -.20), (.13, -.20), (.13, .19), (0, .19)], 40, .006), 'gun', rc, R=look(X))
-for x, k in ((-.185, .27), (.185, .275)): m.add(loop_lathe([(.10, -.012), (k - .02, -.012), (k, -.02), (k + .008, 0), (k, .02), (k - .02, .012), (.10, .012)], 64, .005), 'brass' if x > 0 else 'steel', rc + X * x, R=look(X))
+for x, k in ((-.185, .27), (.185, .275)): m.add(loop_lathe([(.10, -.012), (k - .02, -.012), (k, -.02), (k + .008, 0), (k, .02), (k - .02, .012), (.10, .012)], 64, .005), 'gun' if x > 0 else 'steel', rc + X * x, R=look(X)); m.add(band(k + .010, .022, .036, 64, .004), 'brass', rc + X * x, R=look(X)) if x > 0 else None
 for i in range(6): a = i / 6 * tau; m.add(lathe([(.0, 0), (.022, 0), (.022, .008), (0, .008)], 18, .003), 'gun', rc + [.196, math.cos(a) * .19, math.sin(a) * .19], R=look(X)); m.add(rbox(.007, .05, .012, .003), 'dark', rc + [.198, math.cos(a + .5) * .235, math.sin(a + .5) * .235], R=facing(X) @ rotm(0, 0, 0))
 m.add(wound(.158, .0275, 6.0, .285, 1, 12, 42, .004), 'foil', rc, R=look(X)); m.add(wound(.206, .0275, 3.2, .15, 1, 12, 42, .004, 3), 'foil', rc + [-.055, 0, 0], R=look(X)); m.add(band(.243, .012, .05, 48, .004), 'rubber', rc + X * -.10, R=look(X)); m.body()
 # hook and swivel hanging from the reel's lip
@@ -104,14 +104,14 @@ bp = np.array([-1.35, 2.47, 7.0]); m.add(lathe([(0, .13), (.085, .13), (.085, .1
 
 # ---------------------------------------------------------------- outside: the porch, the apron, the booms
 hx = -2.42; m.add(holed([(-1.75, -1.75), (1.75, -1.75), (1.75, 1.75), (-1.75, 1.75)], OP * 1.06, .08, .01, 96, back=True), 'hull', hp(0, 0, -.42), R=F); shaft(m, hp(0, 0, 0), X, .40, 1.62, 2.05, 2.45, 'hull')
-AP = lambda x, z: np.array([x, -1.35 - (-4.6 - x) * .20 - .012 * (-4.6 - x) ** 2, z]); nx, nz = 12, 11; g2 = np.random.default_rng(8)
+AP = lambda x, z: np.array([x, -.62 - (-4.6 - x) * .10 - .0065 * (-4.6 - x) ** 2, z]); nx, nz = 12, 11; g2 = np.random.default_rng(8)
 for i in range(nx):
     for j in range(nz):
-        x0 = -4.55 - i * .92 - (.3 if j % 2 else 0); z0 = .3 + j * 1.22; c = AP(x0 - .45, z0 + .6); a = math.degrees(math.atan2(.20 + .024 * (-4.6 - c[0]), 1)); Rp = rotm(0, 0, a) @ rotm(-90, 0, 0); h = g2.choice([0, 0, .02, .05]); m.add(prism(octo(.90, 1.19, g2.choice([.02, .06, .14])), .10 + h, .014, 2), g2.choice(['hull', 'hull', 'hull_pale', 'graphite']), c + Rp @ [0, 0, -.05], R=Rp)
+        x0 = -4.55 - i * .92 - (.3 if j % 2 else 0); z0 = .3 + j * 1.22; c = AP(x0 - .45, z0 + .6); a = math.degrees(math.atan2(.10 + .013 * (-4.6 - c[0]), 1)); Rp = rotm(0, 0, a) @ rotm(-90, 0, 0); h = g2.choice([0, 0, .02, .05]); m.add(prism(octo(.90, 1.19, g2.choice([.02, .06, .14])), .10 + h, .014, 2), g2.choice(['hull', 'hull', 'hull_pale', 'graphite']), c + Rp @ [0, 0, -.05], R=Rp)
         if g2.random() < .5: m.bolts([c + Rp @ [sx * .38, sy * .52, h] for sx in (-1, 1) for sy in (-1, 1)], Rp @ Z, .022, .014)
         if g2.random() < .16: m.panel(.5, .7, c + Rp @ [0, 0, h], R=Rp, t=.05, mat='hull_pale', amber=.4, inset=.06)
         if g2.random() < .10: m.vent(.5, .5, c + Rp @ [0, 0, h + .02], R=Rp)
-m.add(rbox(11.5, .1, 13.6, .02, 1), 'dark', (-10.2, -2.95, 7), rot=(0, 0, 18))
+m.add(rbox(11.2, .1, 13.6, .02, 1), 'dark', (-10.1, -1.75, 7), rot=(0, 0, 9.5))
 for z in (3.6, 9.4):       # rails for the crawlers' feet
     q = [AP(x, z) + Y * .14 for x in np.arange(-4.7, -15, -.7)]; m.add(tube(q, .028, 12, 0), 'steel'); [m.add(tube([p, p - Y * .16], .018, 8, 0), 'graphite') for p in q[::2]]
 def truss(a, b, w=.5, n=9, r0=.035):
@@ -119,7 +119,8 @@ def truss(a, b, w=.5, n=9, r0=.035):
     for c in C: m.add(tube([a + c, b + c], r0, 10, 0), 'hull_pale')
     for i in range(n):
         for k in range(3): m.add(tube([P[i] + C[k], P[i + 1] + C[(k + 1) % 3]], r0 * .5, 6, 0), 'hull'); m.add(tube([P[i] + C[k], P[i] + C[(k + 1) % 3]], r0 * .6, 6, 0), 'hull')
-truss((-5.2, -2.2, 1.6), (-15.5, 3.4, 5.6), .42, 11); truss((-13.5, -4.6, 11.5), (-11.8, 4.6, 5.0), .34, 9); m.add(lathe([(0, 0), (.5, .05), (.95, .22), (1.2, .46), (1.18, .48), (.92, .26), (.48, .10), (0, .06)], 48, .01), 'hull_pale', (-15.3, 3.5, 5.6), R=look((-.6, .5, -.7)))
+truss((-6.4, -1.2, 1.2), (-17.5, 3.0, 5.0), .42, 12); truss((-14.5, -2.4, 11.8), (-13.4, 5.2, 5.6), .32, 9); m.add(lathe([(0, 0), (.5, .05), (.95, .22), (1.2, .46), (1.18, .48), (.92, .26), (.48, .10), (0, .06)], 48, .01), 'hull_pale', (-17.5, 3.4, 5.0), R=look((-.35, .55, .75)))
+m.add(tube([AP(-8.4, 10.8), AP(-8.4, 10.8) + Y * 1.0], .05, 12, 0), 'hull_pale'); m.add(prism(octo(.34, .24, .05), .22, .02), 'hull_pale', AP(-8.4, 10.8) + Y * 1.12, R=facing((-.8, .1, -.6))); [m.add(rail([AP(x, z) + Y * .06 for z in np.arange(.6, 13.6, .8)], .16, .20, .03, 0), 'hull') for x in (-6.9, -9.7, -12.5)]
 for k in range(3): m.mark(f'weld_hull_{k + 1}', AP((-6.4, -8.6, -7.4)[k], (5.2, 7.4, 9.0)[k]) + Y * .06, (0, 90, 0))
 m.part('mv_crawl_lid', AP(-5.35, 6.0) + [0, .10, -.30]); a = 12; m.add(prism(octo(.62, .62, .12), .06, .014, 3), 'pale', AP(-5.35, 6.0) + Y * .10, rot=(-90, 0, 0)); m.add(handle(.2, .05, .012), 'steel', AP(-5.35, 6.0) + [0, .13, .15], rot=(-90, 0, 0)); m.body(); m.add(framed(oct_soft(.66, .66, .13), [(0, -.12), (.08, -.12), (.08, .05), (0, .05)], .01), 'steel', AP(-5.35, 6.0) + Y * .05, rot=(-90, 0, 0))
 crawlways(m, [(*(AP(x, z) + Y * .06), 'floor') for x, z in ((-5.35, 6.0), (-6.0, 5.4), (-6.8, 5.6), (-7.6, 6.4), (-8.4, 7.2), (-8.2, 8.4), (-7.2, 9.0), (-6.2, 8.4), (-5.8, 7.2))], 'way_hull_')
@@ -128,7 +129,7 @@ crawlways(m, [(*(AP(x, z) + Y * .06), 'floor') for x, z in ((-5.35, 6.0), (-6.0,
 sealwall(m, 1, 0, L, 4.7); sealwall(m, -1, 0, L, 4.75, holes=[(7.0, H[1], 2.05)]); lid(m, 0, L, 4.2)
 for s in (-1, 1): m.add(rbox(2.8, 5.6, .12, .02), 'dark', (-1.95 - .75, .9, 7 + s * 1.80 + s * .3)); m.add(rbox(.28, 3.0, .34, .03, 3), 'graphite', (XF - .20, 1.42, 7 + s * 1.92)); m.panel(.20, .9, (XF - .055, 1.05, 7 + s * 1.92), R=facing(X), t=.018, mat='pale', c=.05, amber=.5 if s > 0 else 0)
 m.lamp((-.62, .19, 5.335), 180); m.lamp((-.62, .19, 8.665), 0); r.lamps([(1, 2.3), (-1, 3.4), (1, 7.4), (-1, 11.4)])
-aim(m, 'spot_a', (-.75, 2.40, 6.2), hp(.15, -.35), energy=1.5, range=4.2, angle=46, color='#ffd9b0'); aim(m, 'spot_b', (-.25, 2.42, 7.6), sb(.25, 1.30, .2), energy=1.7, range=4, angle=34, color='#ffdcb8'); aim(m, 'spot_hull', (-4.2, 1.8, 7.6), (-7.2, -2.2, 6.8), energy=5, range=11, angle=52, color='#dfe8f4', fog=0)
+aim(m, 'spot_a', (-.75, 2.40, 6.2), hp(.15, -.35), energy=1.5, range=4.2, angle=46, color='#ffd9b0'); aim(m, 'spot_b', (-.25, 2.42, 7.6), sb(.25, 1.30, .2), energy=1.7, range=4, angle=34, color='#ffdcb8'); aim(m, 'spot_hull', (-4.95, 1.9, 9.6), (-9.2, -1.2, 6.2), energy=9, range=14, angle=46, color='#e6ebf2', fog=0); aim(m, 'spot_boom', (-8.4, .4, 10.8), (-15.5, 2.6, 5.2), energy=14, range=16, angle=30, color='#ffe9cf', fog=0)
 for p in ((-.75, 2.43, 6.2), (-.25, 2.45, 7.6)): m.add(lathe([(0, .06), (.05, .06), (.06, .0), (.05, .0), (.04, .02), (0, .02)], 24, .004), 'graphite', p); m.add(face(.04), 'glow_lamp', np.array(p) + Y * .012, R=look(-Y))
 m.mark('probe_a', (-.6, 1.7, 7), size=[8, 6, 14]); m.mark('snd_lock', hp(-.3, .6, .3), cue='hum_tanks', db=-12, range=9)
 m.mark('use_airlock', (-.72, 0, 7.0), (0, 90, 0), label='Look outside'); m.mark('view_airlock', hp(0, .05, .52), (-13, 90, 0)); m.mark('hand_airlock', hp(.30, -.30, .06), (18, 90, 0)); m.mark('hand_wheel', hp(.17, WC[1] + .12, .34), (0, 90, 0))

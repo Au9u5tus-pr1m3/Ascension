@@ -33,7 +33,7 @@ f2 = HB.sub((-.86, 1.62, .0)); f2.add(loop_lathe([(.10, 0), (.17, 0), (.17, .05)
 HP = H.sub((-1.3, 0, -.32), rot=(0, -90, 0)); HP.panel(.52, .66, (0, .80, 0), mat='pale', t=.02, inset=.05, amber=.3); HP.panel(.52, .30, (0, 1.38, 0), mat='graphite', t=.03, inset=.04); HP.bolts([(x, y, 0) for x in (-.32, .32) for y in (.40, 1.16, 1.62)], r=.015)
 for i in range(13): x = -.92 + i * .153; H.add(vtube(resample([(x, 1.84, .02), (x + g.uniform(-.01, .01), 1.35, .05 + g.uniform(-.01, .02)), (x + g.uniform(-.02, .02), .90, .10 + g.uniform(-.03, .04))], .08), np.array([.075]), 8, True, .10), 'rubber')
 H.add(rbox(.9, .05, .01, .002), 'amber', (0, 1.985, .165))
-duct(W, [(XC + .3, 2.1, ZA - .02), (XC + .3, 2.7, ZA + .02), (XC + .9, 3.2, ZA + .5), (XC + 1.0, 3.3, ZA + 2.4), (XC + 1.0, 3.3, 8.0)], .22, bend=.5, dent=.010, bands=1.2)
+duct(W, [(XC + .3, 2.1, ZA - .02), (XC + .3, 2.7, ZA + .02), (XC + .9, 3.2, ZA + .5), (XC + 1.0, 3.3, ZA + 2.4), (XC + 1.0, 3.3, 8.0)], .22, bend=.5, dent=.010, bands=1.6, ties=.4, sides=28)
 # far side of the belt: machinery in the dark
 for z, w, h, mt in ((2.3, 1.2, 1.5, 'graphite'), (3.7, 1.4, 1.1, 'dark'), (5.2, 1.3, 1.7, 'graphite'), (6.7, 1.4, 1.25, 'pale')): b = F(m, (XC + BW / 2 + .42, 0, z), rot=(0, -90, 0)); b.add(prism(octo(w, h, .12), .4, .022, 3), mt, (0, .55 + h / 2, -.15)); b.panel(w * .68, h * .55, (0, .6 + h / 2, .05), mat='graphite' if mt != 'graphite' else 'pale', inset=.06, amber=.2); b.pipe([(-w * .3, .55 + h, -.1), (-w * .3, .9 + h, -.1), (w * .3, 1.1 + h, -.2), (w * .3, 2.9, -.2)], .04, 'brass', .14, 2)
 for z in np.arange(1.5, 11.6, 1.02): m.add(plate(1.0, 5.2, .1, .06, .012), 'dark', (3.95, 1.4, z), rot=(0, -90, 0))
@@ -106,9 +106,9 @@ for y in (.84 + .08, 1.62 + .08):
     x = -LR / 2 + .50
     while x < LR / 2 - .4:
         s = cs * g.uniform(.93, 1.05); k += 1
-        if not (k in (6, 15)): scrap_cube(R0, s, 100 + k * 7, (x, y + s * .50, -.40 + g.uniform(-.03, .03)), (0, 90 * g.integers(4) + g.uniform(-5, 5), 0))
+        if not (k in (6, 15)): scrap_cube(R0, s, 100 + k * 7, (x, y + s * .50, -.40 + g.uniform(-.03, .03)), (0, g.uniform(-6, 6), 0))
         x += cs + g.uniform(.05, .10); x += .12 if any(abs(x - (-LR / 2 + i * LR / 5)) < .40 for i in range(1, 5)) else 0
-aim(m, 'spot_cubes', R0(1.4, 2.60, 1.05), R0(.9, 1.2, -.2), energy=5.5, range=5, angle=60, color='#ffe0bc'); aim(m, 'spot_cubes2', R0(-2.0, 2.60, .95), R0(-1.9, 1.2, -.3), energy=3.5, range=4, angle=56, color='#ffd6a4'); ql = F(m, R0(0, 2.60, .02), R=R0.R, part='glow_rack'); [ql.add(rbox(.6, .012, .04, .004), 'glow_lamp', (x, 0, 0)) for x in (-1.9, 1.4)]
+aim(m, 'spot_cubes', R0(1.4, 2.60, 1.05), R0(.9, 1.2, -.2), energy=3.4, range=5, angle=62, color='#ffe0bc'); aim(m, 'spot_cubes2', R0(-2.0, 2.60, .95), R0(-1.9, 1.2, -.3), energy=3.5, range=4, angle=56, color='#ffd6a4'); ql = F(m, R0(0, 2.60, .02), R=R0.R, part='glow_rack'); [ql.add(rbox(.6, .012, .04, .004), 'glow_lamp', (x, 0, 0)) for x in (-1.9, 1.4)]
 
 # ================================================================ the press, port side
 K = F(m, r.at(s_(12.3), -(r.w / 2 + .10)), rot=(0, r.yaw(s_(12.3)) + 90, 0)); K.add(prism([(.0, .02), (.0, .56), (-.08, .68), (-1.3, .68), (-1.3, .02)], 2.1, .020, 3), 'graphite', R=SIDE); K.panel(1.1, .34, (-.2, .33, .001), mat='pale', inset=.05, amber=.35); K.vent(.42, .30, (.72, .33, .001)); K.add(prism(octo(1.02, .92, .06), .06, .012), 'steel', (0, .71, -.66), rot=(-90, 0, 0))
@@ -124,14 +124,14 @@ K.pipe([(.24, 3.0, -.66), (.24, 3.3, -.66), (1.1, 3.4, -.5)], .06, 'brass', .16)
 for i, (z, mt) in enumerate(((12.75, 'steel'), (14.05, 'copper'), (15.35, 'gun'))):
     b = F(m, r.at(s_(z), r.w / 2 + .10), rot=(0, r.yaw(s_(z)) - 90, 0)); b.add(prism([(.0, .02), (.0, .62), (.07, .92), (-.02, .95), (-.10, .66), (-.10, .02)], 1.24, .014, 3), 'pale' if i != 1 else 'graphite', R=SIDE); [b.add(prism([(.0, .02), (.05, .90), (-1.0, 1.2), (-1.0, .02)], .07, .014), 'graphite', (sx * .60, 0, 0), R=SIDE) for sx in (-1, 1)]; b.panel(.76, .34, (0, .36, .001), mat='graphite' if i != 1 else 'pale', amber=.5 if i == 1 else 0, inset=.05); b.add(rail([(-.52, .97, .02), (.52, .97, .02)], .05, .05, .012), 'steel')
     def mound(u, v): return np.stack([u, .78 + .34 * np.exp(-(u * u / .16 + (v + .1) ** 2 / .12)), -v - .5], -1)
-    b.add(crumple(skin(ring_rect(1.12, .86, 60), mound, None, .02, 12), .035, 11, i), 'dark')
-    for _ in range(46): u, v = g.uniform(-.5, .5), g.uniform(-.40, .40); p = mound(np.float64(u), np.float64(v)); a = g.uniform(0, tau, 3); L_ = g.uniform(.05, .11); t = np.linspace(0, 1, 6); b.add(Piece(*(lambda V, T: (V, oriented(V, T)))(*(lambda c, d: (np.vstack([c, c + d, c + d + [0, .004, 0], c + [0, .004, 0]]), np.vstack([np.vstack([[k * 6 + j, k * 6 + j + 1, ((k + 1) % 4) * 6 + j + 1], [k * 6 + j, ((k + 1) % 4) * 6 + j + 1, ((k + 1) % 4) * 6 + j]]) for k in range(4) for j in range(5)])))(np.stack([np.cos(t * 3.2) * L_ * .4, np.sin(t * 3.2) * L_ * .4, t * L_ * .8], 1), np.array([0, 0, .022])))), mt if g.random() < .8 else 'steel', p + [0, .02, 0], rot=tuple(np.degrees(a)), wear=1)
+    b.add(crumple(skin(ring_rect(1.12, .86, 60), mound, None, .02, 12), .035, 11, i), 'gun')
+    for _ in range(84): u, v = g.uniform(-.5, .5), g.uniform(-.40, .40); p = mound(np.float64(u), np.float64(v)); a = g.uniform(0, tau, 3); L_ = g.uniform(.05, .11); t = np.linspace(0, 1, 6); b.add(Piece(*(lambda V, T: (V, oriented(V, T)))(*(lambda c, d: (np.vstack([c, c + d, c + d + [0, .004, 0], c + [0, .004, 0]]), np.vstack([np.vstack([[k * 6 + j, k * 6 + j + 1, ((k + 1) % 4) * 6 + j + 1], [k * 6 + j, ((k + 1) % 4) * 6 + j + 1, ((k + 1) % 4) * 6 + j]]) for k in range(4) for j in range(5)])))(np.stack([np.cos(t * 3.2) * L_ * .4, np.sin(t * 3.2) * L_ * .4, t * L_ * .8], 1), np.array([0, 0, .022])))), mt if g.random() < .8 else 'steel', p + [0, .02, 0], rot=tuple(np.degrees(a)), wear=1)
     b.add(prism([(-.1, 1.50), (.10, 1.58), (.10, 1.80), (-.2, 2.2), (-1.0, 2.2), (-1.0, 1.50)], 1.0, .018, 3), 'graphite', R=SIDE); b.panel(.6, .16, (0, 1.69, .101), mat='pale' if i % 2 == 0 else 'steel', amber=.5 if i == 2 else 0); b.add(rbox(.62, .06, .5, .01), 'black', (0, 1.50, -.45)); b.pipe([(.3, 2.2, -.5), (.3, 2.9, -.5)], .07, 'steel', clamps=1); b.add(rbox(1.3, 3, .06, .01), 'dark', (0, 1.5, -1.05))
-aim(m, 'spot_bins', r.at(s_(14.0), .2, 2.7), r.at(s_(14.05), 1.4, .9), energy=2.8, range=3.4, angle=58, color='#ffd9ae')
+aim(m, 'spot_bins', r.at(s_(14.0), .2, 2.7), r.at(s_(14.05), 1.4, .9), energy=5.0, range=3.6, angle=60, color='#ffd9ae')
 window_bay(m, r, 18.2, 1, 2.5, .43, 1.6)
 
 # ---- lamps and markers
 r.lamps([(1, s_(3.2)), (1, s_(6.1)), (-1, s_(1.3)), (-1, s_(10.2)), (1, s_(16.55))]); m.mark('probe_a', (.4, 1.8, 6), size=[8, 5, 12]); m.mark('probe_b', (.2, 1.8, 16.8), size=[6, 5, 11]); m.mark('snd_shred', S(0, 1.5, -.2), cue='hum_shredder', db=1, range=17); m.mark('snd_belt', (XC, YB, 4), cue='hum_crawler_bay', db=-9, range=7)
 m.mark('use_belt', r.at(s_(5.0), .32), (0, -90, 0)); m.mark('view_belt', (-.62, 1.66, 5.6), (-13, 212, 0)); hand(m, 'hand_belt', (XC - BW / 2 - .10, YB + .262, 5.35), (.35, 0, .94), (0, 1, 0))
 m.mark('weld_a', K(.62, 1.1, -.02), euler(K.R)); m.mark('weld_b', R0(-2.2, .84, .02), euler(R0.R)); m.mark('perch_01', r.at(s_(20.4), -1.15, 1.04)); 
-ways(m, 'a', [r.at(s_(z), x, .02) for z, x in ((.4, .45), (2.0, -.45), (4.4, -.5), (6.9, -.5), (9.3, -.45), (11.6, .45), (14, .5), (16.8, .45), (19.2, .5), (21.6, .45))], links={2: ['way_b1']}); ways(m, 'b', [R0(1.2, .6, .02), R0(1.2, 1.55, .13), R0(-1.6, 2.42, .0), R0(-3.4, 2.42, .0)], 'wall', R0.R[:, 2], links={0: ['way_a3']}); m.save()
+ways(m, 'a', [r.at(s_(z), x, .02) for z, x in ((.4, .45), (2.0, -.45), (4.4, -.5), (6.9, -.5), (9.3, -.45), (11.6, .45), (14, .5), (16.8, .45), (19.2, .5), (21.6, .45))], links={2: ['way_b1']}); ways(m, 'b', [R0(1.2, .6, .02), R0(1.2, 1.55, .13), R0(-1.6, 2.42, .0), R0(-3.4, 2.42, .0)], 'wall', R0.R[:, 2], links={0: ['way_a3']}); chunk(m); m.save()

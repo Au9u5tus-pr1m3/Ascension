@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_premul_alpha, depth_draw_never, cull_disabled, specular_disabled, shadows_disabled;
+render_mode blend_premul_alpha, depth_draw_never, cull_disabled, specular_disabled, shadows_disabled, fog_disabled;
 // Real glass: what lies behind is dimmed a little, and the room is reflected on top, faint head-on and strong at a glance.
 uniform vec3 tint : source_color = vec3(0.8, 0.9, 0.94);
 uniform float rough = 0.05;

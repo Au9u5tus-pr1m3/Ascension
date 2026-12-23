@@ -10,7 +10,7 @@ def cell(k):
     D, W, T, B = 2.35, 3.0, 1.18, -.92; c0 = -.56; R = F; p = lambda a, b, c=0: hp(k, a, b, c)
     # side walls, roof and back as one coved skin
     sec, _ = fillet([(-W / 2, c0 + .02), (-W / 2, c0 - D), (W / 2, c0 - D), (W / 2, c0 + .02)], .34, 8); hs = np.linspace(B, T, 2)
-    for i in range(7): b0, b1 = B + (T - B) * i / 7, B + (T - B) * (i + 1) / 7 - .006; m.add(toward(grid(np.stack([np.column_stack([sec[:, 0], np.full(len(sec), b), sec[:, 1]]) for b in (b0, b0 + .004, b1 - .004, b1)]), W=np.repeat([[1.], [0], [0], [1]], len(sec), 1)), (0, .1, c0 - .9)), 'ceramic' if i % 7 not in (0,) else 'steel', p(0, 0), R=R)
+    for i in range(7): b0, b1 = B + (T - B) * i / 7, B + (T - B) * (i + 1) / 7 - .006; m.add(toward(grid(np.stack([np.column_stack([sec[:, 0], np.full(len(sec), b), sec[:, 1]]) for b in (b0, b0 + .004, b1 - .004, b1)]), W=np.repeat([[1.], [0], [0], [1]], len(sec), 1)), (0, .1, c0 - .9)), 'pale' if i % 7 not in (0,) else 'steel', p(0, 0), R=R)
     m.add(rbox(W + .3, 3.0, .10, .01, 1), 'dark', p(0, .3, c0 - D - .10), R=R); [m.add(rbox(.10, 3.0, D + .2, .01, 1), 'dark', p(s * (W / 2 + .08), .3, c0 - D / 2), R=R) for s in (-1, 1)]; m.add(rbox(W + .3, .1, D + .3, .01, 1), 'dark', p(0, T + .16, c0 - D / 2), R=R); m.add(rbox(W + .3, .1, D + .3, .01, 1), 'dark', p(0, B - .14, c0 - D / 2), R=R)
     m.add(plate(W, D, .05, .02, .008), 'ceramic', p(0, T + .04, c0 - D / 2), R=R @ rotm(90, 0, 0)); m.add(plate(W - .02, D, .04, .02, .01), 'steel', p(0, B - .03, c0 - D / 2), R=R @ rotm(-90, 0, 0))
     for a in np.arange(-1.3, 1.31, .13): m.add(rbox(.018, .010, D - .3, .004, 1), 'gun', p(a, B, c0 - D / 2), R=R)

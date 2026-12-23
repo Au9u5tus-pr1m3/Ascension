@@ -48,7 +48,15 @@ public abstract partial class Instrument : Control
         if (Live) Steer(); Think(Delta); QueueRedraw();
     }
 
-    public override void _Draw() { _hots.Clear(); _count = 0; _alpha = 1; Paint(); Words = _count; foreach (var k in _ease.Keys.Where(k => !_touched.Contains(k)).ToArray()) _ease.Remove(k); _touched.Clear(); }
+    public override void _Draw() { _hots.Clear(); _count = 0; _alpha = 1; Paint(); Short(); Words = _count; foreach (var k in _ease.Keys.Where(k => !_touched.Contains(k)).ToArray()) _ease.Remove(k); _touched.Clear(); }
+
+    string _short = ""; float _shortT;
+    /// <summary>Somebody let go too soon of a thing that has to be held: say so, beside it.</summary>
+    void Short()
+    {
+        _shortT -= Delta; if (_shortT <= 0 || _hots.FirstOrDefault(h => h.Id == _short) is not { } q) return; _alpha = Mathf.Clamp(_shortT * 3, 0, 1); const string say = "hold it down"; float w = Wide(say, Hud.SansBold, 20) + 24, x = Mathf.Clamp(q.At.X, w / 2 + 12, Size.X - w / 2 - 12), y = q.At.Y - (q.Half == Vector2.Zero ? q.Reach + 12 : q.Half.Y + 16);
+        Plate(new Rect2(x - w / 2, y - 22, w, 32), 0.72f); Text(new Vector2(x, y), say, Hud.SansBold, 20, Amber, HorizontalAlignment.Center);
+    }
 
     // ---------------------------------------------------------------- focus
     static bool Down(string a) => Input.IsActionPressed(a);
@@ -72,7 +80,7 @@ public abstract partial class Instrument : Control
         var on = _hots.FirstOrDefault(h => h.Id == Focus);
         if (on == null) { _held = 0; _holding = ""; return; }
         if (Pressed) { if (on.Hold <= 0) { Fire(on); return; } _holding = on.Id; _held = 0; }
-        if (_holding == on.Id && Pressing) { _held += Delta; if (_held >= on.Hold) { _held = 0; _holding = ""; Fire(on); } } else { _held = 0; _holding = ""; }
+        if (_holding == on.Id && Pressing) { _held += Delta; if (_held >= on.Hold) { _held = 0; _holding = ""; _shortT = 0; Fire(on); } } else { if (_holding == on.Id && on.Hold > 0) { _short = on.Id; _shortT = 1.8f; } _held = 0; _holding = ""; }
     }
     /// <summary>True while the screen is using the stick for something else.</summary>
     protected virtual bool Captured => false;
@@ -90,6 +98,8 @@ public abstract partial class Instrument : Control
     void Fire(Hot h) { Sfx.I.Play("ui_select", -10, 1f, "Ui"); h.Do(); }
     /// <summary>Press something by name, for keys with their own shortcut and for scripted playthroughs.</summary>
     public bool Press(string id) { var h = _hots.FirstOrDefault(x => x.Id == id); if (h == null) return false; Focus = id; Fire(h); return true; }
+    /// <summary>Where something that can be pressed is drawn.</summary>
+    public Vector2? Where(string id) => _hots.FirstOrDefault(h => h.Id == id)?.At;
     public bool Offers(string id) => _hots.Any(h => h.Id == id);
     /// <summary>Everything that can be pressed now.</summary>
     public IEnumerable<string> Offered => _hots.Select(h => h.Id);

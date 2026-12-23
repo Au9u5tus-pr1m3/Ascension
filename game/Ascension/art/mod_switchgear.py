@@ -25,9 +25,9 @@ for i in range(14): q = X0 + .2 + i * (X1 - X0) / 14; F.add(plate(.36, 1.05, .05
 for i in range(9): y = .95 + i * .24; F.add(tube([(X0, y, -1.58), (X1, y, -1.58)], g.choice([.02, .035, .055]), 12, 0), g.choice(['dark', 'graphite', 'brass', 'steel']))
 
 # ---------------------------------------------------------------- three breakers. Modelled closed; the game lifts them to OPEN
-def icon(k, at):
+def icon(k, at, G=None, sc=1.0):
     """What each breaker feeds, cut into a plate: a thruster bell, a listening dish, a flask."""
-    G = Frame(m, F.p(at), R=F.R); G.add(plate(.150, .150, .010, .022, .003), 'dark', (0, 0, .003)); a = lambda p, mt='amber': G.add(p, mt, (0, 0, .0095))
+    G0 = G or F; G = Frame(m, G0.p(at), R=G0.R); _ad = G.add; G.add = lambda p, mt, q=(0, 0, 0), **kw: _ad(p.moved(scale=(sc, sc, 1)), mt, np.array(q) * [sc, sc, 1], **kw); G.add(plate(.150, .150, .010, .022, .003), 'dark', (0, 0, .003)); a = lambda p, mt='amber': G.add(p, mt, (0, 0, .0095))
     if k == 0: a(flat([(-.018, .046), (.018, .046), (.018, .026), (.044, -.018), (-.044, -.018), (-.018, .026)])); [a(flat([(x - .005, -.026), (x + .005, -.026), (x + .003, -.026 - h), (x - .003, -.026 - h)])) for x, h in ((-.026, .022), (0, .032), (.026, .022))]
     elif k == 1:
         for r0, r1 in ((.016, .024), (.034, .042), (.052, .060)): a(flat(sector(r0, r1, -38, 38, 8)).moved((-.026, -.004, 0), rotm(0, 0, 18)))
@@ -71,7 +71,7 @@ for i, bx in enumerate(BX, 1):
     G = Frame(m, F.p((bx, .702, -.127)), R=F.R @ rotm(-50.5, 0, 0)); G.add(lathe([(0, 0), (.074, 0), (.074, .012), (.066, .020), (.060, .020), (.058, .008), (0, .008)], 44, .003), 'brass', rot=(90, 0, 0)); G.add(lathe([(0, .0082), (.057, .0082), (.057, .009), (0, .009)], 40, 0), 'ceramic', rot=(90, 0, 0))
     for t in range(13): a = math.radians(150 - t * 10); k = .010 if t % 3 == 0 else .006; G.add(rbox(k, .0014 if t % 3 else .0022, .0006, .0002, 1), 'black' if t < 10 else 'amber', (math.cos(a) * .046, math.sin(a) * .046 - .012, .0095), rot=(0, 0, math.degrees(a)))
     G.part(f'mv_needle_{i}', (0, -.012, .0125)); G.add(prism([(-.0022, -.010), (.0022, -.010), (.0009, .046), (-.0009, .046)], .0012, .0003, 1), 'black', (0, -.012, .0125)); G.add(lathe([(0, 0), (.0065, 0), (.0065, .003), (0, .003)], 16, .0006), 'gun', (0, -.012, .0118), rot=(90, 0, 0)); G.body(); G.add(lathe([(0, .0168), (.058, .0168)], 32, 0), 'glass', rot=(90, 0, 0))
-    G.part(f'glow_stat_{i}', (.105, 0, .008)); G.add(lathe([(0, 0), (.0085, 0), (.0085, .004), (.005, .007), (0, .007)], 18, .001), 'glow_amber', (.105, 0, .008), rot=(90, 0, 0)); G.body(); G.add(lathe([(.009, 0), (.0135, 0), (.0135, .010), (.009, .011)], 20, .001), 'steel', (.105, 0, 0), rot=(90, 0, 0)); G.socks([(-.105, 0, 0)], r=.010)
+    G.part(f'glow_stat_{i}', (.105, 0, .008)); G.add(lathe([(0, 0), (.0085, 0), (.0085, .004), (.005, .007), (0, .007)], 18, .001), 'glow_amber', (.105, 0, .008), rot=(90, 0, 0)); G.body(); G.add(lathe([(.009, 0), (.0135, 0), (.0135, .010), (.009, .011)], 20, .001), 'steel', (.105, 0, 0), rot=(90, 0, 0)); G.socks([(-.105, 0, 0)], r=.010); icon(i - 1, (-.235, 0, .0), G, .88)
 
 # ---------------------------------------------------------------- main isolator, on the right
 ix = 2.06; F.add(prism(octo(.52, .66, .07), .34, .020, 3), 'pale', (ix, 1.115, -.66)); F.add(prism(octo(.60, .16, .03), .42, .014, 3), 'gun', (ix, .86, -.64)); F.socks([(ix + a * .21, 1.115 + b * .27, -.49) for a in (-1, 1) for b in (-1, 1)], r=.018); F.panel(.34, .40, (ix, 1.12, -.49), mat='graphite', c=.05, bolts=False)
@@ -119,7 +119,7 @@ for q in np.arange(-3.0, 2.9, .9): F.add(tube([(q, 3.0, -1.15), (q, 2.86, -1.15)
 # ---------------------------------------------------------------- lights and markers
 def down(n, at, to, **k):
     a, t = np.array(at, float), np.array(to, float); d = unit(t - a); F.add(prism(octo(.20, .085, .02), .10, .010), 'graphite', a - d * .05, R=look(d) @ rotm(90, 0, 0)); F.part('glow_' + n, a); F.add(rbox(.13, .004, .035, .001, 1), 'glow_lamp', a + d * .002, R=look(d)); F.body(); F.aim(n, a + d * .03, t, **k)
-down('spot_a', (.75, 2.62, -.02), (.28, 1.05, -.62), energy=4.4, range=4.6, angle=52, color='#ffe6c8'); down('spot_b', (-1.35, 2.60, .02), (-1.95, 1.30, -.60), energy=4.6, range=4.6, angle=50, color='#ffdcb4'); F.aim('spot_c', (-.15, .83, -1.40), (.3, 2.1, -.85), energy=1.3, range=3.2, angle=62, color='#ffb870', shadow=0)
+down('spot_a', (.34, 2.62, .02), (.32, .95, -.52), energy=5.0, range=4.4, angle=43, color='#ffe6c8'); down('spot_b', (-1.55, 2.60, .02), (-1.98, 1.15, -.55), energy=4.4, range=4.4, angle=46, color='#ffdcb4'); F.aim('spot_c', (-.15, .83, -1.40), (.3, 2.1, -.85), energy=1.9, range=3.4, angle=64, color='#ffb870', shadow=0); F.mark('omni_a', (-1.35, 1.92, -.10), energy=.55, range=2.3, color='#ffd2a0', specular=1.0); F.mark('omni_b', (.75, 2.02, -.22), energy=.42, range=2.0, color='#ffd2a0', specular=.9)
 m.mark('probe_a', (.5, 1.75, 7), size=[9, 7, 14.5]); F.mark('use_switchgear', (.30, 0, 1.02)); F.mark('hand_switchgear', (.30, 1.10, -.2)); F.aim('view_switchgear', (1.02, 1.60, 1.36), (.20, 1.205, -.55), fov=54); F.mark('snd_switchgear', (.3, 1.4, -.8), cue='hum_switchgear', db=0, range=15)
 ways(m, 'a', [r.at(q, -.86, .36) for q in np.arange(.8, sh(3.4), 1.3)] + [F.p((x, .81, -.255)) for x in (2.5, 1.6, .7, -.2, -1.1, -2.0, -2.9)] + [r.at(q, -.86, .36) for q in np.arange(sh(10.9), r.L - .3, 1.3)]); ways(m, 'b', [r.at(q, .86, .36) for q in np.arange(1.2, r.L - .6, 2.2)]); ways(m, 'c', [F.p((x, 2.90, .06)) for x in (-3.0, -1.6, 0, 1.4, 2.7)], 'wall', F.d((0, 0, 1))); F.mark('weld_a', (-1.78, 2.13, -.90)); F.mark('weld_b', (2.6, 1.9, .06))
 finish(m)

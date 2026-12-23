@@ -32,6 +32,8 @@ for j in range(3):
 put('tuft', *ps)
 sp_ = curve([(0, 0, 0), (.02, .35, .01), (-.01, .72, 0), (.05, .97, .02), (.11, 1.0, .04)], 16); st = sweep(circle(.012, 5), sp_); st.U = np.column_stack([np.zeros(len(st.V)), np.clip(st.V[:, 1], 0, 1)]); hd = lathe([(0, -.10), (.020, -.085), (.042, -.03), (.046, .02), (.030, .07), (.010, .095), (0, .13)], 10, .004).moved((.115, 1.0, .042), look((.8, -.35, .3))); hd.U = np.ones((len(hd.V), 2)); hd.W = np.ones(len(hd.V), np.float32); put('spore', (st, .3), (hd, .7))
 
+cb = crumple(ball(1, 7, 5, .010, .0065, .009), .003, 90, 4); put('crumb', (cb, .5))
+
 # ---------------------------------------------------------------- 2 swimmer: a slip of clear body, two veils, three trailing threads. Swims along +z
 nb, nw = 26, 9; u = np.linspace(0, 1, nb); prof = .085 * np.sin(np.clip(u * .96 + .03, 0, 1) ** .62 * math.pi) ** .9 * (1 - u * .35); a = np.linspace(0, tau, 12, endpoint=False); P = np.stack([np.column_stack([np.cos(a) * r, np.sin(a) * r * .72 + .01 * math.sin(s * 5), np.full(12, .5 - s)]) for s, r in zip(u, prof)]); body = toward(grid(P, False, True, U=np.stack([np.zeros((nb, 12)), np.repeat(u[:, None], 12, 1)], -1).reshape(-1, 2), W=np.repeat(np.exp(-((u - .30) / .13) ** 2)[:, None], 12, 1)), (0, 0, 0)); ps = [(Piece(body.V, body.T[:, ::-1], -body.N, body.W, body.U), .5)]
 for side in (-1, 1):

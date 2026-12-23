@@ -6,6 +6,8 @@ uniform float energy = 1.0;
 uniform float size = 0.013;
 uniform float min_px = 1.25;
 uniform float level = 1.0;
+uniform float ripple = 0.0;           // how far the news of something living has travelled, in metres
+uniform vec3 life_at = vec3(0.0);
 uniform float calm = 0.0;
 uniform float show = 1.0;
 uniform sampler2D tex_masks : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -17,6 +19,7 @@ void vertex() {
 	float a = textureLod(tex_masks, p.xy * 0.060 + vec2(t * 0.0035, p.z * 0.03), 1.0).r; float b = textureLod(tex_masks, p.zy * 0.085 + vec2(-t * 0.005, p.x * 0.04), 1.0).r;
 	lit = mix(0.12, 1.0, smoothstep(0.22, 0.46, a * 0.6 + b * 0.5)); float tw = hash(floor(t * 3.0 + id * 200.0) + id * 77.0); lit *= mix(1.0, 0.25, step(tw, 0.14 * (1.0 - calm))) * (0.7 + 0.3 * sin(t * 1.7 + id * 400.0));
 	float scan = fract(t * 0.055) * 22.0 - 8.0; float d = p.y - scan; lit *= 1.0 + 3.0 * exp(-d * d * 5.0); lit *= COLOR.g * smoothstep(show * 1.08, show * 1.08 - 0.08, UV2.x);
+	float rp = length(p - life_at) - ripple; lit *= 1.0 + 3.2 * exp(-rp * rp * 1.4) * step(0.01, ripple) * smoothstep(24.0, 12.0, ripple);
 	vec3 v = CAMERA_POSITION_WORLD - p; float dist = length(v); float px = dist * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); float w = max(size, px * min_px); lit *= clamp(size * size / (w * w) * 1.6, 0.12, 1.0) * level * mix(0.15, 1.0, smoothstep(0.6, 6.0, dist));
 	vec3 r = INV_VIEW_MATRIX[0].xyz, u = INV_VIEW_MATRIX[1].xyz; VERTEX = p + (r * UV.x + u * UV.y) * w; uv = UV;
 }

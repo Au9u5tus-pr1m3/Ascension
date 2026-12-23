@@ -11,10 +11,10 @@ def slabs(Q, h=.25, b=.07, down=.12):
 def many(m, mat, Q, h=.25, b=.07, down=.12, part=None, wear=1.0):
     if len(Q) == 0: return
     p, k = slabs(Q, h, b, down); m.add(p, mat, rnd=np.repeat(m.rng.random(len(Q)), k), part=part, wear=wear)
-def quads(m, mat, Q, part=None, rnd=None):
-    """Flat faces: windows, light strips. Q (n, 4, 3)."""
+def quads(m, mat, Q, part=None, rnd=None, big=False):
+    """Flat faces: windows, light strips. Q (n, 4, 3). big marks panes large enough to show the room behind."""
     if len(Q) == 0: return
-    Q = np.asarray(Q, float); n = len(Q); N = norm(np.cross(Q[:, 2] - Q[:, 0], Q[:, 3] - Q[:, 1])); T = (np.array([[0, 1, 2], [0, 2, 3]])[None] + np.arange(n)[:, None, None] * 4).reshape(-1, 3); m.add(Piece(Q.reshape(-1, 3), T, np.repeat(N, 4, 0), None, np.tile([[0, 0], [1, 0], [1, 1], [0, 1]], (n, 1))), mat, rnd=np.repeat(m.rng.random(n) if rnd is None else rnd, 4), part=part)
+    Q = np.asarray(Q, float); n = len(Q); N = norm(np.cross(Q[:, 2] - Q[:, 0], Q[:, 3] - Q[:, 1])); T = (np.array([[0, 1, 2], [0, 2, 3]])[None] + np.arange(n)[:, None, None] * 4).reshape(-1, 3); uv = np.tile(np.array([[0, 0], [1, 0], [1, 1], [0, 1]], float), (n, 1, 1)); down = Q[:, 0, 1] + Q[:, 1, 1] > Q[:, 2, 1] + Q[:, 3, 1] + 1e-6; uv[down, :, 1] = 1 - uv[down, :, 1]; m.add(Piece(Q.reshape(-1, 3), T, np.repeat(N, 4, 0), np.full(4 * n, 1. if big else 0.), uv.reshape(-1, 2)), mat, rnd=np.repeat(m.rng.random(n) if rnd is None else rnd, 4), part=part)
 def scatter(m, piece, mat, P, R, S=1.0, part=None, wear=1.0):
     """The same fitting in many places. P (n, 3), R (n, 3, 3), S (n,) or (n, 3)."""
     P = np.asarray(P, float); n = len(P)

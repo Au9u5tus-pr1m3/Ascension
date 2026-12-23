@@ -22,11 +22,11 @@ public partial class Exterior : Node3D
     public bool IsOutside { get; private set; }
     static readonly string[] GlassRooms = { "glass_bridge", "crown", "bridge_p1", "bridge_s1", "bridge_p3" }; readonly List<ArkModule> _lent = new();
     /// <summary>Strength of the small windows, for a dimmed or sleeping ship.</summary>
-    public float Windows { get => _windows; set { _windows = value; _win?.SetShaderParameter("energy", 4.2f * value); } }
+    public float Windows { get => _windows; set { _windows = value; _win?.SetShaderParameter("energy", 3.4f * value); } }
 
     float _windows = 1f, _thrust, _brake, _heat; static ShaderMaterial? _win, _hot, _jet, _engine; readonly List<Node3D> _always = new(), _outer = new();
     sealed class Plume { public MeshInstance3D[] Cones = []; public ShaderMaterial[] Mats = []; public MeshInstance3D Flare = null!; public ShaderMaterial FlareMat = null!; public OmniLight3D? Light; public float Size = 1; public bool Forward; public float Shine; }
-    readonly List<Plume> _plumes = new(); static ShaderMaterial? _hull, _hullFar; float _sunFar = -1; Godot.Environment? _env; bool _fog; float _amb; DirectionalLight3D? _shine;
+    readonly List<Plume> _plumes = new(); static ShaderMaterial? _hull, _hullFar; float _sunFar = -1; Godot.Environment? _env; bool _fog; float _amb; DirectionalLight3D? _shine, _stars;
 
     // centre of each nozzle in ship space and its radius
     static readonly (Vector3 At, float R)[] Mains = { (new(-37, -2.6f, 248), 5f), (new(-23.6f, -2.4f, 248), 5f), (new(0, -2, 249), 8.2f), (new(23.6f, -2.4f, 248), 5f), (new(37, -2.6f, 248), 5f) };
@@ -40,6 +40,8 @@ public partial class Exterior : Node3D
         Lights(); Add("ark_prows", _always, _ => true); Add("ark_trench", _always, n => !n.StartsWith("roof") && !n.StartsWith("end")); Add("ark_hull", _outer, n => n.StartsWith("hull") || n.StartsWith("stern")); Add("ark_engines", _outer, _ => false);
         Lamps("ark_prows"); Lamps("ark_trench");
         AddChild(_shine = new DirectionalLight3D { Name = "PlanetShine", LightCullMask = Skin, ShadowEnabled = false, LightSpecular = 0.3f, LightVolumetricFogEnergy = 0, LightEnergy = 0, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly });
+        // the band of the galaxy is the brightest thing in the sky once the Sun is far behind
+        AddChild(_stars = new DirectionalLight3D { Name = "Starlight", LightCullMask = Skin, ShadowEnabled = false, LightSpecular = 0.5f, LightVolumetricFogEnergy = 0, LightEnergy = 0, Visible = false, LightColor = new Color(0.78f, 0.86f, 1f), SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly, Basis = Basis.LookingAt(new Vector3(0.55f, -0.72f, 0.42f), Vector3.Up) });
         foreach (var (at, r) in Mains) _plumes.Add(MakePlume(at, r, r > 6 ? 150 : 112, false)); foreach (var (at, r) in Jets) _plumes.Add(MakePlume(at, r * 0.86f, 58, true));
         ShowFor(false); Drive(0); CallDeferred(nameof(Sync));
     }
@@ -50,7 +52,7 @@ public partial class Exterior : Node3D
         if (_win != null) return;
         static float Size(string n) => n.StartsWith("hull") ? 1.5f : 0.30f;
         _hull = FineMats.Build("plume_hull", Size, 0.8f, 0.86f, 0.55f); _hullFar = FineMats.Build("plume_hull", n => Size(n) * 1.6f, 0.8f, 0.86f, 0.55f); _hullFar.SetShaderParameter("soot_aft", 0f);
-        _win = Glow("plume_window"); _win.SetShaderParameter("energy", 4.2f);
+        _win = Glow("plume_window"); _win.SetShaderParameter("energy", 3.4f);
         _hot = Glow("plume_glow"); _hot.SetShaderParameter("cold", new Color("#ff5a14")); _hot.SetShaderParameter("hot", new Color("#ff8a30")); _hot.SetShaderParameter("idle", 1.1f); _hot.SetShaderParameter("peak", 7f); _hot.SetShaderParameter("swim", 0.15f);
         _jet = Glow("plume_glow"); _jet.SetShaderParameter("cold", new Color("#ff7a2a")); _jet.SetShaderParameter("idle", 0.24f); _jet.SetShaderParameter("peak", 3.6f);
         _engine = Glow("plume_glow"); _engine.SetShaderParameter("cold", new Color("#2c5fae")); _engine.SetShaderParameter("idle", 0.35f); _engine.SetShaderParameter("peak", 3.0f);
@@ -152,6 +154,7 @@ public partial class Exterior : Node3D
         _thrust = step(_thrust, Thrust, 0.45f, 0.7f); _brake = step(_brake, Brake, 0.6f, 0.9f); _heat = Mathf.Lerp(_heat, Mathf.Max(_thrust, _brake * 0.6f), 1 - Mathf.Exp(-d * 0.15f));
         _engine?.SetShaderParameter("level", _thrust); _jet?.SetShaderParameter("level", _brake); _hot?.SetShaderParameter("level", _heat);
         if (_shine != null && SpaceView.I is { } sv) { var c = sv.WorldShine; float e = Mathf.Max(c.R, Mathf.Max(c.G, c.B)); _shine.Visible = e > 0.01f; if (e > 0.01f) { _shine.LightColor = new Color(c.R / e, c.G / e, c.B / e).Lerp(new Color(0.80f, 0.90f, 1f), 0.55f); _shine.LightEnergy = e * 0.62f; var to = -sv.WorldDirection; if (to.LengthSquared() > 0.1f) _shine.Basis = Basis.LookingAt(to, Mathf.Abs(to.Normalized().Y) > 0.98f ? Vector3.Right : Vector3.Up); } }
+        if (_stars != null) { _stars.Visible = IsOutside; float sun = SpaceView.I?.Sun is { Visible: true } q ? q.LightEnergy : 0; _stars.LightEnergy = Mathf.Lerp(0.62f, 0.22f, Mathf.Clamp(sun / 1.1f, 0, 1)); }
         float t = (float)Time.GetTicksMsec() * 0.001f;
         foreach (var p in _plumes)
         {

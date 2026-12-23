@@ -16,7 +16,7 @@ public partial class Playthrough : Node
         _speed = (float)Shot.F(Shot.I.Arg("speed", "6")); Engine.TimeScale = _speed; Engine.MaxPhysicsStepsPerFrame = 32; Say.Haste = _speed; _caps = Shot.I.Arg("caps", "1") != "0"; _until = Shot.I.Arg("until"); _t0 = Time.GetTicksMsec(); Say.I.Clear(); Go();
     }
     public override void _ExitTree() { Engine.TimeScale = 1; Say.Haste = 1; }
-    void Log(string s) => Shot.I.Log($"[play {(Time.GetTicksMsec() - _t0) / 1000.0:0.0}s day {Game.I.S.Clock.Days:0}] {s}");
+    void Log(string s) { Shot.I.Log($"[play {(Time.GetTicksMsec() - _t0) / 1000.0:0.0}s day {Game.I.S.Clock.Days:0}] {s}"); Shot.I.SaveLog("res://captures/live.png"); }
     async Task<float> Frame() { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (!IsInsideTree()) throw new OperationCanceledException(); float d = (float)GetProcessDeltaTime(); _clock += d; return d; }
     async Task Wait(double s) { double t = 0; while (t < s) t += await Frame(); }
     async Task<bool> Until(Func<bool> f, double max, string what) { double t = 0; while (!f()) { t += await Frame(); if (t > max) { Log($"PROBLEM: waited {max:0}s for {what}, at {A.Here}, stage {Game.I.Stage}"); return false; } } return true; }

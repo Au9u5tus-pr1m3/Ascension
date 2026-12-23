@@ -42,9 +42,9 @@ public partial class LabRig : Node3D
     public float Unit { get; private set; } = 1;
     /// <summary>From the grip to the working end of a tool.</summary>
     const float Head = 0.069f;
-    LabWindows? _lab; Vector3 _aim = Vector3.Down, _homeR, _homeL; ArkModule? _module; float _lampWas = -1;
+    readonly List<(Light3D l, float was)> _glint = new(); LabWindows? _lab; Vector3 _aim = Vector3.Down, _homeR, _homeL; ArkModule? _module; float _lampWas = -1;
     /// <summary>Set while the bench is open, so the ship keeps its hands off.</summary>
-    public bool InUse { set { if (_lab == null) return; _lab.InUse = value; if (!value) { _lab.Release(); _lab.Light(0, 1); _lab.Turn[0] = 5; _lampWas = -1; } } }
+    public bool InUse { set { if (_lab == null) return; _lab.InUse = value; foreach (var (l, was) in _glint) if (IsInstanceValid(l)) l.LightSpecular = value ? was * 0.35f : was; if (!value) { _lab.Release(); _lab.Light(0, 1); _lab.Turn[0] = 5; _lampWas = -1; } } }
     /// <summary>Where a sample goes when it leaves the stage, in world space, or null when there is no port to be seen.</summary>
     public Vector3? Port(Core.Survey.Place where) { string n = where switch { Core.Survey.Place.CradleA => "port_cradle_a", Core.Survey.Place.CradleB => "port_cradle_b", Core.Survey.Place.Archive => "port_archive", _ => "port_furnace" }; return _module?.Mark(n) != null ? _module.At(n).Origin : null; }
     /// <summary>Drop the isolation shutter over the glass, or lift it.</summary>
@@ -55,7 +55,7 @@ public partial class LabRig : Node3D
     /// <summary>Use the ship's lab.</summary>
     public void Take(LabWindows m)
     {
-        _lab = m; _module = m; Unit = 1.9f; var at = m.Mark("sample_stage") != null ? m.At("sample_stage").Origin : m.GlobalPosition + new Vector3(-2.1f, 1.04f, 5); Place(at, m.At("view_lab").Origin); _homeR = m.Tip(false); _homeL = m.Tip(true); Want = _homeR; MakeTools();
+        _lab = m; _module = m; Unit = 1.9f; var at = m.Mark("sample_stage") != null ? m.At("sample_stage").Origin : m.GlobalPosition + new Vector3(-2.1f, 1.04f, 5); Place(at, m.At("view_lab").Origin); _homeR = m.Tip(false); _homeL = m.Tip(true); Want = _homeR; MakeTools(); foreach (var n in new[] { "spot_cell_1", "omni_cell_1" }) if (m.GetNodeOrNull<Light3D>(n) is { } l) _glint.Add((l, l.LightSpecular));
     }
     void Place(Vector3 stage, Vector3 eye) { var f = eye - stage; f.Y = 0; f = f.LengthSquared() < 0.001f ? Vector3.Back : f.Normalized(); StageAt = new Transform3D(new Basis(Vector3.Up.Cross(f), Vector3.Up, f).Scaled(Vector3.One * Unit), stage); }
     void Lamp(Light3D l) { _lamps.Add(l); _full[l] = l.LightEnergy; }
@@ -71,7 +71,16 @@ public partial class LabRig : Node3D
         var barrel = new Weave(); barrel.Turned(k => Profile(k, (0.006f, -0.034f), (0.0125f, -0.036f), (0.0135f, -0.038f), (0.0135f, -0.058f), (0.0155f, -0.060f), (0.0155f, -0.066f), (0.0125f, -0.068f), (0.0f, -0.064f)), 44, 36, _ => 0, 0.7f); Add(_heads[1], barrel, "dark"); var lens = new Weave(); lens.Turned(k => (0.0118f * Mathf.Sin(k * 1.571f) + 0.0002f, -0.0655f - 0.0035f * Mathf.Cos(k * 1.571f)), 12, 30, _ => 0, 0.1f); _slit = Add(_heads[1], lens, "glow_white");
         var rod = new Weave(); rod.Turned(k => Profile(k, (0.0042f, -0.034f), (0.0042f, -0.056f), (0.009f, -0.0575f), (0.0165f, -0.060f), (0.0175f, -0.062f), (0.0175f, -0.064f), (0.0f, -0.064f)), 40, 36, _ => 0, 0.4f); Add(_heads[2], rod, "steel"); var pad = new Weave(); pad.Turned(k => Profile(k, (0.0168f, -0.0635f), (0.0180f, -0.066f), (0.0172f, -0.0705f), (0.012f, -0.0725f), (0.0f, -0.073f)), 24, 36, _ => 0, 0.6f); Add(_heads[2], pad, "rubber");
         _heat = new SpotLight3D { LightColor = new Color(1f, 0.42f, 0.16f), SpotRange = 0.55f, SpotAngle = 52, SpotAttenuation = 1.0f, LightEnergy = 0, ShadowEnabled = true, ShadowBias = 0.01f, ShadowNormalBias = 0.3f, Position = new Vector3(0, -0.046f, 0), RotationDegrees = new Vector3(-90, 0, 0) }; _heads[0].AddChild(_heat);
-        _white = new SpotLight3D { LightColor = new Color(1f, 0.95f, 0.88f), SpotRange = 0.7f, SpotAngle = 22, SpotAttenuation = 0.7f, LightEnergy = 0, ShadowEnabled = true, ShadowBias = 0.01f, ShadowNormalBias = 0.3f, Position = new Vector3(0, -0.062f, 0), RotationDegrees = new Vector3(-90, 0, 0), LightVolumetricFogEnergy = 4 }; _heads[1].AddChild(_white); foreach (var l in new[] { _heat, _white }) l.SpotRange *= Unit;
+        _white = new SpotLight3D { LightColor = new Color(1f, 0.95f, 0.88f), SpotRange = 0.7f, SpotAngle = 27, SpotAttenuation = 0.7f, LightSpecular = 0.4f, LightProjector = Slit(), LightEnergy = 0, ShadowEnabled = true, ShadowBias = 0.01f, ShadowNormalBias = 0.3f, Position = new Vector3(0, -0.062f, 0), RotationDegrees = new Vector3(-90, 0, 0), LightVolumetricFogEnergy = 4 }; _heads[1].AddChild(_white); foreach (var l in new[] { _heat, _white }) l.SpotRange *= Unit;
+    }
+    /// <summary>Straight down, all but a hair: a direction that settles exactly on an axis makes the engine's Slerp throw in the ship's arms.</summary>
+    internal static readonly Vector3 Plumb = new Vector3(0.03f, -1, 0.02f).Normalized();
+    /// <summary>Turn one direction towards another. (The engine's own Slerp throws when the two are all but the same.)</summary>
+    internal static Vector3 Turn(Vector3 a, Vector3 b, float k) { var v = a.Lerp(b, Mathf.Clamp(k, 0, 1)); if (v.LengthSquared() < 1e-4f) v = new Vector3(a.Z, a.X, a.Y); return v.Normalized(); }
+    /// <summary>The slit in the lamp: one bright line and the little that leaks past it.</summary>
+    static Texture2D Slit()
+    {
+        const int n = 128; var im = Image.CreateEmpty(n, n, false, Image.Format.Rgb8); for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { float u = (x + 0.5f) / n * 2 - 1, v = (y + 0.5f) / n * 2 - 1, line = Mathf.SmoothStep(0.105f, 0.075f, Mathf.Abs(u)) * Mathf.SmoothStep(0.98f, 0.80f, Mathf.Abs(v)), leak = 0.075f * Mathf.SmoothStep(1.0f, 0.2f, Mathf.Sqrt(u * u + v * v)), l = Mathf.Min(1, line + leak); im.SetPixel(x, y, new Color(l, l, l)); } return ImageTexture.CreateFromImage(im);
     }
     static IReadOnlyList<Vector3> Points(int n, Func<float, Vector3> f) { var l = new Vector3[n]; for (int i = 0; i < n; i++) l[i] = f(i / (float)(n - 1)); return l; }
     /// <summary>A profile through given corners, with a point just before and after each so edges stay crisp.</summary>
@@ -85,10 +94,10 @@ public partial class LabRig : Node3D
 
     public override void _Process(double delta)
     {
-        if (_tool == null) return; float d = (float)delta, q = 1 - Mathf.Exp(-d * 9); var rest = _lab != null ? new Vector3(StageAt.Basis.X.X * -0.2f, -0.9f, StageAt.Basis.X.Z * -0.2f).Normalized() : _r.Ok ? _r.HomeAim : Vector3.Down; _aim = _aim.Slerp((Working ? WantAim : rest).Normalized(), q).Normalized(); var grip = Working ? Want - _aim * Head * Unit : _homeR;
+        if (_tool == null) return; float d = (float)delta, q = 1 - Mathf.Exp(-d * 9); var rest = _lab != null ? new Vector3(StageAt.Basis.X.X * -0.2f, -0.9f, StageAt.Basis.X.Z * -0.2f).Normalized() : _r.Ok ? _r.HomeAim : Vector3.Down; _aim = Turn(_aim, (Working ? WantAim : rest).Normalized(), q); var grip = Working ? Want - _aim * Head * Unit : _homeR;
         if (_lab != null)
         {
-            _lab.Reach(false, grip, _aim, Working ? 13 : 4); _lab.Grip(false, 0.8f); if (LeftWant is { } lw) _lab.Reach(true, lw, Vector3.Down, 6); else _lab.Reach(true, _homeL, null, 3); if (_head >= 0) _lab.Tool = _head; _lab.Turn[0] = 0;
+            _lab.Reach(false, grip, _aim, Working ? 13 : 4); _lab.Grip(false, 0.8f); if (LeftWant is { } lw) _lab.Reach(true, lw, Plumb, 6); else _lab.Reach(true, _homeL, null, 3); if (_head >= 0) _lab.Tool = _head; _lab.Turn[0] = 0;
             if (Mathf.Abs(_lampWas - LampLevel) > 0.002f) { _lampWas = LampLevel; _lab.Light(0, LampLevel * 0.5f); }
         }
         if (_r.Ok) { _r.At = _r.At.Lerp(grip, q); _r.Aim = _aim; _r.Pose(); }
@@ -96,7 +105,7 @@ public partial class LabRig : Node3D
         // the tools hang in the right hand, the one in use to the front
         var y = -_aim; var x = y.Cross(StageAt.Basis.Z).Normalized(); if (x.LengthSquared() < 0.5f) x = StageAt.Basis.X.Normalized(); _tool.GlobalTransform = new Transform3D(new Basis(x, y, x.Cross(y)).Scaled(Vector3.One * Unit), Hand);
         float to = _head < 0 ? _turn : -_head * Mathf.Tau / 3; _turn = Mathf.LerpAngle(_turn, to, 1 - Mathf.Exp(-d * 11)); _turret.Rotation = new Vector3(0, 0, _turn); for (int i = 0; i < 3; i++) _heads[i].Scale = Vector3.One * Mathf.Lerp(_heads[i].Scale.X, i == _head ? 1.12f : 0.72f, q);
-        _heat.LightEnergy = HeatLevel * 7 * Unit; _white.LightEnergy = LightLevel * 11 * Unit; _coil.SetInstanceShaderParameter("level", 0.03f + HeatLevel * 3.2f); _slit.SetInstanceShaderParameter("level", 0.03f + LightLevel * 1.6f);
+        _heat.LightEnergy = HeatLevel * 7 * Unit; _white.LightEnergy = LightLevel * 5.5f * Unit; _coil.SetInstanceShaderParameter("level", 0.03f + HeatLevel * 3.2f); _slit.SetInstanceShaderParameter("level", 0.03f + LightLevel * 1.6f);
         foreach (var l in _lamps) l.LightEnergy = _full[l] * LampLevel; _glow?.SetInstanceShaderParameter("level", LampLevel * 0.9f); foreach (var (n, at) in _doors) n.Position = at + new Vector3(-Mathf.Sign(at.X) * 0.30f * (1 - LampLevel), 0, 0);
         if (_stage != null) _stage.GlobalTransform = _stageRest with { Origin = _stageRest.Origin - Vector3.Up * Sink };
     }

@@ -29,6 +29,7 @@ def web(u0, zr, t=.075):
     def f(V): q, _ = on(u0 + V[:, 0], .10 + V[:, 1] * np.clip(deep(u0 + V[:, 0]), .3, 2)); return np.column_stack([q, zr + V[:, 2]])
     return warp(p, f)
 for zr in RZ:
+    m.part(f'hollow_rib_{int(round(zr * 10))}', (-5, 1, zr), parent='hollow')
     for i in range(nb):
         u0 = (i + .5) * bay; y = on(u0)[0][1]
         if y > -6.4: m.add(web(u0, zr), 'graphite')
@@ -39,19 +40,21 @@ for zr in RZ:
         if q[1] > -4.5 and i % 2: m.bolts([(*q, zr + s * .145) for s in (-1, 1)], (*n, 0), .026, .017)
         if q[1] > -5 and i % 2 == 0: q2, n2 = on(u0 + bay / 2, .11 + deep(u0) * .5); m.add(rbox(.05, float(deep(u0)) * .98, .34, .014, 2), 'graphite', (*q2, zr), R=np.column_stack([np.cross((*n2, 0), Z), (*n2, 0), Z]))
 # the vault between them: crossed ribs, stringers, faceted plates
+m.part('hollow')
 for za, zb in zip(RZ, RZ[1:]):
     for u0, u1 in ((PER * .13, APEX), (PER * .87, APEX)):
         for a, b in ((za, zb), (zb, za)): t = np.linspace(0, 1, 34); q = on(u0 + (u1 - u0) * t, .17)[0]; m.add(sweep(circle(.045, 8), np.column_stack([q, a + (b - a) * t])), 'gun')
 np_ = 34; pw = PER / np_
 for zi, (za, zb) in enumerate(zip([ZA, *RZ], [*RZ, ZB])):
-    w = zb - za - .10
+    w = zb - za - .10; m.part(f'hollow_skin_{zi}', (-5, 1, (za + zb) / 2), parent='hollow')
     for i in range(np_):
         q, n = on((i + .5) * pw, .0); y = q[1]
         if y < -7.6: continue
         R = facing((*n, 0), Z); R = np.column_stack([np.cross((*n, 0), Z) * -1, Z * -1, (*n, 0)]); R = R if np.linalg.det(R) > 0 else R * [[-1, 1, 1]]
         for k in range(2 if w > 2 else 1):
-            ww = w / (2 if w > 2 else 1); zc = za + .05 + (k + .5) * ww; m.add(plate(pw - .07, ww - .05, .05, g.choice([.03, .12, .22]), .014), g.choice(['hull', 'hull', 'graphite', 'dark', 'hull_pale'], p=[.4, .2, .2, .15, .05]), np.array([*q, zc]) + np.array([*n, 0]) * g.uniform(-.02, .03), R=R)
+            ww = w / (2 if w > 2 else 1); zc = za + .05 + (k + .5) * ww; m.add(plate(pw - .07, ww - .05, .05, g.choice([.03, .12, .22]), .014), g.choice(['hull', 'graphite', 'dark'], p=[.62, .22, .16]), np.array([*q, zc]) + np.array([*n, 0]) * g.uniform(-.02, .03), R=R)
             if y > -4 and g.random() < .10: m.vent(.7, .5, np.array([*q, zc]) + np.array([*n, 0]) * .055, R=R, n=9)
+m.part('hollow')
 for i, u in enumerate(np.linspace(PER * .15, PER * .85, 15)): q = on(u, .20)[0]; m.add(tube([(*q, ZA), (*q, ZB)], (.05, .03, .08)[i % 3], 10, 0), ('graphite', 'steel', 'foil', 'dark')[i % 4])
 ap = on(APEX, .95)[0]; m.add(rail([(ap[0], ap[1], ZA), (ap[0], ap[1], ZB)], .42, .30, .05, 0), 'graphite'); m.add(rail([(ap[0], ap[1] - .18, ZA), (ap[0], ap[1] - .18, ZB)], .16, .08, .02, 0), 'steel')        # the keel over everything
 for s in (-1, 1): m.add(tube([(ap[0] + s * .32, ap[1] + .05, ZA), (ap[0] + s * .32, ap[1] + .05, ZB)], .07, 12, 0), 'foil')
@@ -59,6 +62,7 @@ for s in (-1, 1): m.add(tube([(ap[0] + s * .32, ap[1] + .05, ZA), (ap[0] + s * .
 # ---------------------------------------------------------------- end walls
 TH = soft_rect(1.62, 2.36, .40, 96); TY = 1.10
 for zf, sg in ((ZA, 1), (ZB, -1)):
+    m.part(f'hollow_end_{"a" if sg > 0 else "b"}', (0, TY, zf), parent='hollow')
     R = facing(Z * sg); Q = np.column_stack([(full[:-1, 0]) * sg, full[:-1, 1] - TY]); m.add(holed(Q, TH, .30, .03, 200), 'dark', (0, TY, zf - sg * .30), R=R)
     for rr, w, h, mt in ((1.75, .30, .22, 'graphite'), (2.5, .22, .14, 'steel'), (4.1, .34, .20, 'graphite'), (6.4, .30, .18, 'graphite')):        # rings that spread from the door
         aa = np.radians(np.linspace(0, 360, 97))[:-1] if rr < 7 else None; P = np.column_stack([np.cos(aa) * rr * sg, np.sin(aa) * rr + TY, np.full(96, 0.)]); ok = [((x + 5) / 14.6) ** 2 + ((y - 1) / 8.6) ** 2 < 1 for x, y, _ in P]
@@ -151,25 +155,25 @@ def soil(R, seed, amp=.05, n=16, k=56, pool=False):
     q = np.concatenate([[0.001], np.linspace(.06, 1, n)]); a = np.linspace(0, tau, k, endpoint=False); V = np.stack([np.column_stack([np.cos(a) * R * s, np.zeros(k), np.sin(a) * R * s]) for s in q]); P = V.reshape(-1, 3); h = noise3(P, 1.7, seed) * amp + noise3(P, 6, seed + 4) * amp * .35 + np.cos(np.linalg.norm(P[:, [0, 2]], axis=1) * tau / .26) * .010; h *= np.clip((1.02 - np.repeat(q, k)) * 8, .15, 1); w_ = np.hypot(P[:, 0] - POOL[0], P[:, 2] - POOL[2]) + noise3(P, 7, 3) * .02 if pool else None; h = h - np.clip(1.28 - w_ / PR_, 0, .60) * .155 if pool else h; P[:, 1] += h + .035 * (1 - np.repeat(q, k) ** 2); return toward(grid(P.reshape(len(q), k, 3), False, True), (0, 9, 0))
 def vessel(x, z, R, y, i, fine=False):
     """A lily pad of iron: rolled lip, ribbed belly, a stalk that carries water up and drains it down."""
-    c = np.array([x, y, z]); sg = 112 if fine else 56
+    c = np.array([x, y, z]); sg = 112 if fine else 56; home = f'hollow_bed_{i}'; m.part(home, c, parent='hollow')
     m.add(lathe([(R - .115, -.17), (R - .10, -.02), (R - .06, .035), (R, .035), (R + .035, .0), (R + .03, -.085), (R - .03, -.13), (R * .84, -.26), (R * .58, -.40), (R * .30, -.49), (.15, -.53), (.13, -.62)], sg, (.016), n=3 if fine else 2), 'pale' if fine else g.choice(['graphite', 'graphite', 'hull', 'dark']), c); m.add(band(R + .040, .014, .024, sg, .004), 'brass' if fine or i % 3 == 0 else 'steel', c + Y * -.045)
     for k in range(20 if fine else 12):
         a = (k + .5) / (20 if fine else 12) * tau; R_ = rotm(0, -math.degrees(a), 0); m.add(prism([(R + .01, -.09), (R - .04, -.145), (R * .84, -.275), (R * .58, -.415), (R * .30, -.505), (.14, -.55), (.14, -.66), (R * .32, -.57), (R * .62, -.47), (R * .88, -.32), (R + .03, -.15)], .022 if fine else .035, .006, 2 if fine else 1), 'graphite' if fine else 'steel', c, R=R_)
     sp = m.add(soil(R - .11, i * 7.7, .030 if fine else .06, 30 if fine else 16, 110 if fine else 56, fine), 'soil.life' if fine else 'soil', c + Y * -.075); ground_.append(sp) if fine else None
     m.add(tube([c + [math.cos(a) * (R - .15), -.015, math.sin(a) * (R - .15)] for a in np.linspace(0, tau, 49)[:-1]], .013, 6, 0, closed=True), 'copper'); [m.add(lathe([(0, 0), (.010, 0), (.012, .02), (.006, .03), (0, .03)], 10, .001), 'brass', c + [math.cos(a) * (R - .17), -.012, math.sin(a) * (R - .17)], R=look((-math.cos(a), .5, -math.sin(a)))) for a in np.arange(12 if not fine else 16) / (12 if not fine else 16) * tau]
-    for k in range(int(R * 5)):        # stones left on the soil
-        a, q = g.uniform(0, tau), g.uniform(.1, .86) * (R - .15); s = g.uniform(.02, .07) * (.7 if fine else 1)
+    for k in range(int(R * (14 if fine else 5))):        # stones left on the soil
+        a, q = g.uniform(0, tau), g.uniform(.1, .86) * (R - .15); s = g.uniform(.02, .07) if not fine else g.uniform(.10, .19) ** 1.9
         if fine and np.hypot(math.cos(a) * q - POOL[0], math.sin(a) * q - POOL[2]) < PR_ + .03: continue
         st_ = m.add(crumple(ball(1, 12, 8, s, s * .6, s * .8), s * .16, 14, k + i * 3), g.choice(['graphite', 'hull', 'soil']), c + [math.cos(a) * q, -.055, math.sin(a) * q], rot=tuple(g.uniform(0, 360, 3))); ground_.append(st_) if fine else None
     if fine: return
     foot = -7.7; m.add(lathe([(0, 0), (.34, 0), (.36, .04), (.30, .16), (.13, .30), (.085, .8), (.085, y - .66 - foot - .5), (.13, y - .66 - foot), (0, y - .66 - foot)], 28, .012), 'graphite', (x, foot, z))
     for k in range(3): a = k / 3 * tau + i; dx, dz = math.cos(a) * .15, math.sin(a) * .15; m.add(tube([(x + dx * 2.4, foot, z + dz * 2.4), (x + dx, foot + .7, z + dz), (x + dx, y - .9, z + dz), (x + dx * 2.4, y - .52, z + dz * 2.4)], (.03, .022, .035)[k], 9, .2), ('brass', 'steel', 'rubber')[k])
     for k in range(4): a = k / 4 * tau + i * .7; m.add(tube([(x, y - 1.25, z), (x + math.cos(a) * R * .62, y - .46, z + math.sin(a) * R * .62)], .024, 9, 0), 'steel')
-    sa = math.atan2(z - TC[2], x - TC[0]) + g.choice([-1, 1]) * g.uniform(.9, 1.5); b = c + [math.cos(sa) * (R + .06), -.03, math.sin(sa) * (R + .06)]; tip = c + [math.cos(sa) * R * .15, 1.35, math.sin(sa) * R * .15]; m.add(tube([b + Y * -.12, b + Y * .5, b + Y * 1.2 + (tip - b) * [.2, 0, .2], tip + [math.cos(sa) * .2, .12, math.sin(sa) * .2], tip], .018, 9, .3), 'graphite'); m.add(lathe([(0, .05), (.05, .05), (.13, -.03), (.13, -.05), (.115, -.05), (.04, .02), (0, .02)], 28, .005), 'graphite', tip); m.part('glow_sun_far', (0, 0, 0)); m.add(lathe([(0, -.012), (.10, -.03)], 24, 0), 'glow_sun', tip); m.part('hollow')
+    sa = math.atan2(z - TC[2], x - TC[0]) + g.choice([-1, 1]) * g.uniform(.9, 1.5); b = c + [math.cos(sa) * (R + .06), -.03, math.sin(sa) * (R + .06)]; tip = c + [math.cos(sa) * R * .15, 1.35, math.sin(sa) * R * .15]; m.add(tube([b + Y * -.12, b + Y * .5, b + Y * 1.2 + (tip - b) * [.2, 0, .2], tip + [math.cos(sa) * .2, .12, math.sin(sa) * .2], tip], .018, 9, .3), 'graphite'); m.add(lathe([(0, .05), (.05, .05), (.13, -.03), (.13, -.05), (.115, -.05), (.04, .02), (0, .02)], 28, .005), 'graphite', tip); m.part('glow_sun_far', (0, 0, 0), parent='hollow'); m.add(lathe([(0, -.012), (.10, -.03)], 24, 0), 'glow_sun', tip); m.part(home)
 ground_ = []
 BEDS = [(TC[0] + 4.5 * math.cos(a), ZC + 4.5 * math.sin(a), R, y) for a, R, y in ((1.12, 1.55, -3.3), (2.16, 1.7, -3.0), (3.14, 1.75, -2.7), (4.12, 1.7, -3.0), (5.16, 1.55, -3.4))] + [(TC[0] + 7.9 * math.cos(a), ZC + 7.6 * math.sin(a), R, y) for a, R, y in ((.80, 1.75, -2.2), (1.57, 1.95, -1.5), (2.30, 1.9, -.7), (3.14, 1.7, .1), (3.98, 1.9, -.8), (4.71, 1.95, -1.6), (5.48, 1.75, -2.3))] + [(4.7, 8.7, 1.8, -1.7), (5.7, 14.0, 1.95, -.8), (4.7, 19.4, 1.8, -1.9), (7.9, 17.6, .95, .9), (7.7, 10.8, .95, .55)]
 for i, (x, z, R, y) in enumerate(BEDS): vessel(x, z, R, y, i + 1)
-vessel(LV[0], LV[2], LR, LY, 0, True)
+vessel(LV[0], LV[2], LR, LY, 0, True); m.part('hollow')
 # the stalk of the life vessel: three pipes braided round a column, coming up out of the dark
 S0 = LY - .60; m.add(lathe([(0, -8.2), (.40, -8.2), (.42, -8.1), (.30, -7.9), (.10, -7.4), (.055, -5.5), (.045, -2.4), (.055, -.5), (.10, -.12), (.17, -.03), (.17, .02), (0, .02)], 36, .012), 'graphite', (LV[0], S0, LV[2]))
 for k, (rr, mt) in enumerate(((.021, 'brass'), (.017, 'steel'), (.024, 'copper'))): t = np.linspace(0, 1, 150); a = k / 3 * tau + t * tau * 4.5; w = .085 + .05 * np.exp(-t * 9) + .22 * np.exp(-(1 - t) * 22); m.add(sweep(circle(rr, 9), np.stack([LV[0] + np.cos(a) * w, S0 - .02 - t * 7.9, LV[2] + np.sin(a) * w], 1)), mt)
@@ -180,7 +184,7 @@ m.add(tube([(OC[0] - OR + .03, -.06, ZC - .22), (LV[0] + .25, S0 - .1, ZC - .05)
 # ---------------------------------------------------------------- where the tree is thrown from
 m.add(lathe([(0, -.4), (2.5, -.4), (2.62, -.3), (2.62, .0), (2.45, .10), (2.30, .10), (2.22, .02), (1.62, .02), (1.56, .10), (1.42, .10), (1.36, .0), (.6, .0), (.55, .06), (.4, .06), (.36, .0), (0, .0)], 120, .012), 'graphite', TC); m.add(band(2.40, .05, .02, 120, .005), 'brass', TC + Y * .105); m.add(band(1.90, .20, .02, 120, .005), 'gun', TC + Y * .025)
 for i in range(28):
-    a = i / 28 * tau; p = TC + [math.cos(a) * 1.92, .06, math.sin(a) * 1.92]; d = unit([-math.cos(a) * .42, 1, -math.sin(a) * .42]); m.add(lathe([(0, -.05), (.075, -.05), (.075, .05), (.055, .07), (.055, .24), (.066, .25), (.066, .30), (.045, .30), (.045, .26), (0, .26)], 20, .005), 'gun', p, R=look(d)); m.part('glow_archive_ring', (0, 0, 0)); m.add(face(.043, 16), 'glow_archive', p + d * .275, R=look(d)); m.part('hollow'); m.add(rbox(.05, .03, .30, .008), 'steel', TC + [math.cos(a) * 1.60, .10, math.sin(a) * 1.60], rot=(0, 90 - math.degrees(a), 0))
+    a = i / 28 * tau; p = TC + [math.cos(a) * 1.92, .06, math.sin(a) * 1.92]; d = unit([-math.cos(a) * .42, 1, -math.sin(a) * .42]); m.add(lathe([(0, -.05), (.075, -.05), (.075, .05), (.055, .07), (.055, .24), (.066, .25), (.066, .30), (.045, .30), (.045, .26), (0, .26)], 20, .005), 'gun', p, R=look(d)); m.part('glow_archive_ring', (0, 0, 0), parent='hollow'); m.add(face(.043, 16), 'glow_archive', p + d * .275, R=look(d)); m.part('hollow'); m.add(rbox(.05, .03, .30, .008), 'steel', TC + [math.cos(a) * 1.60, .10, math.sin(a) * 1.60], rot=(0, 90 - math.degrees(a), 0))
 m.add(lathe([(2.55, -1.75), (2.9, -1.75), (2.9, -.35), (2.62, -.2)], 96, .02), 'dark', TC); [m.add(rbox(.16, 1.5, .34, .02), 'graphite', TC + [math.cos(a) * 2.85, -.95, math.sin(a) * 2.85], rot=(0, 90 - math.degrees(a), 0)) for a in np.arange(20) / 20 * tau]
 m.add(rail([TC + [math.cos(a) * 3.05, .0, math.sin(a) * 3.05] for a in np.linspace(0, tau, 97)[:-1]], .10, .14, .02, 0, closed=True), 'steel')        # the rail the arms ride on
 for i in range(16): a = g.uniform(0, tau); rr = g.uniform(3.2, 9); m.add(tube([TC + [math.cos(a) * 2.9, -1.4, math.sin(a) * 2.9], TC + [math.cos(a) * rr, -1.7, math.sin(a) * rr], TC + [math.cos(a + .2) * (rr + 3), -1.75, math.sin(a + .2) * (rr + 3)]], g.choice([.05, .08, .12]), 10, .3), g.choice(['graphite', 'dark', 'foil', 'brass']))
@@ -194,9 +198,9 @@ for i, (a0, H_, Ln) in enumerate(((1.45, 1.25, 8.3), (3.10, 1.75, 8.9), (4.70, 1
     m.add(ball(.05, 16, 10), 'gun', p(Ln, H_ - .16)); m.part(f'glow_boom_{i + 1}', p(Ln, H_ - .22), parent=f'mv_boom_{i + 1}'); m.add(ball(.014, 10, 6), 'glow_amber', p(Ln + .02, H_ - .23)); m.part('hollow')
 
 # ---------------------------------------------------------------- the lens and the three small suns over the life vessel
-LX = np.array([LV[0] + .60, 0, ZC + .27]); top = roof(LX[0] - .1); hub = np.array([LX[0] - .16, 3.05, ZC + .84]); m.add(tube([(hub[0], top + .2, hub[2]), (hub[0], 4.35, hub[2])], .034, 14, 0), 'graphite'); [m.add(tube([(hub[0] + dx, top + .3, hub[2] + dz), (hub[0], 5.1, hub[2])], .010, 6, 0), 'steel') for dx, dz in ((-1.6, 0), (1.6, .3), (0, -1.6), (0, 1.8))]; m.add(lathe([(.034, -.10), (.052, -.10), (.056, -.08), (.056, .10), (.034, .12)], 24, .005), 'brass', (hub[0], 4.40, hub[2]))
-m.part('mv_lens', hub); lc = np.array([LX[0], 1.245, LX[2]]); m.add(tube([(hub[0], 5.6, hub[2]), (hub[0], 2.55, hub[2])], .024, 14, 0), 'steel'); m.add(lathe([(0, -.05), (.040, -.05), (.046, -.04), (.046, .06), (.036, .08), (0, .08)], 28, .005), 'brass', (hub[0], 2.55, hub[2])); m.add(tube([(hub[0], 2.52, hub[2]), (hub[0], 2.22, hub[2]), (hub[0] + .02, 1.64, LX[2] + .34), (lc[0], 1.52, LX[2])], .012, 12, .10), 'steel'); m.add(tube([(hub[0] + .03, 2.50, hub[2]), (hub[0] + .06, 2.2, hub[2] + .01), (hub[0] + .08, 1.61, LX[2] + .36), (lc[0] + .03, 1.49, LX[2] + .05)], .006, 8, .10), 'copper')
-tilt = np.array([lc[0], 1.52, LX[2]]); m.part('mv_lens_tilt', tilt, parent='mv_lens'); m.add(lathe([(0, -.045), (.026, -.045), (.030, -.036), (.030, .036), (.026, .045), (0, .045)], 24, .004), 'gun', tilt, R=look(Z)); m.add(tube([tilt, tilt + Y * -.10], .013, 10, 0), 'brass'); RLn = .172
+LX = np.array([LV[0] + .56, 0, ZC + .41]); top = roof(LX[0] - .1); hub = np.array([LX[0] - .16, 3.05, ZC + .98]); m.add(tube([(hub[0], top + .2, hub[2]), (hub[0], 4.35, hub[2])], .034, 14, 0), 'graphite'); [m.add(tube([(hub[0] + dx, top + .3, hub[2] + dz), (hub[0], 5.1, hub[2])], .010, 6, 0), 'steel') for dx, dz in ((-1.6, 0), (1.6, .3), (0, -1.6), (0, 1.8))]; m.add(lathe([(.034, -.10), (.052, -.10), (.056, -.08), (.056, .10), (.034, .12)], 24, .005), 'brass', (hub[0], 4.40, hub[2]))
+m.part('mv_lens', hub); lc = np.array([LX[0], 1.225, LX[2]]); m.add(tube([(hub[0], 5.6, hub[2]), (hub[0], 2.55, hub[2])], .024, 14, 0), 'steel'); m.add(lathe([(0, -.05), (.040, -.05), (.046, -.04), (.046, .06), (.036, .08), (0, .08)], 28, .005), 'brass', (hub[0], 2.55, hub[2])); m.add(tube([(hub[0], 2.52, hub[2]), (hub[0], 2.22, hub[2]), (hub[0] + .02, 1.64, LX[2] + .34), (lc[0], 1.52, LX[2])], .009, 12, .10), 'steel'); m.add(tube([(hub[0] + .03, 2.50, hub[2]), (hub[0] + .06, 2.2, hub[2] + .01), (hub[0] + .08, 1.61, LX[2] + .36), (lc[0] + .03, 1.49, LX[2] + .05)], .006, 8, .10), 'copper')
+tilt = np.array([lc[0], 1.52, LX[2]]); m.part('mv_lens_tilt', tilt, parent='mv_lens'); m.add(lathe([(0, -.020), (.013, -.020), (.0155, -.015), (.0155, .015), (.013, .020), (0, .020)], 24, .002), 'brass', tilt, R=look(Z)); m.add(tube([tilt, tilt + Y * -.115], .008, 10, 0), 'brass'); RLn = .172
 m.add(loop_lathe([(RLn - .006, -.022), (RLn + .014, -.022), (RLn + .022, -.012), (RLn + .022, .012), (RLn + .014, .022), (RLn - .006, .022), (RLn - .001, 0)], 120, .004, n=3), 'brass', lc, R=look(X)); [m.add(loop_lathe([(RLn - .010, y - .004), (RLn + .006, y - .004), (RLn + .006, y + .004), (RLn - .010, y + .004)], 120, .002), 'steel', lc, R=look(X)) for y in (-.024, .024)]; m.add(loop_lathe([(RLn + .021, -.007), (RLn + .025, -.007), (RLn + .025, .007), (RLn + .021, .007)], 120, .0015), 'leather', lc, R=look(X))
 m.add(tube([lc + [0, -.06, RLn + .016], lc + [.015, -.07, RLn + .055], lc + [.02, -.17, RLn + .066]], .006, 10, .02), 'brass'); m.add(lathe([(0, 0), (.009, 0), (.0115, .02), (.0105, .062), (.007, .07), (0, .07)], 16, .002), 'wood', lc + [.02, -.238, RLn + .066])
 m.part('lens_glass', lc, parent='mv_lens_tilt'); t = np.linspace(0, 1, 9); m.add(lathe([(0, -.023)] + [(RLn * .99 * s, -.022 * (1 - s * s) - .001) for s in t[1:]], 96, 0), 'lens', lc, R=look(X)); m.add(lathe([(RLn * .99 * s, .022 * (1 - s * s) + .001) for s in t[:0:-1]] + [(0, .023)], 96, 0), 'lens', lc, R=look(X)); m.part('hollow')
@@ -212,18 +216,18 @@ sc_ = _rs.EmbreeScene(); G_ = join(*ground_); TriangleMesh(sc_, G_.V[G_.T].astyp
 def height(x, z):
     O = np.stack([x, np.full(len(x), LY + .5), z], 1).astype(np.float32); return LY + .5 - sc_.run(O, np.tile(np.array([[0, -1, 0]], np.float32), (len(x), 1)), query='DISTANCE', dists=np.full(len(x), 2, np.float32))
 def bed(R, seed0, spread, n=36, k=128):
-    q_ = np.linspace(.012, 1, n) ** .85; a = np.linspace(0, tau, k, endpoint=False); X_, Z_ = np.outer(q_, np.cos(a)) * R, np.outer(q_, np.sin(a)) * R; P = np.column_stack([X_.ravel(), X_.ravel() * 0, Z_.ravel()]); y = height(LV[0] + P[:, 0], LV[2] + P[:, 2]); d = np.hypot(P[:, 0] - seed0[0], P[:, 2] - seed0[1]); hump = np.clip(noise3(P, 6.5, 31) * 1.1 + .42, 0, 1) ** 1.4; arr = np.clip(d / spread + noise3(P, 4, 9) * .16, 0, 1); wet_ = np.hypot(P[:, 0] - POOL[0], P[:, 2] - POOL[2]) + noise3(P, 7, 3) * .02; arr = np.where(wet_ < PR_ * 1.10, 9.0, arr); hump = hump * np.clip((wet_ - PR_ * 1.05) / .06, .15, 1) * np.clip((1 - np.repeat(q_, k)) * 9 + .1, 0, 1)
+    q_ = np.linspace(.012, 1, n) ** .85; a = np.linspace(0, tau, k, endpoint=False); X_, Z_ = np.outer(q_, np.cos(a)) * R, np.outer(q_, np.sin(a)) * R; P = np.column_stack([X_.ravel(), X_.ravel() * 0, Z_.ravel()]); y = height(LV[0] + P[:, 0], LV[2] + P[:, 2]); d = np.hypot(P[:, 0] - seed0[0], P[:, 2] - seed0[1]); hump = np.clip(noise3(P, 6.5, 31) * 1.1 + .42, 0, 1) ** 1.4; arr = np.clip(d / spread + noise3(P, 4, 9) * .16, 0, 1); wet_ = np.hypot(P[:, 0] - POOL[0], P[:, 2] - POOL[2]) + noise3(P, 7, 3) * .02; hump = hump * np.clip((wet_ - PR_ * 1.05) / .06, .15, 1) * np.clip((1 - np.repeat(q_, k)) * 9 + .1, 0, 1)
     V = np.stack([LV[0] + X_, y.reshape(X_.shape) + .002, LV[2] + Z_], -1); return toward(grid(V, False, True, U=np.column_stack([hump, arr])), (LV[0], 9, LV[2]))
 def scatter(n, rmax, gap, seed0, spread):
     """Points on the soil and stones, thick where they start and ragged at the edge. Gives x, y, z, when it arrives, size, turn."""
-    a, rr = q.uniform(0, tau, n * 5), np.sqrt(q.uniform(0, 1, n * 5)) * rmax; x, z = np.cos(a) * rr, np.sin(a) * rr; P = np.column_stack([x, x * 0, z]); d = np.hypot(x - seed0[0], z - seed0[1]); mask = noise3(P, 3.1, 5); ok = (np.hypot(x - POOL[0], z - POOL[2]) > PR_ * 1.06) & (mask > -.32 + d * .30); keep = []; cell = {}
+    a, rr = q.uniform(0, tau, n * 5), np.sqrt(q.uniform(0, 1, n * 5)) * rmax; x, z = np.cos(a) * rr, np.sin(a) * rr; P = np.column_stack([x, x * 0, z]); d = np.hypot(x - seed0[0], z - seed0[1]); mask = noise3(P, 3.1, 5); ok = (np.hypot(x - POOL[0], z - POOL[2]) > PR_ * 1.12) & ((mask > -.32 + d * .30) | (spread > 5)); keep = []; cell = {}
     for i in np.nonzero(ok)[0]:
         k = (int(x[i] / gap), int(z[i] / gap))
         if any(math.hypot(x[i] - u, z[i] - v) < gap * .72 for a_ in (-1, 0, 1) for b_ in (-1, 0, 1) for u, v in cell.get((k[0] + a_, k[1] + b_), ())): continue
         cell.setdefault(k, []).append((x[i], z[i])); keep.append(i)
         if len(keep) >= n: break
     k = np.array(keep); y = height(LV[0] + x[k], LV[2] + z[k]); arr = np.clip(d[k] / spread + noise3(P[k], 4, 9) * .16, 0, 1); return [[round(float(v), 4) for v in row] for row in np.column_stack([x[k], y - LY + .07, z[k], arr, q.uniform(.65, 1.3, len(k)) * (1 - .35 * arr), q.uniform(0, tau, len(k))])]
-m.part('mossbed', (0, 0, 0)); m.add(bed(LR - .125, (.20, .06), 1.05), 'life.bed'); m.body(); m.mark('moss', (LV[0], LY - .07, LV[2]), pts=scatter(620, .76, .040, (.20, .06), 1.05)); m.mark('spores', (LV[0], LY - .07, LV[2]), pts=scatter(190, .70, .055, (.20, .06), .95))
+m.part('mossbed', (0, 0, 0)); m.add(bed(LR - .125, (.20, .06), 1.05), 'life.bed'); m.body(); m.mark('moss', (LV[0], LY - .07, LV[2]), pts=scatter(300, .76, .040, (.20, .06), 1.05)); m.mark('pool', (LV[0] + POOL[0], LY - .092, LV[2] + POOL[2]), radius=PR_); m.mark('crumbs', (LV[0], LY - .07, LV[2]), pts=[[p[0], p[1], p[2], p[4] * (.42 if q.random() < .84 else 1.25), p[5]] for p in scatter(3600, LR - .135, .0125, (0, 0), 9)]); m.mark('spores', (LV[0], LY - .07, LV[2]), pts=scatter(190, .70, .055, (.20, .06), .95))
 RR = OR - .06; rail_ = lambda a: OC + np.array([math.cos(a) * RR, 1.02, math.sin(a) * RR]); V0 = np.array([LV[0], LY - .07, LV[2]])
 def helix(cen, a0, a1, turns, rad, n, ph=0):
     t = np.linspace(0, 1, n); C_ = np.array([cen(a0 + (a1 - a0) * s) for s in t]); d_, n_, s_ = frames(C_); an = ph + t * turns * tau; rd = np.asarray(rad if not np.isscalar(rad) else [rad] * 2, float); rr = np.interp(t, np.linspace(0, 1, len(rd)), rd); return C_ + n_ * (np.cos(an) * rr)[:, None] + s_ * (np.sin(an) * rr)[:, None], C_
@@ -249,7 +253,7 @@ m.body(); [stand(z, s) for z, s in ((5.6, 1), (9.4, -1), (19.0, -1), (22.8, 1))]
 m.part('hollow')
 for i, z in enumerate(RZ):        # small lamps at the feet of the ribs, to show how far up they go
     for s, u in ((1, PER * .205), (-1, PER * .795)):
-        q, n = on(u, deep(u) + .16); p = np.array([*q, z]); d = unit([n[0] * .35, 1, 0]); m.add(lathe([(0, -.10), (.08, -.10), (.09, -.06), (.09, .05), (.075, .05), (.06, .0), (0, .0)], 24, .006), 'graphite', p, R=look(d)); m.part('glow_feet', (0, 0, 0)); m.add(face(.062, 20), 'glow_lamp', p + d * .012, R=look(d)); m.part('hollow'); tgt = np.array([*on(APEX + (u - APEX) * .30, deep(APEX))[0], z]); aim(m, f'spot_rib_{i + 1}{"s" if s > 0 else "p"}', p + d * .06, tgt, energy=2.4, range=13, angle=24, color='#ffcf9a', shadow=0, fog=.35)
+        q, n = on(u, deep(u) + .16); p = np.array([*q, z]); d = unit([n[0] * .35, 1, 0]); m.add(lathe([(0, -.10), (.08, -.10), (.09, -.06), (.09, .05), (.075, .05), (.06, .0), (0, .0)], 24, .006), 'graphite', p, R=look(d)); m.part('glow_feet', (0, 0, 0), parent='hollow'); m.add(face(.062, 20), 'glow_lamp', p + d * .012, R=look(d)); m.part('hollow'); tgt = np.array([*on(APEX + (u - APEX) * .30, deep(APEX))[0], z]); aim(m, f'spot_rib_{i + 1}{"s" if s > 0 else "p"}', p + d * .06, tgt, energy=5.5, range=14, angle=30, color='#ffc78c', shadow=0, fog=.5)
 m.body()
 A_ = np.linspace(0, tau, 65); port_edge = [(min(px(z) - .60, OC[0] - math.sqrt(max(0, 2.06 ** 2 - (z - ZC) ** 2)) if abs(z - ZC) < 2.06 else 9), z) for z in np.arange(0, L + .01, .14)]; wallrun(m, port_edge); wallrun(m, [(px(z) + .60, z) for z in np.arange(0, L + .01, .5)]); ground(m, -3.4, 2.2, -.05, L + .05)
 m.mark('probe_a', (-5, 1.2, ZC), size=[31, 19, 23], intensity=1.0); m.mark('tree', TC + Y * .1); m.mark('life', (LV[0], LY - .07, LV[2]), radius=LR - .14); m.mark('lens', lc)

@@ -72,7 +72,8 @@ public partial class TestCrawler : Node3D
     async Task Tour()
     {
         await Wait(1.0); for (int i = 0; i < 12; i++) { Shot.I.Grab($"res://captures/crawl_walk{i:00}.jpg"); await Wait(1.25); if (i == 5) Weld(); }
-        View(1); await Wait(0.8); Shot.I.Grab("res://captures/crawl_look.jpg"); View(2); Weld(); await Wait(2.6); Shot.I.Grab("res://captures/crawl_weld.jpg"); await Wait(3); Shot.I.Grab("res://captures/crawl_weld2.jpg"); View(3); await Wait(0.6); Shot.I.Grab("res://captures/crawl_sleep.jpg"); _carry?.Go(_edge); View(4); await Wait(1.6); Shot.I.Grab("res://captures/crawl_carry.jpg");
+        View(5); for (int i = 0; i < 5; i++) { Shot.I.Grab($"res://captures/crawl_roof{i:00}.jpg"); await Wait(1.3); }
+        View(1); await Wait(0.8); Shot.I.Grab("res://captures/crawl_look.jpg"); View(2); Weld(); await Wait(2.6); Shot.I.Grab("res://captures/crawl_weld.jpg"); await Wait(3); Shot.I.Grab("res://captures/crawl_weld2.jpg"); View(3); await Wait(0.6); Shot.I.Grab("res://captures/crawl_sleep.jpg"); _carry?.Go(_edge); View(4); await Wait(3.7); Shot.I.Grab("res://captures/crawl_carry.jpg");
         Shot.I.Log($"crawler cost {_cost / Math.Max(1, _n):0.000} ms for {_c.Count}"); Shot.I.SaveLog("res://captures/crawl.png"); GetTree().Quit();
     }
 

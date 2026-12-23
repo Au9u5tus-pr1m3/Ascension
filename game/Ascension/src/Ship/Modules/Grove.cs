@@ -30,7 +30,7 @@ public partial class Grove : ArkModule
     /// </summary>
     public async Task Grow(string kind, float amount)
     {
-        int k = KindOf(kind); bool first = _want.Max() <= 0; Put(k, _want[k] > 0 ? Mathf.Min(1, _want[k] + 0.35f * amount) : amount); if (first) _burst = 1;
+        int k = KindOf(kind); bool first = _want.Max() <= 0; Put(k, _want[k] > 0 ? Mathf.Min(1, _want[k] + 0.35f * amount) : amount); _ripple = 0.02f; if (first && _motes != null) { _motes.AmountRatio = 1; _motes.Restart(); }
         if (IsInsideTree()) await ToSignal(GetTree().CreateTimer(first ? 7.5 : 3.0), SceneTreeTimer.SignalName.Timeout);
     }
     /// <summary>Set how far one of the six should be grown. It takes its own time unless atOnce is set. Remembered in the save.</summary>
@@ -43,7 +43,7 @@ public partial class Grove : ArkModule
     public float Grown(int kind) => _now[kind];
     /// <summary>0 as found, dark and empty; 1 with the small suns open. Growing raises it. Setting it puts the light there at once.</summary>
     public float Dawn { get => _dawn; set { _dawn = Mathf.Clamp(value, 0, 1); _dawnHeld = value > 0; } }
-    float _dawn, _burst; bool _dawnHeld;
+    float _dawn, _ripple; bool _dawnHeld; GpuParticles3D? _motes; AudioStreamPlayer3D? _tone;
     /// <summary>Seconds a kind takes to grow from nothing to full.</summary>
     public float GrowSeconds { get; set; } = 26;
     /// <summary>Bring the lens down early or keep it up, for a story beat. Null follows the life.</summary>
@@ -64,10 +64,10 @@ public partial class Grove : ArkModule
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; var masks = PortSide.Tex("tex_masks"); _lifeAt = Mark("life")?.At.Origin ?? new Vector3(-4.12f, 0.97f, 14.2f); _hollow = Part("hollow");
         // the tree of light
         var at = Mark("tree")?.At.Origin ?? new Vector3(-9.2f, -5.9f, 14.2f); var tree = new ArchiveTree(95); _lines = PortSide.Shade("grove_archive"); _points = PortSide.Shade("grove_points");
-        if (_lines != null && _points != null) { _inner.Add(Show(tree.Lines, _lines, at, 1)); _inner.Add(Show(tree.Points, _points, at, 1)); _lines.SetShaderParameter("life_at", GlobalTransform * _lifeAt); }
-        Cold(at + new Vector3(0, 8.0f, 0), 5.2f, 25, true); Cold(at + new Vector3(0.4f, 3.2f, 0), 0.9f, 10, false); Cold(at + new Vector3(2.6f, 7.2f, 0.4f), 0.55f, 8, false);
+        if (_lines != null && _points != null) { _inner.Add(Show(tree.Lines, _lines, at, 1)); _inner.Add(Show(tree.Points, _points, at, 1)); _lines.SetShaderParameter("life_at", GlobalTransform * _lifeAt); _points.SetShaderParameter("life_at", GlobalTransform * _lifeAt); }
+        Cold(at + new Vector3(0, 8.0f, 0), 3.1f, 25, true); Cold(at + new Vector3(0.4f, 3.2f, 0), 0.9f, 10, false); Cold(at + new Vector3(2.6f, 7.2f, 0.4f), 0.55f, 8, false);
         // cold air lies in the bottom of the hollow
-        AddFog(new Vector3(-5, -7.0f, 14.2f), new Vector3(31, 4.2f, 23), 0.16f, new Color(0.55f, 0.80f, 0.72f)); AddFog(new Vector3(-5, 1.5f, 14.2f), new Vector3(31, 18, 23), 0.010f, new Color(0.75f, 0.92f, 0.86f)); _mist = AddFog(_lifeAt + new Vector3(0, 0.25f, 0), new Vector3(4.2f, 2.2f, 4.2f), 0f, new Color(0.95f, 0.92f, 0.80f), RenderingServer.FogVolumeShape.Ellipsoid);
+        AddFog(new Vector3(-5, -7.0f, 14.2f), new Vector3(31, 4.2f, 23), 0.16f, new Color(0.55f, 0.80f, 0.72f)); AddFog(new Vector3(-5, 1.5f, 14.2f), new Vector3(31, 18, 23), 0.004f, new Color(0.92f, 0.93f, 0.90f)); _mist = AddFog(_lifeAt + new Vector3(0, 0.25f, 0), new Vector3(4.2f, 2.2f, 4.2f), 0f, new Color(0.95f, 0.92f, 0.80f), RenderingServer.FogVolumeShape.Ellipsoid);
         // moving parts
         for (int i = 0; i < 2; i++) { _doorAt[i] = Mark($"door_{i + 1}")?.At.Origin ?? new Vector3(0, 0, i == 0 ? 3.28f : 25.12f); for (int s = 0; s < 2; s++) { _leaf[i, s] = Part($"mv_leaf_{i + 1}{"ab"[s]}"); if (_leaf[i, s] is { } n) _leaf0[i, s] = n.Position; } }
         for (int i = 0; i < 3; i++) _boom[i] = Part($"mv_boom_{i + 1}"); _drop = Part("mv_lens"); if (_drop != null) _drop0 = _drop.Position; _tilt = Part("mv_lens_tilt"); if (_tilt != null) _tilt0 = _tilt.Basis;
@@ -80,6 +80,7 @@ public partial class Grove : ArkModule
         PortSide.Level(Part("glow_sun_far"), 0); for (int i = 1; i <= 3; i++) PortSide.Level(Part($"glow_sun_{i}"), 0.02f); PortSide.Level(Part("glow_drop"), 0.5f); PortSide.Level(Part("glow_feet"), 0.55f);
         _life = new GroveLife(this, _lifeAt); AddChild(_life); _inner.Add(_life);
         for (int i = 0; i < 3; i++) if (_boom[i] is { } b) foreach (var m in Markers.Values.Where(x => x.Name.StartsWith($"drip_{i + 1}_")).Where((_, k) => k % 2 == 0)) _wet.Add(Drips(b, m.At.Origin - b.Position, 5, 1.1f));
+        _motes = Motes(); AddChild(_motes); _inner.Add(_motes);
         _look = new QuietLook(); AddChild(_look); AddUse("grove", "Look closer", () => { if (OnUse?.Invoke() == true) return; _look.Open(At("view_grove"), 50, 1.4f); });
         // what grew here before
         foreach (var f in Game.I.S.Flags.Where(x => x.StartsWith("grove:")).ToArray()) { var p = f.Split(':'); if (p.Length == 3 && int.TryParse(p[1], out int k) && int.TryParse(p[2], out int a) && k < Kinds) _want[k] = _now[k] = a / 100f; }
@@ -97,8 +98,16 @@ public partial class Grove : ArkModule
 
     static MeshInstance3D Make(Mesh mesh, Material m) => new() { Mesh = mesh, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled, ExtraCullMargin = 1 };
     MeshInstance3D Show(Mesh mesh, Material m, Vector3 at, float s) { var i = Make(mesh, m); i.Position = at; i.Scale = Vector3.One * s; AddChild(i); return i; }
-    void Cold(Vector3 at, float e, float range, bool shadow) { var l = new OmniLight3D { Position = at, LightColor = new Color(0.36f, 1f, 0.72f), LightEnergy = e, OmniRange = range, OmniAttenuation = 1.0f, ShadowEnabled = shadow, LightSize = 0.6f, ShadowBias = 0.06f, ShadowNormalBias = 1.4f, LightSpecular = 0.35f, LightVolumetricFogEnergy = shadow ? 0.9f : 0.3f }; AddChild(l); _cold.Add((l, e)); }
+    void Cold(Vector3 at, float e, float range, bool shadow) { var l = new OmniLight3D { Position = at, LightColor = new Color(0.36f, 1f, 0.72f), LightEnergy = e, OmniRange = range, OmniAttenuation = 1.0f, ShadowEnabled = shadow, LightSize = 0.6f, ShadowBias = 0.06f, ShadowNormalBias = 1.4f, LightSpecular = 0.14f, LightVolumetricFogEnergy = shadow ? 0.38f : 0.2f }; AddChild(l); _cold.Add((l, e)); }
     FogVolume AddFog(Vector3 at, Vector3 size, float density, Color c, RenderingServer.FogVolumeShape shape = RenderingServer.FogVolumeShape.Box) { var f = new FogVolume { Position = at, Size = size, Shape = shape, Material = new FogMaterial { Density = density, Albedo = c, EdgeFade = 0.6f, HeightFalloff = shape == RenderingServer.FogVolumeShape.Box ? 0.35f : 0f } }; AddChild(f); _inner.Add(f); return f; }
+
+    /// <summary>Warm specks that rise from the moss and wander off towards the tree. The cold leaves only ever fall.</summary>
+    GpuParticles3D Motes()
+    {
+        var p = new ParticleProcessMaterial { EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box, EmissionBoxExtents = new Vector3(0.55f, 0.03f, 0.55f), Direction = new Vector3(-0.15f, 1, 0), Spread = 30, InitialVelocityMin = 0.02f, InitialVelocityMax = 0.075f, Gravity = new Vector3(-0.004f, 0.006f, 0), ScaleMin = 0.0022f, ScaleMax = 0.0058f, TurbulenceEnabled = true, TurbulenceNoiseStrength = 0.10f, TurbulenceNoiseScale = 2.6f, TurbulenceInfluenceMin = 0.03f, TurbulenceInfluenceMax = 0.09f, Color = new Color(0.95f, 0.86f, 0.36f, 1) };
+        p.ColorRamp = new GradientTexture1D { Gradient = new Gradient { Offsets = [0f, 0.12f, 0.7f, 1f], Colors = [new Color(1, 1, 1, 0), new Color(1, 1, 1, 1), new Color(1, 1, 1, 0.7f), new Color(1, 1, 1, 0)] } };
+        return new GpuParticles3D { Position = _lifeAt + new Vector3(0, 0.05f, 0), Amount = 130, Lifetime = 15, Randomness = 1, ProcessMaterial = p, DrawPass1 = new QuadMesh { Size = Vector2.One * 2 }, MaterialOverride = PortSide.Shade("grove_mote"), LocalCoords = false, Emitting = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, VisibilityAabb = new Aabb(new Vector3(-3, -1, -3), new Vector3(6, 5, 6)), AmountRatio = 0.4f };
+    }
 
     static SphereMesh? _bead; static ShaderMaterial? _water2;
     /// <summary>Slow drops from one nozzle.</summary>
@@ -124,11 +133,12 @@ public partial class Grove : ArkModule
         for (int i = 0; i < _suns.Count; i++) { float s = PortSide.Ease(Mathf.Clamp(Dawn * 1.8f - i * 0.4f, 0, 1)); var (l, e) = _suns[i]; l.LightEnergy = e * s; l.Visible = Near && s > 0.003f; PortSide.Level(Part($"glow_sun_{i + 1}"), 0.02f + 1.05f * s); }
         if (_warm != null) { _warm.LightEnergy = 0.30f * a * (0.4f + 0.6f * most) * (1 + 0.06f * Mathf.Sin(_t * 0.9f)); _warm.Visible = Near && _warm.LightEnergy > 0.002f; } PortSide.Level(Part("glow_sun_far"), 0.10f * a);
         if (_mist?.Material is FogMaterial fm) fm.Density = 0.030f * a; _soil?.SetShaderParameter("wet", a);
-        float flick = 0.90f + 0.10f * Mathf.Sin(_t * 1.9f) - ((Mathf.Sin(_t * 5.3f) + Mathf.Sin(_t * 8.7f) + Mathf.Sin(_t * 13.1f)) > 2.35f ? 0.35f * (1 - a) : 0); foreach (var (l, e) in _cold) { l.LightEnergy = e * flick * Mathf.Lerp(1f, 0.62f, a); l.LightSpecular = Mathf.Lerp(0.35f, 0.06f, a); }
+        if (_ripple > 0) { _ripple += d * (1.2f + _ripple * 0.28f); if (_ripple > 26) _ripple = 0; } _lines?.SetShaderParameter("ripple", _ripple); _points?.SetShaderParameter("ripple", _ripple); if (_motes != null) { bool go = a > 0.25f; if (_motes.Emitting != go) _motes.Emitting = go; _motes.AmountRatio = Mathf.MoveToward(_motes.AmountRatio, 0.35f + 0.4f * most, d * 0.05f); }
+        float flick = 0.90f + 0.10f * Mathf.Sin(_t * 1.9f) - ((Mathf.Sin(_t * 5.3f) + Mathf.Sin(_t * 8.7f) + Mathf.Sin(_t * 13.1f)) > 2.35f ? 0.35f * (1 - a) : 0); foreach (var (l, e) in _cold) { l.LightEnergy = e * flick * Mathf.Lerp(1f, 0.42f, a); l.LightSpecular = Mathf.Lerp(0.14f, 0.05f, a); }
         _lines?.SetShaderParameter("calm", 0.75f * a); _lines?.SetShaderParameter("life", a); _lines?.SetShaderParameter("level", Mathf.Lerp(1f, 0.55f, a)); _points?.SetShaderParameter("level", Mathf.Lerp(1f, 0.6f, a)); _points?.SetShaderParameter("calm", 0.75f * a); foreach (var (l, e) in _feet) l.LightEnergy = e * Mathf.Lerp(1f, 1.25f, a);
         for (int i = 0; i < 3; i++) if (_boom[i] is { } b) b.Rotation = new Vector3(0, Mathf.DegToRad(new[] { 15f, 26f, 15f }[i]) * Mathf.Sin(_t * new[] { 0.050f, 0.037f, 0.044f }[i] + i * 2.1f), 0);
         foreach (var w in _wet) { bool on = a > 0.4f; if (w.Emitting != on) w.Emitting = on; }
-        if (a > 0.3f && _water == null && IsInsideTree()) { var n = new Node3D { Position = _lifeAt - new Vector3(0, 0.2f, 0) }; AddChild(n); _water = Sfx.I.Loop("water_1", n, -8, 9); }
+        if (a > 0.3f && _water == null && IsInsideTree()) { var n = new Node3D { Position = _lifeAt - new Vector3(0, 0.2f, 0) }; AddChild(n); _water = Sfx.I.Loop("water_1", n, -8, 9); _tone = Sfx.I.Loop("bed_grove_alive", n, -5, 30); }
         // the mirror of the room is taken again once the light has changed
         if (_probe != null && Mathf.Abs(Dawn - _probed) > 0.32f && (Dawn is >= 1 or <= 0)) { _probed = Dawn; _probe.UpdateMode = ReflectionProbe.UpdateModeEnum.Always; GetTree().CreateTimer(0.4).Timeout += () => { if (IsInstanceValid(_probe)) _probe.UpdateMode = ReflectionProbe.UpdateModeEnum.Once; }; }
     }
@@ -262,7 +272,7 @@ public partial class GroveLife : Node3D
     public GroveLife() { _g = null!; }
     sealed class Frond { public MeshInstance3D M = null!; public float Yaw, Late, Shown, Cap = 1; }
     sealed class Swimmer { public MeshInstance3D M = null!; public Vector3 A, F, P; public float Late, Size, Beat; }
-    readonly List<Frond> _fronds = new(); readonly List<Swimmer> _swim = new(); readonly List<MultiMeshInstance3D>[] _set = { new(), new(), new(), new(), new(), new() }; Node3D? _cradle; MeshInstance3D? _globe; Node3D? _stems; readonly List<(MeshInstance3D M, float Late, Vector3 S)> _stem = new(); ShaderMaterial? _fur, _frond, _moss, _spore, _seed, _stemMat, _vine, _vineLeaf, _petal, _crystal, _sepal, _swimmer, _globeMat, _pool; Vector3 _globeAt = new(0.02f, 0.335f, -0.42f); const float GlobeR = 0.158f; MeshInstance3D? _vineStem;
+    readonly float[] _full = new float[6]; float _shade, _sum, _nudge = 0.00004f; readonly List<Frond> _fronds = new(); readonly List<Swimmer> _swim = new(); readonly List<MultiMeshInstance3D>[] _set = { new(), new(), new(), new(), new(), new() }; Node3D? _cradle; MeshInstance3D? _globe; Node3D? _stems; readonly List<(MeshInstance3D M, float Late, Vector3 S)> _stem = new(); ShaderMaterial? _fur, _frond, _moss, _spore, _seed, _stemMat, _vine, _vineLeaf, _petal, _crystal, _sepal, _swimmer, _globeMat, _pool; Vector3 _globeAt = new(0.00f, 0.330f, -0.46f); const float GlobeR = 0.158f; MeshInstance3D? _vineStem; StandardMaterial3D? _crumb;
 
     float Rr(float a, float b) => _r.RandfRange(a, b);
     float Ground(float x, float z) { float best = 9, y = 0; foreach (var p in _ground) { float q = (p[0] - x) * (p[0] - x) + (p[2] - z) * (p[2] - z); if (q < best) { best = q; y = p[1]; } } return y; }
@@ -274,9 +284,10 @@ public partial class GroveLife : Node3D
         const string path = "res://assets/models/ark/grove_life.glb"; if (!ResourceLoader.Exists(path) || GD.Load<PackedScene>(path)?.Instantiate<Node3D>() is not { } src) { GD.Print("[grove] no living things to plant yet"); return; }
         void Index(Node n) { if (n is MeshInstance3D m && m.Mesh != null) _mesh[n.Name] = m.Mesh; foreach (var c in n.GetChildren()) Index(c); } Index(src);
         _frond = PortSide.Shade("grove_frond"); _moss = PortSide.Shade("grove_moss"); _spore = PortSide.Shade("grove_moss", ("lamps", 1f)); _seed = PortSide.Shade("grove_seed"); _stemMat = PortSide.Shade("grove_vine", ("grow", 1.2f)); _vine = PortSide.Shade("grove_vine"); _vineLeaf = PortSide.Shade("grove_vine", ("is_leaf", true)); _petal = PortSide.Shade("grove_bloom"); _crystal = PortSide.Shade("grove_crystal"); _sepal = PortSide.Shade("grove_crystal", ("hinged", true)); _swimmer = PortSide.Shade("grove_swimmer"); _globeMat = PortSide.Shade("grove_globe"); if (_swimmer != null) _swimmer.RenderPriority = 2; _pool = PortSide.Shade("grove_pool");
-        _fur = PortSide.Shade("grove_fur"); if (_g.Part("mossbed") is MeshInstance3D bed && bed.Mesh != null) { bed.Visible = false; _mesh["bed"] = bed.Mesh; const int Layers = 18; Many(1, "bed", _fur, Enumerable.Range(0, Layers).Select(i => (new Transform3D(Basis.Identity, -_at), new Color(i / (Layers - 1f), 0, 0, 0))), false); }
-        var moss = Rows(_g.Mark("moss"), "pts"); _ground.AddRange(moss); if (_g.Part("pool") is GeometryInstance3D pool && _pool != null) { pool.MaterialOverride = _pool; pool.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; }
-        Fronds(); Many(1, "tuft", _moss, moss.Select(p => (new Transform3D(new Basis(Vector3.Up, p[5]).Scaled(Vector3.One * 0.036f * p[4]), new Vector3(p[0], p[1] + 0.010f, p[2])), new Color(p[3], p[5] / Mathf.Tau, 0, 0))), false);
+        _fur = PortSide.Shade("grove_fur"); if (_g.Mark("pool") is { } pm) _fur?.SetShaderParameter("pool", new Vector3(pm.At.Origin.X, pm.At.Origin.Z, pm.F("radius", 0.175f))); if (_g.Part("mossbed") is MeshInstance3D bed && bed.Mesh != null) { bed.Visible = false; _mesh["bed"] = bed.Mesh; const int Layers = 15; Many(1, "bed", _fur, Enumerable.Range(0, Layers).Select(i => (new Transform3D(Basis.Identity, -_at), new Color(i / (Layers - 1f), 0, 0, 0))), false); }
+        var moss = Rows(_g.Mark("moss"), "pts"); _ground.AddRange(moss); if (_g.Part("pool") is GeometryInstance3D pool && _pool != null) { pool.MaterialOverride = _pool; foreach (var (sn, i) in new[] { ("sun_a", 1), ("sun_b", 2), ("sun_c", 3) }) if (_g.Mark($"sun_{i}") is { } sm) _pool.SetShaderParameter(sn, sm.At.Origin - pool.Position); pool.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; }
+        _crumb = new StandardMaterial3D { AlbedoColor = new Color(0.046f, 0.032f, 0.022f), Roughness = 0.95f }; if (Many(0, "crumb", _crumb, Rows(_g.Mark("crumbs"), "pts").Select(p => (new Transform3D(new Basis(Vector3.Up, p[4]) * new Basis(Vector3.Right, p[4] * 3) * Basis.FromScale(Vector3.One * p[3]), new Vector3(p[0], p[1] + 0.001f, p[2])), new Color(0, 0, 0, 0))), false) is { } cr) { _set[0].Remove(cr); cr.Visible = true; }
+        Fronds(); Many(1, "tuft", _moss, moss.Select(p => (new Transform3D(new Basis(Vector3.Up, p[5]).Scaled(Vector3.One * 0.030f * p[4]), new Vector3(p[0], p[1] + 0.012f, p[2])), new Color(p[3], p[5] / Mathf.Tau, 0, 0))), false);
         Many(1, "spore", _spore, Rows(_g.Mark("spores"), "pts").Select(p => (new Transform3D(new Basis(Vector3.Up, p[5]).Scaled(Vector3.One * 0.070f * p[4]), new Vector3(p[0], p[1] + 0.006f, p[2])), new Color(Mathf.Min(1, p[3] + 0.12f), p[5] / Mathf.Tau, 0, 0))), false);
         Water(src); Spirals(); Vine(); Bloom(); src.QueueFree();
     }
@@ -292,7 +303,7 @@ public partial class GroveLife : Node3D
     {
         for (int i = 0; i < 12; i++)
         {
-            float k = i / 11f, a = i * 2.399f, rr = 0.030f + 0.085f * Mathf.Sqrt(k); float x = -0.27f + Mathf.Cos(a) * rr, z = 0.25f + Mathf.Sin(a) * rr * 1.2f; if (One("frond", _frond, new Vector3(x, Ground(x, z) - 0.012f, z), Vector3.One) is not { } m) return;
+            float k = i / 11f, a = i * 2.399f, rr = 0.030f + 0.085f * Mathf.Sqrt(k); float x = -0.22f + Mathf.Cos(a) * rr, z = 0.10f + Mathf.Sin(a) * rr * 1.2f; if (One("frond", _frond, new Vector3(x, Ground(x, z) - 0.012f, z), Vector3.One) is not { } m) return;
             float yaw = Mathf.Atan2(Mathf.Cos(a), Mathf.Sin(a)); yaw = Mathf.LerpAngle(yaw, Mathf.Pi / 2, 0.30f); float span = new[] { 0.60f, 0.52f, 0.66f, 0.44f, 0.56f, 0.38f, 0.48f, 0.34f, 0.42f, 0.28f, 0.36f, 0.22f }[i];
             m.SetInstanceShaderParameter("phase", i * 1.7f); m.SetInstanceShaderParameter("bend", 0.42f + 0.50f * Mathf.Sqrt(k) + Rr(-0.06f, 0.08f)); m.SetInstanceShaderParameter("span", span); m.SetInstanceShaderParameter("grow", 0f); m.CustomAabb = new Aabb(new Vector3(-0.4f, -0.1f, -0.4f), new Vector3(0.8f, 0.9f, 0.9f)); m.Rotation = new Vector3(0, yaw, 0); _fronds.Add(new Frond { M = m, Yaw = yaw, Late = i == 0 ? 0 : 0.05f + 0.50f * k, Cap = new[] { 1f, 0.94f, 1f, 0.90f, 1f, 0.72f, 0.95f, 0.50f, 0.82f, 0.36f, 0.58f, 0.27f }[i] });
         }
@@ -302,12 +313,12 @@ public partial class GroveLife : Node3D
     {
         if (src.FindChild("cradle", true, false) is Node3D c) { c.Owner = null; c.GetParent().RemoveChild(c); AddChild(c); Mats.Dress(c); c.Position = _globeAt; c.Scale = Vector3.One * GlobeR; c.Visible = false; _cradle = c; }
         _globe = One("globe", _globeMat, _globeAt, Vector3.One * GlobeR, false);
-        for (int i = 0; i < 8; i++) { if (One("swimmer", _swimmer, _globeAt, Vector3.One * 0.05f, false) is not { } m) return; m.SetInstanceShaderParameter("phase", i * 2.1f); _swim.Add(new Swimmer { M = m, A = new Vector3(Rr(0.055f, 0.092f), Rr(0.040f, 0.075f), Rr(0.055f, 0.092f)), F = new Vector3(Rr(0.16f, 0.30f), Rr(0.13f, 0.26f), Rr(0.16f, 0.30f)) * (i % 2 == 0 ? 1 : -1), P = new Vector3(Rr(0, 6), Rr(0, 6), Rr(0, 6)), Late = i / 9f, Size = Rr(0.038f, 0.064f) }); }
+        for (int i = 0; i < 11; i++) { if (One("swimmer", _swimmer, _globeAt, Vector3.One * 0.05f, false) is not { } m) return; m.SetInstanceShaderParameter("phase", i * 2.1f); _swim.Add(new Swimmer { M = m, A = new Vector3(Rr(0.055f, 0.092f), Rr(0.040f, 0.075f), Rr(0.055f, 0.092f)), F = new Vector3(Rr(0.16f, 0.30f), Rr(0.13f, 0.26f), Rr(0.16f, 0.30f)) * (i % 2 == 0 ? 1 : -1), P = new Vector3(Rr(0, 6), Rr(0, 6), Rr(0, 6)), Late = i / 12f, Size = Rr(0.030f, 0.054f) }); }
     }
 
     void Spirals()
     {
-        var heads = new (float x, float z, float h, float r, float late)[] { (0.30f, 0.22f, 0.130f, 0.066f, 0f), (0.14f, 0.06f, 0.215f, 0.054f, 0.12f), (0.46f, 0.08f, 0.085f, 0.050f, 0.24f), (0.44f, 0.36f, 0.095f, 0.043f, 0.34f), (0.02f, -0.10f, 0.150f, 0.040f, 0.42f) }; int b = 0;
+        var heads = new (float x, float z, float h, float r, float late)[] { (0.27f, 0.17f, 0.125f, 0.066f, 0f), (0.10f, -0.05f, 0.200f, 0.054f, 0.12f), (0.46f, 0.02f, 0.080f, 0.049f, 0.24f), (0.36f, 0.41f, 0.095f, 0.046f, 0.34f), (0.24f, -0.10f, 0.110f, 0.038f, 0.42f) }; int b = 0;
         foreach (var (x, z, h, r, late) in heads)
         {
             float y = Ground(x, z) - 0.01f; var tilt = new Basis(new Vector3(0, 0, 1), -0.24f - 0.05f * b) * new Basis(Vector3.Right, (z - 0.05f) * 1.1f); if (One("stem", _stemMat, new Vector3(x, y, z), new Vector3(0.16f, h, 0.16f)) is { } s) { s.Basis = tilt.Scaled(new Vector3(1, 1, 1)) * Basis.FromScale(new Vector3(0.16f, h, 0.16f)); _stem.Add((s, late, new Vector3(0.16f, h, 0.16f))); }
@@ -324,7 +335,7 @@ public partial class GroveLife : Node3D
 
     void Bloom()
     {
-        var o = new Vector3(-0.30f, Ground(-0.30f, -0.05f) - 0.01f, -0.05f); Transform3D T(Vector3 at, float yaw, float tilt, float s, float sx = 1) => new(new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, tilt) * Basis.FromScale(new Vector3(s * sx, s, s * sx)), o + at);
+        const float K = 1.32f; var o = new Vector3(-0.13f, Ground(-0.13f, -0.19f) - 0.012f, -0.19f); Transform3D T(Vector3 at, float yaw, float tilt, float s, float sx = 1) => new(new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, tilt) * Basis.FromScale(new Vector3(s * sx, s, s * sx) * K), o + at * K);
         for (int v = 0; v < 3; v++) { int vv = v; Many(5, $"spar_{v + 1}", _crystal, Enumerable.Range(0, v == 0 ? 3 : 4).Select(i => { float a = i * 2.2f + vv * 1.1f, rr = 0.030f + 0.030f * vv + 0.012f * i; return (T(new Vector3(Mathf.Sin(a) * rr, 0, Mathf.Cos(a) * rr), a, 0.16f + 0.17f * vv + 0.06f * i, new[] { 0.215f, 0.160f, 0.120f }[vv] * (1 - 0.10f * i)), new Color(vv * 0.25f + i * 0.08f, _r.Randf(), 0, 0)); }), true); }
         var c = new Vector3(0.005f, 0.155f, 0); Many(5, "sepal", _sepal, Enumerable.Range(0, 7).Select(i => { float a = i / 7f * Mathf.Tau; return (T(c + new Vector3(-Mathf.Sin(a), 0, -Mathf.Cos(a)) * 0.017f, a, 0, 0.115f), new Color(0.35f, _r.Randf(), 1.05f + Rr(-0.08f, 0.08f), 0)); }), true);
         Many(5, "petal", _petal, Enumerable.Range(0, 14).Select(i => { bool inner = i >= 8; float a = (inner ? (i - 8) / 6f : i / 8f) * Mathf.Tau + (inner ? 0.3f : 0.1f), s = inner ? 0.082f : 0.118f; return (T(c + new Vector3(-Mathf.Sin(a), 0.004f, -Mathf.Cos(a)) * (inner ? 0.008f : 0.013f), a, 0, s), new Color(inner ? 0.75f : 0.2f, _r.Randf(), inner ? 0.36f : 0.80f + Rr(-0.10f, 0.12f), 0)); }), true);
@@ -334,13 +345,17 @@ public partial class GroveLife : Node3D
     /// <summary>Called every frame with how far each kind has grown.</summary>
     public void Step(float[] now, Vector3 eye, float dawn, float d)
     {
-        if (_mesh.Count == 0) return; _t += d; var look = eye - _at; for (int k = 0; k < 6; k++) foreach (var n in _set[k]) n.Visible = now[k] > 0.004f;
+        if (_mesh.Count == 0) return; _t += d; for (int k = 0; k < 6; k++) _full[k] = Mathf.Pow(Mathf.Clamp(now[k], 0, 1), 0.55f); now = _full;        // even a poor sample makes a whole plant; good ones make more of it
+        var look = eye - _at; for (int k = 0; k < 6; k++) foreach (var n in _set[k]) n.Visible = now[k] > 0.004f;
+        foreach (var m in new[] { _frond, _seed, _stemMat, _vine, _vineLeaf, _petal, _crystal, _sepal }) Set(m, "clock", _t % 3600f);
+        // while something is growing its shadow has to be drawn again; a nudge too small to see does it, four times a second
+        float sum = 0; for (int k = 0; k < 6; k++) sum += now[k]; _shade -= d; if (Mathf.Abs(sum - _sum) > 0.004f && _shade < 0) { _shade = 0.25f; _sum = sum; _nudge = -_nudge; Position = _at + new Vector3(0, _nudge, 0); }
         foreach (var f in _fronds)
         {
             float g = Mathf.Clamp((now[0] * 1.12f - f.Late * 0.62f) / (1 - f.Late * 0.55f), 0, 1) * f.Cap; f.M.Visible = g > 0.002f; if (!f.M.Visible) continue; f.M.SetInstanceShaderParameter("grow", g);
             float want = Mathf.Atan2(look.X - f.M.Position.X, look.Z - f.M.Position.Z), turn = Mathf.Wrap(want - f.Yaw, -Mathf.Pi, Mathf.Pi); f.Shown = Mathf.Lerp(f.Shown, Mathf.Clamp(turn, -0.62f, 0.62f) * 0.75f, 1 - Mathf.Exp(-d * 0.45f)); f.M.SetInstanceShaderParameter("turn", f.Shown);
         }
-        Set(_fur, "grow", now[1] * 1.12f); Set(_moss, "grow", now[1] * 1.08f - 0.04f); Set(_spore, "grow", Mathf.Max(0, now[1] * 1.2f - 0.12f)); _g.Film(now[1]); Set(_pool, "fill", dawn);
+        float ground = Mathf.Max(now[1], 0.50f * PortSide.Ease(Mathf.Clamp(now.Max() * 1.7f, 0, 1))); foreach (var n in _set[1]) n.Visible = ground > 0.004f; Set(_fur, "grow", ground * 1.12f); Set(_moss, "grow", ground * 1.08f - 0.04f); Set(_spore, "grow", Mathf.Max(0, now[1] * 1.2f - 0.12f)); _g.Film(ground); if (_crumb != null) { _crumb.Roughness = Mathf.Lerp(0.95f, 0.58f, dawn); _crumb.AlbedoColor = new Color(0.046f, 0.032f, 0.022f).Lerp(new Color(0.014f, 0.010f, 0.007f), dawn); } Set(_pool, "fill", dawn);
         float w = now[2], rise = PortSide.Ease(Mathf.Clamp(w * 5, 0, 1)), full = PortSide.Ease(Mathf.Clamp(w * 3.2f - 0.35f, 0, 1)); if (_cradle != null) { _cradle.Visible = w > 0.004f; _cradle.Position = _globeAt - new Vector3(0, 0.42f * (1 - rise), 0); } if (_globe != null) { _globe.Visible = full > 0.01f; float s = GlobeR * full * (1 + 0.02f * Mathf.Sin(_t * 6) * (1 - full)); _globe.Scale = new Vector3(s, s, s); } Set(_globeMat, "lit", dawn);
         foreach (var s in _swim)
         {

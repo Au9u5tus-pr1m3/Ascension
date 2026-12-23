@@ -21,7 +21,7 @@ for z, s in ((Z0 - .05, 1), (Z1 + .05, -1)): m.add(prism(end, .10, .01, 1), 'clo
 m.add(rbox(7.2, .12, ZL + .3, .02, 1), 'dark', (-5.6, -.12, ZM)); m.add(prism([(0, -.06), (0, .46), (-.1, .46), (-.1, -.06)], ZL, .01), 'dark', (A[0] - .02, 0, ZM))
 
 # ---------------------------------------------------------------- the window
-WW, WH, WB = 4.05, 1.66, 1.44; WO = superell(WW, WH, 5.2, 160); wa = ZM - 6.98                                # its middle, towards the bow of the room's middle
+WW, WH, WB = 4.05, 1.66, 1.44; WO = superell(WW, WH, 5.2, 160); wa = ZM - 6.62                                # its middle, towards the bow of the room's middle
 m.add(holed(np.array([(-ZL / 2 - wa, -WB), (ZL / 2 - wa, -WB), (ZL / 2 - wa, SL - WB + .04), (-ZL / 2 - wa, SL - WB + .04)]), WO, .06, .008, 160), 'cloth.wall', sp(wa, WB, -.06), R=RS); m.add(holed(np.array([(-3.8, -1.9), (3.8, -1.9), (3.8, 1.9), (-3.8, 1.9)]), WO * 1.03, .10, .01, 160, back=True), 'hull', sp(wa, WB, -.52), R=RS)
 m.add(framed(WO, [(-.05, -.20), (.10, -.20), (.13, .0), (.12, .050), (.07, .075), (.01, .06), (-.03, -.02)], .022, 4), 'leather.pad', sp(wa, WB), R=RS); m.add(framed(WO, [(-.075, -.27), (.05, -.27), (.05, -.19), (-.075, -.19)], .010, 3), 'steel', sp(wa, WB), R=RS); m.add(framed(WO, [(-.085, -.44), (.06, -.44), (.06, -.27), (-.06, -.27)], .010, 3), 'graphite', sp(wa, WB), R=RS); m.add(framed(WO, [(-.066, -.225), (-.05, -.225), (-.05, -.20), (-.066, -.20)], .004), 'rubber', sp(wa, WB), R=RS)
 for c in (-.225, -.36): m.add(disc(WO + outw(WO) * -.05, 0), 'glass', sp(wa, WB, c), R=RS)
@@ -74,15 +74,15 @@ m.add(rail([hz(4.64, b, .035) for b in np.linspace(.12, SL - .08, 12)], .07, .10
 for b0, b1 in ((.10, .92), (.96, 1.78), (1.82, 2.66)): pad(hz, RS, 4.18, 4.60, b0, b1, .06, 1)
 m.add(prism(soft_rect(.36, .40, .06, 40), .024, .009, 3), 'wood.shelf', (-7.50, 1.10, Z0 + .22), R=flat, wear=1); RL = np.array([-7.79, 1.33, Z0 + .33]); m.add(tube([(-7.66, 1.115, Z0 + .10), (-7.66, 1.26, Z0 + .11), (-7.72, 1.36, Z0 + .22), (-7.78, 1.34, Z0 + .31)], .007, 10, .05), 'brass'); RD = look((-.35, -.8, .35)); m.add(lathe([(.012, -.03), (.034, .03), (.036, .032), (.030, .032), (.008, -.022)], 28, .002), 'brass', RL, R=RD); m.part('glow_reading', RL); m.add(ball(.016, 14, 8), 'glow_lamp', RL + RD @ [0, .012, 0]); m.body()
 m.add(prism(soft_rect(.15, .11, .008, 28), .024, .005), 'leather.book', (-7.48, 1.125, Z0 + .22), rot=(-90, 12, 0)); m.add(prism(soft_rect(.14, .10, .008, 28), .018, .004), 'cloth.blanket', (-7.475, 1.146, Z0 + .215), rot=(-90, -6, 0))
-for z0, z1 in ((8.98, 9.85), (9.89, 10.78)):        # hull pads towards the stern, past the glass
+for z0, z1 in ((8.72, 9.72), (9.76, 10.78)):        # hull pads towards the stern, past the glass
     for b0, b1 in ((1.0, 1.82), (1.86, 2.68)): pad(hz, RS, z0, z1, b0, b1, .06, 2)
-for z0, z1 in ((5.0, 6.3), (6.34, 7.64), (7.68, 8.94)): pad(hz, RS, z0, z1, .06, .44, .045); pad(hz, RS, z0, z1, 2.46, 2.76, .04)
+for z0, z1 in ((4.72, 5.99), (6.03, 7.30), (7.34, 8.66)): pad(hz, RS, z0, z1, .06, .44, .045); pad(hz, RS, z0, z1, 2.46, 2.76, .04)
 for z0, z1 in ((6.6, 7.6), (7.64, 8.94), (8.98, 10.78)): pad(lambda a, b, c=0: np.array([A[0] + c, b, a]), facing(X), z0, z1, .10, .44, .04)
 
 # ---------------------------------------------------------------- the desk
 DX, DY, DZ0, DZ1 = -7.86, .745, 7.72, 9.70; zz = np.linspace(DZ0, DZ1, 40); q3 = np.column_stack([zz * 0, zz * 0, zz]); live = DX + .39 + noise3(q3, 1.5, 9) * .030 + noise3(q3, 5, 4) * .007; slab = [(live[i], -zz[i]) for i in range(40)] + [(DX - .42, -DZ1), (DX - .42, -DZ0)]; m.add(prism(ccw(np.array(slab)), .052, .013, 4), 'wood.desk', (0, DY, 0), R=flat, wear=1)
 for z, a in ((8.30, 8), (8.62, -5)): m.add(prism([(-.030, -.013), (0, -.006), (.030, -.013), (.030, .013), (0, .006), (-.030, .013)], .003, .0008, 1), 'brass', (DX + .10, DY + .0265, z), rot=(-90, a, 0))
-m.add(tube([(DX + .39, DY + .0262, 8.17), (DX + .22, DY + .0262, 8.24), (DX + .02, DY + .0262, 8.72), (DX - .12, DY + .0262, 8.86)], .0016, 5, .1), 'black')
+ck = curve([(DX + .385, 0, 8.16), (DX + .25, 0, 8.235), (DX + .12, 0, 8.30), (DX + .06, 0, 8.47), (DX + .10, 0, 8.62), (DX - .02, 0, 8.80), (DX - .16, 0, 8.93)], 90); ck[:, 0] += noise3(ck, 24, 2) * .010; ck[:, 2] += noise3(ck, 31, 6) * .008; m.add(sweep(circle(1, 5) * [.0011, .0006], ck + Y * (DY + .0262)), 'black')
 m.add(prism(soft_rect(.52, .56, .06, 40), .58, .02, 3), 'wood.desk', (DX - .06, .43, 9.38), rot=(0, 90, 0))        # drawers on one side, a bent brass leg on the other
 for i in range(3): y = .60 - i * .178; m.add(prism(soft_rect(.50, .160, .025, 32), .024, .008, 3), 'wood.shelf', (DX + .245, y, 9.38), rot=(0, 90, 0), wear=1); m.add(lathe([(0, 0), (.007, 0), (.006, .014), (.013, .020), (.014, .026), (0, .031)], 18, .001), 'brass', (DX + .257, y, 9.38), R=look(X))
 for s in (0, 1): m.add(tube([(DX - .30 + s * .56, .0, 7.84), (DX - .30 + s * .56, .55, 7.84), (DX - .30 + s * .50, .725, 7.98)], .0155, 12, .10), 'brass')
@@ -110,10 +110,10 @@ def sketch(o, R, scale, seed):
     grow(np.array([0., 0.]), 0, .30, .0085, 6)
     for pts, w in segs: P = np.column_stack([pts * scale, np.zeros(len(pts))]); d = np.gradient(P, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9; s = np.column_stack([-d[:, 1], d[:, 0], d[:, 2] * 0]) * w * scale * .5; m.add(toward(grid(np.stack([P - s, P + s], 1)), (0, 0, 9)), 'black', o, R=R)
 bk = np.array([DX + .10, T, 8.52]); Rb = book(bk, 96); sketch(bk + Rb @ [.078, .0222, .070], Rb @ flat, .155, 5)
-m.add(lathe([(0, 0), (.0014, .006), (.0034, .016), (.0034, .150), (0, .150)], 8, .0004), 'wood.shelf', (DX + .30, T + .0036, 8.44), R=look((-.25, .0, 1)))
+m.add(lathe([(0, 0), (.0014, .006), (.0034, .016), (.0034, .150), (0, .150)], 8, .0004), 'amber', (DX + .30, T + .0036, 8.44), R=look((-.25, .0, 1)))
 bw_ = np.array([DX - .22, T, 8.30]); m.add(lathe([(0, .008), (.030, .008), (.034, 0), (.040, 0), (.060, .022), (.071, .046), (.0695, .049), (.066, .046), (.054, .026), (.030, .014), (0, .013)], 40, .002), 'wood.shelf', bw_, wear=1); [m.add(crumple(ball(1, 14, 9, *(g.uniform(.011, .019, 3) * [1, .6, 1])), .003, 40, i * 5), ('ceramic', 'graphite', 'soil', 'hull_pale')[i % 4], bw_ + [math.cos(i * 1.7) * .024, .024 + .006 * (i % 3), math.sin(i * 1.7) * .026], rot=tuple(g.uniform(0, 360, 3))) for i in range(6)]
 dv = np.array([DX + .28, T + .004, 9.02]); [m.add(tube([dv, dv + [s * .018 - .10, 0, .060 + s * .02]], .0022, 8, 0), 'brass') for s in (-1, 1)]; m.add(ball(.006, 12, 8), 'brass', dv)
-m.add(rbox(.13, .062, .20, .010, 3), 'wood.shelf', (DX - .26, T + .032, 8.92), rot=(0, 6, 0), wear=1); m.add(rbox(.134, .003, .204, .001, 1), 'black', (DX - .26, T + .044, 8.92), rot=(0, 6, 0)); m.add(rbox(.004, .020, .022, .002), 'brass', (DX - .194, T + .040, 8.915), rot=(0, 6, 0))
+m.add(rbox(.13, .062, .20, .010, 3), 'wood.rz', (DX - .26, T + .032, 8.92), rot=(0, 6, 0), wear=1); m.add(rbox(.134, .003, .204, .001, 1), 'black', (DX - .26, T + .044, 8.92), rot=(0, 6, 0)); m.add(rbox(.004, .020, .022, .002), 'brass', (DX - .194, T + .040, 8.915), rot=(0, 6, 0))
 pp = hz(9.42, 1.52, .070); PR = RS @ rotm(0, 0, -3); m.add(grid(np.stack([np.column_stack([np.linspace(-.15, .15, 14), np.full(14, y), .004 + .012 * np.linspace(-1, 1, 14) ** 4 * (1 + y)]) for y in np.linspace(-.20, .20, 14)])), 'cloth.paper', pp, R=PR); sketch(pp + PR @ [-.01, -.15, .0065], PR, .235, 12); [m.add(ball(.0055, 12, 6), 'brass', pp + PR @ [sx * .135, sy * .185, .014]) for sx in (-1, 1) for sy in (-1, 1)]
 
 # ---------------------------------------------------------------- the chair: bent wood, a worn seat
@@ -164,7 +164,7 @@ m.mark('omni_desk', lp + [.02, .30, 0], energy=.62, range=3.2, color='#ffb878', 
 m.mark('omni_lantern', LN, energy=1.7, range=6.0, color='#ffb46e', shadow=1, fog=.2); m.mark('omni_reading', (-7.80, 1.27, Z0 + .38), energy=.5, range=2.0, color='#ffb070', shadow=0, fog=0); m.mark('omni_mira', sc(-SW / 2 + .06, .22, .22), energy=.0, range=.9, color='#ffd9a6', fog=0)
 aim(m, 'spot_window', sp(wa, WB + .4, -.9), (-6.2, .2, 7.2), energy=.55, range=7, angle=44, color='#9db4d6', fog=.5)
 m.mark('probe_a', (-5.4, 1.35, 7.5), size=[7.4, 3.2, 7.4]); m.mark('fog_out', (-13.4, 2.6, 7.0), size=[8.6, 11, 26]); m.mark('snd_quiet', LN, cue='bed_cabin', db=-6, range=9)
-m.mark('use_bunk', (BX1 + .42, 0, 5.35), (0, 90, 0), label='Lie down'); aim(m, 'view_bunk', np.array([-7.86, 1.00, 4.86]), hz(6.75, 1.62)); m.mark('hand_bunk', (BX1 - .05, TOP + .03, 5.35), (0, 90, 0))
+m.mark('use_bunk', (BX1 + .42, 0, 5.35), (0, 90, 0), label='Lie down'); aim(m, 'view_bunk', np.array([-7.70, .98, 5.22]), (-10.6, 2.55, 7.25)); m.mark('hand_bunk', (BX1 - .05, TOP + .03, 5.35), (0, 90, 0))
 m.mark('use_shelf', (SX + .10, 0, Z0 + .95), (0, 0, 0), label='Mira'); aim(m, 'view_shelf', np.array([SX - .22, 1.48, Z0 + .92]), sc(-.20, .06, .05)); m.mark('hand_shelf', sc(-SW / 2 + .07, .17, .16), (0, 0, 0))
 m.mark('use_desk', (-7.02, 0, 8.10), (0, 90, 0), label='Sit at the desk'); aim(m, 'view_desk', np.array([-6.98, 1.24, 8.48]), (DX - .25, T + .12, 8.62)); m.mark('hand_desk', (DX + .26, T + .02, 8.30), (0, 90, 0))
 m.mark('use_window', (-7.55, 0, 7.10), (0, 90, 0), label='Look out'); aim(m, 'view_window', np.array([-7.60, 1.58, 7.05]), hz(7.2, 1.55)); m.mark('hand_window', hz(7.0, .60, .06), (0, 90, 0))

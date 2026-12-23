@@ -199,7 +199,8 @@ for p in (152, -152): s = seg(p, 1.93); s.add(prism(octo(.36, 1.0, .06), .14, .0
 # ---- lamps, lights, markers
 def lamp(p, n, e=1.0): m.lamp(az(p, 1.535, .155), p, n, e)
 lamp(-33, 1); lamp(148, 2, .8); lamp(104, 3, .55)
-aim(m, 'spot_key', az(0, .15, 3.0), P(0, 1.25, .3), energy=3.4, range=5, angle=34, color='#ffdcb4', fog=1.2); aim(m, 'spot_body', az(-20, .5, 3.05), az(-55, 1.8, 1.3), energy=1.8, range=4, angle=30, color='#ffd2a0'); m.mark('omni_pod', P(0, 2.02, .12), energy=.30, range=1.4, color='#b9d2e8', fog=0, specular=.8)
+aim(m, 'spot_key', az(0, .15, 3.0), P(0, 1.25, .3), energy=3.4, range=5, angle=34, color='#ffdcb4', fog=1.2); q = az(12, RR - .02, 2.94); hd = F(m, q, R=look(np.array([.05, .3, -3.9]) - q)); hd.add(lathe([(0, -.10), (.045, -.10), (.075, -.03), (.088, .05), (.070, .05), (.055, .0), (0, -.01)], 28, .004), 'graphite'); F(m, q, R=hd.R, part='glow_room').add(disc(.055, .008, 24), 'glow_lamp'); m.add(rail([q - hd.R @ [0, .08, 0], az(12, RR, 3.03)], .03, .03, .006, 0), 'steel'); aim(m, 'spot_room', q + hd.R @ [0, .05, 0], (.05, .3, -3.9), energy=3.0, range=5, angle=56, color='#ffd9ac', fog=.5)
+aim(m, 'spot_body', az(-20, .5, 3.05), az(-55, 1.8, 1.3), energy=1.8, range=4, angle=30, color='#ffd2a0'); m.mark('omni_pod', P(0, 2.02, .12), energy=.30, range=1.4, color='#b9d2e8', fog=0, specular=.8)
 m.mark('probe_a', C + [0, 1.7, 0], size=[5.2, 3.8, 5.4])
 m.mark('eye_pod', P(0, 1.68, -.02), (0, 180, 0)); m.mark('stand_pod', (0, 0, -3.75), (0, 180, 0)); hand(m, 'hand_glass', P(-.06, 1.60, .355), (0.08, 1, .05), (0, 0, -1)); m.mark('use_release', P(0, .19, .0), (0, 180, 0)); hand(m, 'hand_release', P(-.30, 1.175, .115), (0, -.1, 1), (0, 1, 0)); m.mark('fx_frost', P(0, 1.63, .36), (0, 180, 0), kind='frost'); 
 for i, q in enumerate(((-.62, .16, .30), (.62, .16, .30), (0, 2.30, .10))): m.mark(f'fx_steam_{i + 1}', P(*q), (0, 180, 0), kind='steam')
@@ -209,4 +210,4 @@ ways(m, 'a', [(.55, 0, -.6), az(40, 1.35), az(100, 1.35), az(140, 1.35), az(-140
 m.mark('path', (0, 0, 0), pts=[[0, 0], [0, -1.5], [0, -4.0]]); m.solid(prism([(-.74, .05), (.74, .05), (.74, -1.7), (-.74, -1.7)], .1, 0), (0, -.05, 0), rot=(90, 0, 0)); m.solid(prism([(math.cos(a) * 1.6, math.sin(a) * 1.6) for a in np.linspace(0, tau, 28, endpoint=False)], .1, 0), C - [0, .05, 0], rot=(90, 0, 0))
 for p in range(33, 330, 12): s = seg(p, 1.50); m.solid(rbox(.36, 2.6, .06, 0), s(0, 1.3, -.03), R=s.R)
 for s in (-1, 1): m.solid(rbox(.06, 2.6, 1.7, 0), (s * .755, 1.3, -.83))
-m.save()
+chunk(m, 2.8); m.save()

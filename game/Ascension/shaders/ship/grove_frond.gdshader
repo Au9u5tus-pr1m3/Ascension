@@ -2,8 +2,9 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // A frond that unrolls. At rest it is a straight stem one unit long; UV.y is where on the stem a point belongs, UV.x how far out along its leaflet.
 #include "res://shaders/ship/grove_life.gdshaderinc"
-uniform vec3 deep : source_color = vec3(0.030, 0.085, 0.010);
-uniform vec3 light : source_color = vec3(0.30, 0.52, 0.06);
+uniform float clock = 0.0;             // set by the game. A shader that reads the engine's own clock makes every shadow map redraw every frame.
+uniform vec3 deep : source_color = vec3(0.018, 0.060, 0.010);
+uniform vec3 light : source_color = vec3(0.215, 0.40, 0.050);
 uniform vec3 bead_col : source_color = vec3(1.0, 0.82, 0.30);
 instance uniform float grow = 0.0;
 instance uniform float phase = 0.0;
@@ -12,7 +13,7 @@ instance uniform float span = 0.5;
 instance uniform float turn = 0.0;
 varying float open_v; varying float along; varying float out_v; varying float rnd; varying float vein;
 void vertex() {
-	float s = UV.y; vec3 o = VERTEX - vec3(0.0, s, 0.0); float g = clamp(grow, 0.0, 1.0); float t = TIME;
+	float s = UV.y; vec3 o = VERTEX - vec3(0.0, s, 0.0); float g = clamp(grow, 0.0, 1.0); float t = clock;
 	float u = mix(-0.10, 1.10, smoothstep(0.04, 1.0, g)); float th = 0.0; vec2 p = vec2(0.0); const int N = 18; float ds = s / float(N);
 	for (int i = 0; i <= N; i++) {
 		float q = (float(i) + (i < N ? 0.5 : 0.0)) * ds; if (i == N) q = s;
@@ -33,8 +34,8 @@ void fragment() {
 	vec3 col = mix(deep, light, clamp(0.16 + out_v * 0.40 + vein * 0.42 + (m.r - 0.5) * 0.35 + (1.0 - open_v) * 0.35, 0.0, 1.0)); col = mix(col, vec3(0.42, 0.30, 0.10), stem * 0.55 * (1.0 - along)); col *= 0.85 + rnd * 0.3;
 	vec3 d = beads(vec2(along * 90.0 + rnd * 9.0, out_v * 7.0), 0.16 * wet);
 	ALBEDO = mix(col, bead_col * 0.6, bead);
-	BACKLIGHT = light * vec3(1.35, 1.10, 0.45) * (1.0 - stem * 0.7) * (0.75 + 0.35 * m.r);
-	ROUGHNESS = mix(mix(0.54, 0.38, wet) + (m.b - 0.5) * 0.18, 0.06, d.z); SPECULAR = 0.40; SSS_STRENGTH = 0.25;
-	float pulse = 0.62 + 0.38 * sin(TIME * 1.05 - along * 5.0 + phase);
+	BACKLIGHT = light * vec3(1.25, 1.05, 0.40) * 0.85 * (1.0 - stem * 0.7) * (0.75 + 0.35 * m.r);
+	ROUGHNESS = mix(mix(0.54, 0.38, wet) + (m.b - 0.5) * 0.18, 0.06, d.z); SPECULAR = 0.40;
+	float pulse = 0.62 + 0.38 * sin(clock * 1.05 - along * 5.0 + phase);
 	EMISSION = light * (0.020 + 0.075 * vein * (1.0 - stem)) * open_v + light * vec3(1.2, 1.0, 0.4) * 0.05 * pow(1.0 - ndv, 3.0) + bead_col * bead * (0.25 + 0.85 * pulse) * open_v;
 }

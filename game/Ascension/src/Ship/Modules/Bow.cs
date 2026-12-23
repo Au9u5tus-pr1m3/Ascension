@@ -13,7 +13,7 @@ public partial class GlassBridge : ArkModule
     public override void _ExitTree() { if (I == this) I = null; }
     protected override void Built()
     {
-        Helm = new Helm(this); AddChild(Helm);
+        Helm = new Helm(this); AddChild(Helm); AddChild(new BowMirror(this));
         Seat = AddUse("chair", "Take the chair", Helm.Sit, 2.4f); if (Seat != null) Seat.When = () => !Helm.Active;
     }
     public override void SetNear(bool near, bool visible) { base.SetNear(near, visible); }
