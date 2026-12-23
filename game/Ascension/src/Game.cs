@@ -26,7 +26,7 @@ public partial class Game : Node
 
     public override void _Process(double delta)
     {
-        S.OpenSeconds += delta;
+        S.OpenSeconds += delta; Complain();
         if (!GetTree().Paused && !HoldClock) S.Clock.Advance(delta);
     }
 
@@ -48,18 +48,32 @@ public partial class Game : Node
     static string Beside => OS.HasFeature("editor") ? ProjectSettings.GlobalizePath("res://captures/save.json") : Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()) ?? ".", "save.json");
     static string[] Places => new[] { ProjectSettings.GlobalizePath(SavePath), Beside };
     /// <summary>The newest save, wherever it is.</summary>
-    public static string? SaveFile { get { try { return Places.Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault(); } catch { return null; } } }
+    public static string? SaveFile { get { Written(); try { return Places.Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault(); } catch { return null; } } }
     public static bool HasSave => SaveFile != null;
     ulong _said;
 
+    // writing it down is another thread's work: with a virus guard looking on, a file can take a fiftieth of a second or more, and that would be a jolt in his walk every 45 seconds
+    static Task _writing = Task.CompletedTask; volatile string? _trouble;
+    /// <summary>Wait until the last save is on the disk: before one is read, and before the game closes.</summary>
+    static void Written() { try { _writing.Wait(4000); } catch { } }
+    public override void _ExitTree() => Written();
     public void Save()
     {
         string text; try { text = JsonSerializer.Serialize(S, Json); } catch (Exception e) { GD.PushWarning($"Save failed: {e.Message}"); return; }
-        foreach (var p in Places)
+        var places = Places; _writing = _writing.ContinueWith(_ => Write(places, text), TaskScheduler.Default);
+    }
+    void Write(string[] places, string text)
+    {
+        string why = ""; foreach (var p in places)
         {
             try { File.WriteAllText(p + ".tmp", text); File.Move(p + ".tmp", p, true); return; }
-            catch (Exception e) { GD.PushWarning($"Save failed: {e.Message}"); try { File.Delete(p + ".tmp"); } catch { } }
+            catch (Exception e) { why += e.Message + " "; try { File.Delete(p + ".tmp"); } catch { } }
         }
+        _trouble = why;
+    }
+    void Complain()
+    {
+        if (_trouble is not { } why) return; _trouble = null; GD.PushWarning($"Save failed: {why}");
         if (_said == 0 || Time.GetTicksMsec() - _said > 180000) { _said = Time.GetTicksMsec(); Hud.I?.Toast("Your progress could not be saved. Is the drive full?", 9); }
     }
 

@@ -24,7 +24,7 @@ public partial class Cabin : ArkModule
     /// <summary>Things in here that move are drawn on this layer: they take their light from real lamps, everything else carries its own.</summary>
     public const uint Movers = 1u << 16, Gleam = 1u << 17;
     static readonly Vector4[] Moods = { new(1, 1, 1, 1), new(0.10f, 0.85f, 0.75f, 1), new(0, 0.10f, 0.16f, 1) };
-    Vector4 _lamps = new(1, 1, 1, 1); float _t, _sleep, _near; Node3D? _lumen; readonly List<(Light3D L, float E, int Of)> _lights = new(); readonly List<(Node3D N, Vector3 At, int Row, int K)> _slats = new(); Vector3 _sky = new(0.2f, 0.4f, 0.8f); int _ship = -1; float _shipDb; ReflectionProbe? _probe; float _probeAt; Vector4 _probeLamps; Vector3 _probeSky;
+    Vector4 _lamps = new(1, 1, 1, 1); float _t, _sleep, _near; Node3D? _lumen; readonly List<(Light3D L, float E, int Of)> _lights = new(); readonly List<(Node3D N, Vector3 At, int Row, int K)> _slats = new(); Vector3 _sky = new(0.2f, 0.4f, 0.8f); ReflectionProbe? _probe; float _probeAt; Vector4 _probeLamps; Vector3 _probeSky;
     /// <summary>The door to the wash room, to the right of the windows as in his picture.</summary>
     public Door? Wash { get; private set; }
     static readonly StringName LampsP = "lamps", SkyP = "sky";
@@ -39,7 +39,6 @@ public partial class Cabin : ArkModule
         _probe = GetChildren().OfType<ReflectionProbe>().FirstOrDefault(); if (_probe != null) { _probe.CullMask &= ~(Movers | NoahBody.Seen); _probe.AmbientColor = new Color(0.5f, 0.38f, 0.27f); _probe.AmbientColorEnergy = 0.03f; _probe.BlendDistance = 0.6f; }
         Lights(); if (Mark("door2") is { } dm) AddChild(Wash = new Door { Name = "wash_door", Way = ("cabin", "cabin"), Transform = dm.At });
         if (Mark("fog_out") is { } fo) AddChild(new FogVolume { Transform = fo.At, Size = fo.V("size", new Vector3(8, 10, 24)), Shape = RenderingServer.FogVolumeShape.Box, Material = new FogMaterial { Density = -0.05f, EdgeFade = 0.02f } });        // there is no air out there to catch the light
-        _ship = AudioServer.GetBusIndex("Ship"); if (_ship >= 0) _shipDb = AudioServer.GetBusVolumeDb(_ship);
         Uses(); if (Alone) { Inside = 1; foreach (var l in GetTree().Root.FindChildren("*", "", true, false).OfType<BodyLamp>()) l.Level = 0.22f; } Turn(); Shine(0, true);
     }
     static void Layer(Node n, uint l) { if (n is VisualInstance3D v) v.Layers = l; foreach (var c in n.GetChildren()) Layer(c, l); }
@@ -102,7 +101,7 @@ public partial class Cabin : ArkModule
         if (!visible) { Inside = 0; _here = _open = false; Unturn(); Hush(); Quiet(); if (_dimmed && He) { _dimmed = false; Noah.I.Lamp.Level = 1; } }
         base.SetNear(near, visible);
     }
-    bool _hushed; void Hush() { if (_ship < 0 || Inside <= 0 && !_hushed) return; _hushed = Inside > 0; AudioServer.SetBusVolumeDb(_ship, Mathf.Lerp(_shipDb, _shipDb - 13f, PortSide.Ease(Inside))); }
+    void Hush() => Mix.Down("Ship", "his room", -13f * PortSide.Ease(Inside));
 
     // ------------------------------------------------ every frame
     void Shine(float d, bool now = false)
@@ -130,7 +129,7 @@ public partial class Cabin : ArkModule
     bool _dimmed;
 
     // ------------------------------------------------ what he can do here
-    CabinChair _sit = null!; QuietLook _peer = null!; UsePoint? _uLamp, _uBlind; Node3D? _chair; float _chair0, _chairTurn; Transform3D _seat0; AudioStreamPlayer3D? _radio; float _tune, _heard; int _bus = -1; float _busDb;
+    CabinChair _sit = null!; QuietLook _peer = null!; UsePoint? _uLamp, _uBlind; Node3D? _chair; float _chair0, _chairTurn; Transform3D _seat0; AudioStreamPlayer3D? _radio; float _tune, _heard;
     /// <summary>How far the chair has been turned from where it usually stands, in radians.</summary>
     public float ChairTurn { get => _chairTurn; set { _chairTurn = Mathf.Wrap(value, -Mathf.Pi, Mathf.Pi); if (_chair != null) _chair.Rotation = new Vector3(0, _chair0 + _chairTurn, 0); } }
     /// <summary>The middle of the seat, as the chair stands now.</summary>
@@ -170,13 +169,12 @@ public partial class Cabin : ArkModule
     /// <summary>While the radio plays, the ship's own music holds back.</summary>
     void Play(float d)
     {
-        bool on = Station >= 0 && _here; _tune = Mathf.MoveToward(_tune, 0, d * 1.6f); _heard = Mathf.MoveToward(_heard, on ? 1 : 0, d * 0.7f); if (_bus < 0) { _bus = AudioServer.GetBusIndex("Music"); if (_bus >= 0) _busDb = AudioServer.GetBusVolumeDb(_bus); }
-        if (_bus >= 0 && (_heard > 0 || _held)) { if (!_held) _busDb = AudioServer.GetBusVolumeDb(_bus); _held = _heard > 0; AudioServer.SetBusVolumeDb(_bus, Mathf.Lerp(_busDb, -50, PortSide.Ease(_heard))); }
+        bool on = Station >= 0 && _here; _tune = Mathf.MoveToward(_tune, 0, d * 1.6f); _heard = Mathf.MoveToward(_heard, on ? 1 : 0, d * 0.7f);
+        Mix.Down("Music", "the radio", -50 * PortSide.Ease(_heard));
         if (CabinSkins.Radio is { } r) { r.SetShaderParameter(Nm.Of("level"), Station < 0 ? 0f : 0.45f + 0.35f * Mathf.Sin(_t * 2.3f) * Mathf.Sin(_t * 0.9f + 1) + _tune); r.SetShaderParameter(Nm.Of("power"), Mathf.Lerp(0.25f, 1f, Station < 0 ? 0.55f : 1)); r.SetShaderParameter(Nm.Of("station"), (float)Mathf.Max(0, Station)); }
     }
-    bool _held;
     /// <summary>He has gone: the radio stops and the ship's music may be heard again.</summary>
-    void Quiet() { if (_held && _bus >= 0) AudioServer.SetBusVolumeDb(_bus, _busDb); _held = false; _heard = 0; if (Station >= 0) { Station = -1; _radio?.Stop(); } }
+    void Quiet() { Mix.Down("Music", "the radio", 0); _heard = 0; if (Station >= 0) { Station = -1; _radio?.Stop(); } }
 
     // ------------------------------------------------
     public override void _ExitTree() { Inside = 0; Hush(); Quiet(); Unturn(); }

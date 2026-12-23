@@ -183,5 +183,15 @@
 {"id": "lk_weather_ice_1", "who": "ATLAS", "text": "The light's going, and the cold comes in right behind it. It won't wait for us.", "note": "through the eye of a machine", "gap": 0.3},
 {"id": "lk_weather_ice_2", "who": "ATLAS", "text": "That's the shadow of the ridge, and it's faster than we are. Quicker would be better.", "note": "through the eye of a machine", "gap": 0.3},
 {"id": "lk_weather_ember_1", "who": "ATLAS", "text": "That's the ash coming in. It won't wait for us.", "note": "through the eye of a machine", "gap": 0.3},
-{"id": "lk_weather_ember_2", "who": "ATLAS", "text": "The sun's gone behind the ash. We're next. Quicker would be better.", "note": "through the eye of a machine", "gap": 0.3}
+{"id": "lk_weather_ember_2", "who": "ATLAS", "text": "The sun's gone behind the ash. We're next. Quicker would be better.", "note": "through the eye of a machine", "gap": 0.3},
+{"id": "ld_look_living_1", "who": "ATLAS", "text": "There's an arch out there you could sail a street through. If it were my first day, I'd start with that.", "note": "pleased, showing it off", "gap": 0.35},
+{"id": "ld_look_ice_1", "who": "ATLAS", "text": "That's the moon breathing. The big one beside it is what's leaning on its chest. Shall we go and look?", "note": "quiet, impressed", "gap": 0.35},
+{"id": "ld_look_ember_1", "who": "ATLAS", "text": "That mountain's been on fire since before there was anyone to report it to. We'll leave it to its work.", "note": "dry", "gap": 0.35},
+{"id": "ld_home_none_ice_1", "who": "ATLAS", "text": "Nothing in the carriers. Well. You've had a walk.", "note": "kind", "gap": 0.35},
+{"id": "ld_met_animals_ice", "who": "ATLAS", "text": "There's something under the ice, Commander, and it follows footsteps. Walk softly, and put that scanner away.", "note": "low", "gap": 0.35},
+{"id": "ld_deepfind_ice", "who": "ATLAS", "text": "That one's under the ice. Leave it to the team. They've a drill and no imagination.", "note": "matter of fact", "gap": 0.35},
+{"id": "ld_ask_free_ice_1", "who": "ATLAS", "text": "One of the team has its foot under a lump of ice, and is being very polite about it. Could you lend a hand?", "note": "fond", "gap": 0.35},
+{"id": "ld_handed_ice_1", "who": "ATLAS", "text": "They have it. Whatever the ice does to you now, it can't do to those.", "note": "pleased", "gap": 0.35},
+{"id": "ld_warn_beast_ice_1", "who": "ATLAS", "text": "It's felt you. Out of its line, quickly.", "note": "sharp", "gap": 0.35},
+{"id": "ld_warn_cloud_ice_1", "who": "ATLAS", "text": "It's venting that haze again. Round it, not through it.", "note": "sharp", "gap": 0.35}
 ]

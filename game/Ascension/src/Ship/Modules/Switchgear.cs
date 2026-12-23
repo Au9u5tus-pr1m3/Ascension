@@ -70,6 +70,8 @@ public partial class Switchgear : ArkModule
         for (int i = 1; i <= Breakers; i++) _lampOn[i]?.SetInstanceShaderParameter(Nm.Of("level"), _closed[i] > 0.97f && on > 0.9f ? 1.3f : 0.03f);
     }
     public float Isolator => _iso;
+    /// <summary>The end of the isolator's handle, wherever it is turned just now.</summary>
+    public Vector3 Knob { get { var h = At("hand_isolator").Origin; if (_isolator is not { } n) return h; var p = n.GetParent<Node3D>().GlobalTransform; return p * (n.Position + n.Basis * _isoHome.Inverse() * (p.AffineInverse() * h - n.Position)); } }
 
     /// <summary>What the gauge under breaker i should read, 0 to 1. The needle swings there by itself.</summary>
     public void SetLoad(int i, float load) => _load[i] = load;

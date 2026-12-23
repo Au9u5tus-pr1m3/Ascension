@@ -34,6 +34,8 @@ public partial class Door : Node3D
     /// <summary>Raised when it starts to open (true) or to close (false).</summary>
     public event Action<bool>? Moved;
     public float Volume = -9;
+    /// <summary>Every door has a height of its own, a little above or below the others, and keeps it.</summary>
+    float Tone { get { if (_tone <= 0) { int h = 17; foreach (char c in Way.A + Way.B) h = (h * 31 + c) % 9973; _tone = 0.92f + 0.17f * h / 9973f; } return _tone; } } float _tone;
 
     // the model's own measures, as in art/mod_doors.py
     const float Travel = 0.892f, Pin = 0.075f, Opens = 0.60f, Closes = 0.95f;
@@ -105,8 +107,8 @@ public partial class Door : Node3D
         float d = (float)delta; bool shut = Shut, want = (Auto ? Near() : Want) && !Held && !shut;
         // wait a moment before closing, so that it does not flutter while he stands about
         if (want) _linger = 0.35f; else if (_want && !shut && !Held) { _linger -= d; if (_linger > 0) want = true; }
-        if (want != _want) { _want = want; if (!want) { Moved?.Invoke(false); if (IsVisibleInTree()) Sfx.I.At("door_close", this, Volume - 1, 1.0f, 11); } else _heard = false; }
-        if (_want) { if (_k > 0 || Ark.I == null || Ark.I.Awake(Way.A) && Ark.I.Awake(Way.B)) { if (!_heard) { _heard = true; Moved?.Invoke(true); if (IsVisibleInTree()) Sfx.I.At("door_open", this, Volume, 1.12f, 11); } _k = Mathf.Min(1, _k + d / Opens * _haste); } }
+        if (want != _want) { _want = want; if (!want) { Moved?.Invoke(false); if (IsVisibleInTree()) Sfx.I.At("door_close", this, Volume - 1, Tone, 11); } else _heard = false; }
+        if (_want) { if (_k > 0 || Ark.I == null || Ark.I.Awake(Way.A) && Ark.I.Awake(Way.B)) { if (!_heard) { _heard = true; Moved?.Invoke(true); if (IsVisibleInTree()) Sfx.I.At("door_open", this, Volume, Tone * (1 + (_haste - 1) * 0.4f), 11); } _k = Mathf.Min(1, _k + d / Opens * _haste); } }
         else _k = Mathf.Max(0, _k - d / Closes);
         Pose(); Light(d, shut);
     }

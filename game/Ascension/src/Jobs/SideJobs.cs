@@ -8,19 +8,27 @@ public partial class HeatJob : JobStation
 {
     public override Job Kind => Job.HeatExchange; public override string UseName => "heat"; protected override string Hands => "Hold left on a wheel to open it, right to close it. Open one and the others get less";
     protected override (string, string, string) Words => ("jb_heat_how", "jb_heat_good", "jb_heat_fair");
-    HeatExchange G => (HeatExchange)Stop; const float Long = 42; readonly float[] _v = new float[6], _h = new float[6], _phase = new float[6]; int _on = -1; float _red, _t, _puff; int _last = -1; AudioStreamPlayer? _warn;
-    protected override void Start() { _t = _red = 0; G.Held = true; for (int i = 1; i <= 5; i++) { _v[i] = 0.25f; _h[i] = 0.30f + 0.05f * i % 0.2f; _phase[i] = Rand(0, 6.28f); } }
+    HeatExchange G => (HeatExchange)Stop; const float Long = 42; readonly float[] _v = new float[6], _h = new float[6], _phase = new float[6]; int _on = -1; float _red, _t, _puff, _swing, _re, _reFrom, _reTo, _away; int _last = -1;
+    protected override void Start() { _t = _red = _swing = _re = 0; G.Held = true; for (int i = 1; i <= 5; i++) { _v[i] = 0.25f; _h[i] = 0.30f + 0.05f * i % 0.2f; _phase[i] = Rand(0, 6.28f); } }
     protected override void Closing() { base.Closing(); G.Held = false; }
-    Vector3 Hub(int i) => G.Wheel(i)?.GlobalPosition ?? G.HandAt(i).Origin;
+    Vector3 Hub(int i) => G.Face(i).Origin;
     float Load(int i) => Mathf.Lerp(0.15f, 0.245f, Ease(_t / (Long * 0.8f))) * (1 + 0.5f * Mathf.Sin(_t * (0.16f + 0.02f * i) + _phase[i]));
     protected override void Do(float d)
     {
         _t += d; int was = _on; int near = Nearest(Enumerable.Range(1, 5).Select(i => (i, Hub(i))), 130); if (!Holding && !HoldingAlt) _on = near; if (_on != was && _on > 0) Sfx.I.Play("ui_move", -20, 1, "Ui"); float turn = _on > 0 ? (Holding ? 1 : 0) - (HoldingAlt ? 1 : 0) : 0;
-        if (_on > 0 && turn != 0) { float b = _v[_on]; _v[_on] = Mathf.Clamp(_v[_on] + turn * d * 0.72f, 0, 1); if ((int)(b * 6) != (int)(_v[_on] * 6)) Sfx.I.At("valve_turn", G, -8, 0.95f + 0.1f * _v[_on]); if (_v[_on] is 0 or 1 && b is not (0 or 1)) Sfx.I.At("valve_seat", G, -6); } if (_on > 0) { Noah.I.Hand.Reach(G.HandAt(_on), "grip"); Noah.I.Hand.Press = turn != 0 ? 1 : 0.2f; } else Noah.I.Hand.Rest();
+        float before = _on > 0 ? _v[_on] : 0; if (_on != was) _swing = _re = 0;
+        if (_on > 0 && turn != 0) { float b = _v[_on]; _v[_on] = Mathf.Clamp(_v[_on] + turn * d * 0.72f, 0, 1); if ((int)(b * 6) != (int)(_v[_on] * 6)) Sfx.I.At("valve_turn", G, -8, 0.95f + 0.1f * _v[_on]); if (_v[_on] is 0 or 1 && b is not (0 or 1)) Sfx.I.At("valve_seat", G, -6); }
+        if (_on > 0)
+        {
+            _away = 0;      // he turns the rim with it as far as his wrist goes, then lets go and takes a new hold further back
+            if (_re > 0) { _re = Mathf.Max(0, _re - d / 0.2f); _swing = Mathf.Lerp(_reTo, _reFrom, Ease(_re)); } else { _swing -= (_v[_on] - before) * Mathf.Tau * HeatExchange.Turns; if (Mathf.Abs(_swing) > 0.56f) { _re = 1; _reFrom = _swing; _reTo = -Mathf.Sign(_swing) * 0.5f; } }
+            var (at, away) = G.RimAt(_on, _swing); var me = G.Face(_on).Basis.Z; var h = Grip(at, away * 0.8f + me * 0.55f, _on <= 2); h.Origin += (away + me).Normalized() * (0.034f * Mathf.Sin(_re * Mathf.Pi)); HandOn(h, _re > 0.3f ? "open" : "grip", turn != 0 ? 1 : 0.2f, d, _on <= 2, 26);
+        }
+        else if ((_away += d) > 0.6f) HandOff();
         if (Auto) for (int i = 1; i <= 5; i++) _v[i] = Mathf.Clamp(_v[i] + (_h[i] - 0.5f) * d * 2.4f, 0.02f, 1);
         float sum = 0; for (int i = 1; i <= 5; i++) sum += _v[i]; float share = Mathf.Min(1, 1.9f / Mathf.Max(0.01f, sum)); bool red = false;
         for (int i = 1; i <= 5; i++) { float flow = _v[i] * share; _h[i] = Mathf.Clamp(_h[i] + (Load(i) - flow * (0.42f + 0.72f * _h[i])) * d * 0.52f, 0.03f, 1.2f); G.SetValve(i, _v[i]); G.SetHeat(i, _h[i]); if (_h[i] > 0.85f) { red = true; _red += d * (_h[i] > 1.05f ? 1.6f : 1); } if (_h[i] > 1.12f && _puff <= 0) { _puff = 2.5f; G.Vent(); _h[i] -= 0.12f; if (Flight.I != null) Flight.I.Jolt = 0.002f; } } _puff -= d;
-        for (int i = 0; i < HeatExchange.Net.Length && i < 6; i++) { float q = HeatExchange.Net[i].From.Max(k => _h[Mathf.Clamp(k, 1, 5)]); G.SetDuct(HeatExchange.Net[i].To, Mathf.Clamp((q - 0.38f) * 0.85f, 0, 0.75f)); } G.SetDuct(1, Mathf.Clamp((_h[1] - 0.38f) * 0.85f, 0, 0.75f));
+        for (int i = 1; i <= 5; i++) G.SetDuct(i, Mathf.Clamp((_h[i] - 0.38f) * 0.85f, 0, 0.75f)); G.SetDuct(6, Mathf.Clamp((_h.Skip(1).Average() - 0.45f) * 0.35f, 0, 0.2f));
         if (red && _last != (int)(_t * 1.4f)) { _last = (int)(_t * 1.4f); Sfx.I.Play("ui_tick", -8, 0.7f, "Ui"); } if (_t >= Long / (Auto ? 2f : 1)) Finish(Mathf.Clamp(1 - _red / 16f, 0.08f, 1));
     }
     protected override TestHands.Next? Coach()
@@ -32,11 +40,11 @@ public partial class HeatJob : JobStation
     {
         float u = s.U; for (int i = 1; i <= 5; i++)
         {
-            var hub = Hub(i); if (OnScreen(hub) is not { } p) continue; bool on = _on == i; float h = _h[i], R = (OnScreen(hub + Cam.GlobalBasis.X * 0.150f) is { } e ? e.DistanceTo(p) : 60 * u) / u + 16; var c = h > 0.85f ? Hud.Alert : h > 0.65f ? Hud.Amber : Hud.Pale;
+            var hub = Hub(i); if (OnScreen(hub) is not { } p) continue; bool on = _on == i; float h = _h[i], R = (OnScreen(hub + Cam.GlobalBasis.X * 0.122f) is { } e ? e.DistanceTo(p) : 60 * u) / u + 13; var c = h > 0.85f ? Hud.Alert : h > 0.65f ? Hud.Amber : Hud.Pale;
             // a dial round the wheel: how hot the loop is, with the red end marked
             s.Ring(p, R, new Color(0.01f, 0.009f, 0.008f, 0.62f), 15, 0.625f, 0.75f); s.Ring(p, R, Hud.Alert with { A = 0.42f }, 7, 0.625f + 0.75f * 0.85f / 1.2f, 0.75f * 0.35f / 1.2f); s.Ring(p, R, c with { A = on ? 1 : 0.9f }, 7, 0.625f, 0.75f * Mathf.Min(1, h / 1.2f)); if (on) s.Ring(p, R + 11, Hud.Amber with { A = 0.85f }, 2, 0.625f, 0.75f);
             if (h > 0.85f) s.Ring(p, R + 12 + 14 * Mathf.PosMod(T * 1.5f, 1), Hud.Alert with { A = 1 - Mathf.PosMod(T * 1.5f, 1) }, 3);
-            var foot = p + new Vector2(0, (R + 4) * u); s.Back(new Rect2(foot - new Vector2(46, 17) * u, new Vector2(92, on ? 46 : 26) * u), 0.6f); s.Centre(foot + new Vector2(0, 4) * u, $"{180 + h * 520:0}°", 20, c, true); if (on) s.Centre(foot + new Vector2(0, 24) * u, $"{_v[i] * 100:0}% open", 15, Hud.Pale);
+            var foot = p + new Vector2(0, (R - 20) * u); s.Back(new Rect2(foot - new Vector2(46, 17) * u, new Vector2(92, on ? 46 : 26) * u), 0.6f); s.Centre(foot + new Vector2(0, 4) * u, $"{180 + h * 520:0}°", 20, c, true); if (on) s.Centre(foot + new Vector2(0, 24) * u, $"{_v[i] * 100:0}% open", 15, Hud.Pale);
         }
         s.Centre(new Vector2(s.Size.X / 2, 120 * u), "Warming up", 17, Hud.Pale); s.Bar(new Vector2(s.Size.X / 2, 134 * u), 420, _t / Long, Hud.Amber);
     }

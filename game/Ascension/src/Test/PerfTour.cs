@@ -66,13 +66,19 @@ public partial class PerfTour : Node
 
     // ------------------------------------------------ measuring
     static double Middle(List<double> l) { l.Sort(); return l.Count == 0 ? 0 : l.Count % 2 == 1 ? l[l.Count / 2] : (l[l.Count / 2 - 1] + l[l.Count / 2]) / 2; }
-    /// <summary>The middle of n frames: one hiccup of the PC does not count.</summary>
-    async Task<(double g, double c)> Cost(int n) { var g = new List<double>(); var c = new List<double>(); for (int i = 0; i < n; i++) { await Drive.Frame(this); g.Add(RenderingServer.ViewportGetMeasuredRenderTimeGpu(_vp)); c.Add(RenderingServer.ViewportGetMeasuredRenderTimeCpu(_vp) + RenderingServer.GetFrameSetupTimeCpu()); Passes(); } return (Middle(g), Middle(c)); }
+    /// <summary>The middle of n frames: one hiccup of the PC does not count. Other pictures that are drawn beside the main one (the mirror under the bridge) count too; Aside is their share.</summary>
+    async Task<(double g, double c)> Cost(int n)
+    {
+        var g = new List<double>(); var c = new List<double>(); var b = new List<double>(); var others = GetTree().Root.FindChildren("*", "SubViewport", true, false).OfType<SubViewport>().ToList(); foreach (var v in others) RenderingServer.ViewportSetMeasureRenderTime(v.GetViewportRid(), true);
+        for (int i = 0; i < n; i++) { await Drive.Frame(this); double more = 0; foreach (var v in others) if (IsInstanceValid(v) && v.RenderTargetUpdateMode != SubViewport.UpdateMode.Disabled) more += RenderingServer.ViewportGetMeasuredRenderTimeGpu(v.GetViewportRid()); b.Add(more); g.Add(more + RenderingServer.ViewportGetMeasuredRenderTimeGpu(_vp)); c.Add(RenderingServer.ViewportGetMeasuredRenderTimeCpu(_vp) + RenderingServer.GetFrameSetupTimeCpu()); Passes(); }
+        Aside = Middle(b); return (Middle(g), Middle(c));
+    }
+    double Aside;
     long Info(RenderingServer.ViewportRenderInfoType t, RenderingServer.ViewportRenderInfo i) => (long)RenderingServer.ViewportGetRenderInfo(_vp, t, i);
     async Task<double> Line(Spot s)
     {
         _pass.Clear(); _passes = 0; var (g, c) = await Cost(26); const RenderingServer.ViewportRenderInfoType See = RenderingServer.ViewportRenderInfoType.Visible, Sh = RenderingServer.ViewportRenderInfoType.Shadow; const RenderingServer.ViewportRenderInfo Tri = RenderingServer.ViewportRenderInfo.PrimitivesInFrame, Dr = RenderingServer.ViewportRenderInfo.DrawCallsInFrame;
-        _b.AppendLine($"{s.Name,-16} yaw {s.Yaw,5:0}  gpu {g,5:0.0} ms  cpu {c,5:0.0} ms  draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame),5}  tris {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame) / 1000,6}k   picture {Info(See, Tri) / 1000,5}k in {Info(See, Dr),4}, shadows {Info(Sh, Tri) / 1000,6}k in {Info(Sh, Dr),4}, robots {(CrawlerLife.I?.Awake ?? 0),2}");
+        _b.AppendLine($"{s.Name,-16} yaw {s.Yaw,5:0}  gpu {g,5:0.0} ms  cpu {c,5:0.0} ms  draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame),5}  tris {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame) / 1000,6}k   picture {Info(See, Tri) / 1000,5}k in {Info(See, Dr),4}, shadows {Info(Sh, Tri) / 1000,6}k in {Info(Sh, Dr),4}, robots {(CrawlerLife.I?.Awake ?? 0),2}{(Aside > 0.05 ? $", mirror {Aside:0.0} ms of it" : "")}");
         if (_passes > 0) _b.AppendLine("      " + string.Join("  ", _pass.Where(p => p.Value / _passes > 0.045).OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value / _passes:0.0}")) + $"   | shadow pictures drawn: {string.Join(", ", _drawn.OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value / _passes:0.#}"))}"); _drawn.Clear();
         if (Arg("who") != "") await Who();
         return g;
@@ -128,10 +134,12 @@ public partial class PerfTour : Node
     {
         await Stand(s, 1.2); GetTree().Paused = true; Engine.TimeScale = 0; string file = $"{s.Name}_{s.Yaw:0}_{s.At.Z:0}"; for (int i = 0; i < 40; i++) await Drive.Frame(this); var a = await Take($"ab_{file}_0"); for (int i = 0; i < 16; i++) await Drive.Frame(this); var again = await Take("");
         _b.AppendLine($"{s.Name,-16} yaw {s.Yaw,5:0}  the same picture twice: {Apart(a, again)}");
-        foreach (var t in tries) { var undo = Try(t); await Ready(0.1); for (int i = 0; i < 40; i++) await Drive.Frame(this); var b = await Take($"ab_{file}_{t.Replace("-", "no_").Replace(".", "")}"); _b.AppendLine($"{"",-27} {t,-10} {Apart(a, b)}"); undo(); await Ready(0.1); for (int i = 0; i < 24; i++) await Drive.Frame(this); Save(); }
+        foreach (var t in tries) { var undo = Try(t); await Ready(0.1); for (int i = 0; i < 40; i++) await Drive.Frame(this); string name = $"ab_{file}_{t.Replace("-", "no_").Replace(".", "").Replace(":", "_").Replace("+", "_")}"; var b = await Take(name); _b.AppendLine($"{"",-27} {t,-10} {Apart(a, b)}"); Between(a, b).SaveJpg((Arg("out") is { Length: > 0 } o ? o : ProjectSettings.GlobalizePath("res://captures")) + $"/{name}_diff.jpg", 0.85f); undo(); await Ready(0.1); for (int i = 0; i < 24; i++) await Drive.Frame(this); Save(); }
         Engine.TimeScale = 1; GetTree().Paused = false;
     }
     async Task<Image> Take(string name) { await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var i = GetViewport().GetTexture().GetImage(); i.Convert(Image.Format.Rgb8); if (name != "") i.SaveJpg((Arg("out") is { Length: > 0 } o ? o : ProjectSettings.GlobalizePath("res://captures")) + $"/{name}.jpg", 0.93f); return i; }
+    /// <summary>Where the two differ, eight times as strong, at half the size.</summary>
+    static Image Between(Image a, Image b) { var p = (Image)a.Duplicate(); var q = (Image)b.Duplicate(); p.Resize(a.GetWidth() / 2, a.GetHeight() / 2, Image.Interpolation.Bilinear); q.Resize(p.GetWidth(), p.GetHeight(), Image.Interpolation.Bilinear); var x = p.GetData(); var y = q.GetData(); for (int i = 0; i < x.Length; i++) x[i] = (byte)Math.Min(255, Math.Abs(x[i] - y[i]) * 8); return Image.CreateFromData(p.GetWidth(), p.GetHeight(), false, Image.Format.Rgb8, x); }
     /// <summary>In steps of 256: the average difference, that of the worst patch of 40 by 40 points, and where it is.</summary>
     static string Apart(Image a, Image b)
     {
@@ -150,6 +158,8 @@ public partial class PerfTour : Node
     static bool Part(Node n, string prefix) { for (Node? p = n; p is not null and not ArkModule; p = p.GetParent()) if (p.Name.ToString().StartsWith(prefix)) return true; return false; }
     Action Try(string t)
     {
+        if (t == "old") t = "code:old+oldsun+-twins+mirror+crown";      // the ship as it was before the third pass
+        if (t.Contains('+')) return All(t.Split('+').Select(Try).ToList());
         switch (t)
         {
             case "-volfog": { _e.VolumetricFogEnabled = false; ArkScene.I!.SetProcess(false); return () => { ArkScene.I!.SetProcess(true); _e.VolumetricFogEnabled = true; }; }
@@ -162,9 +172,25 @@ public partial class PerfTour : Node
             case "sunq2": RenderingServer.DirectionalSoftShadowFilterSetQuality(RenderingServer.ShadowQuality.SoftLow); return () => RenderingServer.DirectionalSoftShadowFilterSetQuality(RenderingServer.ShadowQuality.SoftMedium);
             case "atl4k": GetViewport().PositionalShadowAtlasSize = 4096; return () => GetViewport().PositionalShadowAtlasSize = 8192;
             case "sun1": if (SpaceView.I?.Sun is { } sun) { ArkScene.I!.SetProcess(false); var was = sun.DirectionalShadowMode; sun.DirectionalShadowMode = was == DirectionalLight3D.ShadowMode.Parallel4Splits ? DirectionalLight3D.ShadowMode.Parallel2Splits : DirectionalLight3D.ShadowMode.Orthogonal; return () => { sun.DirectionalShadowMode = was; ArkScene.I!.SetProcess(true); }; } break;
+            case "-lights": return All(GetTree().Root.FindChildren("*", "Light3D", true, false).OfType<Light3D>().Where(x => x.Visible && x is not DirectionalLight3D).ToList().Select<Light3D, Action>(x => { x.Visible = false; return () => x.Visible = true; }));
+            case "-fills": return All(GetTree().Root.FindChildren("*", "OmniLight3D", true, false).OfType<Light3D>().Where(x => x.Visible && !x.ShadowEnabled).ToList().Select<Light3D, Action>(x => { x.Visible = false; return () => x.Visible = true; }));
             case "-crawl": { var c = ArkScene.I!.GetNodeOrNull<Node3D>("Crawlers"); if (c == null) return () => { }; c.Visible = false; c.ProcessMode = ProcessModeEnum.Disabled; return () => { c.Visible = true; c.ProcessMode = ProcessModeEnum.Inherit; }; }
             case "-sun": if (SpaceView.I is { } sp) { ArkScene.I!.SetProcess(false); bool shut = sp.SunShut; sp.SunShut = true; return () => { sp.SunShut = shut; ArkScene.I!.SetProcess(true); }; } break;
+            case "oldsun": if (SpaceView.I?.Sun is { } os) { float was = os.LightAngularDistance; bool inside = os.ShadowEnabled; os.LightAngularDistance = 0.12f; Daylight.Always = true; Daylight.Rule(os, true); return () => { os.LightAngularDistance = was; Daylight.Always = false; Daylight.Rule(os, inside); }; } break;
+            case "allsun": if (SpaceView.I?.Sun is { } al) { bool inside = al.ShadowEnabled; Daylight.Always = true; Daylight.Rule(al, true); return () => { Daylight.Always = false; Daylight.Rule(al, inside); }; } break;
+            case "pcss": if (SpaceView.I?.Sun is { } ps) { float was = ps.LightAngularDistance; ps.LightAngularDistance = 0.12f; return () => ps.LightAngularDistance = was; } break;
+            case "-twins":
+                {
+                    var undo = new List<Action>(); foreach (var g in GetTree().Root.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>().ToList())
+                    {
+                        var m = g is SkinTwin k ? k.Of : g.Name == "twin" ? g.GetParent() as MeshInstance3D : null; if (m != null) { bool seen = g.Visible; m.CastShadow = GeometryInstance3D.ShadowCastingSetting.On; g.SetProcess(false); g.Visible = false; undo.Add(() => { m.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; g.Visible = seen; g.SetProcess(true); }); }        // hidden, not told to cast nothing: then they would be drawn in the picture itself
+                        else if (Within<Crawler>(g) && g.Mesh is ArrayMesh { ShadowMesh: { } sm } am) { am.ShadowMesh = null; undo.Add(() => am.ShadowMesh = sm); }
+                    }
+                    return All(undo);
+                }
             case "hard": return All(Lights(x => x.LightSize > 0).ToList().Select<Light3D, Action>(x => { float was = x.LightSize; x.LightSize = 0; return () => x.LightSize = was; }));
+            case "mirror": BowMirror.Always = true; return () => BowMirror.Always = false;
+            case "crown": if (Ark.I!.Places.TryGetValue("crown", out var cr) && !cr.Visible) { bool lit = Ark.I.Here is "approach"; cr.SetNear(lit, true); if (lit) { cr.Kindle(1); cr.Kindle(99); } return () => cr.SetNear(false, false); } break;
             case "twice": return () => { };      // nothing at all: how far two measurements of the same thing are apart
             case "-probes": return All(GetTree().Root.FindChildren("*", "ReflectionProbe", true, false).OfType<ReflectionProbe>().Where(x => x.Visible).ToList().Select<ReflectionProbe, Action>(x => { x.Visible = false; return () => x.Visible = true; }));
             case "x0.77": case "x1.0": case "x0.6": case "x0.5": { float s = GetViewport().Scaling3DScale; GetViewport().Scaling3DScale = (float)Shot.F(t[1..]); return () => GetViewport().Scaling3DScale = s; }

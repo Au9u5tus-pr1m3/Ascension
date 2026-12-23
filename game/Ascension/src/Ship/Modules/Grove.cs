@@ -152,7 +152,7 @@ public partial class Grove : ArkModule
             float dz = Mathf.Abs(eye.Z - _doorAt[i].Z); bool story = Game.I.S.Stage is Stage.Home or Stage.Grove; if (story && _want.Max() <= 0 && i == 0 && !_told && eye.Z < 3) { _first = true; } bool want = !Locked && Mathf.Abs(eye.X) < 3 && Mathf.Abs(eye.Y) < 3 && dz < (_doorWant[i] ? 3.6f : i == 0 && _first ? (story ? 3.25f : 1.9f) : 2.5f);
             if (want != _doorWant[i])
             {
-                _doorWant[i] = want; if (IsVisibleInTree() && _leaf[i, 0] is { } n) { if (want && _first) { if (!story) Sfx.I.At("grove_open", n, -2, 1, 30); } else Sfx.I.At(want ? "door_open" : "door_close", n, -8, 0.8f, 12); }
+                _doorWant[i] = want; if (IsVisibleInTree() && _leaf[i, 0] is { } n) { if (want && _first) { if (!story) Sfx.I.At("grove_open", n, -2, 1, 30); } else Sfx.I.At(want ? "grove_door_open" : "grove_door_close", n, -8, 1, 12); }
                 if (want && _first) { _slow = true; _first = false; _told |= story; Game.I.S.Flags.Add("grove_seen"); Opened?.Invoke(); }
             }
             _door[i] = Mathf.MoveToward(_door[i], _doorWant[i] ? 1 : 0, d / (_doorWant[i] ? (_slow ? 4.4f : 1.5f) : 2.2f)); if (_door[i] >= 1) _slow = false; float k = PortSide.Ease(_door[i]); k = Mathf.Lerp(k, k * k, 0.4f);

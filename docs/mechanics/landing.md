@@ -9,8 +9,8 @@ One landing is one site: a craft, about 500 metres of ground, six carriers and a
 ## The place
 - **LND-01** One site is one seed and one kind of ground. The same site always has the same hills, stones, plants and finds, so a second visit is to a place he knows.
 - **LND-02** The ground depends on what the survey says is there: every terrain in `data/survey_rules.json` changes the proportions of its world's landscape. Finds, dangers and their strength today come from the survey as well.
-- **LND-03** From the ramp he sees at least three landmarks, and each has something worth the walk. A landmark can be read with the scanner for a little knowledge.
-- **LND-04** The living world is a warm coast: an arch, a stair of pools, a ridge of sails, old shells, a hollow rock, a headland. The ice moon is a blue cracked plain under the living world, which fills the sky: a vent that breathes, a window down into the sea, a raised plate, a field of ice teeth, a hollow that sings. The ember world is black glass on the line where night begins, with the star always half down: a river of molten rock with one crossing, chimneys that throw sparks, standing glass, a hollow tube, a garden of old pods, and the edge of the day. The giant has no ground.
+- **LND-03** From the ramp he sees at least three landmarks, and each has something worth the walk. A landmark can be read with the scanner for a little knowledge. The craft always lands so that the largest thing of the place stands in the open ramp and pulls him out: the arch on the coast, the vent with the living world over it on the ice, the burning mountain beside the star on the ember world. The first time on each world, Atlas says one line about it.
+- **LND-04** The living world is a warm coast: an arch, a stair of pools, a ridge of sails, old shells, a hollow rock, a headland. The ice moon is a blue cracked plain under the living world, which fills the sky: a vent that breathes, a window down into the sea, a raised plate, a field of ice teeth, a hollow that sings. The ember world is black glass on the line where night begins, with the star always half down: a burning mountain beyond the edge of the site, which he sees from everywhere and cannot reach, a river of molten rock with one crossing, chimneys that throw sparks, standing glass, a hollow tube, a garden of old pods, and the edge of the day. The giant has no ground.
 - **LND-05** What is alive is warm green, and nothing else is. Large creatures are only shapes far off. Nothing on any site looks made. Trees grow on the tree world only.
 
 ## The ride
@@ -27,7 +27,7 @@ One landing is one site: a craft, about 500 metres of ground, six carriers and a
 - **LND-25** Now and then a machine asks for him: a stone lies on its foot and he lifts it off, or a drill walks off its mark and he holds it true. Helping takes seconds and earns a find.
 - **LND-26** The jets lift him over what he cannot climb: one short push, then they fill again. The pull of each world is its own; on the ice moon he can jump over a house.
 - **LND-27** The lander loses him at the edge of the site. The game warns him and pushes him back.
-- **LND-28** When the light goes, the lamp on his helmet comes on by itself. On the ember world it is on from the start.
+- **LND-28** He can always see where he puts his feet. When the light goes, the lamp on his helmet comes on by itself; on the ember world it is on from the start. When he turns away from the star his eyes open, and the ground between things comes up out of the dark. On the ember world cracks beside the ways glow and light the sand around them.
 
 ## Danger
 - **LND-30** The danger only grows. It has five stages (calm, turning, warning, worse, last), and at the end the lander has to leave. How long that takes depends on the world, on how bad the dangers are today, and on the craft.

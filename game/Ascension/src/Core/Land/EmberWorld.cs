@@ -7,7 +7,7 @@ namespace Ascension.Core.Land;
 public sealed class EmberShape { /* metres across one tongue of glass, and how far it stands above the next */ public float Lobe = 27, Thick = 1; /* how wide the river of rock runs */ public float River = 1; public float Ash = 0.5f, Clinker = 1, Chimneys = 1, Shards = 1, Hills = 1; }
 
 /// <summary>
-/// The ember world where night begins: black glass that froze as it ran, a river of rock still running through it, ash, and the star for ever half set behind it all. From the ramp: the river and the one place where it can be crossed,
+/// The ember world where night begins: black glass that froze as it ran, a river of rock still running through it, ash, and the star for ever half set behind it all. From the ramp: a mountain on fire left of the star, before it the river and the one place where it can be crossed,
 /// chimneys that smoke on the left beyond it, tall blades of glass on the right, a roofed tunnel the rock has left behind, and the edge of the day.
 /// The same terms as on the coast: f metres out from the ramp, r metres to the right.
 /// </summary>
@@ -19,7 +19,7 @@ public static class EmberWorld
         var R = new Relief { Sea = Lake, Tide = 0.1f, Fire = true }; var n = new LandNoise(seed * 5 + 23); var n2 = new LandNoise(seed * 41 + 9); var rnd = new Rng(Rng.Mix(seed, "ember")); float side = rnd.Chance(0.5) ? 1 : -1; if (seed == 7) side = 1; float J(double a) => (float)rnd.Range(-a, a); (float X, float Z) P(float r, float f) => (-r * side, f);
         // the star has been setting here for as long as there has been a here
         float az = 0.30f + J(0.10); R.SunX = -MathF.Sin(az) * side; R.SunZ = MathF.Cos(az); R.SunUp = 0.045f;
-        (float X, float Z)[] river = { (-540, 352), (-420, 300), (-300, 236), (-206, 178), (-128, 118 + J(4)), (-62, 84), (-14, 73), (30, 79), (82, 68), (134, 82), (206, 60), (300, 92), (430, 40), (545, 58) }; (float r, float f)[] cone = { (-70, 142), (-58, 153), (-84, 151), (-73, 162), (-52, 138), (-92, 137) }; float[] tall = { 7.6f, 4.8f, 5.6f, 3.6f, 2.9f, 3.9f }; var glass = (r: 104f + J(4), f: 20f + J(4)); var tube = (r: -116f, f: 16f); var garden = (r: 34f, f: -128f); var edge = (r: -26f, f: 246f);
+        (float X, float Z)[] river = { (-540, 352), (-420, 300), (-300, 236), (-206, 178), (-128, 118 + J(4)), (-62, 84), (-14, 73), (30, 79), (82, 68), (134, 82), (206, 60), (300, 92), (430, 40), (545, 58) }; (float r, float f)[] cone = { (-70, 142), (-58, 153), (-84, 151), (-73, 162), (-52, 138), (-92, 137) }; float[] tall = { 7.6f, 4.8f, 5.6f, 3.6f, 2.9f, 3.9f }; var glass = (r: 104f + J(4), f: 20f + J(4)); var tube = (r: -116f, f: 16f); var garden = (r: 34f, f: -128f); var edge = (r: -26f, f: 246f); var fire = (r: -430f + J(40), f: 1300f + J(50), h: 560f, w: 520f);
 
         float Base(float x, float z, float fine)
         {
@@ -36,6 +36,8 @@ public static class EmberWorld
             float back = Ease(300, 1500, -f - 60 + 0.35f * MathF.Abs(r)); if (back > 0) h += back * c.Hills * (340 * n2.Worn(r / 820 + 2, f / 820 + 1, fine > 4 ? 6 : 8, 1.1f) * (0.4f + 0.8f * n2.Ridge(r / 1500 + 5, f / 1500 + 2, 4)) + 40 * n2.Fbm(r / 160, f / 160, 4)); h += far * 14 * n2.Fbm(r / 700, f / 700, 4);
             // two shields that built themselves, far off to either side
             foreach (var (vr, vf, vh, vw) in new[] { (-3300f, 2300f, 980f, 1900f), (4100f, 900f, 720f, 1700f), (-900f, -4300f, 1300f, 2100f) }) { float dv = MathF.Sqrt((r - vr) * (r - vr) + (f - vf) * (f - vf)) / vw; if (dv < 1.7f) h += vh * 1.05f * Math.Max(0, MathF.Exp(-1.9f * dv) - 0.045f) * (1 + 0.18f * n2.Ridge(r / 420, f / 420, 4)) - vh * 0.13f * MathF.Exp(-dv * dv / 0.006f); }
+            // and one that still burns, standing in the lake left of the star: the first thing he sees
+            { float dr = r - fire.r, df = f - fire.f, dv = MathF.Sqrt(dr * dr + df * df) / fire.w; if (dv < 1.7f) { float q = MathF.Sqrt(dv * dv + 0.0016f) + 0.055f * n2.Fbm(r / 150 + 3, f / 150, 4) * Ease(0.02f, 0.3f, dv), rib = 1 + 0.10f * (n2.Ridge(r / 210 + 2, f / 210, 4) - 0.5f) * Ease(0.05f, 0.3f, dv); h = Math.Max(h, -48 + fire.h * MathF.Pow(Math.Max(0, 1 - q / 1.45f), 1.55f) * rib - 80 * Ease(0.095f, 0.035f, dv)); } }
             return h;
         }
         R.Fill(Base);
@@ -56,7 +58,7 @@ public static class EmberWorld
         // where the way crosses it, the river has a lid: thick enough, and one can see through the cracks what it is a lid on
         Rows(M, j => { for (int i = 0; i < M; i++) { int o = j * M + i; if (R.Water[o] > -900 && R.H[o] > R.Water[o] + 0.02f) { bool rim = false; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) { int q = Math.Clamp(j + b, 0, M - 1) * M + Math.Clamp(i + a, 0, M - 1); if (R.H[q] < R.Water[o]) rim = true; } if (!rim) R.Water[o] = -1000; } } });
         Cover(R, n, side, rv, c); void Mk(string what, float r, float f, float yaw = 0, float size = 1, int s = 0, float dy = 0) => R.Marks.Add(new Mark(what, -r * side, R.Near(-r * side, f) + dy, f, yaw, size, s)); void Place(string id, string name, float r, float f, float round, string more) => R.Marks.Add(new Mark($"place:{id}|{name}|{more}", -r * side, R.Near(-r * side, f), f, 0, round));
-        Mk("glass", glass.r, glass.f); Mk("den", tube.r, tube.f, -1.35f * side, 1, 0, -0.4f); Mk("garden", garden.r, garden.f); Mk("edge", edge.r, edge.f);
+        { var (mx, mz) = P(fire.r, fire.f); R.Marks.Add(new Mark("fire", mx, -48 + fire.h * 0.80f, mz, 0, fire.w)); } Mk("glass", glass.r, glass.f); Mk("den", tube.r, tube.f, -1.35f * side, 1, 0, -0.4f); Mk("garden", garden.r, garden.f); Mk("edge", edge.r, edge.f);
         Place("chimneys", "The chimneys", -56, 129, 10, "|Film+Spore+Thread"); Place("glass", "The standing glass", glass.r - 9, glass.f, 12, "|Crystal+Film+Seed"); Place("tube", "The empty tunnel", tube.r + 5, tube.f, 7, "shelter|Film+Thread+Lantern"); Place("garden", "The waiting garden", garden.r, garden.f, 13, "|Seed+Spore+Shell"); Place("edge", "The edge of the day", edge.r, edge.f, 7, "|Crystal+Seed+Film"); Place("crossing", "The crossing", 6, 57, 7, "|Thread+Film+Seed");
         return R;
     }

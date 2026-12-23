@@ -16,6 +16,8 @@ public partial class Approach
     public float Iris { get; private set; } = 1; public float Gate { get; private set; } = 1;
     /// <summary>How high the pad stands, and whether somebody is on his way.</summary>
     public float Height => _y; public bool Riding => _busy;
+    /// <summary>The lift stands below and the iris over the shaft is shut: from here nothing of the crown can be seen.</summary>
+    public bool Closed => !_busy && _y < 0.01f && Iris >= 1;
     Vector3 Middle => GlobalTransform * _pad0;
 
     void BuildLift()

@@ -111,7 +111,7 @@ public partial class CrawlerLife : Node3D
             if (Lend() is not { } b) break; var h = new Hand { Body = b, Shy = Rnd(0, 6), Awake = Rnd(20, 90) }; b.Room = c.Key; b.Hurry = 1; b.Duck = b.Hold = false; b.Watch = null;
             // one of them at home in every other port, so that somebody comes out before long
             if (i < ports.Count && _r.NextDouble() < 0.7) { Tuck(c, h, ports[i]); c.Hands.Add(h); continue; }
-            var p = free.FirstOrDefault(q => c.Hands.All(o => Taken(o).All(v => v.DistanceTo(q.At) > Apart)) && ToNoah(c.G * q.At) > 1.6f); if (p == null) { _spare.Push(b); continue; } free.Remove(p); var s = p.Heads.Where(x => x != null).OrderBy(_ => _r.Next()).First()!; h.At = s; b.Take(s, c.G); c.Hands.Add(h);
+            var p = free.FirstOrDefault(q => c.Hands.All(o => Off(o, q.At)) && ToNoah(c.G * q.At) > 1.6f); if (p == null) { _spare.Push(b); continue; } free.Remove(p); var s = p.Heads.Where(x => x != null).OrderBy(_ => _r.Next()).First()!; h.At = s; b.Take(s, c.G); c.Hands.Add(h);
             // nobody starts the day all at once: some are half way, some at work, some resting
             double k = _r.NextDouble(); if (k < 0.45 && p.Out.Where(w => w.From == s && !w.Turn && Free(c, h, w)).OrderBy(_ => _r.Next()).FirstOrDefault() is { } w0) { h.On = w0; h.At = w0.To; h.Goal = w0.To.Of; h.Now = Do.Walk; b.Go(w0, c.G, false, w0.Length * Rnd(0.15f, 0.8f)); } else if (k < 0.75 && s.Job) Toil(c, h); else { h.Now = Do.Rest; h.Wait = Rnd(0.5f, 5); }
         }
@@ -139,18 +139,22 @@ public partial class CrawlerLife : Node3D
     // ------------------------------------------------ keeping apart
     const float Apart = 0.80f;
     /// <summary>The room a robot takes: where it stands, or what is left of its way and the next.</summary>
-    static IEnumerable<Vector3> Taken(Hand o)
+    static ReadOnlySpan<Vector3> Taken(Hand o)
     {
-        if (o.Claim != null) foreach (var p in o.Claim.Near) yield return p; if (o.On == null) { if (o.At != null) yield return o.At.Of.At; yield break; }
+        // asked some hundred times a frame: always the same list, to be read at once and not kept
+        int k = 0; void Put(Vector3 p) { if (k == _took.Length) Array.Resize(ref _took, k * 2); _took[k++] = p; }
+        if (o.Claim != null) foreach (var p in o.Claim.Near) Put(p); if (o.On == null) { if (o.At != null) Put(o.At.Of.At); return _took.AsSpan(0, k); }
         var w = o.On; float a = o.Body.On == w ? o.Body.Along / Mathf.Max(w.Length, 1e-3f) : 0; int n = w.Near.Length; bool back = o.Body.On == w && o.Body.Backwards; int i0 = back ? 0 : Math.Max(0, (int)(a * (n - 1)) - 2), i1 = back ? Math.Min(n - 1, (int)(a * (n - 1)) + 3) : n - 1;
-        for (int i = i0; i <= i1; i++) yield return w.Near[i]; if (o.Next != null) foreach (var p in o.Next.Near) yield return p;
+        for (int i = i0; i <= i1; i++) Put(w.Near[i]); if (o.Next != null) foreach (var p in o.Next.Near) Put(p); return _took.AsSpan(0, k);
     }
+    static Vector3[] _took = new Vector3[128];
+    static bool Off(Hand o, Vector3 at) { foreach (var v in Taken(o)) if (v.DistanceTo(at) <= Apart) return false; return true; }
     /// <summary>Can this way be walked now: nobody in reach of it, no lid in the way, and Noah not about to cross it?</summary>
     bool Free(Crew c, Hand h, CrawlNet.Way w)
     {
         if (Lidded(c, h, w)) return false; if (w.Turn) return true;
         foreach (var o in c.Hands) { if (o == h) continue; foreach (var p in Taken(o)) foreach (var q in w.Near) if (p.DistanceSquaredTo(q) < Apart * Apart && !(q == w.Near[0] && w.Near.Length > 2)) return false; }
-        if (c.Runner is { } r && w.Near.Any(q => { var g = c.G * q; return g.DistanceTo(r.Body.Spot) < 0.62f || g.DistanceTo(r.Body.Spot + r.Body.Facing * 0.6f) < 0.55f; })) return false;
+        if (c.Runner is { } r) foreach (var q in w.Near) { var g = c.G * q; if (g.DistanceTo(r.Body.Spot) < 0.62f || g.DistanceTo(r.Body.Spot + r.Body.Facing * 0.6f) < 0.55f) return false; }
         if (c.Key != _here || w.Clear > 0.45f || _eyes is not { } e) return true; float time = w.Length / (h.Body.Pace * (h.Run ? 1.9f : 0.9f)) + 0.4f, sp = _walk.Length(), still = sp < 0.25f ? 0.85f : 1.0f;
         // over the floor he walks on only behind his back, or well ahead of him
         if (w.Clear < 0.3f && !h.Run) foreach (var q in w.Near) { var g = c.G * q; if (ToNoah(g) < 2.4f) return false; if (sp < 0.3f) continue; var v = new Vector3(g.X - e.X, 0, g.Z - e.Z); if (v.Dot(_walk) > 0.2f * sp * v.Length() && v.Length() < sp * time * 1.15f + 1) return false; }
@@ -161,6 +165,7 @@ public partial class CrawlerLife : Node3D
     static bool Clear(Crew c, Hand h, CrawlNet.Way w, int i0, int i1) { foreach (var o in c.Hands) if (o != h) foreach (var p in Taken(o)) for (int i = i0; i <= i1; i++) if (p.DistanceSquaredTo(w.Near[i]) < Apart * Apart) return false; return true; }
     /// <summary>A lid that stands open, or is on its way, keeps others off.</summary>
     static bool Lidded(Crew c, Hand h, CrawlNet.Way w) { foreach (var o in c.Holes) if ((!o.Lid.Shut || o.For != null) && (o.Lid.Up && o.Lid.Want >= 1 && (o.For == h || InSweep(o, h)) ? o.Data.OnOpen : o.Data.OnSweep).Contains(w)) return true; return false; }
+    static bool Swept(Crew c, Hole o, Hand? but) { foreach (var x in c.Hands) if (x != but && InSweep(o, x)) return true; return false; }
     static bool InSweep(Hole o, Hand x) => x.On != null && (o.Data.OnSweep.Contains(x.On) || x.On == o.Data.Exit) || x.Next != null && o.Data.OnSweep.Contains(x.Next) || x.On == null && x.At != null && o.Data.StandSweep.Contains((x.At.Of.Id, x.At.Head));
 
     // ------------------------------------------------ every frame
@@ -286,8 +291,8 @@ public partial class CrawlerLife : Node3D
     }
     void Work(Crew c, Hole o, float dt)
     {
-        o.Lid.Tick(dt); if (!o.Works) return; if (o.Lid.Shut) o.Next -= dt; else if (o.Lid.Open > 0.5f) o.Next = o.Rest; var h = c.Hands.FirstOrDefault(x => x.Port == o && x.Now is Do.Lie or Do.Peek or Do.Come or Do.Leave); if (h == null) { if (o.For is { } f && (!f.Home || f.Port != o)) o.For = null; if (o.For == null && !o.Lid.Shut && !c.Hands.Any(x => InSweep(o, x))) o.Lid.Want = 0; return; }
-        bool clear = !c.Hands.Any(x => x != h && InSweep(o, x)), room = !Busy(c, h, o.Data.Front!); float near = c.Key == _here ? ToNoah(c.G * o.Data.Front!.At) : 9;
+        o.Lid.Tick(dt); if (!o.Works) return; if (o.Lid.Shut) o.Next -= dt; else if (o.Lid.Open > 0.5f) o.Next = o.Rest; Hand? h = null; foreach (var x in c.Hands) if (x.Port == o && x.Now is Do.Lie or Do.Peek or Do.Come or Do.Leave) { h = x; break; } if (h == null) { if (o.For is { } f && (!f.Home || f.Port != o)) o.For = null; if (o.For == null && !o.Lid.Shut && !Swept(c, o, null)) o.Lid.Want = 0; return; }
+        bool clear = !Swept(c, o, h), room = !Busy(c, h, o.Data.Front!); float near = c.Key == _here ? ToNoah(c.G * o.Data.Front!.At) : 9;
         switch (h.Now)
         {
             case Do.Lie:

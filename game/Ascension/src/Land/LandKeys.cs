@@ -26,18 +26,20 @@ public static class LandKeys
 public static class LandTalk
 {
     sealed record L(string Who, string Text); static Dictionary<string, L>? _own; static readonly HashSet<string> _said = new(); static ulong _last;
-    public static void Fresh() => _said.Clear();
+    public static void Fresh(string where = "") { _said.Clear(); Where = where; } /// <summary>The world he is on: ice, ember or living. Where a line has a sister for that world (ld_cloud_1, ld_cloud_ember_1), the sister is said.</summary>
+    public static string Where = "";
+    static string Local(string id) { if (Where == "") return id; int i = id.LastIndexOf('_'); string a = i > 0 && int.TryParse(id[(i + 1)..], out _) ? $"{id[..i]}_{Where}{id[i..]}" : $"{id}_{Where}"; return Has(a) || Has(a + "_1") ? a : id; }
     static Dictionary<string, L> Own { get { if (_own != null) return _own; _own = new(); const string p = "res://data/lines_land.json"; if (Godot.FileAccess.FileExists(p)) { using var d = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(p)); foreach (var e in d.RootElement.EnumerateArray()) _own[e.GetProperty("id").GetString()!] = new(e.GetProperty("who").GetString()!, e.GetProperty("text").GetString()!); } return _own; } }
     public static bool Has(string id) => Say.I.Has(id) || Own.ContainsKey(id);
     /// <summary>Say a line now, or after what is being said.</summary>
     public static Task Line(string id) { _last = Time.GetTicksMsec(); if (Say.I.Has(id)) return Say.I.Line(id); if (Own.TryGetValue(id, out var l)) return Say.I.Raw(l.Who, l.Text); GD.PushWarning($"[land] no line {id}"); return Task.CompletedTask; }
-    public static bool Once(string id) { if (_said.Contains(id) || !Has(id)) return false; _said.Add(id); _ = Line(id); return true; }
+    public static bool Once(string id) { id = Local(id); if (_said.Contains(id) || !Has(id)) return false; _said.Add(id); _ = Line(id); return true; }
     /// <summary>A line that belongs to this very moment: it waits a breath for whoever is speaking, then speaks anyway.</summary>
-    public static async void Now(string id, double wait = 2.2) { if (_said.Contains(id) || !Has(id)) return; _said.Add(id); var t = (SceneTree)Engine.GetMainLoop(); while (Say.I.Busy && wait > 0) { await t.ToSignal(t, SceneTree.SignalName.ProcessFrame); if (!t.Paused) wait -= t.Root.GetProcessDeltaTime(); } if (Say.I.Busy) Say.I.Clear(); _ = Line(id); }
+    public static async void Now(string id, double wait = 2.2) { id = Local(id); if (_said.Contains(id) || !Has(id)) return; _said.Add(id); var t = (SceneTree)Engine.GetMainLoop(); while (Say.I.Busy && wait > 0) { await t.ToSignal(t, SceneTree.SignalName.ProcessFrame); if (!t.Paused) wait -= t.Root.GetProcessDeltaTime(); } if (Say.I.Busy) Say.I.Clear(); _ = Line(id); }
     /// <summary>One of a set (id_1, id_2, ...), not one he has heard on this landing while there are others. Quiet while someone speaks, unless it matters.</summary>
     public static bool Any(string set, bool now = false)
     {
-        if (!now && Say.I.Busy) return false; var ids = Enumerable.Range(1, 12).Select(i => $"{set}_{i}").Where(Has).ToList(); if (ids.Count == 0) return Once(set); var fresh = ids.Where(i => !_said.Contains(i)).ToList(); if (fresh.Count == 0) { foreach (var i in ids) _said.Remove(i); fresh = ids; } var pick = fresh[Random.Shared.Next(fresh.Count)]; _said.Add(pick); _ = Line(pick); return true;
+        if (!now && Say.I.Busy) return false; set = Local(set); var ids = Enumerable.Range(1, 12).Select(i => $"{set}_{i}").Where(Has).ToList(); if (ids.Count == 0) return Once(set); var fresh = ids.Where(i => !_said.Contains(i)).ToList(); if (fresh.Count == 0) { foreach (var i in ids) _said.Remove(i); fresh = ids; } var pick = fresh[Random.Shared.Next(fresh.Count)]; _said.Add(pick); _ = Line(pick); return true;
     }
     /// <summary>Seconds since anything was said here.</summary>
     public static double Quiet => (Time.GetTicksMsec() - _last) / 1000.0;

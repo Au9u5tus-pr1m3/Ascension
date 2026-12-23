@@ -168,7 +168,7 @@ public partial class Ark : Node3D
 
     /// <summary>"--nodoors 1" draws the ship as it was before the doors, to compare what a frame costs.</summary>
     static bool Bare => Shot.I.Arg("nodoors") != "";
-    void Flood(string p) { if (!_lit.Add(p)) return; foreach (var n in Slots[p].Next) if (Gate(p, n) is not { } d || d.Asks) Flood(n); }
+    void Flood(string p) { if (!_lit.Add(p)) return; foreach (var n in Slots[p].Next) if (Gate(p, n) is { } d ? d.Asks : n != "crown" || Approach.I is not { Closed: true }) Flood(n); }        // the only way without a door that can be shut is the iris over the lift
     void Draw(bool now)
     {
         _lit.Clear(); _seen.Clear(); bool outside = Outside.I is { On: true };

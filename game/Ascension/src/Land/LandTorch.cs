@@ -14,7 +14,7 @@ public partial class LandTorch : Node3D
     }
     public override void _Process(double delta)
     {
-        if (Noah.I is not { } n || Visit.World is not { } w) return; float d = (float)delta; bool on = !Visit.Craft.Aboard(n.GlobalPosition) && !Visit.Falling; _k = Mathf.MoveToward(_k, on ? Relief.Ease(0.12f, 0.75f, w.Gloom) : 0, d * 0.5f); _l.Visible = _k > 0.01f; if (!_l.Visible) { _q = Quaternion.Identity; return; }
+        if (Noah.I is not { } n || Visit.World is not { } w) return; float d = (float)delta; bool on = !Visit.Craft.Aboard(n.GlobalPosition) && !Visit.Falling; _k = Mathf.MoveToward(_k, on ? Relief.Ease(0.05f, 0.70f, w.Gloom) : 0, d * 0.5f); _l.Visible = _k > 0.01f; if (!_l.Visible) { _q = Quaternion.Identity; return; }
         var from = n.Lamp.At ?? n.Eye.GlobalTransform; var want = from.Basis.Orthonormalized().GetRotationQuaternion().Normalized(); _q = _q == Quaternion.Identity ? want : _q.Slerp(want, 1 - Mathf.Exp(-d * 11)).Normalized(); var b = new Basis(_q); GlobalTransform = new Transform3D(b * new Basis(Vector3.Right, -0.06f), from.Origin + b * new Vector3(-0.09f, 0.13f, -0.05f));
         _l.LightEnergy = _k * (w.Burning ? 2.6f : w.Airless ? 0.8f : 1.2f) * (1 - 0.70f * Mathf.Min(1, Visit.Stooped * 1.4f));
     }

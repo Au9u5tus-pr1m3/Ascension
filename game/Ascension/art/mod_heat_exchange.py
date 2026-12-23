@@ -62,30 +62,42 @@ B.add(prism([(-.02, 2.40), (.03, 2.52), (.0, 2.80), (-.18, 2.98), (-.62, 2.98), 
 gl = F(m, B(0, 2.385, -.10), rot=(0, -90, 0), part='glow_board'); gl.add(rbox(2.6, .012, .035, .004), 'glow_lamp'); B.add(rbox(2.8, .05, .11, .010), 'steel', (0, 2.415, -.10))
 for sx in (-1, 1): B.add(prism([(-.12, .28), (.12, .28), (.12, 3.0), (-.12, 3.0)], .60, .022, 3), 'graphite' if sx < 0 else 'pale', (sx * (BL / 2 + .08), 0, -.24)); B.panel(.15, .8, (sx * (BL / 2 + .08), 1.5, .061), mat='pale' if sx < 0 else 'graphite', amber=.3); flank(B, sx * (BL / 2 + .201), sx, .32, 2.9, -.52, .03, 'pale' if sx < 0 else 'graphite')
 B.add(rbox(BL + .6, 3.2, .06, .01), 'dark', (0, 1.6, -.60))
-# the network, left to right as Noah sees it
-U = lambda x, y, z=-.20: np.array([x, y, z]); RAD = .058
-V = {1: (-1.02, 1.98), 2: (-1.02, 1.42), 3: (-1.02, .88), 4: (.74, 1.76), 5: (.74, 1.06)}
-def dp(n, runs, rr=RAD, mat='copper'):
+# five loops of copper between a feed along the top and a return along the bottom. Each has a coil that shows its heat, a dial and a wheel, all within
+# reach of a man who stands in front: his own arms get to every one of them
+U = lambda x, y, z=-.20: np.array([x, y, z]); XL = (-.64, -.32, 0., .32, .64); YV = (1.20, 1.00, 1.20, 1.00, 1.20); YT, YB = 2.08, .775; RC, RH = .034, .060; XV = np.array([1., 0, 0])
+def dp(n, runs):
     f = B.sub(part=f'mv_duct_{n}'); f.m.parts[f'mv_duct_{n}'] = Part(B(0, 1.4, -.2), euler(B.R)); f = F(m, B.p, R=B.R, part=f'mv_duct_{n}')
-    for path in runs: P = resample([U(*q) for q in path], .035, .13, 8); f.add(vtube(P, rr, 18, False), mat, wear=.6)
+    for path, rr, bend in runs: P = resample([U(*q) for q in path], .022, bend, 10); f.add(vtube(P, rr, 18, False), 'copper', wear=.6)
     return f
-def tee(f, x, y, rr=RAD): f.add(ball(rr * 1.42, 26), 'brass', U(x, y))
-def collars(f, pts, rr=RAD):
-    for x, y, d in pts: f.add(lathe([(rr * .98, -.030), (rr * 1.45, -.030), (rr * 1.45, .030), (rr * .98, .030)], 26, .005), 'brass', U(x, y), R=look(d)); [f.add(bolt(.008, .007), 'steel', U(x, y) + look(d) @ [math.cos(a) * rr * 1.24, .030, math.sin(a) * rr * 1.24], R=look(d)) for a in np.linspace(0, tau, 6, endpoint=False)]
-XV = np.array([1., 0, 0])
-d1 = dp(1, [[(-1.98, 1.42), (-1.52, 1.42)], [(-1.52, .88), (-1.52, 1.98)], [(-1.52, 1.98), (-1.14, 1.98)], [(-1.52, 1.42), (-1.14, 1.42)], [(-1.52, .88), (-1.14, .88)]], .066); [tee(d1, -1.52, y, .066) for y in (.88, 1.42, 1.98)]; collars(d1, [(-1.74, 1.42, XV)], .066)
-d2 = dp(2, [[(-.90, 1.98), (.38, 1.98), (.38, 1.76), (.62, 1.76)]]); collars(d2, [(-.30, 1.98, XV)])
-d3 = dp(3, [[(-.90, 1.42), (.38, 1.42)], [(.38, 1.42), (.38, 1.76)], [(.38, 1.42), (.38, 1.06)]]); tee(d3, .38, 1.42); collars(d3, [(-.30, 1.42, XV), (.38, 1.60, Y), (.38, 1.24, Y)])
-d4 = dp(4, [[(-.90, .88), (.38, .88), (.38, 1.06), (.62, 1.06)]]); collars(d4, [(-.30, .88, XV)]); tee(d4, .38, 1.06); tee(d2, .38, 1.76)
-d5 = dp(5, [[(.86, 1.76), (1.22, 1.76), (1.22, 2.34)]], .066); collars(d5, [(1.22, 2.06, Y)], .066); d6 = dp(6, [[(.86, 1.06), (1.22, 1.06), (1.22, .60)]], .066); collars(d6, [(1.22, .78, Y)], .066)
-for (x, y) in ((-.62, 1.98), (.06, 1.98), (-.62, 1.42), (.06, 1.42), (-.62, .88), (.06, .88)): B.add(prism([(-.05, -.09), (.05, -.09), (.05, .03), (-.05, .03)], .14, .010), 'graphite', U(x, y - .03, -.29)); B.add(rail([U(x - .0, y - .09, -.26), U(x, y - .085, -.135), U(x, y + .085, -.135), U(x, y + .09, -.26)], .035, .014, .004, .05), 'steel')
-gx = (.21, .21, .21, .0, .0); gy = (.0, .0, .0, .30, -.30)
-for i, (x, y) in V.items():
-    f = B.sub(U(x, y)); f.add(lathe([(0, -.115), (.075, -.115), (.082, -.10), (.082, -.05), (.10, -.03), (.10, .03), (.082, .05), (.082, .10), (.075, .115), (0, .115)], 36, .006), 'gun', R=LX); [f.add(lathe([(.05, -.012), (.115, -.012), (.115, .012), (.05, .012)], 32, .003), 'steel', (sx * .115, 0, 0), R=LX) for sx in (-1, 1)]; [f.add(bolt(.009, .008), 'steel', (sx * .128, math.cos(a) * .096, math.sin(a) * .096), R=look(X * sx)) for sx in (-1, 1) for a in np.linspace(.3, tau + .3, 6, endpoint=False)]
-    f.add(prism(octo(.17, .17, .035), .06, .010, 3), 'pale', (0, 0, .085)); f.bolts([(a * .062, b * .062, .115) for a in (-1, 1) for b in (-1, 1)], r=.008); f.add(lathe([(0, 0), (.030, 0), (.030, .04), (.020, .05), (.020, .13), (0, .13)], 22, .003), 'brass', (0, 0, .11), R=LZ); f.add(coil(.024, .0035, 4, .016, 6, 14), 'steel', (0, 0, .165), R=LZ)
-    w = f.mover(f'mv_valve_{i}', (0, 0, .245)); wheel(w, .135, ('steel', 'steel', 'steel', 'gun', 'gun')[i - 1], 5, 10); hand(m, f'hand_valve_{i}', f(.135 * .75, .105, .32), B.R @ [-.55, .55, -.35], B.R @ [0, .35, .95])
-    dg = B.sub(U(x + (.26 if i <= 3 else .0), y + (.0 if i <= 3 else (.31 if i == 4 else -.31)) + (.17 if i <= 3 else 0), -.115)); gauge(dg, .070 if i <= 3 else .085, f'mv_heat_needle_{i}'); dg.add(tube(resample([(0, 0, -.05), (0, -.09 if i != 5 else .09, -.075), (0, -.15 if i != 5 else .15, -.085)], .02, .05), .008, 8, 0), 'brass')
-m.mark('heat_net', (0, 0, 0), valves=[[1, 2], [1, 3], [1, 4], [[2, 3], 5], [[3, 4], 6]], note='each valve: duct in, duct out')
+def tee(f, x, y, rr): f.add(ball(rr * 1.42, 26), 'brass', U(x, y))
+def collar(f, x, y, d, rr, w=.024): Q = look(d); f.add(lathe([(rr * .98, -w), (rr * 1.5, -w), (rr * 1.5, w), (rr * .98, w)], 26, .004), 'brass', U(x, y), R=Q); [f.add(bolt(.007, .006), 'steel', U(x, y) + Q @ [math.cos(q) * rr * 1.24, w, math.sin(q) * rr * 1.24], R=Q) for q in np.linspace(0, tau, 6, endpoint=False)]
+hd = dp(6, [([(-1.98, YT), (1.24, YT), (1.24, 1.66)], RH, .11), ([(-.64, YB), (1.24, YB), (1.24, 1.02)], RH, .11), ([(-1.42, YT), (-1.42, 1.50)], .040, .05), ([(-1.42, 1.22), (-1.42, .60)], .040, .05)])
+for x in (-1.70, -.96, .94): collar(hd, x, YT, XV, RH)
+for x in (-.16, .94): collar(hd, x, YB, XV, RH)
+tee(hd, -1.42, YT, RH); tee(hd, -.64, YB, RH)
+for n, (x, yv) in enumerate(zip(XL, YV)):
+    A = .098; ys = (1.93, 1.835, 1.74, 1.645); sg = 1 if n % 2 == 0 else -1
+    path = [(x, YT), (x, ys[0]), (x + sg * A, ys[0]), (x + sg * A, ys[1]), (x - sg * A, ys[1]), (x - sg * A, ys[2]), (x + sg * A, ys[2]), (x + sg * A, ys[3]), (x, ys[3]), (x, yv + .10)]; f = dp(n + 1, [(path, RC, .042), ([(x, yv - .10), (x, YB)], RC, .02)])
+    tee(hd, x, YT, RH); collar(f, x, 1.995, Y, RC, .016); collar(f, x, 1.585, Y, RC, .016); tee(hd, x, YB, RH) if n else None
+    # what holds the coil: a dark plate with two straps
+    B.add(prism(octo(.292, .44, .035), .035, .008, 3), 'gun', (x, 1.79, -.315)); B.bolts([(x + u * .118, 1.79 + v * .192, -.297) for u in (-1, 1) for v in (-1, 1)], r=.008)
+    for u in (-.060, .060): B.add(rail([U(x + u, 1.985, -.29), U(x + u, 1.972, -.158), U(x + u, 1.603, -.158), U(x + u, 1.590, -.29)], .016, .006, .002, .022), 'steel')
+    # the valve: flanged body, bonnet, stem and wheel
+    f = B.sub(U(x, yv)); f.add(lathe([(0, -.095), (.058, -.095), (.064, -.082), (.064, -.045), (.080, -.026), (.080, .026), (.064, .045), (.064, .082), (.058, .095), (0, .095)], 36, .005), 'gun'); [f.add(lathe([(.036, -.010), (.086, -.010), (.086, .010), (.036, .010)], 32, .003), 'steel', (0, s * .096, 0)) for s in (-1, 1)]; [f.add(bolt(.007, .007), 'steel', (math.cos(q) * .070, s * .107, math.sin(q) * .070), R=look(Y * s)) for s in (-1, 1) for q in np.linspace(.3, tau + .3, 6, endpoint=False)]
+    f.add(prism(octo(.140, .140, .03), .05, .009, 3), 'pale', (0, 0, .070)); f.bolts([(u * .050, v * .050, .095) for u in (-1, 1) for v in (-1, 1)], r=.007); f.add(lathe([(0, 0), (.026, 0), (.026, .035), (.017, .045), (.017, .145), (0, .145)], 22, .003), 'brass', (0, 0, .095), R=LZ); f.add(coil(.021, .003, 5, .014, 6, 14), 'steel', (0, 0, .150), R=LZ)
+    w = f.mover(f'mv_valve_{n + 1}', (0, 0, .245)); wheel(w, .115, 'steel' if n % 2 == 0 else 'gun', 5, 10); f.mark(f'hand_valve_{n + 1}', (0, 0, .270))
+    dg = B.sub(U(x, 1.445 if n % 2 == 0 else 1.275, -.118)); gauge(dg, .066, f'mv_heat_needle_{n + 1}'); dg.add(tube(resample([(0, 0, -.05), (0, .03, -.075), (0, .06, -.085)], .02, .04), .007, 8, 0), 'brass')
+# beside them: the vessel that takes up the swelling of the water, a big dial for the whole board, and a relief valve on its own pipe
+f = B.sub(U(1.24, 1.34)); f.add(lathe([(0, -.32), (.05, -.32), (.09, -.30), (.122, -.25), (.13, -.20), (.13, .20), (.122, .25), (.09, .30), (.05, .32), (0, .32)], 44, .006), 'steel'); [f.add(lathe([(.128, -.016), (.142, -.016), (.142, .016), (.128, .016)], 44, .004), 'brass', (0, y, 0)) for y in (-.17, 0, .17)]
+for y in (-.085, .085): f.add(prism(octo(.10, .05, .012), .05, .006), 'graphite', (0, y, .135)); f.bolts([(u * .03, y, .162) for u in (-1, 1)], r=.007)
+dg = B.sub(U(.945, 1.44, -.112)); gauge(dg, .110, 'mv_heat_needle_6'); dg.add(tube(resample([(0, 0, -.05), (0, .20, -.085), (0, YT - 1.44 - RH, -.088)], .02, .08), .010, 10, 0), 'brass')
+f = B.sub(U(-1.42, 1.36)); f.add(lathe([(0, -.14), (.055, -.14), (.062, -.125), (.062, -.06), (.085, -.03), (.085, .05), (.05, .09), (.05, .14), (0, .14)], 36, .005), 'gun'); f.add(prism(octo(.12, .12, .025), .07, .008, 3), 'pale', (0, .01, .085)); f.add(rail([(0, .02, .125), (.05, .04, .150), (.21, .10, .155)], .022, .010, .003, .03), 'brass'); f.add(ball(.022, 18), 'rubber', (.222, .105, .155))
+B.add(prism(octo(.40, .62, .04), .022, .006, 3), 'pale', (-1.02, 1.42, -.345)); B.bolts([(-1.02 + u * .165, 1.42 + v * .275, -.333) for u in (-1, 1) for v in (-1, 1)], r=.008)
+for k in range(5): B.add(rbox(.012, .34, .004, .001, 1), 'amber' if k == 2 else 'graphite', (-1.14 + k * .06, 1.43, -.332)); B.add(disc(.013, .005, 20, .001), 'graphite', (-1.14 + k * .06, 1.22 if k % 2 else 1.255, -.331), R=LZ)
+for y in (1.62, 1.225): B.add(rbox(.30, .010, .004, .001, 1), 'graphite', (-1.02, y, -.332))
+for x in (-1.12, -.80, -.48, -.16, .16, .48, .80): B.add(rail([U(x, YT - .10, -.33), U(x, YT - .085, -.128), U(x, YT + .085, -.128), U(x, YT + .10, -.33)], .030, .012, .004, .05), 'steel')
+for x in (-.48, .16, .48, .80): B.add(rail([U(x, YB - .09, -.33), U(x, YB - .078, -.130), U(x, YB + .078, -.130), U(x, YB + .09, -.33)], .030, .012, .004, .05), 'steel')
+g.bit_generator.state = {'bit_generator': 'PCG64', 'state': {'state': 142045324289974154414243202432893582812, 'inc': 103383364936357617232830043403980227967}, 'has_uint32': 1, 'uinteger': 972721053}      # so nothing after this moves
 for k in range(3): B.pipe([(1.50 + k * .07, .64, -.30), (1.50 + k * .07, 1.1 + k * .1, -.30), (1.60 + k * .07, 1.4 + k * .1, -.30), (1.60 + k * .07, 2.4, -.30)], .014, ('brass', 'steel', 'steel')[k], .06, 4)
 
 # ================================================================ fat lagged ducts, starboard bow quarter, one climbing over the path to the drum
@@ -108,10 +120,10 @@ for z in (.95, 12.95):
 
 # ---- lamps, lights, markers
 r.lamps([(1, s_(1.2)), (1, s_(4.9)), (1, s_(9.75)), (-1, s_(13.0))]); q = face(66, RD + .255, .17); m.lamp(face(74, RD + .262, .16).p, 74 + 180)
-aim(m, 'spot_board', B(0, 2.36, .02), B(0, 1.2, -.3), energy=4.2, range=3.2, angle=66, color='#ffdcb4'); aim(m, 'spot_drum', (.55, 3.45, 3.0), az(66, R1, 1.5), energy=6.0, range=6, angle=40, color='#ffe6cc', fog=.18); aim(m, 'spot_drum2', (.6, 3.5, 11.0), az(118, R1, 1.6), energy=4.5, range=6, angle=38, color='#ffd2a0', fog=.18); aim(m, 'spot_foil', (-.35, 3.3, .7), E(2.4, .5, 1.5), energy=4.5, range=5, angle=44, color='#ffe2c0', fog=.2)
+aim(m, 'spot_board', B(0, 2.72, .62), B(0, 1.25, -.2), energy=2.6, range=3.4, angle=54, color='#ffdcb4'); aim(m, 'spot_drum', (.55, 3.45, 3.0), az(66, R1, 1.5), energy=6.0, range=6, angle=40, color='#ffe6cc', fog=.18); aim(m, 'spot_drum2', (.6, 3.5, 11.0), az(118, R1, 1.6), energy=4.5, range=6, angle=38, color='#ffd2a0', fog=.18); aim(m, 'spot_foil', (-.35, 3.3, .7), E(2.4, .5, 1.5), energy=4.5, range=5, angle=44, color='#ffe2c0', fog=.2)
 for z, x, tgt in ((3.0, .55, az(66, R1, 1.5)), (11.0, .6, az(118, R1, 1.6))): f = F(m, (x, 3.52, z), R=look(np.asarray(tgt) - [x, 3.5, z])); f.add(lathe([(0, -.14), (.07, -.14), (.10, -.05), (.12, .05), (.10, .05), (.08, -.0), (0, -.02)], 28, .005), 'graphite'); q = F(m, f.p, R=f.R, part=f'glow_drum_{int(z)}'); q.add(disc(.078, .01, 28), 'glow_lamp', (0, .0, 0))
 m.mark('probe_a', (-.4, 1.8, 7), size=[10, 5.4, 14]); m.mark('snd_heat', (-1.6, 1.4, 7), cue='hum_heat', db=1, range=15)
-m.mark('use_heat', (1.22, 0, Z0), (0, -90, 0)); m.mark('view_heat', (.22, 1.50, Z0), (-2, -90, 0)); m.mark('fx_steam_1', B(.3, .9, -.1), kind='steam'); m.mark('fx_steam_2', az(92, R1 + .2, 3.3), kind='steam')
+m.mark('use_heat', (1.22, 0, Z0), (0, -90, 0)); aim(m, 'view_heat', B(0, 1.58, .90), B(0, 1.36, -.12), fov=68); m.mark('fx_steam_1', B(-1.30, 1.52, -.05), kind='steam'); m.mark('fx_steam_2', az(92, R1 + .2, 3.3), kind='steam')
 m.mark('weld_a', az(80, R1 + .15, 1.2), euler(look(az(80, 1) - C))); m.mark('weld_b', B(-1.3, 1.3, -.33)); m.mark('perch_01', az(150, RD + .1, .93))
 ways(m, 'a', [(-.5, .02, .4), (.05, .02, 2.2), (.55, .02, 4.6), (.58, .02, 7), (.50, .02, 9.4), (.1, .02, 11.8), (-.5, .02, 13.6)]); ways(m, 'b', [az(50, RD + .16, .5), az(75, RD + .16, .5), az(100, RD + .16, .5), az(128, RD + .16, .5)], 'wall', np.array([az(p, 1) - C for p in (50, 75, 100, 128)]))
 chunk(m); m.save()

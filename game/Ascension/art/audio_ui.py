@@ -20,7 +20,7 @@ UI = [(90, -26), (180, -12), (330, -3), (600, 0), (1200, 0), (2100, -2), (3300, 
 def ui_type(c):
     r = rng(c["name"]); f = (1174.7, 1318.5, 1046.5, 1396.9)[c["take"] - 1]; y = _tick(r, f * .72, f * 2.15, .0040, .0013, .38, f); return eq(_slapped(y), [(400, -24), (850, -2), (1300, 0), (2300, 0), (3200, -9), (5000, -20), (9000, -34)])
 @cue("ui_tick", "ui", -24, win=.05, db=-7, more=5, note="Counting, scrolling, small steps.")
-def ui_tick(c): r = rng(c["name"]); y = _tick(r, 1100, 3000, .0026, .0008); add(y, top(conv(pulse(.0003), _ir(r, 900, 2600, 8, .010, .03))), 0, .7); return eq(_slapped(y, -19), [(500, -18), (1100, 0), (2400, 0), (4000, -10), (9000, -28)])
+def ui_tick(c): r = rng(c["name"]); y = _tick(r, 1100, 3000, .0026, .0008); add(y, top(conv(pulse(.0003), _ir(r, 900, 2600, 8, .010, .03))), 0, .7); y = eq(_slapped(y, -19), [(500, -18), (1100, 0), (2400, 0), (4000, -10), (9000, -28)]); k = np.max(np.abs(y)) * .5; return k * np.tanh(y / k)      # no needle
 @cue("ui_move", "ui", -23, win=.05, db=-5, more=3, note="Focus moves from one thing to the next.")
 def ui_move(c): r = rng(c["name"]); y = pad(_tick(r, 620, 1700, .0050, .0016, .4, 880), .05); add(y, _tick(r, 800, 2100, .0036, .0012, .3, 1174.7), .031, .6); return eq(_slapped(y, -18), [(300, -18), (650, -1), (1400, 0), (2600, -6), (5000, -20), (9000, -34)])
 @cue("ui_select", "ui", -20.5, 2, win=.1, db=-5, more=3, note="Yes. A relay closes behind the glass and a low fifth warms.")
@@ -62,8 +62,8 @@ def ui_scan(c):
     z = pad(y, .8); add(z, inroom(y.mean(0), "glass", 0, 2), 0, dbg(-15)); return tone(z, UI, .3)
 @cue("ui_scan_loop", "ui", -25, 2, True, db=-7, note="Holding on to something faint: a warm open fifth that breathes unevenly and a few dry ticks. No air in it, and nothing that comes round.")
 def ui_scan_loop(c):
-    r = rng(c["name"], 2); n = loopn(37); y = drone(n, (np.array([146.8, 147.25, 220, 220.6, 293.7, 440.4]), 3.2, np.array([1, .8, .7, .5, .35, .10])), r, 2, together=.6) * (1 + .3 * wander(n, .05, .3, r, 2)); h = [_slapped(_tick(r, 950, 2300, .0032, .001, .4, f)) for f in (880, 1174.7)]
-    return y + .05 * np.stack([unit(cconv(swarm(n, r, 11, 3, (.11, .5), .5, .3), h[0])), unit(cconv(swarm(n, r, 9, 3, (.13, .6), .5, .3), h[1]))])
+    r = rng(c["name"], 2); n = loopn(79); y = drone(n, (np.array([146.8, 147.25, 220, 220.6, 293.7, 440.4]), 3.2, np.array([1, .8, .7, .5, .35, .10])), r, 2, together=.6) * (1 + .3 * wander(n, .05, .3, r, 2)); h = [_slapped(_tick(r, 950, 2300, .0032, .001, .4, f)) for f in (880, 1174.7)]
+    return y + .040 * np.stack([unit(cconv(swarm(n, r, 26, 3, (.11, .5), .22, .3), h[0])), unit(cconv(swarm(n, r, 22, 3, (.13, .6), .22, .3), h[1]))])
 @cue("ui_scan_done", "ui", -19, 2, win=.2, db=-4, more=3, note="The scan resolves.")
 def ui_scan_done(c):
     r = rng(c["name"]); y = np.zeros((2, ns(2.2)))

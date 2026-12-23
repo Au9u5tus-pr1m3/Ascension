@@ -24,7 +24,7 @@ public partial class LandVisit : Node3D, ILandOne
     /// <summary>Lay out finds, places and the team on a world that is ready. He may still be sitting in the lander.</summary>
     public void Begin(LandWorld world, LandData d, SurveyData sd, LandingOrder o, LandCraft craft)
     {
-        World = world; Craft = craft; Run = new LandRun(d, o); Kinds = sd; var (finds, places) = LandFinds.Place(R, o, d, sd); LandFinds.Settle(finds, world.Stands, R); Places = places; Way = new LandWay(R, R.Sea > -900 ? R.Sea + R.Tide * 0.2f : -1000, stands: world.Stands); LandTalk.Fresh();
+        World = world; Craft = craft; Run = new LandRun(d, o); Kinds = sd; var (finds, places) = LandFinds.Place(R, o, d, sd); LandFinds.Settle(finds, world.Stands, R); Places = places; Way = new LandWay(R, R.Sea > -900 ? R.Sea + R.Tide * 0.2f : -1000, stands: world.Stands); LandTalk.Fresh(world.Kind.ToString().ToLowerInvariant());
         foreach (var f in finds) { var t = LandThing.Make(f, world.Look, R); AddChild(t); Things.Add(t); var q = t; t.Use.Used = () => _ = Take(q); }
         _floor = new LandFloor(); AddChild(_floor); _floor.Start(R); _floor.Keep(new[] { Vector3.Zero }, 60, true); Fx = new LandFx { Visit = this, World = world }; AddChild(Fx); AddChild(new LandTorch { Name = "Torch", Visit = this }); Crew = new LandCrew { Visit = this }; AddChild(Crew); Crew.Start(o);
         Sight = new LandHud { Run = Run, Feet = () => Feet, Yaw = () => N.Look.X, Shown = 0, Map = LandMap.Draw(R, world.Kind) }; Hud.I.AddChild(Sight); Hands(); AddChild(new LandSounds { World = world, Craft = craft, Ear = () => Noah.I != null ? Noah.I.Eye.GlobalPosition : Vector3.Zero, Roof = () => _covered });

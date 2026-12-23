@@ -14,17 +14,17 @@ def _series(n, r, f0, parts, slow=(.03, .16), pair=.12, ch=2):
     return y
 @cue("gate_far", "gate", -35, 2, True, note="Barely there: a low fifth that beats once every six seconds, and a thread of air.")
 def gate_far(c):
-    r = rng(c["name"]); n = loopn(29.8); t = tt(n); y = np.zeros((2, n))
+    r = rng(c["name"]); n = loopn(101); t = tt(n); y = np.zeros((2, n))
     for f, a in ((36.7, 1.), (55., .9), (110., .30), (146.8, .22), (220., .12), (330.3, .05)):
         for s, p in ((-1, -.5), (1, .5)): g = float(snap(f + s * .0838, n)); y += pan(a * np.sin(TAU * g * t + r.uniform(0, 6)) * (1 + .25 * wander(n, .04, .3, r)), p * min(1., f / 260))
-    air_ = np.stack([drone(n, (np.array([293.7, 440, 660.6, 880]) * q, 1.4, np.array([1, .8, .4, .2])), r) for q in (1, 1.002)]); y = unit(y) + .16 * air_ * (.4 + .6 * np.clip(wander(n, .04, .2, r) + .3, 0, 1)) + .20 * unit(cnoise(n, [(20, -10), (40, 0), (120, -6), (500, -22), (3000, -48)], r, 2)); return y + .6 * np.stack([cconv(y[i], space("gate", 2)[i]) for i in range(2)])
+    air_ = np.stack([drone(n, (np.array([293.7, 440, 660.6, 880]) * q, 1.4, np.array([1, .8, .4, .2])), r) for q in (1, 1.002)]); y = unit(y) + .16 * air_ * (.4 + .6 * np.clip(wander(n, .04, .2, r) + .3, 0, 1)) + .20 * unit(cnoise(n, [(20, -10), (40, 0), (120, -6), (500, -22), (3000, -48)], r, 2)); y = y + .6 * np.stack([cconv(y[i], space("gate", 2)[i]) for i in range(2)]); return eq(y, [(20, 0), (424, 0), (434, -8), (446, -8), (456, 0), (20000, 0)], True)
 @cue("gate_near", "gate", -19, 2, True, note="A ring a thousand kilometres wide. Huge, consonant, and one voice in it keeps leaning off the note.", q=.6)
 def gate_near(c):
-    r = rng(c["name"]); n = loopn(29.8); f0 = 18.354; P = [(2, 1.1, 0), (3, .95, 0), (4, .7, 0), (6, .5, 0), (8, .36, 0), (9, .30, 0), (12, .24, 0), (16, .15, 0), (18, .12, 0), (24, .07, 0), (27, .04, 0), (36, .025, 0)]; y = unit(_series(n, r, f0, P)); t = tt(n)
+    r = rng(c["name"]); n = loopn(94); f0 = 18.354; P = [(2, 1.1, 0), (3, .95, 0), (4, .7, 0), (6, .5, 0), (8, .36, 0), (9, .30, 0), (12, .24, 0), (16, .15, 0), (18, .12, 0), (24, .07, 0), (27, .04, 0), (36, .025, 0)]; y = unit(_series(n, r, f0, P)); t = tt(n)
     for k, a, d in ((11, .30, 46), (22, .16, -38), (33, .07, 52)):      # the wrong voice: the eleventh partial, sliding
         w = wander(n, .03, .1, r); dev = f0 * k * (2 ** (d * w / 1200) - 1); dev -= dev.mean(); f = float(snap(f0 * k, n)); ph = TAU * (f * t + np.cumsum(dev) / SR); y += a * np.stack([np.sin(ph), np.sin(ph + .9)]) * np.clip(.35 + .8 * wander(n, .04, .15, r), 0, 1)
     ch = np.stack([drone(n, (f0 * np.array([8, 12, 16, 18, 24, 32, 36]) * q, .5, np.array([1, .9, .7, .45, .35, .15, .1])), r) for q in (1, 1.003)]); y += .34 * ch * (.35 + .65 * np.clip(.4 + wander(n, .04, .2, r), 0, 1)); from audio_beds import _breaths
-    b = _breaths(n, r, 5, .55, 1.5); y += .75 * unit(cnoise(n, [(18, -6), (30, 0), (60, -1), (130, -10), (400, -30)], r, 2) * (.25 + b)) + .20 * unit(tvf(cnoise(n, [(200, -4), (800, 0), (2400, -8), (7000, -26)], r, 2), lambda q, f: hump(f, 500 * 2 ** (1.5 * np.interp(q, t, b)), .8) * (.2 + np.interp(q, t, b)), circ=True))
+    b = _breaths(n, r, 15, .55, 1.5, .28); y += .75 * unit(cnoise(n, [(18, -6), (30, 0), (60, -1), (130, -10), (400, -30)], r, 2) * (.25 + b)) + .20 * unit(tvf(cnoise(n, [(200, -4), (800, 0), (2400, -8), (7000, -26)], r, 2), lambda q, f: hump(f, 500 * 2 ** (1.5 * np.interp(q, t, b)), .8) * (.2 + np.interp(q, t, b)), circ=True))
     y = weight(sat(y * .5, 1.1), 90, 2.4, .4, True); y = .6 * y + .75 * np.stack([cconv(y[i], space("gate", 2)[i]) for i in range(2)]); return tone(y, [(26, -4), (37, 0), (55, 0), (110, -1), (220, -4), (440, -8), (880, -13), (1800, -20), (3600, -30), (8000, -44)], .4, circ=True)
 
 def _shepard(n, r, rate, f0=27.5, oct_=8, centre=330., width=1.7, voices=((1., 1.), (1.5, .6))):

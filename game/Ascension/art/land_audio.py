@@ -247,6 +247,21 @@ def land_spit(c):
 def land_under(c):
     r = rng(c["name"]); return tone(inroom(seq(5.5, (0, 1, boom(r, r.uniform(27, 38), 1.1, 2.8)), (.05, .8, _rumble(r, 4.4, r.uniform(42, 60), 1.8)), (.4, .3, creak(r, 2.6, [(0, 6), (1.2, 14), (2.6, 7)], plate(5, 4, .6, r, 900, (7, .02)), .004, .35))), "vast", -4, 1), [(26, -3), (46, 0), (90, -1), (180, -6), (360, -14), (800, -26), (2000, -42)], .3)
 
+# ------------------------------------------------------------------ nothing down there may come round within a minute (third pass, `ear`)
+# He is out for a quarter of an hour, and a wind of thirty seconds is known by heart after three. Every loop above is made several times over from other throws of the same dice and laid round one long circle.
+from audio_calm import long_
+def _throws(fn):
+    """The functions above name their own seeds, so the number of the throw is added to every one of them."""
+    def again(q):
+        k = q["name"].split("~")[1] if "~" in q["name"] else ""
+        if not k: return fn(q)
+        G = fn.__globals__; was = G["rng"]; G["rng"] = lambda *key: was(*key, "throw", k)
+        try: return fn(q)
+        finally: G["rng"] = was
+    return again
+for n_, takes_, valley_, cross_ in (("land_sea", 3, -3, 7.), ("land_wind", 4, -5, 6.), ("land_rain", 5, -2, 5.), ("land_storm", 3, -3, 6.), ("land_life", 3, -5, 6.), ("land_hush", 4, -4, 6.), ("land_breath", 5, -3, 4.), ("land_choir", 3, -4, 8.), ("land_lava", 4, -3, 5.), ("land_drone", 5, -2, 3.), ("land_engine", 5, -1, 3.), ("land_rush", 5, -2, 3.), ("land_scan_hum", 8, -2, 1.2), ("land_drill", 7, -2, 1.5)):
+    if n_ in MINE: MINE[n_].update(fn=lambda q, f=_throws(MINE[n_]["fn"]), t=takes_, v=valley_, x=cross_: long_(f, q, t, v, 0, (), x))
+
 if __name__ == "__main__":
     import sys, time; a = sys.argv[1:]; part = None
     if a and "/" in a[0]: i, k = map(int, a.pop(0).split("/")); part = (i, k)

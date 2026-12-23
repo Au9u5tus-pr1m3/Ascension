@@ -22,6 +22,8 @@ public partial class Say : Node
 
     public bool Busy => _busy || _queue.Count > 0;
     public bool Has(string id) => _lines.ContainsKey(id);
+    /// <summary>A recorded voice is being heard (captions alone do not count).</summary>
+    public bool Speaking => _voice.Playing;
 
     public override void _EnterTree()
     {

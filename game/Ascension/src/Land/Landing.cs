@@ -12,12 +12,9 @@ namespace Ascension;
 public partial class Landing : Node3D
 {
     static Landing? _i; public static Landing I { get { if (_i == null || !IsInstanceValid(_i)) { _i = new Landing { Name = "Landing" }; ((Node?)ArkScene.I ?? ((SceneTree)Engine.GetMainLoop()).CurrentScene).AddChild(_i); } return _i; } }
-    /// <summary>The worlds over which the drone's and the crawler's own eyes have been tried; elsewhere the table plays those two over its small relief.</summary>
-    static readonly HashSet<int> Eyed = new() { 0 };
-    // built: the living coast, the ice moon and the ember world
-    [System.Runtime.CompilerServices.ModuleInitializer] internal static void Open() { Landfall.Go = (s, h) => I.Go(s, h); foreach (int w in new[] { 0, 1, 2 }) Landfall.Worlds.Add(w); _ = Watch(); }
-    static async Task Watch() { SceneTree? t = null; for (int i = 0; i < 900 && t == null; i++) { await Task.Delay(100).ConfigureAwait(false); try { t = Engine.GetMainLoop() as SceneTree; } catch (Exception) { } } if (t != null) Callable.From(() => { t.ProcessFrame += Eyes; }).CallDeferred(); }
-    static void Eyes() { if (SurveyTable.I is not { } t || !IsInstanceValid(t) || _i is { _away: true }) return; bool own = SurveyDirector.I?.R.Site(t.Site) is not { } s || Eyed.Contains(s.World); if (own == Landfall.Plays.Contains(How.Drone)) return; foreach (var h in new[] { How.Crawler, How.Drone }) if (own) Landfall.Plays.Add(h); else Landfall.Plays.Remove(h); }
+    static string WorldName(SiteState s) => s.World switch { 1 => "ice", 2 => "ember", _ => "living" };
+    // built: the living coast, the ice moon and the ember world, on foot and through the eyes of the drone and the crawler
+    [System.Runtime.CompilerServices.ModuleInitializer] internal static void Open() { Landfall.Go = (s, h) => I.Go(s, h); foreach (var h in new[] { How.OnFoot, How.Crawler, How.Drone }) Landfall.Plays.Add(h); foreach (int w in new[] { 0, 1, 2 }) Landfall.Worlds.Add(w); }
     /// <summary>He is away from the ship.</summary>
     public static bool Away => _i != null && IsInstanceValid(_i) && _i._away; bool _away;
     public LandWorld World { get; private set; } = null!; public LandCraft Craft { get; private set; } = null!; public LandVisit? Visit { get; private set; } public LandRide Ride { get; private set; } = null!; public LandFx? Fx => Visit?.Fx; public LandTale? Last { get; private set; }
@@ -32,7 +29,7 @@ public partial class Landing : Node3D
 
     public async Task<LandingResult> Go(SiteState site, How how)
     {
-        if (how != How.OnFoot) return await Through(site, how); _now = site; if (_away) throw new InvalidOperationException("already on the ground"); _away = true; bool hold = Game.I.HoldClock; Game.I.HoldClock = true; var n = Noah.I; var env = n.Eye.Environment; bool behind = n.Behind; var stood = n.GlobalPosition; var look = n.Look; Hud.I.FadeNow(1); Say.I.Clear(); LandTalk.Fresh(); AddChild(new LandSign { Name = "Sign" });
+        if (how != How.OnFoot) return await Through(site, how); _now = site; if (_away) throw new InvalidOperationException("already on the ground"); _away = true; bool hold = Game.I.HoldClock; Game.I.HoldClock = true; var n = Noah.I; var env = n.Eye.Environment; bool behind = n.Behind; var stood = n.GlobalPosition; var look = n.Look; Hud.I.FadeNow(1); Say.I.Clear(); LandTalk.Fresh(WorldName(site)); AddChild(new LandSign { Name = "Sign" });
         // if he saves and leaves while he is down there, the craft must not stay away for ever: in that save she is home again, empty, and being made ready
         if (SurveyDirector.I is { Begun: true } sd) foreach (var c in sd.R.S.Craft) if (c.Status == CraftStatus.Out && sd.R.S.Teams.All(t => t.Craft != c.Id)) { c.Status = CraftStatus.Turnaround; c.From = Game.I.S.Clock.Days; c.Until = c.From + sd.R.C.Turnaround; }
         // nothing of the ship may answer to his keys while he is away: only the menu
@@ -49,7 +46,7 @@ public partial class Landing : Node3D
                 // he walks to his seat himself
                 var seat = new TaskCompletionSource(); Craft.Seat.Label = "Strap in"; Craft.Seat.Used = () => seat.TrySetResult(); Craft.Seat.Enabled = true; LandSign.Goal("Take your seat"); n.CanUse = true; if (Auto) { await Walk(Craft.GlobalTransform * new Vector3(0, 0, -0.75f), 4); await Ride.Wait(0.5f); seat.TrySetResult(); } await seat.Task; Craft.Seat.Enabled = false; LandSign.Goal(""); LandTalk.Now("ld_strap_1"); if (Ship) Sfx.I.Music("", 9); await Ride.Sit(); await Ride.Down(Bay, up, seen, Ship); Game.I.S.Heard.Add("land_ride"); Craft.Solid = true; await Ride.Stand();
             }
-            var v = Visit!; if (!NoRide) { var down = new TaskCompletionSource(); var use = new UsePoint { Label = "Lower the ramp", Reach = 1.6f, Position = new Vector3(0, LandCraft.Floor, 2.35f) }; Craft.AddChild(use); use.Used = () => down.TrySetResult(); LandSign.Goal("Lower the ramp"); if (Auto) { await Walk(Craft.GlobalTransform * new Vector3(0, 0, 1.5f), 4); await Ride.Wait(0.4f); down.TrySetResult(); } await down.Task; use.QueueFree(); LandSign.Goal(""); LandTalk.Now("ld_ramp_1"); Craft.Ramp = 1; Sfx.I.Play("land_ramp", -2); First(); while (Craft.Moving) await Frame(); LandTalk.Once("ld_noah_1"); } else { Craft.RampNow(1); await Frames(20); }
+            var v = Visit!; if (!NoRide) { var down = new TaskCompletionSource(); var use = new UsePoint { Label = "Lower the ramp", Reach = 1.6f, Position = new Vector3(0, LandCraft.Floor, 2.35f) }; Craft.AddChild(use); use.Used = () => down.TrySetResult(); LandSign.Goal("Lower the ramp"); if (Auto) { await Walk(Craft.GlobalTransform * new Vector3(0, 0, 1.5f), 4); await Ride.Wait(0.4f); down.TrySetResult(); } await down.Task; use.QueueFree(); LandSign.Goal(""); LandTalk.Now("ld_ramp_1"); Craft.Ramp = 1; Sfx.I.Play("land_ramp", -2); First(); while (Craft.Moving) await Frame(); LandTalk.Once("ld_noah_1"); if (Game.I.S.Heard.Add("land_look_" + World.Kind)) LandTalk.Once("ld_look_1"); } else { Craft.RampNow(1); await Frames(20); }
             if (Auto) AddChild(new LandWalker { Visit = v }); if (Stay > 0) GetTree().CreateTimer(Stay, false).Timeout += () => { if (IsInstanceValid(v)) v.Run.Leave(); }; Craft.Seat.Label = "Strap in and lift off"; var tale = Last = await v.Play(); Log($"{tale.End} after {tale.Seconds / 60:0.0} min: brought {tale.Brought.Count}, sent up {tale.SentUp.Count}, lost {tale.Lost.Count}, marked {tale.Marked.Count}, met {string.Join(", ", tale.Met)}");
             if (tale.End == LandEnd.Fell) { await Hud.I.Fade(1, 0.1f); await ToShip(); LandTalk.Once(GD.Randf() < 0.5f ? "ld_wake_1" : "ld_wake_2"); }
             else if (NoRide) { await Hud.I.Fade(1, 0.6f); await ToShip(); } else { Craft.Held(tale.Brought.Count); await Ride.Sit(); await Ride.Up(Bay, up, seen, Ship); Ride.Release(); int got = tale.Brought.Count + tale.SentUp.Count; LandTalk.Once(got == 0 ? "ld_home_none_1" : got >= 5 ? "ld_home_full_1" : "ld_home_some_1"); }
@@ -66,7 +63,7 @@ public partial class Landing : Node3D
     /// <summary>The same place through the eye of the team's crawler or of the scout drone. He never leaves the table: only the picture goes.</summary>
     async Task<LandingResult> Through(SiteState site, How how)
     {
-        _now = site; if (_away) throw new InvalidOperationException("already on the ground"); _away = true; bool hold = Game.I.HoldClock; Game.I.HoldClock = true; var n = Noah.I; var mode = n.ProcessMode; bool seen = n.Visible; var mouse = Input.MouseMode; Hud.I.FadeNow(1); Say.I.Clear(); LandTalk.Fresh(); AddChild(new LandSign { Name = "Sign" }); ArkScene.I?.SetProcess(false); if (ArkScene.I is { } ship) foreach (var c in ship.GetChildren()) if (c is MiniMap or ShipMap or global::Ascension.Outside or Sleeper or Jobs or SurveyMarks) Sleep_(c, _early);
+        _now = site; if (_away) throw new InvalidOperationException("already on the ground"); _away = true; bool hold = Game.I.HoldClock; Game.I.HoldClock = true; var n = Noah.I; var mode = n.ProcessMode; bool seen = n.Visible; var mouse = Input.MouseMode; Hud.I.FadeNow(1); Say.I.Clear(); LandTalk.Fresh(WorldName(site)); AddChild(new LandSign { Name = "Sign" }); ArkScene.I?.SetProcess(false); if (ArkScene.I is { } ship) foreach (var c in ship.GetChildren()) if (c is MiniMap or ShipMap or global::Ascension.Outside or Sleeper or Jobs or SurveyMarks) Sleep_(c, _early);
         try
         {
             var o = new LandingOrder { Site = site, How = how, Day = Game.I.S.Clock.Days }; var t = System.Diagnostics.Stopwatch.StartNew(); World = new LandWorld { Name = "World", Visible = false, Solid = false, Slice = 40 }; AddChild(World); World.SetProcess(false); LandSign.Goal(how == How.Drone ? "Waiting for the drone" : "Waiting for the crawler", "The picture takes a moment from down there"); LandSign.OverBlack(true); await World.Build(o.World, o.GroundSeed, site.Terrain); Asleep(); n.ProcessMode = ProcessModeEnum.Disabled; n.Visible = false;
@@ -88,9 +85,9 @@ public partial class Landing : Node3D
     async Task Walk(Vector3 to, float most) { var n = Noah.I; while (most > 0) { most -= LandTime.Of(this); var v = (to - n.GlobalPosition) with { Y = 0 }; if (v.Length() < 0.2f) break; n.Look = new Vector2(Mathf.LerpAngle(n.Look.X, Mathf.Atan2(-v.X, -v.Z), 0.12f), n.Look.Y * 0.95f); n.Drive = new Vector2(0, -1); await Frame(); } n.Drive = null; }
 
     // the hum of the ship, everywhere inside it, stays behind when he leaves
-    float? _humWas; public void Hum(bool on, float seconds = 0.01f)
+    float _hum; Tween? _humming; public void Hum(bool on, float seconds = 0.01f)
     {
-        int b = AudioServer.GetBusIndex("Ship"); if (b < 0 || on && _humWas == null || !on && _humWas != null) return; float to = on ? _humWas!.Value : -60; if (!on) _humWas = AudioServer.GetBusVolumeDb(b); else _humWas = null; if (seconds < 0.05f || !IsInsideTree()) { AudioServer.SetBusVolumeDb(b, to); return; } var t = CreateTween(); t.TweenMethod(Callable.From<float>(x => AudioServer.SetBusVolumeDb(b, x)), AudioServer.GetBusVolumeDb(b), to, seconds).SetEase(on ? Tween.EaseType.Out : Tween.EaseType.In);
+        float to = on ? 0 : -60; void Set(float x) { _hum = x; Mix.Down("Ship", "the ground", x); } _humming?.Kill(); if (seconds < 0.05f || !IsInsideTree()) { Set(to); return; } _humming = CreateTween(); _humming.TweenMethod(Callable.From<float>(Set), _hum, to, seconds).SetEase(on ? Tween.EaseType.Out : Tween.EaseType.In);
     }
 
     // ------------------------------------------------ one world out, the other in

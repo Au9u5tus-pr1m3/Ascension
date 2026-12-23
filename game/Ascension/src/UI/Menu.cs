@@ -15,8 +15,7 @@ public static class Settings
     }
     public static void Apply(bool save = true)
     {
-        void V(string b, float v) { int i = AudioServer.GetBusIndex(b); if (i >= 0) { AudioServer.SetBusVolumeDb(i, Mathf.LinearToDb(Mathf.Max(0.0001f, v))); AudioServer.SetBusMute(i, v < 0.01f); } }
-        V("Master", Master); V("Music", Music); V("Fx", Fx); V("Ship", Fx); V("Ui", Fx); V("Voice", Voice);
+        Mix.User("Master", Master); Mix.User("Music", Music); Mix.User("Fx", Fx); Mix.User("Ship", Fx); Mix.User("Ui", Fx); Mix.User("Voice", Voice);
         if (!Shot.I.Active) { Gfx.Apply(Shot.I.GetViewport(), (Gfx.Level)Quality); DisplayServer.WindowSetMode(Full ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed); }
         Gfx.Brightness = Bright; if (!save) return; foreach (var (k, v) in new (string, float)[] { ("master", Master), ("music", Music), ("fx", Fx), ("voice", Voice), ("look", Look), ("bright", Bright), ("quality", Quality), ("full", Full ? 1 : 0), ("invert", InvertY ? 1 : 0) }) F.SetValue("a", k, v); F.Save(Path);
     }

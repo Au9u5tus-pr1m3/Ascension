@@ -10,7 +10,7 @@ public partial class LandEmber : Node3D
     public LandWorld World = null!; LandLook L => World.Look; Relief R => World.Land; readonly RandomNumberGenerator _r = new(); float _t; /// <summary>The ground was shaken from somewhere: how hard it is felt where he stands.</summary>
     public Action<float>? Felt; readonly List<(OmniLight3D L, float E, float Ph)> _fires = new(); sealed class Stack { public Vector3 Top; public float Next, Blow = 9; public GpuParticles3D Sparks = null!, Smoke = null!; public OmniLight3D Light = null!; public float Hot; } readonly List<Stack> _s = new(); AudioStreamPlayer3D? _hum; float _boom = 11;
 
-    public async Task Start(Func<Task> beat) { _r.Seed = World.Seed ^ 717; var g = await World.Aside(() => Surface(R)); River(g); await beat(); LandWorld.Piece = "river sound"; Voice(); await beat(); LandWorld.Piece = "lake"; Lake(); await beat(); foreach (var k in R.Marks.Where(m => m.What == "chimney")) { LandWorld.Piece = "chimney"; Chimney(k); await beat(); } }
+    public async Task Start(Func<Task> beat) { _r.Seed = World.Seed ^ 717; var g = await World.Aside(() => Surface(R)); River(g); await beat(); LandWorld.Piece = "river sound"; Voice(); await beat(); LandWorld.Piece = "lake"; Lake(); await beat(); LandWorld.Piece = "mountain"; Mountain(); await beat(); await Cracks(beat); foreach (var k in R.Marks.Where(m => m.What == "chimney")) { LandWorld.Piece = "chimney"; Chimney(k); await beat(); } }
 
     // ------------------------------------------------ the river
     /// <summary>The surface of the river: every wet corner of the map once, with where it lies along the river and how far from its middle, so that the skin can drift down it.</summary>
@@ -36,6 +36,42 @@ public partial class LandEmber : Node3D
     /// <summary>Where the ground ends in front, the rock lies open under the day: a thin bright line from the ramp, a sea of it from the hill.</summary>
     void Lake() { var m = L.Make("lava"); LandGlassSkin.Give(m); m.SetShaderParameter(Nm.Of("bright"), 1.25f); AddChild(new MeshInstance3D { Name = "Lake", Mesh = new PlaneMesh { Size = Vector2.One * 118000, SubdivideDepth = 48, SubdivideWidth = 48 }, MaterialOverride = m, Position = new Vector3(0, R.Sea, 0), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); }
 
+    // ------------------------------------------------ the mountain that burns
+    Vector3 _top; bool _burns; GpuParticles3D? _jet; ShaderMaterial? _smoke; float _burst = 4, _since = 99; readonly List<float> _late = new();
+    /// <summary>It stands in the lake left of the star, and is the first thing he sees: rock running down it in threads, a fountain at its lip that comes and goes, and a column of smoke lit from under. Too far off to walk to, and just as well.</summary>
+    void Mountain()
+    {
+        if (R.Marks.Find(m => m.What == "fire") is not { } m) return; _burns = true; _top = new Vector3(m.X, m.Y, m.Z); var way = (Vector3.Up + new Vector3(L.WindWay.X, 0, L.WindWay.Y) * 0.34f).Normalized();
+        var sm = LandFx.Cloud(L, 96, 84, 135, 620, 9, 14, 5, way, -0.03f, 0.02f, new Color(0.082f, 0.062f, 0.058f), 0.42f, false, 16, new Vector3(0.42f, 0.085f, 0.012f), 60); sm.Preprocess = 84; AddChild(sm); sm.Position = _top + new Vector3(0, 18, 0); sm.VisibilityAabb = new Aabb(new Vector3(-1300, -80, -1300), new Vector3(2600, 1900, 2600)); _smoke = (sm.DrawPass1 as QuadMesh)?.Material as ShaderMaterial;
+        var pm = new ParticleProcessMaterial { EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Sphere, EmissionSphereRadius = 9, Direction = Vector3.Up, Spread = 13, InitialVelocityMin = 26, InitialVelocityMax = 66, Gravity = new Vector3(0, -10.3f, 0), ScaleMin = 0.5f, ScaleMax = 1.7f };
+        _jet = new GpuParticles3D { Amount = 170, Lifetime = 10, Preprocess = 6, ProcessMaterial = pm, DrawPass1 = new QuadMesh { Size = Vector2.One * 0.42f, Material = L.Make("cinder") }, Position = _top, VisibilityAabb = new Aabb(new Vector3(-320, -160, -320), new Vector3(640, 480, 640)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off, AmountRatio = 0.2f }; AddChild(_jet);
+    }
+    void Burning_(float d, Vector3 eye)
+    {
+        if (!_burns) return; _burst -= d; _since += d; float far = eye.DistanceTo(_top); if (_burst < 0) { _burst = _r.RandfRange(13, 27); _since = 0; _late.Add(far / 340); }
+        float up = Relief.Ease(0, 1.1f, _since) * Mathf.Exp(-Mathf.Max(0, _since - 4) * 0.45f); if (_jet != null) _jet.AmountRatio = 0.10f + 0.90f * up; _smoke?.SetShaderParameter(Nm.Of("glow"), new Vector3(0.42f, 0.085f, 0.012f) * (0.7f + 1.6f * up) * (1 - 0.45f * L.Storm));
+        // the sound of it takes its time
+        for (int i = _late.Count - 1; i >= 0; i--) if ((_late[i] -= d) < 0) { _late.RemoveAt(i); LandEar.At("land_under", this, eye + (_top - eye).Normalized() * 130, -3, _r.RandfRange(0.58f, 0.70f), 60, 900); Felt?.Invoke(0.0025f); }
+    }
+
+    // ------------------------------------------------ cracks beside the ways
+    readonly List<(OmniLight3D L, float E, float Ph)> _small = new();
+    /// <summary>Small old cracks a step or two off the worn ways, with a little of the deep still showing in them: enough to light the sand he walks on.</summary>
+    async Task Cracks(Func<Task> beat)
+    {
+        var mat = L.Make("patch"); foreach (var f in new[] { "arcs", "crack", "crack_e", "scorch" }) if (LandLook.Pic<Texture2D>(f + ".png") is { } t) mat.SetShaderParameter(f, t); mat.SetShaderParameter(Nm.Of("kind"), 1); mat.SetShaderParameter(Nm.Of("t"), 0.9f); mat.SetShaderParameter(Nm.Of("power"), 0.15f); mat.SetShaderParameter(Nm.Of("hot"), new Vector3(1.0f, 0.17f, 0.022f)); var mesh = LandFx.Disc();
+        foreach (var way in R.Paths)
+        {
+            if (way.Name == "crossing") continue; float s = _r.RandfRange(9, 18), side = _r.Randf() < 0.5f ? 1 : -1; while (s < way.Length - 4)
+            {
+                var (x, _, z) = way.At(s); var (xa, _, za) = way.At(Mathf.Min(way.Length, s + 1)); var w = new Vector2(xa - x, za - z).Normalized(); side = -side; var p = new Vector2(x, z) + new Vector2(-w.Y, w.X) * side * _r.RandfRange(2.5f, 4.8f); s += _r.RandfRange(14, 26); if (p.Length() < 14 || R.Pool(p.X, p.Y) != null) continue; var (gx, gz) = R.Grade(p.X, p.Y, 1.2f); if (gx * gx + gz * gz > 0.3f) continue; bool hot = false; for (int i = 0; i < 6 && !hot; i++) hot = R.Pool(p.X + 7 * Mathf.Cos(i * 1.047f), p.Y + 7 * Mathf.Sin(i * 1.047f)) != null; if (hot) continue;
+                float r = _r.RandfRange(0.9f, 1.8f); var at = new Vector3(p.X, R.Near(p.X, p.Y), p.Y); AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = mat, Position = at, Basis = new Basis(Vector3.Up, _r.Randf() * 6.28f) * Basis.FromScale(new Vector3(r, 1, r)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-1.2f, -4, -1.2f), new Vector3(2.4f, 8, 2.4f)), VisibilityRangeEnd = 120, SortingOffset = -0.5f });
+                var o = new OmniLight3D { LightColor = new Color(1, 0.38f, 0.12f), LightEnergy = 1.5f, OmniRange = 5.2f + 1.3f * r, OmniAttenuation = 0.9f, ShadowEnabled = false, LightSpecular = 0.5f, LightVolumetricFogEnergy = 0, DistanceFadeEnabled = true, DistanceFadeBegin = 80, DistanceFadeLength = 25, Position = at + new Vector3(0, 0.55f, 0) }; AddChild(o); _small.Add((o, 0.55f + 0.38f * r, _r.Randf() * 6.28f));
+            }
+            await beat();
+        }
+    }
+
     // ------------------------------------------------ the chimneys
     void Chimney(Mark k)
     {
@@ -49,7 +85,7 @@ public partial class LandEmber : Node3D
 
     public void Step(float d, Vector3 eye, Vector3 feet, bool there)
     {
-        _t += d; foreach (var (l, e, ph) in _fires) l.LightEnergy = e * (0.88f + 0.12f * Mathf.Sin(_t * 2.1f + ph) * Mathf.Sin(_t * 1.3f + ph * 2)); if (_hum != null) { var p = Nearest(eye); _hum.GlobalPosition = p; _hum.VolumeDb = -1 + 4 * World.Worry; }
+        _t += d; Burning_(d, eye); foreach (var (l, e, ph) in _small) l.LightEnergy = e * (0.86f + 0.14f * Mathf.Sin(_t * 1.1f + ph) * Mathf.Sin(_t * 0.7f + ph * 3)); foreach (var (l, e, ph) in _fires) l.LightEnergy = e * (0.88f + 0.12f * Mathf.Sin(_t * 2.1f + ph) * Mathf.Sin(_t * 1.3f + ph * 2)); if (_hum != null) { var p = Nearest(eye); _hum.GlobalPosition = p; _hum.VolumeDb = -1 + 4 * World.Worry; }
         foreach (var c in _s)
         {
             c.Next -= d; c.Blow += d; if (c.Next < 0) { c.Next = _r.RandfRange(7, 26) * (1 - 0.5f * World.Worry); c.Blow = 0; float near = eye.DistanceTo(c.Top); if (near < 260) LandEar.At("land_spit", this, c.Top, 0, _r.RandfRange(0.85f, 1.15f), 17, 380); Felt?.Invoke(0.010f * Mathf.Pow(Mathf.Clamp(1 - near / 70, 0, 1), 2)); }

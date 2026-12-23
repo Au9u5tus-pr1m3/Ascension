@@ -42,8 +42,12 @@ public partial class Sfx : Node
         if (!l.Contains(file)) l.Add(file);
     }
 
+    /// <summary>For listening tests: what it says yes to is not played (his own steps, while the ship is measured).</summary>
+    public static Func<string, bool>? Deaf;
+
     public AudioStream? Find(string cue)
     {
+        if (Deaf?.Invoke(cue) == true) return null;
         if (!_cues.TryGetValue(cue, out var list))
         {
             list = new();
@@ -59,6 +63,8 @@ public partial class Sfx : Node
     /// <summary>What has several takes is also never quite the same height. What has only one may have to join another sound to the sample, so it is left alone.</summary>
     float Shade(string cue) => _cues.TryGetValue(cue, out var l) && l.Count > 1 ? 1 + 0.024f * ((float)_r.NextDouble() - 0.5f) : 1;
 
+    /// <summary>When the game is paused its sounds stop where they are and go on from there; only the menu's own are still heard. What is timed to a picture would fall out of step otherwise.</summary>
+    static ProcessModeEnum Halts(string bus) => bus == "Ui" ? ProcessModeEnum.Always : ProcessModeEnum.Pausable;
     /// <summary>For listening tests: told of every sound that begins, with its level and where it is.</summary>
     public static Action<string, float, string>? Told;
 
@@ -66,7 +72,7 @@ public partial class Sfx : Node
     public AudioStreamPlayer? Play(string cue, float db = 0, float pitch = 1f, string bus = "Fx")
     {
         if (Find(cue) is not { } s) return null;
-        var p = new AudioStreamPlayer { Stream = s, VolumeDb = db, PitchScale = pitch * Shade(cue), Bus = bus };
+        var p = new AudioStreamPlayer { Stream = s, VolumeDb = db, PitchScale = pitch * Shade(cue), Bus = bus, ProcessMode = Halts(bus) };
         AddChild(p); p.Finished += p.QueueFree; p.Play(); Told?.Invoke(cue, db, bus);
         return p;
     }
@@ -107,12 +113,23 @@ public partial class Sfx : Node
         }
     }
 
-    /// <summary>A looping sound that is everywhere (engine rumble, room tone).</summary>
+    /// <summary>A looping sound that is everywhere (room tone). It begins somewhere in the middle: he walks in and out of places all the time and would soon know the opening of each.</summary>
     public AudioStreamPlayer? Bed(string cue, float db = 0, string bus = "Ship")
     {
         if (Find(cue) is not { } s) return null;
-        var p = new AudioStreamPlayer { Stream = Round(s), VolumeDb = db, Bus = bus }; AddChild(p); p.Play(); Told?.Invoke(cue, db, bus + ", goes on");
+        var p = new AudioStreamPlayer { Stream = Round(s), VolumeDb = db, Bus = bus, ProcessMode = Halts(bus) }; AddChild(p); p.Play((float)(_r.NextDouble() * Math.Max(0, s.GetLength() - 1))); Told?.Invoke(cue, db, bus + ", goes on");
         return p;
+    }
+
+    /// <summary>
+    /// Several sounds one straight after another, joined to the sample, which no timer in the game can do. Each has to be cut for the next (see "Joins" in data/cues.md).
+    /// A cue with a star goes round until the row is faded out.
+    /// </summary>
+    public AudioStreamPlayer? Row(float db, string bus, params string[] cues)
+    {
+        var l = new List<AudioStream>(); foreach (var c in cues) { bool round = c.EndsWith('*'); if (Find(c.TrimEnd('*')) is not { } s) return null; for (int i = 0; i < (round ? 8 : 1); i++) l.Add(s); }
+        var row = new AudioStreamPlaylist { StreamCount = l.Count, Loop = false, Shuffle = false, FadeTime = 0.001f }; for (int i = 0; i < l.Count; i++) row.SetListStream(i, l[i]);
+        var p = new AudioStreamPlayer { Stream = row, VolumeDb = db, Bus = bus, ProcessMode = Halts(bus) }; AddChild(p); p.Finished += p.QueueFree; p.Play(); Told?.Invoke(string.Join(" + ", cues), db, bus); return p;
     }
 
     /// <summary>A loop that swells up while something moves, everywhere. Hand it to Fade when the thing stops.</summary>
@@ -121,6 +138,9 @@ public partial class Sfx : Node
 
     static AudioStreamPlayer3D Make3D(AudioStream s, float db, float pitch, float range) => new()
     { Stream = s, VolumeDb = db, MaxDb = Mathf.Min(3, db + 4), PitchScale = pitch, MaxDistance = range, UnitSize = range * 0.22f, Bus = "Fx", AttenuationFilterCutoffHz = 9000, AttenuationFilterDb = -18 };
+
+    /// <summary>A sound that never ends, for somebody who has a player of their own. The file itself is shared: whoever sets Loop on it sets it for the whole game.</summary>
+    public AudioStream? Endless(string cue) => Find(cue) is { } s ? Round(s) : null;
 
     /// <summary>A copy of the sound that goes round. The file itself is shared by everyone who plays it once, so it must never be told to loop: that is how a scan of three seconds became a wind that never stopped.</summary>
     AudioStream Round(AudioStream s)
@@ -142,12 +162,14 @@ public partial class Sfx : Node
         var old = _musicB; var t = CreateTween(); t.TweenProperty(old, "volume_db", -60f, seconds).SetEase(Tween.EaseType.In); t.TweenCallback(Callable.From(() => { if (_musicA != old) old.Stop(); }));
         if (cue != "") Start(seconds);
     }
-    float _musicDb; bool _musicLoop; double _musicRest = -1; Tween? _rise;
-    void Start(float seconds) { if (Find(_music) is not { } s) return; _musicA.Stop(); _rise?.Kill(); _musicA.Stream = s; _musicA.VolumeDb = -40; _musicA.Play(); _rise = CreateTween(); _rise.TweenProperty(_musicA, "volume_db", _musicDb, seconds).SetEase(Tween.EaseType.Out); }
+    float _musicDb; bool _musicLoop, _breath; double _musicRest = -1; Tween? _rise;
+    void Start(float seconds) { if (Find(_music) is not { } s) return; _musicA.Stop(); _rise?.Kill(); _breath = false; _musicA.Stream = s; _musicA.VolumeDb = -40; _musicA.Play(); _rise = CreateTween(); _rise.TweenProperty(_musicA, "volume_db", _musicDb, seconds).SetEase(Tween.EaseType.Out); }
     public override void _Process(double delta)
     {
-        if ((_listen += (float)delta) > 0.04f) { Listen(_listen); _listen = 0; } Follow((float)Math.Min(delta, 0.1));
-        if (!_musicLoop || _music == "") return; if (_musicA.Playing) { _musicRest = -1; return; }
+        if ((_listen += (float)delta) > 0.04f) { Listen(_listen); _listen = 0; } Follow((float)Math.Min(delta, 0.1)); Breathe((float)Math.Min(delta, 0.1));
+        if (!_musicLoop || _music == "") return;
+        // a piece is written as a circle; played once it would stop in the middle of its own last chord. So it breathes out
+        if (_musicA.Playing) { _musicRest = -1; if (!_breath && _musicA.Stream is { } m && m.GetLength() - _musicA.GetPlaybackPosition() < 9) { _breath = true; _rise?.Kill(); _rise = CreateTween(); _rise.TweenProperty(_musicA, "volume_db", -60f, 8.8).SetEase(Tween.EaseType.In).SetTrans(Tween.TransitionType.Quad); } return; }
         if (_musicRest < 0) _musicRest = _r.Next(6, 22); _musicRest -= delta; if (_musicRest <= 0) { _musicRest = -1; Start(2f); }
     }
 }

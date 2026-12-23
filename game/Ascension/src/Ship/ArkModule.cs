@@ -48,7 +48,7 @@ public partial class ArkModule : Node3D
         Shot.Doing = "building " + Id; var p = ResourceLoader.Exists(path) ? Keep.Load<PackedScene>(path) : null;
         if (p != null)
         {
-            Model = p.Instantiate<Node3D>(); AddChild(Model); Mats.Dress(Model); Index(Model);
+            Model = p.Instantiate<Node3D>(); AddChild(Model); Ends(); Mats.Dress(Model); Index(Model);
         }
         else GD.Print($"[ark] no model yet for {Id}");
         var json = $"res://assets/models/ark/{Id}.json";
@@ -57,8 +57,18 @@ public partial class ArkModule : Node3D
         Built(); if (Model != null) Casters.Give(Model, "ark_" + Id);
     }
 
+    /// <summary>The last stretch of every pipe that used to stop in the air, run into its wall (made by art/pipe_ends.py; run that again after a stop is built anew). No shadows: they lie against walls.</summary>
+    void Ends()
+    {
+        var path = $"res://assets/models/ark/{Id}_ends.glb"; if (!ResourceLoader.Exists(path) || Keep.Load<PackedScene>(path) is not { } p) return;
+        var e = p.Instantiate<Node3D>(); e.Name = "ends"; foreach (var c in e.GetChildren()) { c.Name = "ends_" + c.Name; if (c is MeshInstance3D m) m.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; }
+        Model!.AddChild(e);
+    }
+
     void Index(Node n)
     {
+        // the importer takes a name that ends in _wheel for the wheel of a car: it cuts the ending off and puts the part inside one. Give the part its name back
+        if (n is VehicleWheel3D) { foreach (var c in n.GetChildren()) { c.Name = n.Name + "_wheel"; Index(c); } return; }
         if (n is Node3D d && !_parts.ContainsKey(n.Name)) _parts[n.Name] = d;
         if (n is MeshInstance3D mi) { mi.GIMode = GeometryInstance3D.GIModeEnum.Static; if (n.Name.ToString().StartsWith("glow_") || n.Name.ToString().Contains("glass")) mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; }
         foreach (var c in n.GetChildren()) Index(c);

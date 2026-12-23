@@ -23,7 +23,7 @@ public partial class CabinChair : Station
         if (Active) return; Locked = true; _look = Vector2.Zero; _spin = 0; _in = Body != null ? 0 : 1; Hud.I.NoPrompt(); Open(Body != null ? Room.At("view_chair_side") : Eyes, Body != null ? 46 : 62, 1.3f); Input.MouseMode = Input.MouseModeEnum.Captured; Sfx.I.Play("cloth", -8);
         try
         {
-            if (Body is { } b) { b.Take("sit", Room.Seat, 1.6f); await Hold(1.1); Sfx.I.Play("chair_sit", -10); await Hold(1.5); await Over(1.8f, k => _in = Soft(k)); } else { await Hold(0.7); Sfx.I.Play("chair_sit", -10); await Hold(0.6); }
+            if (Body is { } b) { b.Take("sit", Room.Seat, 1.6f); await Hold(1.1); Sfx.I.Play("chair_sit", -6); await Hold(1.5); await Over(1.8f, k => _in = Soft(k)); } else { await Hold(0.7); Sfx.I.Play("chair_sit", -6); await Hold(0.6); }
             Locked = false; Say();
         }
         catch (ObjectDisposedException) { }
@@ -52,7 +52,7 @@ public partial class CabinChair : Station
         if (Locked || Leaving) return; float want = -Input.GetAxis(Nm.Of("left"), Nm.Of("right")) * 0.95f; var stick = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down")); _look = new Vector2(Mathf.Clamp(_look.X - stick.X * d * 1.6f, -1.35f, 1.35f), Mathf.Clamp(_look.Y - stick.Y * d * 1.2f, -0.95f, 0.85f));
         // a long look to one side takes the chair along, slowly
         if (want == 0 && Mathf.Abs(_look.X) > 0.75f) want = Mathf.Sign(_look.X) * (Mathf.Abs(_look.X) - 0.75f) * 0.9f; bool was = Mathf.Abs(_spin) > 0.06f; _spin = Mathf.Lerp(_spin, want, 1 - Mathf.Exp(-d * 2.4f)); if (Mathf.Abs(_spin) > 0.002f) { Room.ChairTurn += _spin * d; if (Mathf.Abs(_look.X) > 0.75f && Mathf.Sign(_spin) == Mathf.Sign(_look.X)) _look.X -= _spin * d; }
-        if (!was && Mathf.Abs(_spin) > 0.06f) Sfx.I.At("chair_turn", Room, -22, 0.85f, 6);
+        if (!was && Mathf.Abs(_spin) > 0.06f) Sfx.I.At("chair_turn", Room, -17, 0.85f, 6);
         var r = Room.At("radio").Origin; var c = Cam.GlobalTransform; _aimed = (r - c.Origin).Normalized().Dot(-c.Basis.Z) > 0.985f; Say();
     }
 

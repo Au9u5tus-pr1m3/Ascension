@@ -48,8 +48,8 @@ public abstract partial class JobStation : Station
     public virtual void Begin() { if (Active) return; _over = false; T = 0; _far = 0; var m = Stop.Mark("view_" + UseName); _fov = m?.F("fov", 54) ?? 54; Open(Stop.At("view_" + UseName), _fov, 1.1f); }
     /// <summary>How far captions move up to clear what this job draws along the bottom.</summary>
     protected virtual float Lift => 0;
-    protected override void Opened() { Game.I.HoldClock = true; Hud.I.Clean = true; Hud.I.Lift = Lift; Start(); Say.I.Queue(Words.how); }
-    protected override void Closing() { Game.I.HoldClock = false; Hud.I.Clean = false; Hud.I.Lift = 0; _layer.Visible = false; Noah.I.Hand.Rest(); Noah.I.Hand.Press = 0; if (!_over) { Say.I.Queue("jb_later"); Left(); } }
+    protected override void Opened() { _overview = ViewAt; _leanK = 0; _handOn = false; Game.I.HoldClock = true; Hud.I.Clean = true; Hud.I.Lift = Lift; Start(); Say.I.Queue(Words.how); }
+    protected override void Closing() { Game.I.HoldClock = false; Hud.I.Clean = false; Hud.I.Lift = 0; _layer.Visible = false; HandOff(); Noah.I.Hand.Press = 0; if (!_over) { Say.I.Queue("jb_later"); Left(); } }
     /// <summary>Set the job up. The view is still on its way in.</summary>
     protected virtual void Start() { }
     /// <summary>He walked away before it was done.</summary>
@@ -78,6 +78,39 @@ public abstract partial class JobStation : Station
     /// <summary>Which of these places the pointer is nearest to, if any is within reach.</summary>
     protected int Nearest(IEnumerable<(int id, Vector3 at)> places, float reach) { int best = -1; float bd = reach * GetViewport().GetVisibleRect().Size.Y / 1080f; foreach (var (id, at) in places) if (OnScreen(at) is { } p && p.DistanceTo(Pointer) < bd) { bd = p.DistanceTo(Pointer); best = id; } return best; }
     protected Vector3? Ray(Plane p) => p.IntersectsRay(Cam.ProjectRayOrigin(Pointer), Cam.ProjectRayNormal(Pointer));
+    // ---- his own hand on the thing he works
+    Transform3D _hand; bool _handOn, _handLeft;
+    /// <summary>Hands are placed by the wrist, but what touches a thing is the palm, a fingertip, or finger and thumb. back: which way the back of his hand looks. The hand lies in line with the arm
+    /// that carries it, or the fingers go the way they are told.</summary>
+    Transform3D Wrist(Vector3 at, Vector3 back, bool left, float along, float below, Vector3? fingers)
+    {
+        Transform3D t = default; var wrist = at + (Cam.GlobalPosition - at).Normalized() * along; var b = Noah.I.Body;
+        for (int i = 0; i < 2; i++) { var s = b != null && NoahBody.Real ? b.Shoulder(left, wrist) : Cam.GlobalTransform * new Vector3(left ? -0.205f : 0.205f, -0.235f, 0.07f); var arm = (at - s).Normalized(); var f = fingers is { } g ? (arm * 0.55f + g).Normalized() : arm; var up = (back - f * back.Dot(f)).Normalized(); t = new Transform3D(new Basis(f.Cross(up), up, -f), at - f * along + up * below); wrist = t.Origin; }
+        return t;
+    }
+    /// <summary>His palm round a bar, a rim or a handle.</summary>
+    protected Transform3D Grip(Vector3 at, Vector3 back, bool left, Vector3? fingers = null) => Wrist(at, back, left, 0.088f, 0.045f, fingers);
+    /// <summary>The tip of his forefinger just short of a thing.</summary>
+    protected Transform3D Touch(Vector3 at, Vector3 back, bool left, float gap = 0.012f) => Wrist(at, back, left, 0.186f + gap, 0.012f, null);
+    /// <summary>A small thing between finger and thumb.</summary>
+    protected Transform3D Pinch(Vector3 at, Vector3 back, bool left) => Wrist(at, back, left, 0.116f, 0.078f, null);
+    /// <summary>Which hand he would take for a thing there: the nearer one, and the one he is already using when it makes no odds.</summary>
+    protected bool Lefty(Vector3 at) => (Cam.GlobalTransform.AffineInverse() * at).X < (_handOn ? _handLeft ? 0.05f : -0.12f : -0.05f);
+    Transform3D _overview; Vector3 _leanAt; float _leanK;
+    /// <summary>He leans in to what he takes hold of, along the line from his eyes to it, so it stays where it is under the pointer; with nothing in his hand he straightens up again.</summary>
+    protected void LeanTo(Vector3? at, float near, float d)
+    {
+        if (at is { } p) { _leanAt = _leanK < 0.01f ? p : _leanAt.Lerp(p, 1 - Mathf.Exp(-d * 7)); _leanK = Mathf.MoveToward(_leanK, 1, d / 0.42f); } else _leanK = Mathf.MoveToward(_leanK, 0, d / 0.6f);
+        var o = _overview.Origin; ViewAt = _overview with { Origin = o.Lerp(_leanAt + (o - _leanAt).Normalized() * near, Ease(_leanK)) };
+    }
+    protected float Leaned => _leanK;
+    /// <summary>His hand goes to this place and stays with it. From one thing to the next it lifts off and travels; it never jumps.</summary>
+    protected void HandOn(Transform3D want, string pose, float press, float d, bool left, float quick = 15)
+    {
+        if (!_handOn || left != _handLeft) _hand = want; _handOn = true; _handLeft = left; float k = 1 - Mathf.Exp(-d * quick), far = _hand.Origin.DistanceTo(want.Origin);
+        _hand = new Transform3D(new Basis(_hand.Basis.GetRotationQuaternion().Normalized().Slerp(want.Basis.GetRotationQuaternion().Normalized(), k)), _hand.Origin.Lerp(want.Origin, k)); var h = _hand; h.Origin += (Cam.GlobalPosition - h.Origin).Normalized() * Mathf.Min(0.07f, far * 0.45f); Noah.I.Hand.With(left, h, far > 0.09f ? "open" : pose); Noah.I.Hand.Press = far > 0.09f ? 0 : press;
+    }
+    protected void HandOff() { _handOn = false; Noah.I.Hand.Rest(); }
     public string HandsNow => Hands;
     static readonly Random R = new(); protected static float Rand(float a, float b) => a + (b - a) * (float)R.NextDouble(); protected static int RandInt(int a, int b) => R.Next(a, b);
     protected static float Ease(float t) { t = Mathf.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }

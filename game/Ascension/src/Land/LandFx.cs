@@ -41,7 +41,7 @@ public partial class LandFx : Node3D
         var m = L.Make("streak"); m.SetShaderParameter(Nm.Of("tint"), tint); m.SetShaderParameter(Nm.Of("strength"), strength); m.SetShaderParameter(Nm.Of("thin"), thin); var p = new ParticleProcessMaterial { EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box, EmissionBoxExtents = box, Direction = dir, Spread = 3, InitialVelocityMin = v * 0.85f, InitialVelocityMax = v * 1.15f, Gravity = Vector3.Zero, ParticleFlagAlignY = true };
         return new GpuParticles3D { Amount = n, Lifetime = life, Preprocess = life, ProcessMaterial = p, DrawPass1 = new QuadMesh { Size = new Vector2(1, len), Material = m }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, VisibilityAabb = new Aabb(new Vector3(-40, -30, -40), new Vector3(80, 60, 80)), LocalCoords = false, PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off };
     }
-    static ArrayMesh? _disc; ArrayMesh Disc()
+    static ArrayMesh? _disc; public static ArrayMesh Disc()
     {
         if (_disc != null) return _disc; const int N = 28; var v = new List<Vector3>(); var uv = new List<Vector2>(); var ix = new List<int>(); for (int j = 0; j <= N; j++) for (int i = 0; i <= N; i++) { v.Add(new(i * 2f / N - 1, 0, j * 2f / N - 1)); uv.Add(new(i / (float)N, j / (float)N)); } for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { int a = j * (N + 1) + i; ix.AddRange(new[] { a, a + 1, a + N + 2, a, a + N + 2, a + N + 1 }); }
         var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v.ToArray(); arr[(int)Mesh.ArrayType.TexUV] = uv.ToArray(); arr[(int)Mesh.ArrayType.Index] = ix.ToArray(); _disc = new ArrayMesh(); _disc.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr); return _disc;

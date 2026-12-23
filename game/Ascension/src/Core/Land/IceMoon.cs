@@ -7,7 +7,7 @@ namespace Ascension.Core.Land;
 public sealed class IceShape { /* metres across a plate */ public float Plate = 62; /* how far the cracks stand open */ public float Gap = 1; public float Ridges = 1, Chaos = 1, Breath = 1; /* how much frost lies on it */ public float Frost = 0.5f; public float Rough = 1; /* warm pools round the vent */ public int Pools = 3; public float Rift = 1; }
 
 /// <summary>
-/// The ice moon: a plain of blue ice, broken into plates by the pull of the world that hangs over it. From the ramp: a vent that breathes far out on the left, a clear window down into the sea under the ice straight ahead,
+/// The ice moon: a plain of blue ice, broken into plates by the pull of the world that hangs over it. From the ramp: the vent that breathes, with the living world hanging beside it, and before them a clear window down into the sea under the ice,
 /// a plate that has been pushed up on end to the right, and a field of ice teeth. Behind the lander a rift with one bridge, and past it a hollow where the ice sings.
 /// The same terms as on the coast: f metres out from the ramp, r metres to the right.
 /// </summary>
@@ -17,10 +17,10 @@ public static class IceMoon
     {
         var R = new Relief(); var n = new LandNoise(seed * 3 + 11); var n2 = new LandNoise(seed * 57 + 5); var rnd = new Rng(Rng.Mix(seed, "ice")); float side = rnd.Chance(0.5) ? 1 : -1; if (seed == 7) side = 1; float J(double a) => (float)rnd.Range(-a, a); (float X, float Z) P(float r, float f) => (-r * side, f);
         // the star comes from the right and a little behind, low; the great world hangs straight ahead, over the window
-        float az = 1.86f + J(0.12); R.SunX = -MathF.Sin(az) * side; R.SunZ = MathF.Cos(az); R.SunUp = 0.215f + J(0.03); float ga = 0.015f + J(0.05); R.GlobeX = -MathF.Sin(ga) * side; R.GlobeZ = MathF.Cos(ga); R.GlobeUp = 0.47f + J(0.03); R.GlobeWide = 0.262f;
+        float az = 1.86f + J(0.12); R.SunX = -MathF.Sin(az) * side; R.SunZ = MathF.Cos(az); R.SunUp = 0.215f + J(0.03); float ga = 0.105f + J(0.03); R.GlobeX = -MathF.Sin(ga) * side; R.GlobeZ = MathF.Cos(ga); R.GlobeUp = 0.47f + J(0.03); R.GlobeWide = 0.262f;
         // long double ridges, each a line across the whole moon
         var lines = new List<(float r, float f, float turn, float high, float wide, float bend, int id)> { (-150, 60, 1.18f + J(0.08), 5.2f, 6.5f, 1, 1), (150, 210, -0.62f + J(0.08), 6.4f, 7.5f, 1, 2), (40, -250, 0.22f + J(0.1), 7.5f, 8.5f, 1, 3), (330, -60, 1.35f + J(0.1), 6.0f, 7, 1, 4) }; for (int i = 0; i < 16; i++) { float lr, lf, lt; do { lr = (float)rnd.Range(-5200, 5200); lf = (float)rnd.Range(-5200, 5200); lt = (float)rnd.Range(0, Math.PI); } while (MathF.Abs(lr * MathF.Sin(lt) - lf * MathF.Cos(lt)) < 820); lines.Add((lr, lf, lt, (float)rnd.Range(11, 34), (float)rnd.Range(24, 56), 1, 10 + i)); }
-        (float X, float Z)[] rift = { (-330, -20), (-210, -58), (-120, -48), (-44, -76), (30, -66), (112, -92), (214, -70), (340, -118) }; var vent = (r: -66f + J(4), f: 186f + J(5)); var win = (r: 10f, f: 104f); var floe = (r: 98f + J(3), f: 112f + J(3)); var teeth = (r: -124f, f: 58f); var choir = (r: 2f, f: -178f);
+        (float X, float Z)[] rift = { (-330, -20), (-210, -58), (-120, -48), (-44, -76), (30, -66), (112, -92), (214, -70), (340, -118) }; var vent = (r: -36f + J(4), f: 182f + J(5)); var win = (r: 10f, f: 104f); var floe = (r: 98f + J(3), f: 112f + J(3)); var teeth = (r: -124f, f: 58f); var choir = (r: 2f, f: -178f);
 
         float Base(float x, float z, float fine)
         {
@@ -55,7 +55,7 @@ public static class IceMoon
 
         // ways to walk
         void Way(string name, float steep, params (float r, float f)[] p) { var t = Trail.Through(name, name == "bridge" ? 2.3f : 1.6f, name == "bridge" ? 2.6f : 5.5f, p.Select(q => P(q.r, q.f)).ToArray()); if (name == "bridge") { float y0 = R.Near(t.X[0], t.Z[0]), y1 = R.Near(t.X[^1], t.Z[^1]); R.Lay(t, steep, (s, _) => Mix(y0, y1, s / t.Length) - 0.5f * MathF.Sin(MathF.PI * s / t.Length)); } else R.Lay(t, steep); R.Paths.Add(t); }
-        Way("window", 0.34f, (0, 5), (4, 26), (12, 48), (14, 70), (11, 86)); Way("breath", 0.36f, (12, 48), (-10, 74), (-32, 104), (-48, 136), (-56, 162), (-60, 172)); Way("floe", 0.34f, (6, 28), (36, 44), (64, 70), (84, 92), (92, 102)); Way("teeth", 0.36f, (-3, 7), (-30, 14), (-62, 26), (-92, 44), (-108, 52)); Way("rift", 0.30f, (0, -8), (-7, -28), (-6, -44)); Way("bridge", 0.16f, (-6, -44), (-6.5f, -58), (-7.5f, -72), (-9, -86), (-11, -98)); Way("far side", 0.36f, (-11, -98), (-2, -120), (9, -143), (4, -164));
+        Way("window", 0.34f, (0, 5), (4, 26), (12, 48), (14, 70), (11, 86)); Way("breath", 0.36f, (12, 48), (-9, 72), (-17, 98), (-24, 126), (-28, 152), (vent.r + 5, vent.f - 14)); Way("floe", 0.34f, (6, 28), (36, 44), (64, 70), (84, 92), (92, 102)); Way("teeth", 0.36f, (-3, 7), (-30, 14), (-62, 26), (-92, 44), (-108, 52)); Way("rift", 0.30f, (0, -8), (-7, -28), (-6, -44)); Way("bridge", 0.16f, (-6, -44), (-6.5f, -58), (-7.5f, -72), (-9, -86), (-11, -98)); Way("far side", 0.36f, (-11, -98), (-2, -120), (9, -143), (4, -164));
         // warm brine stands in small pools round the vent, where the breath keeps it from freezing
         (float a, float d, float w)[] warm = { (2.55f, 25, 3.4f), (-2.35f, 21, 2.7f), (1.35f, 19, 2.2f), (0.35f, 24, 3.0f), (3.3f, 37, 3.8f), (-1.2f, 26, 2.6f) }; for (int i = 0; i < Math.Min(c.Pools, warm.Length); i++) Dish(R, n, P(vent.r + warm[i].d * MathF.Sin(warm[i].a), vent.f + warm[i].d * MathF.Cos(warm[i].a)), warm[i].w);
         // the bridge is of ice, not of ground: only the way over it is filled in, thin

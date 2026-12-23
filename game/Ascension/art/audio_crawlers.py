@@ -24,7 +24,7 @@ def _weld(n, r, circ=False):
     C = cconv if circ else (lambda a, b: conv(a, b)[:n]); pop = C(sh, conv(pulse(.0004), _ir(r, 260, 5200, 40, .006))); body = C(sh, bank([104, 208, 316, 512], [.03, .02, .015, .01], [1, .8, .6, .4], .1)); env = np.maximum(C(sh, np.exp(-tt(ns(.02)) / .0035)), 0); env = env / (np.mean(env) + 1e-9)
     air = cnoise(n, [(300, -16), (900, -4), (2200, 0), (4200, -3), (9000, -13), (16000, -27)], r) * (.3 + env ** .7); spit = C(dust(n, 90, r, circ, 1.3), conv(pulse(.00014), _ir(r, 1800, 8000, 16, .006))); return .62 * unit(pop) + .42 * unit(body) + .38 * unit(air) + .30 * unit(spit) + .12 * unit(harm(n, 100, [0, -3, -6, -8, -12, -14], r, .3, .001))
 @cue("weld_loop", "crawler", -26, loop=True, note="Arc welding on hull plate: uneven short circuits, spit, hiss.")
-def weld_loop(c): r = rng("weld", 1); n = loopn(12); return tone(inroomc(sat(_weld(n, r, True), .5), "tube", -12, 1), WELD, .5, circ=True)
+def weld_loop(c): r = rng("weld", 1); n = loopn(41); return tone(inroomc(sat(_weld(n, r, True), .5), "tube", -12, 1), WELD, .5, circ=True)
 @cue("weld_start", "crawler", -24, win=.2, note="Strike, stutter, catch.")
 def weld_start(c):
     r = rng("weld", 2); n = ns(.9); w = _weld(n, r) * ramp(n, (0, 0), (.02, 1.1), (.07, .1), (.13, .9), (.17, .15), (.26, 1.), (.9, 1)); add(w, clunk(r, .4, .0003, .001, .04, .2), 0, 3.); y = sat(w, .5); y[-ns(.12):] *= np.cos(np.linspace(0, np.pi / 2, ns(.12))); return tone(inroom(y, "tube", -12, tail=.1), WELD, .4)

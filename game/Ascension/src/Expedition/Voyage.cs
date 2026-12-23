@@ -128,13 +128,12 @@ public partial class Expedition
     /// <summary>One unbroken shot: up to the lip, the stars let go, the tunnel, and out.</summary>
     async Task Pass(bool home)
     {
-        const float T = SpaceView.CrossSeconds; H.LookAhead(0.6f, 0.0f); Space.Cross = 0; Space.SetMode(SpaceView.Mode.Crossing); Sfx.I.Play("jump_rise", 0, 1, "Ship"); AudioStreamPlayer? tunnel = null; int step = 0;
+        const float T = SpaceView.CrossSeconds; H.LookAhead(0.6f, 0.0f); Space.Cross = 0; Space.SetMode(SpaceView.Mode.Crossing); var jump = Sfx.I.Row(0, "Ship", "jump_rise", "jump_go", "jump_tunnel"); int step = 0;      // 9 s to the lip, 2 s of stretch, then the tunnel: one row, exact to the sample
         await Over(T, k =>
         {
             float s = k * T; Space.Cross = k;
-            if (step == 0 && s >= SpaceView.LipAt) { step = 1; Sfx.I.Play("jump_go", 0, 1, "Ship"); Hum(false); }
-            if (step == 1 && s >= SpaceView.GoAt) { step = 2; tunnel = Sfx.I.Play("jump_tunnel", 0, 1, "Ship"); }
-            if (step == 2 && s >= SpaceView.OutAt) { step = 3; Sfx.I.Fade(tunnel, 0.05f); Sfx.I.Play("jump_stop", 0, 1, "Ship"); }
+            if (step == 0 && s >= SpaceView.LipAt) { step = 2; Hum(false); }
+            if (step == 2 && s >= SpaceView.OutAt) { step = 3; Sfx.I.Fade(jump, 0.05f); Sfx.I.Play("jump_stop", 0, 1, "Ship"); }
             if (step == 3 && s >= SpaceView.NewDawn) { step = 4; Sfx.I.Play("jump_arrive", 0, 1, "Ship"); }
             float q = s - SpaceView.GoAt, pull = Mathf.Clamp((s - SpaceView.LipAt) / 2f, 0, 1), after = s - SpaceView.OutAt;
             Fly.Jolt = s < SpaceView.LipAt ? 0.0010f * s / 9 : q < 0 ? 0.0010f + 0.0018f * pull : after < 0 ? 0.0034f * Mathf.Exp(-q * 1.1f) + 0.0004f + 0.0017f * Mathf.Clamp((q - 4) / 12, 0, 1) : 0.0040f * Mathf.Exp(-after * 3.4f);

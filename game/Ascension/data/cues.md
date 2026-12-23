@@ -212,7 +212,7 @@ Bus `Ui`.
 | `ui_scan_loop` | 1 | 37.03 | stereo | yes | -7 | -25 | Holding on to something faint: a warm open fifth that breathes unevenly and a few dry ticks. No air in it, and nothing that comes round. |
 | `ui_scan_done` | 1 | 2.19 | stereo |  | -4 | -19 | The scan resolves. |
 | `ui_launch_ready` | 1 | 6.49 | stereo |  | -2 | -18 | Everything is waiting for one switch: three steps up, then a held breath of low brass and glass. |
-| `ui_deny` | 1 | 0.54 | mono |  | -10 | -17 | Not now, or not for you. A dead relay and a low note with no answer. Mira's shelf. |
+| `ui_deny` | 1 | 0.54 | mono |  | -10 | -17 | Not now, or not for you. A dead relay and a low note with no answer. The closed shelf. |
 
 ## Survey
 

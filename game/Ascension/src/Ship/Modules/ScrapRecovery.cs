@@ -14,7 +14,7 @@ public partial class ScrapRecovery : ArkModule
     public float Speed { get; set; } = 1f;
 
     sealed class Piece { public Node3D Node = null!; public Vector3 Home; public Basis Turn; public float S; public bool Biting; }
-    readonly List<Piece> _p = new(); Node3D? _belt, _a, _b, _press; Vector3 _beltHome, _pressHome; float _pitch = 0.135f, _z0 = 1.3f, _span = 7.5f, _run, _spin, _load, _t, _next, _cycle, _pressAt, _dent; GpuParticles3D? _sparks, _dust; OmniLight3D? _flash; readonly RandomNumberGenerator _r = new() { Seed = 77 }; Node3D? _cube, _needle; Basis _needleHome; float _bar = 0.3f; bool _thud; readonly QuietLook _look = new();
+    readonly List<Piece> _p = new(); Node3D? _belt, _a, _b, _press; Vector3 _beltHome, _pressHome; float _pitch = 0.135f, _z0 = 1.3f, _span = 7.5f, _run, _spin, _load, _t, _next, _say, _cycle, _pressAt, _dent; GpuParticles3D? _sparks, _dust; OmniLight3D? _flash; readonly RandomNumberGenerator _r = new() { Seed = 77 }; Node3D? _cube, _needle; Basis _needleHome; float _bar = 0.3f; bool _thud; readonly QuietLook _look = new();
 
     protected override void Built()
     {
@@ -41,7 +41,7 @@ public partial class ScrapRecovery : ArkModule
             p.Node.Position = new Vector3(p.Home.X, p.Home.Y + lift, _z0 + p.S) + shake; p.Node.Basis = new Basis(Vector3.Right, -0.75f * k * k) * p.Turn * Basis.FromScale(new Vector3(1, 1, Mathf.Lerp(1, 0.55f, k * k))); p.Node.Visible = p.S > 0.02f && k < 0.985f;
         }
         bool seen = Near && IsVisibleInTree();
-        if (_load > 0.05f && (_next -= d) <= 0) { _next = _r.RandfRange(0.10f, 0.55f); if (seen) { if (_sparks != null) { _sparks.Position = (Mark("fx_bite")?.At.Origin ?? default) + new Vector3(_r.RandfRange(-0.7f, 0.7f), 0, 0); _sparks.Restart(); Sfx.I.At(_r.Randf() < 0.5f ? "clamp" : "spark", _sparks, -12, _r.RandfRange(0.5f, 0.8f), 11); } _dent = 2.2f; } }
+        if (_load > 0.05f && (_next -= d) <= 0) { _next = _r.RandfRange(0.10f, 0.55f); if (seen) { if (_sparks != null) { _sparks.Position = (Mark("fx_bite")?.At.Origin ?? default) + new Vector3(_r.RandfRange(-0.7f, 0.7f), 0, 0); _sparks.Restart(); if (_t > _say) { _say = _t + _r.RandfRange(2.2f, 7.5f); Sfx.I.At(_r.Randf() < 0.45f ? "clamp" : "spark", _sparks, _r.RandfRange(-21, -15), _r.RandfRange(0.5f, 0.8f), 11); } } _dent = 2.2f; } }
         _dent = Mathf.MoveToward(_dent, 0, d * 9); if (_flash != null) _flash.LightEnergy = _dent; if (_dust != null) _dust.AmountRatio = 0.15f + 0.85f * _load;
         Squeeze(d, seen);
     }

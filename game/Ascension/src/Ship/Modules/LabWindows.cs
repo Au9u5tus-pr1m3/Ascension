@@ -127,6 +127,8 @@ public partial class LabWindows : ArkModule
 
     public override void _Process(double delta)
     {
+        // Until the survey begins the table sleeps: nobody on board has seen yet what lies behind the gate. Afterwards it keeps the world they were at.
+        if (SurveyTable.I == null && Ark.I != null) { bool seen = Game.I.Stage >= Ascension.Core.Stage.Survey; Table.Globe.Whole = seen ? 1 : 0; Table.Awake = seen ? 1 : 0.12f; }
         float d = (float)delta; _t += d; Inside = Noah.I is { } n && IsInstanceValid(n) && n.IsInsideTree() && ToLocal(n.GlobalPosition) is { X: > -9.7f and < 2.2f, Y: > -1 and < 4, Z: > 0 and < 16 }; Sky();
         // the light of the room
         _hush = Mathf.Lerp(_hush, Hush, 1 - Mathf.Exp(-d * 1.8f)); _night = Mathf.Lerp(_night, Night, 1 - Mathf.Exp(-d * 3.2f)); foreach (var (l, e, keep) in _mood) l.LightEnergy = e * Mathf.Lerp(1, keep, _hush) * (1 - _night); PortSide.Level(Part("glow_halo"), Mathf.Lerp(0.42f, 0.10f, _hush));

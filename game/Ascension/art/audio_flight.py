@@ -19,10 +19,10 @@ def _engine(n, r, circ=True):
     y = _roar(n, r, circ, [(18, -10), (30, -1), (44, 0), (78, -3), (130, -10), (260, -24), (900, -48)], [(60, -14), (110, -2), (190, 0), (380, -4), (800, -11), (1800, -21), (5000, -38)], .42, .30, ((36.7, [-3, 0, -4, -6, -7, -10, -12, -15, -17, -20], .50), (55, [0, -5, -8, -12, -15], .28), (293.7, [0, -8, -15], .035)))
     ck = dust(n, 26, r, circ, 1.); h = conv(pulse(.0016), bank(*plate(3, 2, .02, r, 1800, (9, .012)), .7)); y += .16 * unit((cconv if circ else lambda a, b: conv(a, b)[:n])(ck, h)); return weight(sat(y * .42, 1.3), 80, 2.8, .7, circ)
 @cue("engine_loop", "flight", -18, 2, True, note="Main engines at burn, felt through the hull. The loop engine_ignite ends in.", q=.6)
-def engine_loop(c): r = rng("engine", 1); n = loopn(24); y = _engine(n, r); return tone(y + dbg(-9) * cconv(y.mean(0), space("deep", 2)), HULLF, .6, circ=True)
+def engine_loop(c): r = rng("engine", 1); n = loopn(76); y = _engine(n, r); return tone(y + dbg(-9) * cconv(y.mean(0), space("deep", 2)), HULLF, .6, circ=True)
 @cue("brake_loop", "flight", -17.5, 2, True, note="Forward jets tearing past the glass. Rougher and brighter than the main engines.", q=.6)
 def brake_loop(c):
-    r = rng("brake", 1); n = loopn(24); y = _roar(n, r, True, [(20, -10), (34, -2), (52, 0), (90, -2), (160, -8), (320, -22), (900, -46)], [(80, -12), (150, -2), (290, 0), (620, -3), (1300, -8), (2600, -15), (5000, -23), (10000, -36)], .60, .42, ((49, [-4, 0, -5, -5, -8, -10, -14, -17], .30), (196, [0, -6, -12], .05)))
+    r = rng("brake", 1); n = loopn(70); y = _roar(n, r, True, [(20, -10), (34, -2), (52, 0), (90, -2), (160, -8), (320, -22), (900, -46)], [(80, -12), (150, -2), (290, 0), (620, -3), (1300, -8), (2600, -15), (5000, -23), (10000, -36)], .60, .42, ((49, [-4, 0, -5, -5, -8, -10, -14, -17], .30), (196, [0, -6, -12], .05)))
     t = tt(n); jet = cnoise(n, [(200, -14), (520, 0), (1100, -2), (2400, -8), (5200, -17), (12000, -36)], r, 2) * (1 + .7 * wander(n, 7, 31, r, 2)) ** 1.5; y += .40 * unit(jet); y = weight(sat(y * .42, 1.4), 90, 2.6, .45, True); g = bank(*join((np.array([188., 412, 655, 1040, 1490]), .25, np.array([1, .8, .5, .3, .2]))), .6); y += .10 * np.stack([unit(cconv(y[i], g)) for i in range(2)]) * rms(y)
     return tone(y + dbg(-10) * cconv(y.mean(0), space("glass", 2)), [(28, -6), (45, 0), (80, 0), (150, -1), (300, -3), (600, -6), (1200, -10), (2400, -16), (4500, -24), (9000, -36), (16000, -52)], .6, circ=True)
 

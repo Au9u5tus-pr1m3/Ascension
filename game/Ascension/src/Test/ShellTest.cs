@@ -4,7 +4,7 @@ namespace Ascension;
 
 /// <summary>
 /// Checks the shell of the ship on the real scene, doors and all. -- --scene scenes/test_shell.tscn --stage Cruise --views shell --shell walk|leaks|doors|routes|cost, or several with +
-///   walk   Noah hurries through ten doors and back (--rounds 1: one way, --pace walk: no hurry): every frame is timed, and every door must be open before he gets there
+///   walk   Noah hurries through ten doors and back (--rounds 1: one way, --pace walk: no hurry, --way hangar: from the bridge to the hangar): every frame is timed, and every door must be open before he gets there
 ///   leaks  flat magenta outside: a small camera stands every metre along every path, looks all round, and counts what is not seen through a window
 ///   doors  the same, standing in every doorway while the door is open
 ///   cost   what a frame costs the card in the eight dearest places of the first build, to set beside the numbers it had then
@@ -53,11 +53,17 @@ public partial class ShellTest : Node3D
 
     // ------------------------------------------------ walking through ten doors
     static double Pipes() => new[] { Performance.Monitor.PipelineCompilationsCanvas, Performance.Monitor.PipelineCompilationsMesh, Performance.Monitor.PipelineCompilationsSurface, Performance.Monitor.PipelineCompilationsDraw, Performance.Monitor.PipelineCompilationsSpecialization }.Sum(m => Performance.GetMonitor(m));
-    static readonly string[] Way = { "J1", "mind_archive", "fibre_arch", "J2", "gyroscope", "switchgear", "magnetic_spine", "J3", "bridge_p3", "P3", "grove" };
+    static readonly Dictionary<string, string[]> Ways = new()
+    {
+        ["grove"] = ["J1", "mind_archive", "fibre_arch", "J2", "gyroscope", "switchgear", "magnetic_spine", "J3", "bridge_p3", "P3", "grove"],
+        ["hangar"] = ["glass_bridge", "approach", "J1", "bridge_s1", "S1", "fabrication", "scrap_recovery", "S2", "crawler_bay", "hangar"],
+        ["cabin"] = ["J1", "bridge_p1", "P1", "cabin_passage", "airlock", "lab_windows", "P2", "seed_vault", "grove"],
+        ["stern"] = ["J3", "fuel_tanks", "S3", "heat_exchange", "hangar", "crawler_bay", "S2", "core_s2", "J2", "core_p2", "P2", "lab_windows"],
+    };
     static List<Vector3> Along(string key, Vector3 from)
     {
         var s = Ark.Map.First(x => x.Key == key); var xf = Ark.I!.Places[key].GlobalTransform; var l = new List<Vector3>();
-        if (Ark.I.Places[key].Mark("path") is { } p && p.Props.TryGetValue("pts", out var pts)) foreach (var q in pts.EnumerateArray()) l.Add(xf * new Vector3((float)q[0].GetDouble(), 0, (float)q[1].GetDouble())); else if (s.Id == "node") l.Add(s.At); else { l.Add(xf * Vector3.Zero); l.Add(xf * new Vector3(0, 0, s.Length)); }
+        if (key == "glass_bridge") l.AddRange([s.At + new Vector3(1.2f, 0, -7), s.At + new Vector3(0.9f, 0, -3), s.At + new Vector3(0, 0, -0.6f)]); else if (Ark.I.Places[key].Mark("path") is { } p && p.Props.TryGetValue("pts", out var pts)) foreach (var q in pts.EnumerateArray()) l.Add(xf * new Vector3((float)q[0].GetDouble(), 0, (float)q[1].GetDouble())); else if (s.Id == "node") l.Add(s.At); else { l.Add(xf * Vector3.Zero); l.Add(xf * new Vector3(0, 0, s.Length)); }
         if (l.Count > 1 && l[^1].DistanceTo(from) < l[0].DistanceTo(from)) l.Reverse(); return l;
     }
     /// <summary>One door dim, leading the way, shut by the story and half open; then every line of res://views.txt: "x,y,z,pitch,yaw,fov name", in the ship's own space.</summary>
@@ -89,15 +95,15 @@ public partial class ShellTest : Node3D
     static string Heap(double ms) { if (ms < 1) return ""; var i = GC.GetGCMemoryInfo(GCKind.Any); return $" (generation {i.Generation}{(i.Concurrent ? ", side by side" : "")}: heap {i.HeapSizeBytes / 1e6:0} MB, {i.PromotedBytes / 1e6:0.0} MB kept, {i.PinnedObjectsCount} pinned, {i.FinalizationPendingCount} to finish, pauses {string.Join(" + ", i.PauseDurations.ToArray().Select(p => $"{p.TotalMilliseconds:0.0}"))} ms)"; }
     async Task Walk()
     {
-        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled); var n = Noah.I; var way = Way.ToList();
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled); var n = Noah.I; var way = Ways[Shot.I.Arg("way", "grove")].ToList();
         for (int round = 0; round < int.Parse(Shot.I.Arg("rounds", "2")); round++)
         {
-            bool hurry = Shot.I.Arg("pace") != "walk"; if (round == 1) way.Reverse(); var start = Ark.Map.First(x => x.Key == way[0]).At + new Vector3(0, 0.02f, 0); if (round == 0) { n.Place(start, 180); await Wait(2.5); }
+            bool hurry = Shot.I.Arg("pace") != "walk"; if (round == 1) way.Reverse(); var start = (way[0] == "glass_bridge" ? Along(way[0], Vector3.Zero)[^1] : Ark.Map.First(x => x.Key == way[0]).At) + new Vector3(0, 0.02f, 0); if (round == 0) { n.Place(start, 180); await Wait(2.5); }
             var pts = new List<Vector3>(); var at = n.GlobalPosition; foreach (var k in way) { var seg = Along(k, at); if (k == way[^1]) seg = seg.Take(Math.Max(1, seg.Count / 6)).ToList(); if (round == 1 && k == way[0]) { int near = 0; for (int i = 1; i < seg.Count; i++) if (seg[i].DistanceTo(at) < seg[near].DistanceTo(at)) near = i; seg = seg.Skip(near + 1).ToList(); } pts.AddRange(seg); if (pts.Count > 0) at = pts[^1]; }
             var gates = way.Skip(1).Select((k, i) => Ark.I!.Gate(way[i], k)).OfType<Door>().ToList(); var worst = new Dictionary<Door, double>(); var open = new Dictionary<Door, float>(); var all = new List<double>(); var slows = new List<(double, string)>(); var vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(vp, true); double pipe0 = Pipes(); var had = new List<string>(); double slow = 0; string slowAt = ""; float stood = 0, since = 0; var last = n.GlobalPosition; ulong t0 = Time.GetTicksUsec(), begun = t0; int i0 = 0; var side = gates.ToDictionary(g => g, g => Mathf.Sign(g.ToLocal(n.GlobalPosition).Z));
             n.CanMove = true; n.DriveHurry = hurry; foreach (var g in gates) worst[g] = 0;
             // where a long frame goes: scripts (from the first _Process to the drawing), drawing, and the rest (physics, input, the wait for the card), and the pauses of the garbage collector
-            ulong tp = t0, td = t0, te = t0, tq = t0; void P0() { tq = tp; tp = Time.GetTicksUsec(); } void P1() => td = Time.GetTicksUsec(); void P2() => te = Time.GetTicksUsec(); GetTree().ProcessFrame += P0; RenderingServer.FramePreDraw += P1; RenderingServer.FramePostDraw += P2; double gc = GC.GetTotalPauseDuration().TotalMilliseconds, gcAll = gc, gcMost = 0; int g2 = GC.CollectionCount(2), gcs = GC.CollectionCount(0); long eaten = GC.GetTotalAllocatedBytes(); double finish = 0;
+            ulong tp = t0, td = t0, te = t0, tq = t0; void P0() { tq = tp; tp = Time.GetTicksUsec(); } void P1() => td = Time.GetTicksUsec(); void P2() => te = Time.GetTicksUsec(); GetTree().ProcessFrame += P0; RenderingServer.FramePreDraw += P1; RenderingServer.FramePostDraw += P2; var litter = Shot.I.Arg("litter") != "" ? new Litter() : null; double gc = GC.GetTotalPauseDuration().TotalMilliseconds, gcAll = gc, gcMost = 0; int g2 = GC.CollectionCount(2), gcs = GC.CollectionCount(0); long eaten = GC.GetTotalAllocatedBytes(); double finish = 0;
             while (i0 < pts.Count)
             {
                 await Frame(); ulong t = Time.GetTicksUsec(); double ms = (t - t0) / 1000.0; t0 = t; all.Add(ms); var pipes = Pipes(); if (ms > 20) slows.Add((ms, $"{ms,6:0.0} ms in {Ark.I!.Here} at {n.GlobalPosition:0.0}: engine set-up {RenderingServer.GetFrameSetupTimeCpu():0.0}, drawing cpu {RenderingServer.ViewportGetMeasuredRenderTimeCpu(vp):0.0}, card {RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp):0.0}, revealing {Ark.I.Took:0.0}, pipelines made {pipes - pipe0}, scripts {(td - (double)tq) / 1000:0.0}, drawing {(te - (double)td) / 1000:0.0}, physics and waiting {(tp - (double)te) / 1000:0.0}, collector {GC.GetTotalPauseDuration().TotalMilliseconds - gc:0.0}{Heap(GC.GetTotalPauseDuration().TotalMilliseconds - gc)}, just drawn: {string.Join(' ', Ark.I.Drawn.Except(had))}")); { double q = GC.GetTotalPauseDuration().TotalMilliseconds - gc; if (q > 0.5) { gcMost = Math.Max(gcMost, q); finish = Math.Max(finish, GC.GetGCMemoryInfo(GCKind.Any).FinalizationPendingCount); } gc += q; } g2 = GC.CollectionCount(2); pipe0 = pipes; had = Ark.I!.Drawn.ToList(); if (ms > slow) { slow = ms; slowAt = $"{Ark.I!.Here} at {n.GlobalPosition:0.0}"; }
@@ -108,8 +114,21 @@ public partial class ShellTest : Node3D
             GetTree().ProcessFrame -= P0; RenderingServer.FramePreDraw -= P1; RenderingServer.FramePostDraw -= P2; n.Drive = null; n.DriveHurry = false; all.Sort(); double sum = all.Sum();
             Say_($"{(hurry ? "hurrying" : "walking")} {way[0]} to {way[^1]}: {(Time.GetTicksUsec() - begun) / 1e6:0} s, {all.Count} frames, {all.Count / (sum / 1000):0} a second, middle {all[all.Count / 2]:0.0} ms, slowest in a hundred {all[(int)(all.Count * 0.99)]:0.0} ms, longest {slow:0.0} ms in {slowAt}, stood still {stood:0.0} s");
             Say_($"   garbage: {(GC.GetTotalAllocatedBytes() - eaten) / 1e6 / (sum / 1000):0.0} MB a second, collected {GC.CollectionCount(0) - gcs} times, {gc - gcAll:0} ms in all, longest pause {gcMost:0.0} ms, at most {finish:0} things to finish at once");
+            if (litter != null) { litter.Dispose(); Say_($"   what it was, in KB a hundred frames: " + string.Join(", ", litter.Of.OrderByDescending(x => x.Value).Take(24).Select(x => $"{x.Key.Replace("System.", "")} {x.Value / 1024.0 / all.Count * 100:0}"))); }
             foreach (var (_, w) in slows.OrderByDescending(x => x.Item1).Take(14)) Say_("   " + w);
             foreach (var g in gates) Say_($"   door {g.Way.A} | {g.Way.B}: longest frame near it {worst[g]:0.0} ms, open {open.GetValueOrDefault(g, -1):0.00} as he went through{(open.GetValueOrDefault(g, -1) < 0.98f ? "   PROBLEM" : "")}");
+        }
+    }
+
+    /// <summary>"--litter 1": which kinds of things the scripts make and throw away. The runtime tells at every hundred kilobytes what it was just making, so this is a sample.</summary>
+    sealed class Litter : System.Diagnostics.Tracing.EventListener
+    {
+        public readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> Of = new();
+        protected override void OnEventSourceCreated(System.Diagnostics.Tracing.EventSource s) { if (s.Name == "Microsoft-Windows-DotNETRuntime") EnableEvents(s, System.Diagnostics.Tracing.EventLevel.Verbose, (System.Diagnostics.Tracing.EventKeywords)1); }
+        protected override void OnEventWritten(System.Diagnostics.Tracing.EventWrittenEventArgs e)
+        {
+            if (e.EventName?.StartsWith("GCAllocationTick") != true || e.PayloadNames is not { } n || e.Payload is not { } p) return; int t = n.IndexOf("TypeName"), a = n.IndexOf("AllocationAmount64"); if (t < 0 || a < 0) return;
+            long size = Convert.ToInt64(p[a]); Of.AddOrUpdate(p[t]?.ToString() ?? "?", size, (_, was) => was + size);
         }
     }
 

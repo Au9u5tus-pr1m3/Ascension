@@ -38,11 +38,11 @@ def _leaf(r, d, dens=1.):
 @cue("leaf", "grove", -26, takes=3, win=.2, db=-4, note="A leaf brushed in passing.")
 def leaf(c): r = rng(c["name"]); return tone(inroom(_leaf(r, r.uniform(.7, 1.3)), "hall", -19, tail=.6), [(200, -22), (450, -10), (900, -3), (1800, 0), (3200, -1), (6000, -6), (11000, -14), (17000, -27)], .5)
 def _water(c, rate, lo, hi, flow, room, wet, drip):
-    r = rng(c["name"]); n = loopn(18); t = tt(n); sw = 1 + .35 * wander(n, .15, 1.6, r); y = .9 * unit(bubbles(n, rate, r, lo, hi, True, .14)) * sw + .55 * unit(bubbles(n, rate * .22, r, lo * .5, lo * 1.5, True, .10)); y += flow * unit(cnoise(n, [(150, -18), (420, -4), (900, 0), (1900, -4), (3800, -10), (8000, -21)], r) * (1 + .35 * wander(n, 2, 14, r)) * sw)
+    r = rng(c["name"]); n = loopn(68 if c["name"] == "water_1" else 75); t = tt(n); sw = 1 + .35 * wander(n, .15, 1.6, r); y = .9 * unit(bubbles(n, rate, r, lo, hi, True, .14)) * sw + .55 * unit(bubbles(n, rate * .22, r, lo * .5, lo * 1.5, True, .10)); y += flow * unit(cnoise(n, [(150, -18), (420, -4), (900, 0), (1900, -4), (3800, -10), (8000, -21)], r) * (1 + .35 * wander(n, 2, 14, r)) * sw)
     for a in r.uniform(0, n / SR, drip):
         m = ns(.12); q = tt(m); f = r.uniform(620, 1500); addc(y, np.sin(TAU * f * (q + 3.2 * q * q)) * np.exp(-q * 48) * np.minimum(q * 1200, 1), a, r.uniform(1.2, 3.2)); addc(y, top(conv(pulse(.0003), bank(r.uniform(1800, 5200, 8), .006, r.standard_normal(8), .02))), a - .004, .5)
     return tone(inroomc(y, room, wet, 1), [(90, -20), (200, -8), (420, -2), (850, 0), (1700, -2), (3200, -7), (6000, -14), (11000, -24), (17000, -38)], .5, circ=True)
 @cue("water_1", "grove", -28, loop=True, note="Loop. A thread of water over stone.")
-def water_1(c): return _water(c, 95, 480, 3000, .16, "hall", -12, 13)
+def water_1(c): return _water(c, 95, 480, 3000, .16, "hall", -12, 48)
 @cue("water_2", "grove", -27, loop=True, note="Loop. A fuller run, lower and rounder.")
-def water_2(c): return _water(c, 190, 260, 1900, .34, "hall", -13, 5)
+def water_2(c): return _water(c, 190, 260, 1900, .34, "hall", -13, 21)
