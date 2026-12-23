@@ -13,7 +13,7 @@ public partial class PerfTour : Node
     static readonly string[] Tries = { "all", "-lampsh", "-allsh", "-volfog", "-ssr", "-ssil", "-ssao", "-glow", "-crawl", "-body", "-spots", "q2", "q1", "atl4k", "x0.77", "x1.0" };
     public override async void _Ready()
     {
-        ProcessMode = ProcessModeEnum.Always; await Drive.Wait(this, 3); var from = ProjectSettings.GlobalizePath("user://snap_Cruise.json"); if (File.Exists(from)) File.Copy(from, ProjectSettings.GlobalizePath("user://save.json"), true); Director.I.Continue();
+        ProcessMode = ProcessModeEnum.Always; await Drive.Wait(this, 3); await Drive.Until(this, () => GetTree().CurrentScene is TitleScene && !Director.I.Busy, 60, "the title"); await Drive.Wait(this, 1); var from = ProjectSettings.GlobalizePath("user://snap_Cruise.json"); if (File.Exists(from)) File.Copy(from, ProjectSettings.GlobalizePath("user://save.json"), true); Director.I.Continue();
         await Drive.Until(this, () => ArkScene.I != null && Ark.I is { Here: not "" } && !Director.I.Busy, 40, "the ship"); await Drive.Wait(this, 4); Say.I.Clear(); Hud.I.Clean = true; Noah.I.CanUse = false; _e = ArkScene.I!.GetChildren().OfType<WorldEnvironment>().First().Environment; _vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(_vp, true); DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         _b.AppendLine($"{RenderingServer.GetVideoAdapterName()} at {GetWindow().Size}, scale {GetViewport().Scaling3DScale:0.00}, screen {DisplayServer.ScreenGetSize()} {DisplayServer.ScreenGetRefreshRate():0} Hz"); var all = new List<(double ms, Vector3 at, float yaw, string name)>();
         if (Shot.I.Arg("perf") == "2") foreach (var (k, q, yaw) in new[] { ("seed_vault", 0.94f, 0f), ("heat_exchange", 0.94f, 0f), ("gyroscope", 0.06f, 180f), ("J2", 0f, -90f), ("fibre_arch", 0.5f, 180f), ("glass_bridge", 0f, 0f), ("crawler_bay", 0.06f, 180f), ("grove", 0.5f, 0f) }) { var sl = Ark.Map.First(x => x.Key == k); all.Add((100 - all.Count, k == "glass_bridge" ? sl.At + new Vector3(0.9f, 0.02f, -1.5f) : sl.Id == "node" ? sl.At + new Vector3(0, 0.02f, 0) : Along(Ark.I!.Places[k], sl, q), yaw, k)); }
@@ -32,7 +32,7 @@ public partial class PerfTour : Node
         }
         Drive.Finish(this, "PERF DONE\n" + _b);
     }
-    void Save() { var d = ProjectSettings.GlobalizePath("res://captures"); try { File.WriteAllText(d + "/perf.log", _b.ToString()); } catch { } }
+    void Save() { var d = Shot.I.Arg("out") is { Length: > 0 } o ? o : ProjectSettings.GlobalizePath("res://captures"); try { File.WriteAllText(d + "/perf.log", _b.ToString()); } catch { } }
     static Vector3 Along(ArkModule m, Ark.Slot s, float q)
     {
         if (m.Mark("path") is { } p && p.Props.TryGetValue("pts", out var pts)) { var l = pts.EnumerateArray().Select(a => new Vector3((float)a[0].GetDouble(), 0.02f, (float)a[1].GetDouble())).ToList(); float z = q * s.Length; for (int i = 1; i < l.Count; i++) if (l[i].Z >= z) return m.GlobalTransform * l[i - 1].Lerp(l[i], (z - l[i - 1].Z) / Mathf.Max(0.01f, l[i].Z - l[i - 1].Z)); return m.GlobalTransform * l[^1]; }

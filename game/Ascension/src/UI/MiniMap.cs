@@ -62,6 +62,7 @@ public sealed partial class MapDisc : Control
                     case "cabin": Box(new Vector2(s.At.X - 6.6f, s.At.Z + 7), 4.7f + grow, 5.2f + grow, 0, c); break;
                     case "waking_pod": Box(new Vector2(s.At.X, s.At.Z - 3), 2.2f + grow, 2.4f + grow, 0, c); break;
                     case "grove": Path(l, (1.5f + grow * 2) * px, c); if (ark.Here == "grove" || Game.I.Stage >= Stage.Home) DrawCircle(D.P(new Vector2(s.At.X, s.At.Z + 14)), (9 + grow) * px, c with { A = c.A * 0.5f }, true, -1, true); break;
+                    case "lab_windows": { var t = s.At + new Basis(Vector3.Up, Mathf.DegToRad(s.Yaw)) * new Vector3(-4.3f, 0, 7.9f); Path(l, (1.5f + grow * 2) * px, c); DrawCircle(D.P(new Vector2(t.X, t.Z)), (4.1f + grow) * px, c, true, -1, true); break; }      // the round room with the table
                     case "gallery": Path(l, (4.6f + grow * 2) * px, c); break;
                     default: Path(l, (1.5f + grow * 2) * px, c); break;
                 }

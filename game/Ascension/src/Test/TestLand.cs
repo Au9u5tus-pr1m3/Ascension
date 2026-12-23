@@ -74,12 +74,14 @@ public partial class LandShots : Node
 /// </summary>
 public partial class LandTrip : Node
 {
+    /// <summary>True when the ship is there already (the finished game has no test scenes: --scene scenes/ark.tscn --trip 1).</summary>
+    public bool Aboard;
     static void Log(string s) => Shot.I.Log("[trip] " + s); SignalAwaiter Frame() => ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     async Task<bool> Until(Func<bool> f, double most, string what) { double t = 0; while (!f()) { await Frame(); t += GetProcessDeltaTime(); if (t > most) { Log($"PROBLEM waited {most:0} s for {what}, at {Ark.I?.Here}, stage {Game.I.Stage}"); return false; } } return true; }
     async Task Wait(double s) { while (s > 0) { await Frame(); s -= GetProcessDeltaTime(); } }
     public override async void _Ready()
     {
-        ProcessMode = ProcessModeEnum.Always; GetTree().ChangeSceneToFile("res://scenes/ark.tscn"); try { await Go(); } catch (Exception e) { Log("PROBLEM " + e); } Shot.I.Log("TOUR DONE"); Shot.I.SaveLog("res://captures/land.log"); GetTree().Quit();
+        ProcessMode = ProcessModeEnum.Always; if (!Aboard) GetTree().ChangeSceneToFile("res://scenes/ark.tscn"); try { await Go(); } catch (Exception e) { Log("PROBLEM " + e); } Shot.I.Log("TOUR DONE"); Shot.I.SaveLog("res://captures/land.log"); if (Aboard) Shot.I.SaveLog("res://captures/play.png"); GetTree().Quit();
     }
     static long Video => (long)(RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576);
     async Task Go()

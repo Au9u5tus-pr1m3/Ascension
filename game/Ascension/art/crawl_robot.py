@@ -18,10 +18,10 @@ def frame(up, fwd):
     up = unit(up); f = unit(fwd - up * (fwd * up).sum(-1, keepdims=True)); return np.stack([np.cross(f, up), up, -f], -1)
 def ik(R, p, foot):
     """R (..., 3, 3) and p (..., 3) of the body, foot centres (..., 6, 3). Gives the joints (..., 6, 4, 3): hip, thigh top, knee, foot, and how far each foot is out of reach."""
-    q = np.einsum('...ji,...kj->...ki', R, foot - p[..., None, :]) - HIP; x, z, y = (q * SIDE).sum(-1), (q * OUT).sum(-1), q[..., 1]; yaw = np.clip(np.arctan2(-x, z), -1.05, 1.05); r = np.maximum(.03, np.hypot(x, z) - COXA); d0 = np.hypot(r, y); d = np.clip(d0, TIBIA - FEMUR + .012, FEMUR + TIBIA - .003)
+    q = np.einsum('...ji,...kj->...ki', R, foot - p[..., None, :]) - HIP; x, z, y = (q * SIDE).sum(-1), (q * OUT).sum(-1), q[..., 1]; yaw = np.clip(np.arctan2(-x, z), -1.05, 1.05); r = np.maximum(-.045, np.hypot(x, z) - COXA); d0 = np.hypot(r, y); d = np.clip(d0, TIBIA - FEMUR + .012, FEMUR + TIBIA - .003)
     a = np.arctan2(y, r) + np.arccos(np.clip((FEMUR ** 2 + d * d - TIBIA ** 2) / (2 * FEMUR * d), -1, 1)); c = np.arccos(np.clip((FEMUR ** 2 + TIBIA ** 2 - d * d) / (2 * FEMUR * TIBIA), -1, 1)) - np.pi
     o = OUT * np.cos(yaw)[..., None] - SIDE * np.sin(yaw)[..., None]; Y = np.array([0, 1., 0]); h = np.broadcast_to(HIP, o.shape); t = h + o * COXA; k = t + o * (FEMUR * np.cos(a))[..., None] + Y * (FEMUR * np.sin(a))[..., None]; f = k + o * (TIBIA * np.cos(a + c))[..., None] + Y * (TIBIA * np.sin(a + c))[..., None]
-    J = np.stack([h, t, k, f], -2); miss = np.maximum(np.abs(d0 - d), np.abs(np.arctan2(-x, z) - yaw) * np.hypot(x, z)); return np.einsum('...ij,...klj->...kli', R, J) + p[..., None, None, :], miss
+    J = np.stack([h, t, k, f], -2); miss = np.maximum(np.maximum(np.abs(d0 - d), np.abs(np.arctan2(-x, z) - yaw) * np.hypot(x, z)), r - (np.hypot(x, z) - COXA)); return np.einsum('...ij,...klj->...kli', R, J) + p[..., None, None, :], miss
 def shell_bars(R, p): A = np.einsum('...ij,kj->...ki', R, SA) + p[..., None, :]; B = np.einsum('...ij,kj->...ki', R, SB) + p[..., None, :]; return A, B, SR
 def leg_bars(J):
     """Three bars a leg: hip, thigh, shin down to just above the ankle. The ankle is a bar of its own, so that the foot may touch what it stands on."""

@@ -361,7 +361,7 @@ public partial class Crawler : Node3D
         var g = GlobalTransform * _body.Transform; var inv = g.AffineInverse(); float shin = _net ? Tibia - 0.014f : Tibia;       // measured ways give the middle of the round foot, tracks the spot under it
         foreach (var l in _legs)
         {
-            var q = l.Turn.Transposed() * (inv * l.At - l.Hip); float yaw = Mathf.Clamp(Mathf.Atan2(-q.X, -q.Z), -1.05f, 1.05f), r = Mathf.Max(0.03f, new Vector2(q.X, q.Z).Length() - Coxa), y = q.Y, d = Mathf.Clamp(Mathf.Sqrt(r * r + y * y), shin - Femur + 0.012f, Femur + shin - 0.003f);
+            var q = l.Turn.Transposed() * (inv * l.At - l.Hip); float yaw = Mathf.Clamp(Mathf.Atan2(-q.X, -q.Z), -1.05f, 1.05f), r = Mathf.Max(-0.045f, new Vector2(q.X, q.Z).Length() - Coxa), y = q.Y, d = Mathf.Clamp(Mathf.Sqrt(r * r + y * y), shin - Femur + 0.012f, Femur + shin - 0.003f);
             float a = Mathf.Atan2(y, r) + Bend(Femur, d, shin), c = -(Mathf.Pi - Bend(Femur, shin, d));
             l.A.Transform = new Transform3D(l.Turn * new Basis(Vector3.Up, yaw), l.Hip); l.B.Transform = new Transform3D(new Basis(Vector3.Right, a), new Vector3(0, 0, -Coxa)); l.C.Transform = new Transform3D(new Basis(Vector3.Right, c), new Vector3(0, 0, -Femur));
         }

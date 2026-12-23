@@ -22,7 +22,7 @@ public partial class ArkScene : Node3D
         AddChild(new Outside { Name = "Outside" }); AddChild(new Exterior { Name = "Exterior" }); AddChild(new SideJets { Name = "SideJets" }); AddChild(new Fleet { Name = "Fleet" }); AddChild(new JumpGlow { Name = "JumpGlow" }); AddChild(new MiniMap { Name = "MiniMap" }); AddChild(new ShipMap { Name = "Map" }); AddChild(new PauseMenu { Name = "Pause" }); AddChild(new Sleeper { Name = "Sleeper" }); AddChild(new Jobs { Name = "Jobs" });
         if (Shot.I.Arg("nocrawl") == "") { Shot.Doing = "crawlers"; AddChild(new CrawlerLife { Name = "Crawlers" }); } Shot.Doing = "the ship is up";
         Ark.Entered += p => Bed(p); if (Shot.I.Arg("play") != "" && Shot.I.Arg("saves") == "" && Shot.I.Arg("ui") == "" && Shot.I.Arg("perf") == "" && Shot.I.Arg("loop") == "" && Shot.I.Arg("pkeys") == "") AddChild(new Playthrough { Name = "Playthrough" });
-        if (Shot.I.Arg("chair") != "") AddChild(new ChairTest { Name = "ChairTest" }); if (Shot.I.Arg("bed") != "") AddChild(new BedTest { Name = "BedTest" }); if (Shot.I.Arg("ear") != "") AddChild(new EarTest { Name = "EarTest" }); if (Shot.I.Arg("uses") != "") AddChild(new UseTest { Name = "UseTest" });
+        if (Shot.I.Arg("chair") != "") AddChild(new ChairTest { Name = "ChairTest" }); if (Shot.I.Arg("bed") != "") AddChild(new BedTest { Name = "BedTest" }); if (Shot.I.Arg("ear") != "") AddChild(new EarTest { Name = "EarTest" }); if (Shot.I.Arg("trip") != "" && GetTree().Root.GetNodeOrNull("Trip") == null) GetTree().Root.CallDeferred(Node.MethodName.AddChild, new LandTrip { Name = "Trip", Aboard = true }); if (Shot.I.Arg("uses") != "") AddChild(new UseTest { Name = "UseTest" });
         Callable.From(Story.Run).CallDeferred();
     }
 

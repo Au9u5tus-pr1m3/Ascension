@@ -405,7 +405,15 @@ public partial class SpaceView : Node3D
     /// <summary>Direction from the ship to each of the four worlds beyond the gate, for labels.</summary>
     public readonly Vector3[] Bodies = { Vector3.Forward, Vector3.Forward, Vector3.Forward, Vector3.Forward };
 
-    static void Storms(ShaderMaterial m, int world) => m.SetShaderParameter(Nm.Of("storm_at"), SpaceMap.Storms[world]);
+    /// <summary>Degrees that the living world's clouds have gone round to the east since the ship came. The globe on the lab's table shows the same (SUR-09).</summary>
+    public static float CloudDrift; static readonly Vector4[][] _stormNow = new Vector4[4][];
+    static void Storms(ShaderMaterial m, int world)
+    {
+        var s = SpaceMap.Storms[world]; m.SetShaderParameter(Nm.Of("cloud_drift"), -CloudDrift / 360f);
+        if (world == 0 && s != null && CloudDrift != 0) { var n = _stormNow[0] ??= new Vector4[s.Length]; var b = new Basis(Vector3.Up, Mathf.DegToRad(CloudDrift) * East); for (int i = 0; i < s.Length; i++) { var v = b * new Vector3(s[i].X, s[i].Y, s[i].Z); n[i] = new Vector4(v.X, v.Y, v.Z, s[i].W); } s = n; }
+        m.SetShaderParameter(Nm.Of("storm_at"), s);
+    }
+    static readonly float East = Mathf.Sign(SpaceMap.LatLon(0, 0).Cross(SpaceMap.LatLon(0, 10)).Y);
 
     void Scan(ShaderMaterial m, bool on)
     {

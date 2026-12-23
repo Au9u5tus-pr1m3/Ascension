@@ -72,7 +72,7 @@ public partial class SurveyDirector : Node
 
     public override void _Process(double delta)
     {
-        if (!Begun || Finished) return; var clock = Game.I.S.Clock; float d = (float)delta;
+        if (!Begun || Finished) return; var clock = Game.I.S.Clock; float d = (float)delta; SpaceView.CloudDrift = (float)(R.C.StormSpeed * (clock.Days - R.S.ArrivalDay));
         if (_pilot != null) { clock.DaysPerSecond = 0; if (!GetTree().Paused) Auto(delta); R.Tick(); Drain(); Face(); return; }
         clock.DaysPerSecond = Rate = Pace(d); R.Tick(); Drain(); Face(); Teach();
     }

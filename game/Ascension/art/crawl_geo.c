@@ -159,9 +159,9 @@ static Pose at(const Way *w, float q) {
 }
 static float acosc(float c) { return acosf(c < -1 ? -1 : c > 1 ? 1 : c); }
 static float leg_joints(const Pose *b, int i, V foot, V *J) {
-  V q = sub(to_b(b, sub(foot, b->p)), Rb.hip[i]); float x = dot(q, Rb.side[i]), z = dot(q, Rb.out[i]), y = q.y, yaw0 = atan2f(-x, z), yaw = yaw0 < -1.05f ? -1.05f : yaw0 > 1.05f ? 1.05f : yaw0, h = hypotf(x, z), r = MAX(.03f, h - Rb.coxa), d0 = hypotf(r, y), F_ = Rb.femur, T = Rb.tibia, d = MIN(MAX(d0, T - F_ + .012f), F_ + T - .003f);
+  V q = sub(to_b(b, sub(foot, b->p)), Rb.hip[i]); float x = dot(q, Rb.side[i]), z = dot(q, Rb.out[i]), y = q.y, yaw0 = atan2f(-x, z), yaw = yaw0 < -1.05f ? -1.05f : yaw0 > 1.05f ? 1.05f : yaw0, h = hypotf(x, z), r = MAX(-.045f, h - Rb.coxa), d0 = hypotf(r, y), F_ = Rb.femur, T = Rb.tibia, d = MIN(MAX(d0, T - F_ + .012f), F_ + T - .003f);
   float a = atan2f(y, r) + acosc((F_ * F_ + d * d - T * T) / (2 * F_ * d)), c = acosc((F_ * F_ + T * T - d * d) / (2 * F_ * T)) - 3.14159265f; V o = sub(mul(Rb.out[i], cosf(yaw)), mul(Rb.side[i], sinf(yaw))), Y = {0, 1, 0};
-  V t = add(Rb.hip[i], mul(o, Rb.coxa)), k = add(t, add(mul(o, F_ * cosf(a)), mul(Y, F_ * sinf(a)))), f = add(k, add(mul(o, T * cosf(a + c)), mul(Y, T * sinf(a + c)))); J[0] = add(b->p, to_w(b, Rb.hip[i])); J[1] = add(b->p, to_w(b, t)); J[2] = add(b->p, to_w(b, k)); J[3] = add(b->p, to_w(b, f)); return MAX(fabsf(d0 - d), fabsf(yaw0 - yaw) * h);
+  V t = add(Rb.hip[i], mul(o, Rb.coxa)), k = add(t, add(mul(o, F_ * cosf(a)), mul(Y, F_ * sinf(a)))), f = add(k, add(mul(o, T * cosf(a + c)), mul(Y, T * sinf(a + c)))); J[0] = add(b->p, to_w(b, Rb.hip[i])); J[1] = add(b->p, to_w(b, t)); J[2] = add(b->p, to_w(b, k)); J[3] = add(b->p, to_w(b, f)); return MAX(MAX(fabsf(d0 - d), fabsf(yaw0 - yaw) * h), r - (h - Rb.coxa));
 }
 /* air round one leg; the ankle is allowed to be close, since the foot stands on something */
 static float leg_air(const Bvh *B, const Pose *b, int i, V foot, float enough) {

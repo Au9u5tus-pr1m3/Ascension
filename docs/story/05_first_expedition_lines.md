@@ -1,6 +1,6 @@
 # Lines of the first expedition
 
-417 lines: 405 for Atlas, 12 for Noah. Until a line is recorded the game shows it as a caption.
+444 lines: 432 for Atlas, 12 for Noah. Until a line is recorded the game shows it as a caption.
 
 **To hear a recording in the game:** name the file after the line (`wk_1.mp3`, or `.ogg` or `.wav`) and put it in a folder called `voice` beside `Ascension.exe`. It plays the next time the line comes up. Nothing has to be rebuilt, and you can add them one at a time.
 
@@ -259,6 +259,9 @@ Made from the game's line files by `art/story/lines_doc.py`; change a line there
 | `sv_teach_launch_1` | Atlas | Look up, Commander. There she goes. | The first craft drops past the windows. |
 | `sv_teach_scout_1` | Atlas | The scout could fly over it first. It costs next to nothing, and it finds out what would have gone wrong. | A place that looks dangerous. |
 | `sv_teach_guide_1` | Atlas | You could take the next stretch yourself, through the crawler's eyes. They say you have the hands for it. | The first time guiding a team is offered. |
+| `sv_teach_guide_2` | Atlas | You could lead their next stretch yourself, from up here. They say you have the hands for it. | The first time leading a crew over the small ground on the table is offered. |
+| `sv_teach_fly_1` | Atlas | This is the place itself, Commander. The light goes where you point, and whatever it rests on, we have found. | The scout's first flight: the globe has gone out and a piece of the ground stands on the table. |
+| `sv_teach_lead_1` | Atlas | Hold on and it walks where you point. Let go and it stands still, which is sometimes the better idea. | The first time he leads a crew's crawler over the small ground. |
 | `sv_teach_worlds_1` | Atlas | Not everything we need lives down there. Those smaller worlds behind it are real too, and we can go and see. | When one of the five can only be found on another world. |
 | `sv_teach_harvest_1` | Atlas | The giant is mostly fuel, if you don't mind the weather. A Harvester could be there and back while we work. | First time fuel is worth thinking about. |
 | `sv_teach_run_1` | Atlas | Nothing needs you for a moment. Hold Space, and I will let the days run. | First quiet moment with teams down. |
@@ -360,6 +363,8 @@ Made from the game's line files by `art/story/lines_doc.py`; change a line there
 | `sv_leave_2` | Atlas | Going home it is, Commander. I will count them in. | The player chose to leave. |
 | `sv_donegood_1` | Atlas | Everyone is aboard, and the Cradles are humming. I don't think anyone has ever left a world with so much. | The survey is over and it went well. |
 | `sv_donegood_2` | Atlas | That is everybody. We came here with an empty hold, Commander, and I would like you to hear how it sounds now. | The survey is over and it went well. |
+| `sv_donesome_1` | Atlas | Everyone is aboard, and something in the Cradles is growing. I would have settled for less, Commander. | The survey is over with one or two kinds of life aboard. |
+| `sv_donesome_2` | Atlas | That is everybody. Not every place is filled, but the Cradles are warm, and that is a start I can work with. | The same. |
 | `sv_donepoor_1` | Atlas | Everyone is aboard. The Cradles are quiet, but we know a good deal more than we did, and there will be other gates. | The survey is over and there is little to show. |
 | `sv_donepoor_2` | Atlas | That is everybody, Commander. It is a small haul. It is also the first one anybody has ever brought back. | The survey is over and there is little to show. |
 | `sv_lab_open_1` | Atlas | The arms are yours, Commander. The glass is thick, and the arms are stronger than they feel. | Arriving at the lab bench. |
@@ -529,3 +534,30 @@ Made from the game's line files by `art/story/lines_doc.py`; change a line there
 | `ld_idle_ice_2` | Atlas | Do look up now and then. You don't often get a sky with an ocean in it. | soft |
 | `ld_idle_ember_1` | Atlas | The sun's been going down here for as long as there's been a here. It never quite gets on with it. | soft |
 | `ld_idle_ember_2` | Atlas | Black glass, all the way to the light. Somebody ought to dust. | soft |
+
+## lk
+
+| File | Who | Line | How |
+|---|---|---|---|
+| `lk_crawl_1` | Atlas | You have the crawler. It's three hands high and afraid of nothing, so one of you should be. | brisk |
+| `lk_steep_1` | Atlas | It won't climb that. It's tried. It's a machine of principle. | dry |
+| `lk_steep_2` | Atlas | Too steep. Round, Commander, not up. | quick |
+| `lk_deep_1` | Atlas | It can't swim. It hasn't been told. | dry |
+| `lk_low_1` | Atlas | A quarter left in the cells. Gentle ground, if you can find it. | firmer |
+| `lk_drill_1` | Atlas | That's the place. Hold it steady; I'll mind the depth. | brisk |
+| `lk_core_1` | Atlas | It's up. The team will carry it from here. They're being very brave about not cheering. | pleased |
+| `lk_lost_1` | Atlas | We've lost the picture. And the crawler, I think. It did rather well. | quiet |
+| `lk_flat_1` | Atlas | The cells are flat. They'll walk out and fetch it. They won't say anything. They'll just look at us. | dry |
+| `lk_back_1` | Atlas | All right. It's theirs again. | light |
+| `lk_great_1` | Atlas | Commander. Stop a moment. Something very large is about to cross in front of you, and it has right of way. | low |
+| `lk_weather_1` | Atlas | The weather's coming in. It won't wait for the crawler. | firmer |
+| `lk_weather_2` | Atlas | That's the front. Quicker would be better. | firmer |
+| `lk_drone_1` | Atlas | You're flying. Two minutes in the cells. Look at a thing, hold it, and I'll write it down. | cheerful |
+| `lk_marked_1` | Atlas | Got it. | brisk |
+| `lk_marked_2` | Atlas | Marked. They'll go straight to it. | brisk |
+| `lk_marked_3` | Atlas | On the list. | brisk |
+| `lk_peril_1` | Atlas | That's one to keep away from. Noted, in red. | brisk |
+| `lk_peril_2` | Atlas | And that. I'd rather they heard it from us. | brisk |
+| `lk_none_1` | Atlas | Nothing marked. It was a nice view, though. | kind, dry |
+| `lk_home_1` | Atlas | Coming back in. That was tidy. | pleased |
+| `lk_empty_1` | Atlas | The cells are empty, and so is the picture. We have what you marked. | dry |
