@@ -36,7 +36,7 @@ public partial class SurveyStation : Station
     protected override void Work(float delta)
     {
         if (!_shown) { _shown = true; _layer.Visible = true; Sfx.I.Play("ui_lock", -12, 1, "Ui"); }
-        Locked = Sheet.Busy; if (Sheet.Busy && Input.IsActionJustPressed("cancel")) Sheet.Back();
+        Locked = Sheet.Busy; if (Sheet.Busy && (Input.IsActionJustPressed("cancel") || Input.IsActionJustPressed("leave"))) Sheet.Back();
         if (SurveyDirector.I is { Finished: true } && !Sheet.Busy) Close();
     }
 

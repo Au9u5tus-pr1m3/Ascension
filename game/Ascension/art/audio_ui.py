@@ -54,13 +54,16 @@ def ui_lock(c):
     r = rng(c["name"]); y = np.zeros(ns(1.1)); at = .30 * (1 - (1 - np.arange(9) / 8.) ** 2.2)
     for i, a in enumerate(at): add(y, _tick(r, 900 + 40 * i, 2300 + 60 * i, .0034, .001, .3, 880 + 36 * i), a, .22 + .04 * i)
     add(y, clunk(r, .7, .0005, .002, .06, .3, low=.5), .335, .9); add(y, _amber("A4", .6, r, .005, .5), .337, .34); add(y, _amber("D4", .6, r, .005, .5), .337, .34); return tone(_small(_slapped(y, -18)), UI, .35)
-@cue("ui_scan_loop", "ui", -23, 2, True, db=-7, note="A scan running: a slow sweep every three seconds, returns, a chatter of reading.")
+@cue("ui_scan", "ui", -21, 2, win=.2, db=-10, note="A scan begins: the lens turns, a low note opens and is gone. The scan itself is silent; `ui_scan_done` ends it.")
+def ui_scan(c):
+    r = rng(c["name"]); y = np.zeros((2, ns(2.2)))
+    for i, a in enumerate((0, .07, .13)): add(y, pan(_tick(r, 900, 2300, .0036, .001, .3, (880, 988, 1174.7)[i]), (-.3, 0, .3)[i]), a, .14 + .05 * i)
+    add(y, stereo(_amber("D3", 1.4, r, .05, 1.1)), .12, .42); add(y, stereo(_amber("A3", 1.4, r, .09, 1.2)), .16, .30); add(y, chime("D5", r, .4, 1.4, .1), .18, .35)
+    z = pad(y, .8); add(z, inroom(y.mean(0), "glass", 0, 2), 0, dbg(-15)); return tone(z, UI, .3)
+@cue("ui_scan_loop", "ui", -25, 2, True, db=-7, note="Holding on to something faint: a warm open fifth that breathes unevenly and a few dry ticks. No air in it, and nothing that comes round.")
 def ui_scan_loop(c):
-    r = rng(c["name"]); n = loopn(15); L = n / SR; k = 5; t = tt(n); q = (t % (L / k)) / (L / k); sw = tvf(cnoise(n, [(150, -8), (500, 0), (1500, -4), (5000, -18)], r, 2), lambda z, f: hump(f, 330 * 2 ** (2.1 * ((z % (L / k)) / (L / k))), .33), circ=True) * np.sin(np.pi * q) ** 1.4 * np.stack([np.cos(q * np.pi / 2), np.sin(q * np.pi / 2)]); y = .55 * sw / rms(sw)
-    for i in range(k):
-        for f, a in (("D4", .5), ("A4", .32)): addc(y, inroom(_amber(f, .9, r, .02, .7), "glass", -9, 2, tail=1.), i * L / k, a * 2.2)
-    chat = swarm(n, r, 26, 8, (.035, .11), .5, .12); h = [_slapped(_tick(r, 950, 2500, .0032, .001, .3, f)) for f in (1174.7, 1318.5)]; y += .11 * np.stack([unit(cconv(chat, h[0])), unit(cconv(np.roll(chat, ns(1.1)), h[1]))]); y += .28 * drone(n, (np.array([146.8, 220, 293.7]), 1.6, np.array([1, .8, .4])), r, 2)
-    return y
+    r = rng(c["name"], 2); n = loopn(37); y = drone(n, (np.array([146.8, 147.25, 220, 220.6, 293.7, 440.4]), 3.2, np.array([1, .8, .7, .5, .35, .10])), r, 2, together=.6) * (1 + .3 * wander(n, .05, .3, r, 2)); h = [_slapped(_tick(r, 950, 2300, .0032, .001, .4, f)) for f in (880, 1174.7)]
+    return y + .05 * np.stack([unit(cconv(swarm(n, r, 11, 3, (.11, .5), .5, .3), h[0])), unit(cconv(swarm(n, r, 9, 3, (.13, .6), .5, .3), h[1]))])
 @cue("ui_scan_done", "ui", -19, 2, win=.2, db=-4, note="The scan resolves.")
 def ui_scan_done(c):
     r = rng(c["name"]); y = np.zeros((2, ns(2.2)))

@@ -42,7 +42,8 @@ public abstract partial class JobStation : Station
     protected virtual TestHands.Next? Coach() => null;
     protected static Vector2 Go(Vector2? p) => p ?? new Vector2(960, 540);
     protected JobSheet Sheet = null!; CanvasLayer _layer = null!; protected float T; bool _over; int _far; float _fov = 54; protected Vector2 Pointer; protected bool Holding, HoldingAlt, Clicked;
-    public bool Wanted => Game.I.Stage is Stage.Cruise or Stage.Braking && !Game.I.S.Jobs.Done(Kind);
+    /// <summary>From the voyage out to the voyage home. The hole in the skin and the braking heat are only there once Atlas has called them.</summary>
+    public bool Wanted => Game.I.Stage is >= Stage.Cruise and <= Stage.Homeward && Game.I.Stage is not (Stage.Crossing or Stage.ReturnCrossing) && !Game.I.S.Jobs.Done(Kind) && (Kind is not (Job.Airlock or Job.HeatExchange) || Expedition.I is { } e && e.Open.Contains(Kind) || Shot.I.Arg("job") != "");
     public override void _Ready() { _layer = new CanvasLayer { Layer = 20, Visible = false }; AddChild(_layer); Sheet = new JobSheet(this); _layer.AddChild(Sheet); }
     public virtual void Begin() { if (Active) return; _over = false; T = 0; _far = 0; var m = Stop.Mark("view_" + UseName); _fov = m?.F("fov", 54) ?? 54; Open(Stop.At("view_" + UseName), _fov, 1.1f); }
     /// <summary>How far captions move up to clear what this job draws along the bottom.</summary>
@@ -91,7 +92,7 @@ public sealed partial class JobSheet : Control
     public override void _Draw()
     {
         if (Done < 0) _j.Paint(this); float u = U; if (Done >= 0) { float k = Mathf.Min(1, _doneT * 3); Centre(new Vector2(Size.X / 2, Size.Y * 0.46f), Done >= 0.7 ? "Done well" : Done >= 0.4 ? "Done" : "It will have to do", 44, Hud.Pale with { A = k }, true); DrawLine(new Vector2(Size.X / 2 - 120 * u * k, Size.Y * 0.46f + 20 * u), new Vector2(Size.X / 2 + 120 * u * k, Size.Y * 0.46f + 20 * u), Hud.Amber with { A = k }, 2.5f * u, true); return; }
-        Hud.ShadeTop(this, 150 * u, 0.62f * _a); Centre(new Vector2(Size.X / 2, 58 * u), _j.HandsNow, 22, Hud.Pale with { A = 0.95f * _a }); Centre(new Vector2(Size.X / 2, 86 * u), "Q to leave it for now", 16, Hud.Dim with { A = 0.85f * _a });
+        Hud.ShadeTop(this, 150 * u, 0.62f * _a); Centre(new Vector2(Size.X / 2, 58 * u), _j.HandsNow, 22, Hud.Pale with { A = 0.95f * _a }); Centre(new Vector2(Size.X / 2, 86 * u), "E to leave it for now", 16, Hud.Dim with { A = 0.85f * _a });
     }
     public void Centre(Vector2 p, string s, int size, Color c, bool bold = false) { var f = bold ? Hud.SansBold : Hud.Sans; int fs = (int)(size * U); DrawString(f, new Vector2(p.X - 500, p.Y + 1.5f), s, HorizontalAlignment.Center, 1000, fs, new Color(0, 0, 0, 0.7f * c.A)); DrawString(f, new Vector2(p.X - 500, p.Y), s, HorizontalAlignment.Center, 1000, fs, c); }
     public void Left(Vector2 p, string s, int size, Color c, Font? f = null) { f ??= Hud.Sans; int fs = (int)(size * U); DrawString(f, p + new Vector2(0, 1.5f), s, HorizontalAlignment.Left, -1, fs, new Color(0, 0, 0, 0.7f * c.A)); DrawString(f, p, s, HorizontalAlignment.Left, -1, fs, c); }

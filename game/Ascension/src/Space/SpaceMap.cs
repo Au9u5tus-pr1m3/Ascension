@@ -55,13 +55,21 @@ public static class SpaceMap
     public static readonly Vector3 GateAxis = Vector3.Forward;
     /// <summary>Where the gate's point of light stands in parking orbit: port of the bow, in the black between the rings and the planet.</summary>
     public static readonly Vector3 GateInOrbit = Dir(-30, 1);
-    static readonly Quaternion TurnOut = new Quaternion(Vector3.Forward, Mathf.DegToRad(-13)) * new Quaternion(GateInOrbit, Vector3.Forward), TurnHome = new Quaternion(Vector3.Up, Mathf.DegToRad(149)) * new Quaternion(GateInOrbit, Dir(-31, 0));
+    /// <summary>Where the middle of Neptune lies in parking orbit, and how far off, in its own radii.</summary>
+    public static readonly Vector3 NeptuneInOrbit = Dir(46, -50);
+    public const float OrbitRadii = 1.135f;
+    // The turn that brings the gate dead ahead and lays the planet under the keel, leaning a little to starboard.
+    static readonly Quaternion TurnOut = (FromTwo(Vector3.Forward, Vector3.Down.Rotated(Vector3.Forward, Mathf.DegToRad(-14))) * FromTwo(GateInOrbit, NeptuneInOrbit).Transposed()).Orthonormalized().GetRotationQuaternion(), TurnHome = new Quaternion(Vector3.Up, Mathf.DegToRad(149)) * new Quaternion(GateInOrbit, Dir(-31, 0));
 
     /// <summary>The ship comes about as it leaves, and the whole sky wheels with it until the gate stands dead ahead. Coming home it swings round into orbit at the end.</summary>
     public static Basis HomeSky(float depart, bool homeward)
     {
         float t = Mathf.Clamp(homeward ? depart / 0.45f : depart, 0, 1); return new Basis(Quaternion.Identity.Slerp((homeward ? TurnHome : TurnOut).Normalized(), t * t * (3 - 2 * t)));
     }
+    /// <summary>The sky's turn while the ship comes about before it leaves: 0 parked, 1 with the gate ahead.</summary>
+    public static Basis TurnSky(float turn) => new(Quaternion.Identity.Slerp(TurnOut.Normalized(), Mathf.Clamp(turn, 0, 1)));
+    /// <summary>The Sun during the voyage out: it turns with the sky, then falls behind as the weeks go by.</summary>
+    public static Vector3 SunOut(float turn, float voyage) { var a = (TurnSky(turn) * Dir(-36, 21)).Normalized(); var b = Dir(-130, 22); float t = Mathf.Clamp(voyage, 0, 1); return t <= 0 ? a : a.Slerp(b, t * t * (3 - 2 * t)).Normalized(); }
     /// <summary>The Sun falls behind as the ship passes it on the way out. On the way home it waits ahead.</summary>
     public static Vector3 SunDir(float depart, bool homeward) => homeward ? Path(depart, Dir(-36, 21), Dir(-24, 18), Dir(-8, 12), Dir(4, 7), Dir(9, 5)) : Path(depart, Dir(-36, 21), Dir(-54, 26), Dir(-80, 29), Dir(-108, 27), Dir(-130, 22));
     /// <summary>Neptune's own frame to the ship's, in parking orbit. The rings lie round its equator, so this also places the glittering band.</summary>
@@ -117,6 +125,11 @@ public static class SpaceMap
 
     /// <summary>The turn that carries the far star from the middle of the ring to its place at arrival.</summary>
     public static Quaternion GateSwing => new Quaternion(Dir(6.5f, 3.5f), Vantages[0].ToStar).Normalized();
+
+    /// <summary>Where the new world stands as the ship drops out of the jump: whole, and all but dead ahead.</summary>
+    public static readonly Vector3 DropWorld = Dir(9, -5);
+    /// <summary>The ship's heading as it drops out, against its heading in orbit: its star is in the picture then, to port of the world.</summary>
+    public static Quaternion DropSwing => new Quaternion(Vantages[0].ToStar, Dir(-40, 13)).Normalized();
 
     static bool _built;
     public static void Build()

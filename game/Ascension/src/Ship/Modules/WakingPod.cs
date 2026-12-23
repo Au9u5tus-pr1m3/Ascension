@@ -18,6 +18,8 @@ public partial class WakingPod : ArkModule
     public float Frost { get; set; } = 1f;
     /// <summary>0 dark with one lamp, 1 normal. Eases by itself.</summary>
     public float RoomLight { get; set; } = 1f;
+    /// <summary>The ship's door to this room. Ark hangs it.</summary>
+    public Door? RoomDoor;
     /// <summary>The two sliding leaves.</summary>
     public bool RoomDoorOpen { get; set; }
     /// <summary>Once true, the room door opens by itself when Noah is near.</summary>
@@ -115,8 +117,9 @@ public partial class WakingPod : ArkModule
         float d = Mathf.Min((float)delta, 0.1f); _t += d; float h = d * (float)Say.Pace;
         _frost = Mathf.MoveToward(_frost, Mathf.Clamp(Frost, 0, 1), h * 0.30f); _light = Mathf.MoveToward(_light, Mathf.Clamp(RoomLight, 0, 1), h * 0.38f); _steamRate = Mathf.MoveToward(_steamRate, 0, h * 0.2f);
         if (RoomDoorFree && Noah.I != null && IsInstanceValid(Noah.I)) { var q = GlobalTransform.AffineInverse() * Noah.I.GlobalPosition; bool near = Mathf.Abs(q.X) < 1.6f && q.Z > -2.35f && q.Z < 1.9f; RoomDoorOpen = near; }
+        if (RoomDoor is { } rd) { rd.Auto = RoomDoorFree; rd.Want = RoomDoorOpen; _slideWas = RoomDoorOpen; if (_left is { Visible: true }) { _left.Visible = false; if (_right != null) _right.Visible = false; } if (_block != null) _block.Disabled = true; }
         if (RoomDoorOpen != _slideWas) { _slideWas = RoomDoorOpen; if (_left != null && IsVisibleInTree()) Sfx.I.At(RoomDoorOpen ? "door_open" : "door_close", _left, -3); }
-        _slide = Mathf.MoveToward(_slide, RoomDoorOpen ? 1 : 0, h / 1.05f); if (_block != null) _block.Disabled = _slide > 0.55f;
+        _slide = Mathf.MoveToward(_slide, RoomDoorOpen ? 1 : 0, h / 1.05f); if (_block != null && RoomDoor == null) _block.Disabled = _slide > 0.55f;
         if (_test && GetViewport().GetCamera3D() is { } cam) foreach (var c in cam.GetChildren()) if (c is BodyLamp b) b.Visible = false;
         Pose(d);
     }

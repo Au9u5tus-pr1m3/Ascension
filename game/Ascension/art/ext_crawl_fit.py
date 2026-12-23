@@ -1,117 +1,213 @@
 """
-Measures the real surfaces under the crawlers' way points, so their feet land on metal and not in the air or inside a housing.
-Reads every assets/models/ark/<id>.glb and .json, writes assets/models/props/crawler_ways.json. Run it again when a stop changes: takes a few seconds each.
-For each stretch between two way points: samples of x, y, z, up x, up y, up z, and how much higher the surface is 0.3 m to port and to starboard of the walker.
-"""
-from kit import *; import glob
-from embreex import rtcore_scene as rs; from embreex.mesh_construction import TriangleMesh
-A = os.path.join(OUT, 'ark'); QUIET = {'glass_bridge', 'crown', 'cabin', 'approach', 'waking_pod', 'grove'}
-def solid(path):
-    b = open(path, 'rb').read(); jl = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20 + jl]); bn = b[28 + jl:]; V, T, o = [], [], 0
-    def acc(i): a = g['accessors'][i]; v = g['bufferViews'][a['bufferView']]; dt = {5126: np.float32, 5125: np.uint32, 5121: np.uint8, 5123: np.uint16}[a['componentType']]; n = {'VEC3': 3, 'SCALAR': 1}[a['type']]; return np.frombuffer(bn, dt, a['count'] * n, v['byteOffset'] + a.get('byteOffset', 0)).reshape(a['count'], n)
-    def qm(q): x, y, z, w = q; return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
-    def walk(i, R, t):
-        nonlocal o
-        n = g['nodes'][i]; R2 = R @ (qm(n['rotation']) if 'rotation' in n else np.eye(3)); t2 = t + R @ np.array(n.get('translation', [0, 0, 0]), float); nm = n['name']
-        if 'mesh' in n and not nm.endswith('-colonly') and not nm.startswith(('mv_', 'glow_')):
-            for p in g['meshes'][n['mesh']]['primitives']:
-                if (mn := g['materials'][p['material']]['name']).startswith(('glass', 'glow')) and not mn.startswith('glass_floor'): continue
-                v = acc(p['attributes']['POSITION']) @ R2.T + t2; V.append(v); T.append(acc(p['indices']).reshape(-1, 3).astype(np.int64) + o); o += len(v)
-        for c in n.get('children', []): walk(c, R2, t2)
-    for r in g['scenes'][0]['nodes']: walk(r, np.eye(3), np.zeros(3))
-    V, T = np.vstack(V).astype(np.float32), np.vstack(T); s = rs.EmbreeScene(); TriangleMesh(s, V[T]); return s
-def cast(s, O, D, far): return s.run(np.asarray(O, np.float32), np.asarray(D, np.float32), query='DISTANCE', dists=np.full(len(O), far, np.float32))
-def smooth(a, k): w = np.hanning(k + 2)[1:-1]; w /= w.sum(); return np.convolve(np.pad(a, k // 2, 'edge'), w, 'valid')[:len(a)]
-def high(a, k): p = np.pad(a, k, 'edge'); return np.max([p[i:i + len(a)] for i in range(2 * k + 1)], 0)
+Where the crawlers live. One command, run again whenever a stop changes:
 
-def lanes(P, S, L):
-    """Two lanes on the floor, one each side of the middle of the path."""
-    for sd, tag in ((-1, 'p'), (1, 's')):
-        last, run = None, 9.
-        for i in range(len(P)):
-            if i: run += np.linalg.norm(P[i] - P[i - 1])
-            if run < 1.25 and i < len(P) - 1: continue
-            run = 0; t = P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]; t = t / np.linalg.norm(t); x = np.array([t[1], 0, -t[0]]) * sd; n = f'lane{tag}_{i}'; S[n] = (np.array([P[i, 0], 0, P[i, 1]]) + x * .40, np.array([0, 1., 0]), 'floor', False)
-            if last: L.add((last, n))
-            last = n
-def stops(id, d):
-    """The same way points CrawlerLife makes: markers, or two lanes beside the middle of the path."""
-    M = {m['name']: m for m in d['markers']}; P = np.array(M['path']['props']['pts'], float) if 'path' in M and 'pts' in M['path']['props'] else np.zeros((0, 2)); S, L = {}, set()
-    for n, m in M.items():
-        if not n.startswith('way_'): continue
-        at = np.array(m['pos'], float); k = m['props'].get('kind', 'floor'); mid = P[np.argmin(((P - at[[0, 2]]) ** 2).sum(1))] if len(P) else np.array([0, at[2]]); side = np.array([at[0] - mid[0], 0, at[2] - mid[1]])
-        if len(P) < 3 and id in ('waking_pod', 'cabin'): side = np.array([at[0], 0, at[2] + 2.8])
-        side = np.array([1., 0, 0]) if side @ side < 1e-4 else unit(side); y = rotm(*m['rot'])[:, 1]; S[n] = (at, np.array([0, 1., 0]) if k == 'floor' else np.array([0, -1., 0]) if k == 'ceiling' else y if abs(y[1]) < .5 else -side, k, 'hull' in n)
-    for n in S:
-        for q in M[n]['props'].get('next', []):
-            if q in S and (q, n) not in L: L.add((n, q))
-    return S, L, P
-def settle(s, S):
-    """Wall markers seldom say which way the wall faces: try the likely ways and keep the one with metal closest behind the point and room in front."""
-    bad = []
-    for n, (p, up, k, hull) in list(S.items()):
-        if k != 'wall': C = [(up, 0.)]
-        else: C = [(up, 0.), (-up, .16)] + [(np.array(v, float), .08) for v in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1))]
-        best = None
-        for v, pen in C:
-            v = unit(v)
-            for o in (.5, .3, .15):
-                t = float(cast(s, [p + v * o], [-v], o + .7)[0]); room = float(cast(s, [p + v * o], [v], .5)[0])
-                if t < o + .699 and room > .15:
-                    a1 = unit(np.cross(v, (0, 1., 0)) if abs(v[1]) < .9 else (1., 0, 0)); a2 = np.cross(v, a1); G_ = np.array([p + v * (o + .02) + a1 * i * .24 + a2 * j * .24 for i in (-1, 0, 1) for j in (-1, 0, 1)]); q = o + .02 - cast(s, G_, np.repeat(-v[None], 9, 0), 1.2); good = np.abs(q - (o - t)) < .14; sc = abs(o - t) + pen + (1 - good.mean()) * .9; best = (sc, v, o - t, good.mean()) if best is None or sc < best[0] - .02 else best; break
-        if best and (best[3] >= .64 or k == 'floor' or hull): S[n] = (p + best[1] * float(np.clip(best[2], -.46, .36)), best[1], k, hull)
-        elif k != 'floor' and not hull: bad.append(n)
-    for n in bad: S.pop(n)
-    return bad
-def footing(s, P, N, d):
-    """Share of the six feet that find metal, at each of these places."""
-    P, N, d = (np.atleast_2d(np.asarray(v, float)) for v in (P, N, d)); X = np.cross(d, N); X /= np.linalg.norm(X, axis=1, keepdims=True) + 1e-9; d = np.cross(N, X)
-    return np.array([cast(s, P + X * x + d * z + N * .30, -N, .56) < .559 for x in (-.31, .31) for z in (-.25, 0, .25)]).mean(0)
-def loose(s, d, S):
-    """Work spots from markers whose standing place hangs in the air. The place is worked out as CrawlerLife.AddSpot does."""
-    out = []; ids = [v for v in S.values()]
-    for m in d['markers']:
-        if not m['name'].startswith('weld_') or not ids: continue
-        at = np.array(m['pos'], float); p, up, k, hull = min(ids, key=lambda v: np.linalg.norm(v[0] - at)); f = at - p; f = f - up * (f @ up); L = np.linalg.norm(f)
-        if hull or k == 'floor' or L < .32: continue
-        if footing(s, p + f / L * (L - .31), up, f / L)[0] < .6: out.append(m['name'])
+    python3 art/ext_crawl_fit.py                 every stop, then the check, then the table
+    python3 art/ext_crawl_fit.py gyroscope node  only these (the rest of the file is kept)
+    python3 art/ext_crawl_fit.py --check         only the check
+
+It reads every assets/models/ark/<id>.glb and .json and writes assets/models/props/crawler_ways.json.
+
+How it works. A ball of 0.45 m is rolled round the inside of the stop. Where it cannot go, no robot goes; the skin it leaves is
+smooth, bridges narrow gaps and rounds every corner, and a body riding on that skin cannot touch anything. On the skin it picks
+places to stand, joins them with routes over floor, wall and ceiling, and then walks every route in numbers: each footfall is a
+real spot of metal found by rays, flat enough for the round foot, with the whole leg clear of everything for as long as it stands
+there and on its way there. A route with one step that touches is thrown away. What is left is written down, footfalls and all,
+and the game only plays it. Needs numpy, scipy and gcc.
+"""
+from crawl_robot import *
+import time, glob
+from scipy import ndimage as nd, sparse as sp
+from scipy.sparse.csgraph import dijkstra, connected_components
+from scipy.spatial import cKDTree
+WAYS = os.path.join(PROPS, 'crawler_ways.json'); QUIET = {'glass_bridge', 'crown', 'cabin', 'approach', 'chair', 'door', 'grove_life', 'waking_pod'}
+RC, H, CELL = .45, .04, .075; MARGIN = .010                # ball, grid, spacing of the net; air left round every part
+STEP = .14; HEAD = 8                                       # body travel per half stride on the flat; headings at a standing place
+rng = np.random.default_rng(7)
+
+class Stop:
+    """One stop's metal: what can be stood on, what is glass, what moves."""
+    def __init__(s, id, ark=ARK):
+        s.id = id; s.J = json.load(open(f'{ark}/{id}.json')); s.L = float(s.J['length']); st, gl, mv = [], [], []
+        for m in read(f'{ark}/{id}.glb'):
+            if any(c.endswith('-colonly') for c in m['chain']): continue
+            (mv if any(c.startswith('mv_') for c in m['chain']) else gl if m['mat'].startswith('glass') and not m['mat'].startswith('glass_floor') else st).append(m['tri'])
+        none = np.zeros((0, 3, 3), F); s.solid = np.concatenate(st or [none]); s.glass = np.concatenate(gl or [none]); s.moving = np.concatenate(mv or [none]); s.all = np.concatenate([s.solid, s.glass, s.moving]); s.B = Tris(s.all); s.nsolid = len(s.solid)
+        s.M = Tris(s.moving) if len(s.moving) else None; pt = [m for m in s.J['markers'] if m['name'] == 'path']; s.path = np.array(pt[0]['props']['pts'], float) if pt and 'pts' in pt[0]['props'] else np.array([[0, z] for z in np.arange(0, s.L + .01, .5)])
+        if id == 'node': s.path = np.array([[0, z] for z in np.arange(-2, 2.01, .5)] + [[x, 0] for x in np.arange(-2, 2.01, .5)])
+        s.far = 2.7
+    def noah(s, p):
+        """How far a point is from the room Noah's body needs on his way through."""
+        a, b = s.path[:-1], s.path[1:]; q = p[..., None, [0, 2]] - a; d = b - a; t = np.clip((q * d).sum(-1) / np.maximum((d * d).sum(-1), 1e-9), 0, 1); r = np.linalg.norm(q - t[..., None] * d, axis=-1); r = np.where((d * d).sum(-1) > 1, 9, r).min(-1); y = np.maximum(p[..., 1] - 1.92, -p[..., 1]); return np.hypot(np.maximum(r - .27, 0), np.maximum(y, 0))
+
+# ------------------------------------------------------------------ the skin and the net on it
+def skin(S):
+    z0, z1 = (-2., 2.) if S.id == 'node' else (0., S.L); lo = np.array([-5.4, -2.5, z0 - .2]); hi = np.array([5.4, 4.95, z1 + .2]); g = Grid(lo, hi, H); g.mark(S.all); zc = g.o[2] + (np.arange(g.n[2]) + .5) * H; g.g[zc < z0 + .02] = 1; g.g[zc > z1 - .02] = 1
+    if S.id == 'node': xc = g.o[0] + (np.arange(g.n[0]) + .5) * H; g.g[:, :, np.abs(xc) > 1.98] = 1
+    D = g.field(g.g); lab, _ = nd.label(D >= RC); seeds = np.column_stack([S.path[:, 0], np.full(len(S.path), 1.15), S.path[:, 1]]); c = np.clip(g.cell(seeds), 0, np.array(g.g.shape) - 1); ids = np.unique(lab[tuple(c.T)]); ids = ids[ids > 0]
+    if not len(ids): return None
+    D2 = g.field(np.isin(lab, ids).astype(np.uint8)); lev = RC - RIDE; i = np.argwhere(np.abs(D2 - lev) < H * .55); p = g.centre(i); up = unit(-g.slope(D2, p, H * 1.5)); p = p + up * (g.at(D2, p) - lev)[:, None]
+    end = .55 if S.id != 'node' else .75; ok = (p[:, 2] > z0 + end) & (p[:, 2] < z1 - end) & (np.abs(p[:, 0]) < 5.2)
+    if S.id == 'node': ok &= np.abs(p[:, 0]) < 1.25
+    p, up = p[ok], up[ok]
+    if len(p) < 50: return None
+    k = np.floor(p / CELL).astype(np.int64); off = np.linalg.norm(p / CELL - k - .5, axis=1); o = np.argsort(off); _, u = np.unique(k[o] @ [73856093, 19349663, 83492791], return_index=True); p, up = p[o[u]], up[o[u]]
+    # thin out neighbours that are nearly on top of each other
+    t = cKDTree(p); drop = np.zeros(len(p), bool)
+    for a, b in sorted(t.query_pairs(.05)): drop[b] |= not drop[a]
+    S.g, S.D2, S.lev = g, D2, lev; return p[~drop], up[~drop]
+def ride(S, p, it=3):
+    """Put points back on the skin; returns them and which way is up there."""
+    for _ in range(it): u = unit(-S.g.slope(S.D2, p, H * 1.6)); p = p + u * (S.g.at(S.D2, p) - S.lev)[:, None]
+    return p, unit(-S.g.slope(S.D2, p, H * 1.6))
+def off_path(S, p):
+    """Distance from the middle of the path, seen from the end of the stop: how far a robot is from where Noah walks."""
+    a, b = S.path[:-1], S.path[1:]; q = p[:, None, [0, 2]] - a; d = b - a; t = np.clip((q * d).sum(-1) / np.maximum((d * d).sum(-1), 1e-9), 0, 1); r = np.linalg.norm(q - t[..., None] * d, axis=-1).min(1); return np.hypot(r, np.maximum(np.maximum(p[:, 1] - 2.1, .3 - p[:, 1]), 0))
+def near_him(S, p, up):
+    """Keep what he can see from the path, not too far off."""
+    k = off_path(S, p) < S.far; p, up = p[k], up[k]; st = max(1, int(.9 / max(.05, np.linalg.norm(S.path[1] - S.path[0])))); seen = np.zeros(len(p))
+    for x, z in S.path[::st]: e = np.array([x, 1.6, z]); d = p - e; r = np.linalg.norm(d, axis=1); k = np.where(r < 6.5)[0]; t, i = S.B.rays(np.broadcast_to(e, p[k].shape), d[k] / r[k, None], r[k]); seen[k] += t > r[k] - .24
+    T = cKDTree(p); q = np.where(seen > 0)[0]; ok = np.zeros(len(p), bool)
+    if len(q): ok = cKDTree(p[q]).query(p, distance_upper_bound=.35)[0] < .35
+    return p[ok], up[ok], seen[ok]
+TILT = np.array([0, .5, 1.])
+def feel(S, p, up, seen):
+    """For each point: share of good metal the feet would find round it, whether it is out of Noah's way, clear of moving parts."""
+    n = len(p); x = unit(np.cross(up, np.where(np.abs(up[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]]))); y = np.cross(up, x); A = np.linspace(0, 2 * np.pi, 12, endpoint=False); ring = np.stack([np.cos(A), np.sin(A)], 1); out = ring[:, 0, None] * x[:, None] + ring[:, 1, None] * y[:, None]; o = (p - up * RIDE)[:, None] + out * .28; d = -unit(up[:, None, None] + TILT[:, None] * out[:, :, None]); O = o[:, :, None] - d * .13
+    t, i = S.B.rays(O, d, .34); N = S.B.n[np.maximum(i, 0)]; good = (i >= 0) & (i < S.nsolid) & (np.abs((N * d).sum(-1)) > .45) & (np.abs((N * up[:, None, None]).sum(-1)) > .30); f = dict(hold=good.any(2).mean(1), seen=seen); q = np.concatenate([p[:, None] + up[:, None] * .1, p[:, None] - up[:, None] * .08 + out * .30], 1); f['way'] = S.noah(q).min(1); f['mv'] = S.M.near(p, .6)[0] if S.M else np.full(n, .6); return f
+def net(S, p, up, f):
+    ok = (f['hold'] > .64) & (f['mv'] > .42); T = cKDTree(p); pr = T.query_pairs(CELL * 1.75, output_type='ndarray'); a, b = pr.T; d = p[b] - p[a]; l = np.linalg.norm(d, axis=1); k = ok[a] & ok[b] & ((up[a] * up[b]).sum(1) > .80) & (np.abs((d * unit(up[a] + up[b])).sum(1)) < .55 * l); a, b, l = a[k], b[k], l[k]
+    c = 1 + 6. * (1 - f['hold']) + 3. * (f['way'] < .10) + 1.2 * (up[:, 1] > .7) + .5 * (f['seen'] == 0); w = l * (c[a] + c[b]) / 2; G = sp.csr_matrix((np.concatenate([w, w]), (np.concatenate([a, b]), np.concatenate([b, a]))), shape=(len(p),) * 2); n, lab = connected_components(G); return G, ok, lab
+def places(S, p, up, f, G, ok, lab, want):
+    """Standing places, spread out over what he can see: walls and ceilings first."""
+    T = cKDTree(p); flat = np.array([(up[j] @ up[i]).min() for i, j in enumerate(T.query_ball_point(p, .27))]); big = np.bincount(lab[ok]).argmax() if ok.any() else -1; can = ok & (lab == big) & (f['hold'] > .9) & (f['way'] > .12) & (f['seen'] >= 2) & (flat > .955) & (f['mv'] > .5); i = np.where(can)[0]
+    if not len(i): return []
+    pull = np.where(up[i, 1] > .7, .62, np.where(up[i, 1] < -.7, 1.05, 1.)) * (1 + .04 * np.minimum(f['seen'][i], 6)); near = np.full(len(i), 1e9); out = []; mid = p[i].mean(0); k = np.argmax(pull * 1. - .05 * np.linalg.norm(p[i] - mid, axis=1))
+    while len(out) < want:
+        out.append(i[k]); d = dijkstra(G, indices=i[k])[i]; near = np.minimum(near, np.minimum(d, 1.6 * np.linalg.norm(p[i] - p[i[k]], axis=1))); s = near * pull; k = int(np.argmax(s))
+        if near[k] < .85: break
     return out
-def line(a, na, b, nb):
-    """Straight run, by way of the corner where two surfaces meet. As Track.To in Crawler.cs."""
-    P = [(a, na)]
-    if -.9 < na @ nb < .94:
-        ab = b - a; d = ab - na * (ab @ na); dn = d @ nb
-        if abs(dn) > 1e-4:
-            k = (ab @ nb) / dn
-            if .02 < k < 1.6: c = a + d * k; P += [(c, na), (c, nb)]
-    P.append((b, nb)); return P
-def fit(s, a, b):
-    out = []; Q = line(a[0], a[1], b[0], b[1])
-    for (p0, n0), (p1, n1) in zip(Q, Q[1:]):
-        L = np.linalg.norm(p1 - p0)
-        if L < .02: continue
-        k = max(2, int(L / .07) + 1); t = np.linspace(0, 1, k)[:, None]; P = p0 + (p1 - p0) * t; N = n0 + (n1 - n0) * t; N /= np.linalg.norm(N, axis=1, keepdims=True); d = unit(p1 - p0); X = np.cross(d, N); X /= np.linalg.norm(X, axis=1, keepdims=True) + 1e-9; H = {}
-        for x in (-.26, 0., .26):
-            # look from open space towards the surface; if the start is already buried, start from closer
-            best = np.full(k, np.nan)
-            for up in (.55, .34, .20, .10):
-                O = P + X * x + N * up; D = cast(s, O, -N, up + .60); hit = D < up + .599; h = up - D; back = cast(s, O, N, .5); free = back > .12; use = hit & free & np.isnan(best) & (h < .40); best[use] = h[use]
-            i = np.where(~np.isnan(best))[0]; H[x] = np.interp(np.arange(k), i, best[i]) if len(i) else np.zeros(k)
-        c = np.clip(H[0.], -.46, .36); c = smooth(high(c, 2), min(7, k | 1) if k > 3 else 1) if k > 3 else c; lo, hi = np.clip(H[-.26] - c, -.10, .22), np.clip(H[.26] - c, -.10, .22); lo, hi = (smooth(lo, 3), smooth(hi, 3)) if k > 3 else (lo, hi); tilt = np.clip((hi - lo) / .52, -.4, .4) * .7; N2 = N - X * tilt[:, None]; N2 /= np.linalg.norm(N2, axis=1, keepdims=True); P2 = P + N * c[:, None]
-        for q, n, l, r, ti in zip(P2, N2, lo, hi, tilt): out.append([round(float(v), 3) for v in (*q, *n, l + ti * .26, r - ti * .26)])
-    return out
-if __name__ == '__main__':
-    f = os.path.join(OUT, 'props', 'crawler_ways.json'); R = json.load(open(f)) if os.path.exists(f) and sys.argv[1:] else {}
-    for j in sorted(glob.glob(os.path.join(A, '*.json'))):
-        id = os.path.basename(j)[:-5]; glb = j[:-5] + '.glb'
-        if (sys.argv[1:] and id not in sys.argv[1:]) or not os.path.exists(glb): continue
-        t = time.time(); S, L, P = stops(id, json.load(open(j)))
-        if not L and (len(P) < 3 or id in QUIET): continue
-        s = solid(glb); bad = settle(s, S); L = {(a, b) for a, b in L if a in S and b in S and S[a][1] @ S[b][1] > -.3 and np.linalg.norm(S[a][0] - S[b][0]) < 6.5}
-        for a, b in sorted(L):
-            if S[a][3] or min(S[a][1][1], S[b][1][1]) > .7: continue
-            q = np.array([v[:6] for v in fit(s, S[a], S[b])], float)
-            if len(q) > 1 and footing(s, q[:, :3], q[:, 3:], np.gradient(q[:, :3], axis=0)).mean() < .58: L.discard((a, b))
-        if sum(not S[a][3] for a, b in L) < 6 and len(P) >= 3 and id not in QUIET: lanes(P, S, L)
-        used = {n for l in L for n in l}; bad += [n for n in S if n not in used]; S = {n: v for n, v in S.items() if n in used}; R[id] = {f'{a}>{b}': fit(s, S[a], S[b]) for a, b in sorted(L)}; h = [q for v in R[id].values() for q in v]; R[id].update({'@' + n: [round(float(x), 3) for x in (*v[0], *v[1])] for n, v in S.items()}); air = loose(s, json.load(open(j)), S); R[id].update({'loose': air} if air else {}); print(f'{id}: {len(S)} way points ({len(bad)} left out: nothing to stand on; work spots in the air: {len(air)}), {len(L)} stretches, {len(h)} samples, {time.time() - t:.1f}s', flush=True)
-    json.dump(R, open(f, 'w'), separators=(',', ':')); print(round(os.path.getsize(f) / 1e3), 'KB')
+
+# ------------------------------------------------------------------ walking in numbers (the work is done in crawl_geo.c)
+TUCK = np.array([[.86, .055], [.80, .10], [.72, .07], [.95, .09], [.70, .13]])      # where a leg is held that has nothing to stand on: how far out, how high
+_k = f32([RIDE, COXA, FEMUR, TIBIA, BALL, R_COXA, R_THIGH, R_SHIN, .0165]); _rb = [f32(HIP), f32(OUT), f32(SIDE), f32(HOME), _k, f32(SA), f32(SB), f32(SR), f32(TUCK)]
+L.robot(*[P(a) for a in _rb[:5]], ct.c_int32(len(SR)), *[P(a) for a in _rb[5:8]], ct.c_int32(len(TUCK)), P(_rb[8])); L.lay.restype = L.stand.restype = ct.c_int32; L.crouch.restype = ct.c_float; _i, _p, _f = ct.c_int32, ct.c_void_p, ct.c_float
+def frames(R): return f32(R).reshape(-1, 9)
+def shell_free(S, R, p): R, p = frames(R), f32(p).reshape(-1, 3); d = np.empty(len(p), F); L.shell_airs(_p(S.B.h), ct.c_int64(len(p)), P(R), P(p), P(d)); return d
+def stance(S, R, p, ride=RIDE, wide=1.):
+    """Six feet (contact, normal) for a body that stands still, or None."""
+    o = np.empty((6, 6), F); S.leg = L.stand(_p(S.B.h), _i(S.nsolid), P(S.B.n), P(frames(R)), P(f32(p)), _f(ride), _f(wide), _f(MARGIN), P(o)); return None if S.leg else o
+class Way:
+    """One route: samples of where the body is, its up and its front, and how far along each is."""
+    def __init__(s, p, u, f, t, low=None): s.p, s.u, s.f, s.s = f32(p), f32(u), f32(f), f32(t); s.low = None if low is None else f32(low); s.ev = s.w = s.air = None
+    def head(s): return _i(len(s.s)), P(s.p), P(s.u), P(s.f), P(s.s), P(s.low)
+    def lay(s, S, ev, A, B):
+        """Find every footfall. True when it can be walked."""
+        ev = s.ev0 = f32(ev); K = len(ev) - 1; o = np.empty((K, 3, 9), F); s.bad = L.lay(_p(S.B.h), _i(S.nsolid), P(S.B.n), *s.head(), _i(K), P(ev), P(f32(A)), P(f32(B)), ct.c_float(MARGIN), P(o))
+        if s.bad: return False
+        s.ev, s.w, s.A, s.B = ev, o, f32(A), f32(B); return True
+    def prove(s, S, step=.02, pose=False):
+        """Walk it once more in small steps and measure the air round every part."""
+        m = max(5, int(s.s[-1] / step)); air = np.empty(2, F); q = np.empty((m, 84), F) if pose else None; L.prove(_p(S.B.h if S else 0), *s.head(), _i(len(s.ev) - 1), P(s.ev), P(s.A), P(s.w), _i(m), P(air), P(q)); s.air = air; return q if pose else float(air.min())
+
+def lerpR(R, p, s, q):
+    """Body at travel q along samples s."""
+    i = np.clip(np.searchsorted(s, q) - 1, 0, len(s) - 2); t = np.clip((q - s[i]) / (s[i + 1] - s[i] + 1e-9), 0, 1)[..., None]; return R[i], p[i] * (1 - t) + p[i + 1] * t
+def smooth(S, P_, n=70):
+    """A line over the net, eased until it runs like something that thinks ahead. The ends stay."""
+    L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P_, axis=0), axis=1))]; m = max(6, int(L[-1] / .05) + 1); q = np.linspace(0, L[-1], m); p = np.stack([np.interp(q, L, P_[:, k]) for k in range(3)], 1)
+    for i in range(n):
+        d = np.zeros_like(p); d[1:-1] = (p[:-2] + p[2:]) / 2 - p[1:-1]; d2 = np.zeros_like(p); d2[1:-1] = (d[:-2] + d[2:]) / 2 - d[1:-1]; p[1:-1] += .5 * d[1:-1] - .25 * d2[1:-1]
+        if i % 6 == 5 or i == n - 1: e = p[[0, -1]].copy(); p, u = ride(S, p, 2); p[[0, -1]] = e
+    e0, e1 = p[0].copy(), p[-1].copy(); _, u0 = ride(S, p, 1); best = None
+    for sg in (.16, .12, .08, .05, .02):
+        q, u = gauss(p, sg * .7), unit(gauss(u0, sg * 1.2)); w = np.minimum(np.arange(len(p)), np.arange(len(p))[::-1]) * .05 / .15; w = np.clip(w, 0, 1)[:, None]; q = q * w + p * (1 - w); u = unit(u * w + u0 * (1 - w)); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; t = unit(gauss(np.gradient(q, s + np.arange(len(s)) * 1e-9, axis=0), .06)); best = (q, u, unit(t - u * (t * u).sum(1, keepdims=True)), s)
+        if shell_free(S, frame(u, t), q).min() > .03: break
+    return best
+def gauss(v, sg, ds=.05):
+    k = max(1, int(3 * sg / ds)); w = np.exp(-.5 * (np.arange(-k, k + 1) * ds / sg) ** 2); w /= w.sum(); a = np.concatenate([2 * v[:1] - v[1:k + 1][::-1], v, 2 * v[-1:] - v[-k - 1:-1][::-1]]) if len(v) > k + 1 else np.pad(v, ((k, k), (0, 0)), 'edge'); return np.stack([np.convolve(a[:, c], w, 'valid') for c in range(3)], 1)
+def turn(f, u, a): return f * np.cos(a)[..., None] + np.cross(u, f) * np.sin(a)[..., None]
+def angle(f, g, u): return np.arctan2((np.cross(f, g) * u).sum(-1), (f * g).sum(-1))
+def events(s, u, f):
+    """Half strides: long on the flat, short where the ground turns. The first and the last are half as long, since the feet start and end in the middle."""
+    du = np.linalg.norm(np.diff(u, axis=0), axis=1) + .5 * np.linalg.norm(np.diff(f, axis=0), axis=1); w = np.r_[0, np.cumsum((np.diff(s) / STEP) + du / .42)]; return w
+def strides(w, s, more=0):
+    K = max(2, int(np.ceil(w[-1] - .05)) + 1 + more); return np.interp(np.r_[0, (np.arange(K - 1) + .5) / (K - 1), 1] * w[-1], w, s)
+
+# ------------------------------------------------------------------ a stop's whole network
+def compass(u):
+    """Two directions on the ground at a place, the first level where it can be."""
+    x = unit(np.cross(u, [0, 1., 0])) if abs(u[1]) < .92 else unit(np.array([1., 0, 0]) - u * u[0]); return x, np.cross(u, x)
+def heading(u, h): x, y = compass(u); a = 2 * np.pi * h / HEAD; return x * np.cos(a) + y * np.sin(a)
+def route(S, p, i, j, Pr):
+    """Points of the net from i to j."""
+    k = [j]
+    while k[-1] != i:
+        k.append(Pr[k[-1]]);
+        if k[-1] < 0: return None
+    return p[k[::-1]]
+def body(R0u, t, s, a0, a1):
+    """Which way the body faces along a route: as it walks, eased into the headings at both ends."""
+    L = s[-1]; w = min(.40, L * .5); q = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1)); return turn(t, R0u, a0 * (1 - q(s / w)) + a1 * q((s - (L - w)) / w))
+def tread(S, w, A, B):
+    """Lay the footfalls of one route. Tries other strides when the first do not work."""
+    g = events(w.s, w.u, w.f)
+    for more in (0, 1, 2, 3, 5):
+        if w.lay(S, strides(g, w.s, more), A, B): return True
+    return False
+
+def build(S, want=None, say=print):
+    t0 = time.time(); r = skin(S)
+    if r is None: return None
+    p, up = r; p, up, seen = near_him(S, p, up)
+    if len(p) < 200: return None
+    f = feel(S, p, up, seen); G, ok, lab = net(S, p, up, f); want = want or int(np.clip(round(S.L * 1.5), 6, 34)); N = places(S, p, up, f, G, ok, lab, want); t1 = time.time(); nodes = []
+    for i in N:
+        q, u = ride(S, p[i][None]); q, u = q[0], u[0]; hs = {}
+        for h in range(HEAD):
+            st = stance(S, frame(u, heading(u, h)), q)
+            if st is not None: hs[h] = st
+        nodes.append(dict(at=q, up=u, i=i, feet=hs, seen=float(f['seen'][i]), way=float(f['way'][i])))
+    t2 = time.time(); live = [k for k, n in enumerate(nodes) if len(n['feet']) >= 2]; D, Pr = dijkstra(G, indices=[nodes[k]['i'] for k in live], return_predecessors=True); E = []; tried = 0; pairs = []; why = dict(turned=0, shell=0, feet=0, proof=0)
+    for a, k in enumerate(live):
+        d = np.array([D[a, nodes[m]['i']] for m in live]); o = [m for m in np.argsort(d) if m != a and d[m] < 7]; got = 0
+        for m in o:
+            if got >= 4: break
+            P_ = route(S, p, nodes[k]['i'], nodes[live[m]]['i'], Pr[a])
+            if P_ is None or len(P_) < 3: continue
+            o2 = [nodes[x]['at'] for x in live if x not in (k, live[m])]; near = cKDTree(P_).query(np.array(o2))[0].min() if o2 else 9
+            if near < .30 and got >= 1: continue
+            got += 1; pairs.append((min(k, live[m]), max(k, live[m]), a, m))
+    done = set(); T = cKDTree(p); toll = np.ones(len(p))
+    for k, m, a, b in pairs:
+        if (k, m) in done: continue
+        done.add((k, m)); i, j = nodes[live[a]], nodes[live[b]]; P_ = route(S, p, i['i'], j['i'], Pr[a]); open_ = {0, 1}
+        for again in range(5):
+            P_ = np.concatenate([[i['at']], P_[1:-1], [j['at']]]); q, u, t, s = smooth(S, P_); trouble = []
+            for back in sorted(open_):
+                tried += 1; x, y = (live[a], live[b]) if not back else (live[b], live[a]); Q, U, T_, s_ = (q, u, t, s) if not back else (q[::-1], u[::-1], -t[::-1], s[-1] - s[::-1]); A = nodes[x]; B = nodes[y]
+                pick = lambda n, tt: min(((abs(angle(tt, heading(n['up'], h), n['up'])), h) for h in n['feet']), default=(9, 0)); d0, h0 = pick(A, T_[0]); d1, h1 = pick(B, T_[-1])
+                if d0 > .95 or d1 > .95: why['turned'] += 1; trouble.append(Q[0] if d0 > .95 else Q[-1]); continue
+                U = U.copy(); U[0], U[-1] = A['up'], B['up']; fw = body(U, T_, s_, angle(T_[0], heading(A['up'], h0), A['up']), angle(T_[-1], heading(B['up'], h1), B['up'])); R = frame(U, fw); sf = shell_free(S, R, Q)
+                if sf.min() < MARGIN: why['shell'] += 1; trouble.append(Q[sf.argmin()]); continue
+                w = Way(Q, U, fw, s_)
+                if not tread(S, w, A['feet'][h0], B['feet'][h1]): why['feet'] += 1; trouble.append(lerpR(R, Q, s_, np.array([w.ev0[min(len(w.ev0) - 1, w.bad // 10)]]))[1][0]); continue
+                if w.prove(S) < .003: why['proof'] += 1; trouble.append(None); continue
+                E.append(dict(a=x, h0=h0, b=y, h1=h1, way=w)); open_.discard(back)
+            if not open_ or again == 4: break
+            # go round the place that made trouble
+            for z in trouble:
+                if z is not None: toll[T.query_ball_point(z, .22)] *= 3
+            g = G.tocoo(); G2 = sp.csr_matrix((g.data * (toll[g.row] + toll[g.col]) / 2, (g.row, g.col)), shape=G.shape); _, pr2 = dijkstra(G2, indices=i['i'], return_predecessors=True, limit=60); P2 = route(S, p, i['i'], j['i'], pr2)
+            if P2 is None or len(P2) < 3: break
+            P_ = P2
+    t3 = time.time()
+    # turning on the spot, an eighth at a time
+    for k in live:
+        n = nodes[k]
+        for h in n['feet']:
+            for d in (1, -1):
+                g = (h + d) % HEAD
+                if g not in n['feet']: continue
+                m = 7; v = np.linspace(0, 1, m); U = np.repeat(n['up'][None], m, 0); fw = turn(np.repeat(heading(n['up'], h)[None], m, 0), U, v * d * 2 * np.pi / HEAD); w = Way(np.repeat(n['at'][None], m, 0), U, fw, v * .24)
+                if any(w.lay(S, strides(w.s * (K - 1) / .24, w.s), n['feet'][h], n['feet'][g]) for K in (4, 5, 3)) and w.prove(S) >= .003: E.append(dict(a=k, h0=h, b=k, h1=g, way=w))
+    say(f'{S.id}: net {len(p)} ({t1 - t0:.0f}s), {len(N)} places, {sum(len(n["feet"]) for n in nodes)} stances ({t2 - t1:.0f}s), routes {sum(e["a"] != e["b"] for e in E)} of {tried} {why} ({t3 - t2:.0f}s), turns {sum(e["a"] == e["b"] for e in E)} ({time.time() - t3:.0f}s)', flush=True); return dict(nodes=nodes, edges=E, net=(p, up, f, ok))

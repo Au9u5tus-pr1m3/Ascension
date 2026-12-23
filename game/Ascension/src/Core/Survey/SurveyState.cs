@@ -81,6 +81,8 @@ public sealed class SiteState
     public string Terrain { get; set; } = "";
     public double Lat { get; set; }
     public double Lon { get; set; }
+    /// <summary>One number for the ground itself: a landing builds the same place from it every time.</summary>
+    public ulong Seed { get; set; }
     public Truth Truth { get; set; }
     public bool TruthKnown { get; set; }
     /// <summary>The kind of life most of the finds here belong to, or empty.</summary>
@@ -94,6 +96,8 @@ public sealed class SiteState
     /// <summary>Hazards learnt by being there.</summary>
     public List<Hazard> Met { get; set; } = new();
     public int Visits { get; set; }
+    /// <summary>How bad each danger is today, 0 at its ebb to 1 at its height. Filled in when somebody goes down.</summary>
+    public Dictionary<Hazard, double> Swells { get; set; } = new();
 }
 
 public sealed class HazardState
@@ -107,6 +111,9 @@ public sealed class HazardState
 
 public sealed class Find
 {
+    public int Id { get; set; }
+    /// <summary>Somebody has seen it and knows where it is.</summary>
+    public bool Marked { get; set; }
     public Form Form { get; set; }
     public Nature Nature { get; set; }
     public string Kind { get; set; } = "";

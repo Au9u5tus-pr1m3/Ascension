@@ -23,6 +23,8 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Hides everything except fades and captions.</summary>
     public bool Clean { get; set; }
+    /// <summary>The same, while the picture is taken from outside the ship. Kept apart from Clean, which belongs to the story.</summary>
+    public bool Veil { get; set; }
     public bool ShowClock { get; set; }
     public bool ShowDot { get; set; } = true;
 
@@ -86,6 +88,8 @@ public partial class Hud : CanvasLayer
     public static void ShadeTop(Control c, float height, float a) { _shadeY ??= Shade(true); c.DrawTextureRect(_shadeY, new Rect2(0, 0, c.Size.X, height), false, new Color(0, 0, 0, a)); }
 
     // ---- prompts and text ----
+    /// <summary>The key name that stands for the left mouse button.</summary>
+    public const string Click = "Click";
     public void Prompt(string key, string text) { _promptKey.Text = key; _promptText.Text = text; _prompt.Visible = !Clean && text != ""; }
     public void NoPrompt() => _prompt.Visible = false;
 
@@ -133,7 +137,7 @@ public partial class Hud : CanvasLayer
         _barTop.Position = Vector2.Zero; _barTop.Size = new Vector2(size.X, h);
         _barBottom.Position = new Vector2(0, size.Y - h); _barBottom.Size = new Vector2(size.X, h);
         _toastTime -= d; _toast.Modulate = new Color(1, 1, 1, Mathf.Clamp(_toastTime, 0, 1));
-        _dot.Visible = ShowDot && !Clean; _objBox.Visible = !Clean; _clockBox.Visible = ShowClock && !Clean; _hint.Visible = !Clean;
-        if (Clean) _prompt.Visible = false;
+        bool bare = Clean || Veil; _dot.Visible = ShowDot && !bare; _objBox.Visible = !bare; _clockBox.Visible = ShowClock && !bare; _hint.Visible = !bare;
+        if (bare) _prompt.Visible = false;
     }
 }

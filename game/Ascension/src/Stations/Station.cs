@@ -4,7 +4,7 @@ namespace Ascension;
 
 /// <summary>
 /// Anything that takes over the camera for a while: a job, the observatory, the lab, the helm.
-/// Noah's eyes glide to the station's view, the work happens, then they glide back.
+/// Noah's eyes glide to the station's view, the work happens, then they glide back. E always leaves; Escape is only ever the menu.
 /// </summary>
 public partial class Station : Node3D
 {
@@ -22,7 +22,7 @@ public partial class Station : Node3D
     protected bool Leaving => _leaving;
     /// <summary>Extra sway or lean the station adds to its camera.</summary>
     protected Vector3 Lean;
-    /// <summary>Stop Escape from leaving (for story beats).</summary>
+    /// <summary>Stop E from leaving (for story beats).</summary>
     protected bool Locked;
 
     public void Open(Transform3D view, float fov = 55, float seconds = 0.9f)
@@ -53,7 +53,7 @@ public partial class Station : Node3D
         if (!_leaving) { Cam.GlobalTransform = _from.InterpolateWith(view, k); Cam.Fov = Mathf.Lerp(_fromFov, ViewFov, k); }
         else { Cam.GlobalTransform = view.InterpolateWith(home, k); Cam.Fov = Mathf.Lerp(ViewFov, homeFov, k); }
         if (_leaving && _t >= 1) { Active = false; Noah.I.Give(this); Input.MouseMode = Input.MouseModeEnum.Captured; Hud.I.ShowDot = true; Closed?.Invoke(); return; }
-        if (!_leaving && _t >= 1) { if (!Locked && Input.IsActionJustPressed("cancel")) { Close(); return; } Work(d); }
+        if (!_leaving && _t >= 1) { if (!Locked && Input.IsActionJustPressed("leave")) { Close(); return; } Work(d); }
     }
 
     /// <summary>Where the pointer meets a plane, for turning and dragging things by hand.</summary>

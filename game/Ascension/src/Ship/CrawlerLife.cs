@@ -6,7 +6,7 @@ namespace Ascension;
 /// <summary>The low runner that carries trays of written glass along the edge of the path.</summary>
 public partial class Carrier : Node3D
 {
-    public float Pace = 0.62f; public bool Hold; public int Detail; public Vector3? Watch;
+    public float Pace = 0.62f; public bool Hold; public int Detail; public Vector3? Watch; public string Room = "";
     public bool Arrived => _track == null && _handle <= 0;
     Node3D? _body, _tray, _eye; MeshInstance3D? _slab; readonly List<Node3D> _wheels = new(); Vector3 _trayHome, _bodyHome; Track? _track; float _s, _v, _roll, _handle, _t, _level = 1, _pitch, _look; Vector3 _at, _up = Vector3.Up, _fwd = Vector3.Forward; bool _dead; int _skip; float _owed;
     const float HandleTime = 3.4f;
@@ -23,7 +23,7 @@ public partial class Carrier : Node3D
     public Vector3 Spot => _at; public Vector3 Facing => _fwd;
     public void Go(Track t) { if (t.Count < 2) return; _track = t; _s = 0; _v = 0; t.Smooth(0, 0.1f, out _at, out _up, out _fwd); _fwd = _fwd.Normalized(); }
     /// <summary>Lift the tray to be read, hold it, set it down.</summary>
-    public void Handle() { _handle = HandleTime; if (Detail == 0) Sfx.I?.At("tray_slide", this, -9, 1, 9); }
+    public void Handle() { _handle = HandleTime; if (Detail == 0 && Hearing.Of(Room) > 0.5f) Sfx.I?.At("tray_slide", this, -25, 1, 5); }
 
     public void Tick(float dt)
     {
@@ -34,7 +34,7 @@ public partial class Carrier : Node3D
             float left = _track.Length - _s, want = Hold ? 0 : Mathf.Min(Pace, Mathf.Sqrt(2 * 0.7f * Mathf.Max(0, left)) + 0.01f); _v = Mathf.MoveToward(_v, want, dt * (Hold ? 2.2f : 0.8f)); _s += _v * dt; _track.Smooth(_s, 0.1f, out _at, out _up, out var d); if (d.LengthSquared() > 1e-5f) _fwd = d.Normalized();
             if (left < 0.01f) { _track = null; _v = 0; }
         }
-        if (_handle > 0) { _handle -= dt; if (_handle <= 0 && Detail == 0) Sfx.I?.At("tray_slide", this, -11, 1.1f, 9); }
+        if (_handle > 0) { _handle -= dt; if (_handle <= 0 && Detail == 0 && Hearing.Of(Room) > 0.5f) Sfx.I?.At("tray_slide", this, -27, 1.1f, 5); }
         if (Detail >= 2) return;
         var x = _fwd.Cross(_up).Normalized(); GlobalTransform = new Transform3D(new Basis(x, _up, x.Cross(_up)), _at); _roll += _v * dt / 0.026f; foreach (var w in _wheels) w.Basis = new Basis(Vector3.Right, -_roll);
         _pitch = Mathf.Lerp(_pitch, Mathf.Clamp((_v - before) / Mathf.Max(dt, 1e-3f) * 0.03f, -0.05f, 0.05f), 1 - Mathf.Exp(-dt * 8)); _body!.Transform = new Transform3D(new Basis(Vector3.Right, _pitch), _bodyHome + new Vector3(0, Mathf.Sin(_t * 31) * 0.0005f * _v / 0.6f, 0));
@@ -211,7 +211,7 @@ public partial class CrawlerLife : Node3D
             var path = PathOf(m); int sd = _r.Next(2) * 2 - 1; Track a = new(), z = new(); var pts = new List<Vector3>();
             for (int i = 1; i < path.Length - 1; i++) { var d = (path[i + 1] - path[i - 1]).Normalized(); pts.Add(m.GlobalTransform * (new Vector3(path[i].X, 0, path[i].Y) + new Vector3(d.Y, 0, -d.X) * sd * 0.63f)); }
             foreach (var p in pts) a.Add(p, Vector3.Up); pts.Reverse(); foreach (var p in pts) z.Add(p, Vector3.Up);
-            var b = new Carrier { Detail = 2, Visible = false }; AddChild(b); b.Go(a); _runners.Add(new Runner { Body = b, A = a, B = z, Place = key });
+            var b = new Carrier { Detail = 2, Visible = false, Room = key }; AddChild(b); b.Go(a); _runners.Add(new Runner { Body = b, A = a, B = z, Place = key });
         }
     }
 
@@ -244,13 +244,15 @@ public partial class CrawlerLife : Node3D
     public override void _Process(double delta)
     {
         ulong t0 = Time.GetTicksUsec(); float dt = (float)delta; _beat += dt; var eyes = Eyes(); int awake = 0; Gather(dt, eyes);
-        bool woke = false;
+        bool woke = false; Crawler? heard = null; float near = 3.4f;
         foreach (var w in _crew)
         {
             var b = w.Body; bool vis = !_places.TryGetValue(_stops[w.At].Place, out var m) || m.Visible; float d = eyes is { } e ? e.DistanceTo(b.Spot) : 0; int detail = !vis || d > 26 ? 2 : d > 9.5f ? 1 : 0;
             if (detail != b.Detail) { if (b.Detail == 2) { w.Fresh = woke = true; if (b.Working) { b.Stand(); if (w.Phase == 2 && w.Spot is { Perch: false }) { w.Phase = 1; w.Wait = 0; } } } b.Detail = detail; b.Visible = detail < 2; }
-            b.Watch = d < 8 ? eyes : null;
+            b.Watch = d < 8 ? eyes : null; b.Room = _stops[w.At].Place;
+            if (detail == 0 && d < near && Hearing.Of(b.Room) > 0.5f) { near = d; heard = b; }
         }
+        Crawler.Heard = heard;
         // those that come into view are already standing clear of each other
         if (woke) foreach (var w in _crew) if (w.Fresh) { w.Fresh = false; Mind(w, 0, eyes); w.Body.StepAside(); w.Body.Settle(); }
         foreach (var w in _crew)

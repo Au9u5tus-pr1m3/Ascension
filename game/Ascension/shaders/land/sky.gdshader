@@ -1,0 +1,55 @@
+shader_type sky;
+render_mode use_half_res_pass;
+// The sky over a landing site: air, star, moon, other worlds, and clouds with thickness.
+#include "air.gdshaderinc"
+uniform sampler3D cloud3 : filter_linear_mipmap, repeat_enable;
+uniform vec3 star_disc = vec3(60.0, 44.0, 26.0);
+uniform sampler2D moon_map : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec4 moon_at = vec4(0.0, 1.0, 0.0, 0.02);   // way to it, and half its width in radians
+uniform mat3 moon_turn = mat3(1.0);
+uniform vec3 moon_col = vec3(1.0);
+uniform vec4 stars = vec4(0.0);                     // x how bright
+uniform float cloud_low = 900.0; uniform float cloud_high = 2100.0; uniform int cloud_steps = 36; uniform float cloud_more = 1.0;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float mass(vec3 p, float cheap) {
+	float h = (p.y - cloud_low) / (cloud_high - cloud_low); if (h < 0.0 || h > 1.0) return 0.0;
+	vec2 d = land_cloud.xy * 5200.0; vec4 w = textureLod(noise4, (p.xz + d) / 21000.0, 0.0), w2 = textureLod(noise4, (p.xz + d) / 5200.0, 0.0);
+	float cover = clamp(w.r * 0.55 + w2.r * 0.45 + (land_cloud.z - 0.5) * 0.75, 0.0, 1.0), tall = mix(0.35, 1.0, w.b); float shape = ease(0.0, 0.10, h) * ease(tall, tall * 0.35, h);
+	vec4 n = textureLod(cloud3, vec3(p.xz + d * 1.4, p.y * 1.3).xzy / 2600.0, 0.0); float base = clamp(n.r * 0.65 + n.g * 0.35, 0.0, 1.0); float c = clamp((base * shape - (1.0 - cover)) / max(cover, 0.05), 0.0, 1.0); if (c <= 0.0 || cheap > 0.5) return c;
+	vec4 f = textureLod(cloud3, vec3(p.xz + d * 1.9, p.y).xzy / 620.0, 0.0); float fine = mix(1.0 - f.g, f.g, ease(0.1, 0.5, h)) * 0.6 + f.b * 0.4; return clamp((c - fine * 0.42 * (1.0 - c * 0.6)) / 0.62, 0.0, 1.0);
+}
+vec4 clouds(vec3 d, vec3 eye, float jitter, int steps) {
+	if (d.y < 0.012) return vec4(0.0, 0.0, 0.0, 1.0); float a = (cloud_low - eye.y) / d.y, b = (cloud_high - eye.y) / d.y; if (b < 0.0) return vec4(0.0, 0.0, 0.0, 1.0); a = max(a, 0.0); if (a > 42000.0) return vec4(0.0, 0.0, 0.0, 1.0); b = min(b, a + 9000.0);
+	vec3 L = land_star.xyz; float c0 = dot(d, L), g1 = 0.80, g2 = -0.25, ph = 0.62 * (1.0 - g1 * g1) / pow(1.0 + g1 * g1 - 2.0 * g1 * c0, 1.5) + 0.38 * (1.0 - g2 * g2) / pow(1.0 + g2 * g2 - 2.0 * g2 * c0, 1.5); ph = min(ph, 7.0) * 0.30;
+	vec3 sun = land_star_col.rgb * PI, amb = sky_at(vec3(0.0, 1.0, 0.0)) * 1.25 + sky_at(normalize(vec3(-L.x, 0.25, -L.z))) * 0.55; float T = 1.0; vec3 S = vec3(0.0); float dt = (b - a) / float(steps), t = a + dt * jitter, ext = 0.0105 * cloud_more, far = 0.0, fw = 0.0;
+	for (int i = 0; i < steps && T > 0.02; i++) {
+		vec3 p = eye + d * t; float m = mass(p, 0.0);
+		if (m > 0.001) {
+			float od = 0.0, s = 55.0; vec3 q = p; for (int j = 0; j < 4; j++) { q += L * s; od += mass(q, j > 1 ? 1.0 : 0.0) * s; s *= 1.9; } od *= ext; float h = (p.y - cloud_low) / (cloud_high - cloud_low);
+			float beer = max(exp(-od), 0.55 * exp(-od * 0.22)), pow_ = 1.0 - exp(-m * 7.0); vec3 l = sun * ph * beer * mix(pow_, 1.0, 0.35 + 0.35 * c0) * 0.16 * (1.0 - 0.55 * land_cloud.w) + amb * (0.35 + 0.65 * h) * 0.55 * (1.0 - 0.45 * land_cloud.w);
+			float k = exp(-m * ext * dt); S += T * (1.0 - k) * l; far += T * (1.0 - k) * t; fw += T * (1.0 - k); T *= k;
+		}
+		t += dt;
+	}
+	if (fw > 0.001) { far /= fw; vec4 veil = air_to(eye + d * far, eye); float hide = 1.0 - exp(-far * land_haze.x * 0.75); S = mix(S, sky_at(d) * (1.0 - T), hide); }
+	return vec4(S, T);
+}
+void sky() {
+	vec3 d = EYEDIR, eye = vec3(0.0, land_cam.y, 0.0) + vec3(land_cam.x, 0.0, land_cam.z);
+	if (AT_HALF_RES_PASS) { vec4 c = clouds(d, eye, hash(FRAGCOORD.xy + fract(land_clock) * 61.0), cloud_steps); COLOR = c.rgb; ALPHA = 1.0 - c.a; }
+	else {
+		vec3 c = sky_over(d);
+		if (!AT_CUBEMAP_PASS) {
+			// other suns, when it is dark enough
+			if (stars.x > 0.001 && d.y > 0.0) { vec3 q = d * 170.0; vec3 id = floor(q); float r = hash(id.xy + id.z * 7.13); if (r > 0.985) { vec3 o = fract(q) - 0.5; c += stars.x * ease(0.28, 0.0, length(o)) * vec3(0.9, 0.95, 1.0) * fract(r * 517.0) * ease(0.0, 0.35, d.y); } }
+			// the moon, lit by the same star, paled by the air in front of it
+			float cm = dot(d, moon_at.xyz), rm = moon_at.w; if (cm > cos(rm * 1.02)) {
+				vec3 o = (d - moon_at.xyz * cm) / sin(rm); float r2 = dot(o, o); if (r2 < 1.0) { vec3 n = normalize(o - moon_at.xyz * sqrt(1.0 - r2)); vec3 q = moon_turn * n; vec2 uv = vec2(atan(q.x, q.z) / TAU + 0.5, 0.5 - asin(clamp(q.y, -1.0, 1.0)) / PI); float l = max(dot(n, land_star.xyz), 0.0); vec3 m = textureLod(moon_map, uv, 1.0).rgb * moon_col * pow(l, 0.75); c += m * ease(1.0, 0.985, r2); } }
+			// the star itself
+			float cs = dot(d, land_star.xyz), wide = land_star_col.a; float disc = ease(cos(wide * 1.06), cos(wide * 0.94), cs); c += star_disc * disc * land_star.w * ease(-0.004, 0.004, d.y);
+			vec4 h = HALF_RES_COLOR; c = c * (1.0 - h.a) + h.rgb;
+		} else { vec4 k = clouds(d, eye, 0.5, 10); c = c * k.a + k.rgb; }
+		COLOR = c;
+	}
+}

@@ -5,6 +5,8 @@ namespace Ascension;
 /// <summary>
 /// Autoload. Plays sound by cue name. A cue is a file in assets/audio/ (ogg or wav); numbered
 /// takes (step_grate_1, step_grate_2) are picked at random. Missing sounds are skipped quietly.
+/// Play and At always end by themselves; only Loop, Bed and Swell go on, and they use their own copy of the sound.
+/// A sound placed in one stop of the ship is not heard in another through a wall: see <see cref="Hearing"/>.
 /// </summary>
 public partial class Sfx : Node
 {
@@ -66,27 +68,39 @@ public partial class Sfx : Node
     public AudioStreamPlayer3D? At(string cue, Node3D where, float db = 0, float pitch = 1f, float range = 14f)
     {
         if (!where.IsInsideTree() || Find(cue) is not { } s) return null;
-        var p = Make3D(s, db, pitch, range); where.AddChild(p); p.Finished += p.QueueFree; p.Play();
+        float ear = Hearing.Of(Hearing.Place(where), where.GlobalPosition); if (ear < 0.03f) return null;
+        var p = Make3D(s, db + Mathf.LinearToDb(ear), pitch, range); where.AddChild(p); p.Finished += p.QueueFree; p.Play();
         return p;
     }
 
     /// <summary>A looping sound attached to something. Stop it by freeing the player.</summary>
     public AudioStreamPlayer3D? Loop(string cue, Node3D where, float db = 0, float range = 14f, float pitch = 1f)
     {
-        if (Find(cue) is not { } s) return null;
-        SetLoop(s);
-        var p = Make3D(s, db, pitch, range); p.Bus = "Ship"; where.AddChild(p);
+        if (Find(cue) is not { } f) return null; var s = Round(f);
+        var p = Make3D(s, db, pitch, range); p.Bus = "Ship"; p.VolumeDb = -80; where.AddChild(p); _machines.Add(new Machine { P = p, Db = db, Place = Hearing.Place(where), Where = where });
         p.Ready += () => p.Play((float)(_r.NextDouble() * Math.Max(0.01, s.GetLength())));
         if (p.IsInsideTree() && !p.Playing) p.Play((float)(_r.NextDouble() * Math.Max(0.01, s.GetLength())));
         return p;
+    }
+
+    // machines that hum: each is as loud as the way to it is open, and rests when nothing of it gets through
+    sealed class Machine { public AudioStreamPlayer3D P = null!; public Node3D Where = null!; public string Place = ""; public float Db, Level = 0.003f; }
+    readonly List<Machine> _machines = new(); float _listen;
+    void Listen(float d)
+    {
+        for (int i = _machines.Count - 1; i >= 0; i--)
+        {
+            var m = _machines[i]; if (!IsInstanceValid(m.P) || !m.P.IsInsideTree()) { if (!IsInstanceValid(m.P)) _machines.RemoveAt(i); continue; }
+            float want = Hearing.Of(m.Place, m.Where.GlobalPosition); if (want == m.Level) continue; m.Level = Mathf.MoveToward(m.Level, want, d * 1.6f);
+            m.P.VolumeDb = m.Db + Mathf.LinearToDb(Mathf.Max(m.Level, 0.0001f)); bool rest = m.Level < 0.004f; if (m.P.StreamPaused != rest) m.P.StreamPaused = rest;
+        }
     }
 
     /// <summary>A looping sound that is everywhere (engine rumble, room tone).</summary>
     public AudioStreamPlayer? Bed(string cue, float db = 0, string bus = "Ship")
     {
         if (Find(cue) is not { } s) return null;
-        SetLoop(s);
-        var p = new AudioStreamPlayer { Stream = s, VolumeDb = db, Bus = bus }; AddChild(p); p.Play();
+        var p = new AudioStreamPlayer { Stream = Round(s), VolumeDb = db, Bus = bus }; AddChild(p); p.Play();
         return p;
     }
 
@@ -95,14 +109,18 @@ public partial class Sfx : Node
     public void Fade(AudioStreamPlayer? p, float seconds = 0.5f) { if (p == null || !IsInstanceValid(p)) return; var t = CreateTween(); t.TweenProperty(p, "volume_db", -50f, seconds).SetEase(Tween.EaseType.In); t.TweenCallback(Callable.From(() => { if (IsInstanceValid(p)) p.QueueFree(); })); }
 
     static AudioStreamPlayer3D Make3D(AudioStream s, float db, float pitch, float range) => new()
-    { Stream = s, VolumeDb = db, PitchScale = pitch, MaxDistance = range, UnitSize = range * 0.22f, Bus = "Fx", AttenuationFilterCutoffHz = 9000, AttenuationFilterDb = -18 };
+    { Stream = s, VolumeDb = db, MaxDb = Mathf.Min(3, db + 4), PitchScale = pitch, MaxDistance = range, UnitSize = range * 0.22f, Bus = "Fx", AttenuationFilterCutoffHz = 9000, AttenuationFilterDb = -18 };
 
-    static void SetLoop(AudioStream s)
+    /// <summary>A copy of the sound that goes round. The file itself is shared by everyone who plays it once, so it must never be told to loop: that is how a scan of three seconds became a wind that never stopped.</summary>
+    AudioStream Round(AudioStream s)
     {
-        if (s is AudioStreamOggVorbis o) o.Loop = true;
-        else if (s is AudioStreamMP3 m) m.Loop = true;
-        else if (s is AudioStreamWav w) { w.LoopMode = AudioStreamWav.LoopModeEnum.Forward; w.LoopEnd = (int)(w.GetLength() * w.MixRate); }
+        if (_round.TryGetValue(s, out var had)) return had; var c = (AudioStream)s.Duplicate();
+        if (c is AudioStreamOggVorbis o) o.Loop = true;
+        else if (c is AudioStreamMP3 m) m.Loop = true;
+        else if (c is AudioStreamWav w) { w.LoopMode = AudioStreamWav.LoopModeEnum.Forward; w.LoopEnd = (int)(w.GetLength() * w.MixRate); }
+        return _round[s] = c;
     }
+    readonly Dictionary<AudioStream, AudioStream> _round = new();
 
     /// <summary>Cross-fade the music. An empty name fades to silence. A looping piece rests for a while, then plays another of its takes.</summary>
     public void Music(string cue, float seconds = 3f, float db = 0f, bool loop = false)
@@ -117,6 +135,7 @@ public partial class Sfx : Node
     void Start(float seconds) { if (Find(_music) is not { } s) return; _musicA.Stop(); _rise?.Kill(); _musicA.Stream = s; _musicA.VolumeDb = -40; _musicA.Play(); _rise = CreateTween(); _rise.TweenProperty(_musicA, "volume_db", _musicDb, seconds).SetEase(Tween.EaseType.Out); }
     public override void _Process(double delta)
     {
+        if ((_listen += (float)delta) > 0.04f) { Listen(_listen); _listen = 0; }
         if (!_musicLoop || _music == "") return; if (_musicA.Playing) { _musicRest = -1; return; }
         if (_musicRest < 0) _musicRest = _r.Next(6, 22); _musicRest -= delta; if (_musicRest <= 0) { _musicRest = -1; Start(2f); }
     }

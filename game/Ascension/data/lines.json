@@ -135,49 +135,49 @@
  {
   "id": "wk_20",
   "who": "ATLAS",
-  "text": "We answer to the ones who'd like to put it right. A woman called Mira started it, and ran it longer than I've existed, which is saying something.",
+  "text": "We answer to the ones who'd like to put it right. They call themselves Lumen. Very few people know there is a Lumen, and you've just become one of them.",
   "note": "plain",
   "gap": 1.8
  },
  {
   "id": "wk_21",
   "who": "NOAH",
-  "text": "Mira.",
+  "text": "Never heard of them.",
   "note": "almost no voice",
   "gap": 1.4
  },
  {
   "id": "wk_22",
   "who": "ATLAS",
-  "text": "You know the name. Well. It isn't my business.",
+  "text": "Good. That's rather the idea.",
   "note": "noting it, and politely not asking",
   "gap": 0.4
  },
  {
   "id": "wk_23",
   "who": "ATLAS",
-  "text": "She left you recordings, a good many, made a long time ago for exactly this. They're in your cabin.",
+  "text": "They left something for you. One cylinder, sealed, on the shelf in your cabin. I've no key to it and no idea what's inside, which I have mentioned to them more than once.",
   "note": "",
   "gap": 0.6
  },
  {
   "id": "wk_24",
   "who": "NOAH",
-  "text": "Where is she?",
+  "text": "Why me?",
   "note": "",
   "gap": 0.7
  },
  {
   "id": "wk_25",
   "who": "ATLAS",
-  "text": "Not aboard, Commander. I was told that's hers to explain, not mine.",
+  "text": "I asked that as well. I was told you'd be the first to work it out, Commander.",
   "note": "careful",
   "gap": 0.5
  },
  {
   "id": "wk_26",
   "who": "ATLAS",
-  "text": "And I wouldn't hurry down there. They're locked, every one. She set them to open one at a time as the work gets done. Her instructions. I did check.",
+  "text": "I wouldn't hurry down there. It opens when the work is done, and not before. Their instructions. I did check.",
   "note": "lighter",
   "gap": 0.9
  },
@@ -229,6 +229,27 @@
   "text": "Don't look down. Or do, it's rather good. That's most of me.",
   "note": "amused",
   "gap": 0.3
+ },
+ {
+  "id": "fw_stacks",
+  "who": "ATLAS",
+  "text": "Mind the drop. These are the Stacks. Everything anybody ever thought was worth keeping is in there, and so am I, in a manner of speaking.",
+  "note": "proud, trying not to be",
+  "gap": 1.2
+ },
+ {
+  "id": "fw_bench",
+  "who": "ATLAS",
+  "text": "There's a bench halfway along. I had it put in. I'm told people like to sit and look at large things.",
+  "note": "dry",
+  "gap": 0.8
+ },
+ {
+  "id": "gl_1",
+  "who": "ATLAS",
+  "text": "Nobody asked for a window here. I had the glass spare, and it seemed a waste of a wall.",
+  "note": "offhand",
+  "gap": 0.8
  },
  {
   "id": "fw_fibre",
@@ -303,7 +324,7 @@
  {
   "id": "ls_1",
   "who": "ATLAS",
-  "text": "This was Mira's idea, long before me. Light leaks through a gate from the other side. Catch enough of it, and it'll tell you what's over there.",
+  "text": "This was Lumen's idea, long before me. Light leaks through a gate from the other side. Catch enough of it, and it'll tell you what's over there.",
   "note": "respectful",
   "gap": 0.4
  },
@@ -441,6 +462,16 @@
   "gap": 0.2
  },
  {
+  "id": "la_turn",
+  "who": "ATLAS",
+  "text": "Those are the side jets. I aim with the small ones and push with the big ones. It has never been the other way round, whatever you may hear."
+ },
+ {
+  "id": "la_ahead",
+  "who": "ATLAS",
+  "text": "And there's our gate, dead ahead. Engines next. Mind your head."
+ },
+ {
   "id": "la_shake",
   "who": "ATLAS",
   "text": "That's the engines finding their feet. The shaking is normal. The noise is also normal. I'd tell you if it wasn't.",
@@ -478,9 +509,19 @@
  {
   "id": "cr_1",
   "who": "ATLAS",
-  "text": "It's a long way. There's work about the ship if you want it, and your cabin's on the port side. You can hurry the clock along, or sleep through it. I'll wake you for anything that matters.",
+  "text": "It's a long way. I've three jobs that want a pair of hands, and then I'd like you to sleep through the dull part. The way to each is on your map.",
   "note": "brisk",
   "gap": 0.3
+ },
+ {
+  "id": "cr_bed",
+  "who": "ATLAS",
+  "text": "That's my list done, and done properly. The rest of the way is four months of nothing at all. Your bed's made up, port side. Sleep, and I'll wake you before we brake."
+ },
+ {
+  "id": "cr_bed2",
+  "who": "ATLAS",
+  "text": "The rest will keep. What's left is four months of nothing at all. Your bed's made up, port side. Sleep, and I'll wake you before we brake."
  },
  {
   "id": "cr_half",
@@ -506,7 +547,7 @@
  {
   "id": "cb_2",
   "who": "ATLAS",
-  "text": "The recordings are on the shelf. Locked, as advertised.",
+  "text": "That's Lumen's cylinder on the shelf. Sealed, as advertised.",
   "note": "light",
   "gap": 0.3
  },
@@ -534,14 +575,24 @@
  {
   "id": "sl_gate",
   "who": "ATLAS",
-  "text": "Commander. We're nearly there.",
+  "text": "Commander. Good morning, for want of a better word. We're coming up on the gate, and I'd like you in the chair before I touch the brakes.",
   "note": "gentle",
   "gap": 0.3
  },
  {
+  "id": "sl_home",
+  "who": "ATLAS",
+  "text": "Commander. That's Neptune in the window. You've slept through most of a year, on and off. I'm told that's enviable."
+ },
+ {
+  "id": "sl_early",
+  "who": "ATLAS",
+  "text": "You're up early. We've a way to go yet, so nobody will mind if you change your mind."
+ },
+ {
   "id": "bk_call",
   "who": "ATLAS",
-  "text": "We're coming up on the gate. I need you in the chair for the stop.",
+  "text": "Whenever you're ready. The chair, please, and then we stop this thing.",
   "note": "brisk",
   "gap": 0.3
  },
@@ -616,9 +667,14 @@
   "gap": 0.4
  },
  {
+  "id": "ar_star",
+  "who": "ATLAS",
+  "text": "Forty-two light years, by the old road. We took eighteen seconds. I do wish somebody had seen that."
+ },
+ {
   "id": "ar_2",
   "who": "ATLAS",
-  "text": "We look first, then we send craft down, then we bring home whatever's willing. Your survey glass is ready when you are.",
+  "text": "We look first, then we send craft down, then we bring home whatever's willing. Come down to the lab, Commander. There's a table I've been wanting to show you.",
   "note": "brisk",
   "gap": 0.3
  },
@@ -653,9 +709,14 @@
  {
   "id": "hw_1",
   "who": "ATLAS",
-  "text": "Same road, other way. Sleep if you like. There's nothing out here that needs us.",
+  "text": "Same road, other way. Two small jobs, if you would, and then there's nothing out here that needs either of us until Neptune.",
   "note": "easy",
   "gap": 0.3
+ },
+ {
+  "id": "hw_bed",
+  "who": "ATLAS",
+  "text": "That's everything. Bed, if you'd like it. I'll have you up in time to see Neptune come in."
  },
  {
   "id": "hw_2",

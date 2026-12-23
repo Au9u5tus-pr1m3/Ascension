@@ -84,7 +84,7 @@ public partial class ArkModule : Node3D
             if (m.Name.StartsWith("lamp_")) { var lamp = new FloorLamp { Name = m.Name, Transform = m.At, Energy = m.F("energy", 1f), Glow = Part("glow_" + m.Name) as MeshInstance3D }; AddChild(lamp); Lamps.Add(lamp); }
             else if (m.Name.StartsWith("spot_"))
             {
-                var s = new SpotLight3D { Name = m.Name, Transform = m.At, LightEnergy = m.F("energy", 3), SpotRange = m.F("range", 6), SpotAngle = m.F("angle", 40), SpotAngleAttenuation = 0.8f, LightColor = m.C("color", new Color("#ffe2c0")), ShadowEnabled = m.F("shadow", 1) > 0, LightSize = 0.04f, LightVolumetricFogEnergy = m.F("fog", 0.6f), ShadowBias = 0.03f, ShadowNormalBias = 0.6f };
+                var s = new SpotLight3D { Name = m.Name, Transform = m.At, LightEnergy = m.F("energy", 3), SpotRange = m.F("range", 6), SpotAngle = m.F("angle", 40), SpotAngleAttenuation = 0.8f, LightColor = m.C("color", new Color("#ffe2c0")), ShadowEnabled = m.F("shadow", 1) > 0, LightSize = 0.04f, LightVolumetricFogEnergy = m.F("fog", 0.6f), ShadowBias = 0.03f, ShadowNormalBias = 0.6f, DistanceFadeEnabled = true, DistanceFadeShadow = 14f, DistanceFadeBegin = 40f, DistanceFadeLength = 5f };
                 AddChild(s); _lights.Add(s);
             }
             else if (m.Name.StartsWith("omni_"))
@@ -93,7 +93,7 @@ public partial class ArkModule : Node3D
                 AddChild(o); _lights.Add(o);
             }
             else if (m.Name.StartsWith("probe_"))
-                AddChild(new ReflectionProbe { Name = m.Name, Transform = new Transform3D(Basis.Identity, m.At.Origin), Size = m.V("size", new Vector3(10, 6, 12)), Interior = true, BoxProjection = true, EnableShadows = false, UpdateMode = ReflectionProbe.UpdateModeEnum.Once, AmbientMode = ReflectionProbe.AmbientModeEnum.Color, AmbientColor = new Color(0.5f, 0.38f, 0.27f), AmbientColorEnergy = 0.05f, Intensity = m.F("intensity", 1.5f), MaxDistance = 30, BlendDistance = 1.5f, CullMask = 0xFFFFF & ~BowMirror.FloorOnly });
+                AddChild(new ReflectionProbe { Name = m.Name, Transform = new Transform3D(Basis.Identity, m.At.Origin), Size = m.V("size", new Vector3(10, 6, 12)), Interior = true, BoxProjection = true, EnableShadows = false, UpdateMode = ReflectionProbe.UpdateModeEnum.Once, AmbientMode = ReflectionProbe.AmbientModeEnum.Color, AmbientColor = new Color(0.5f, 0.38f, 0.27f), AmbientColorEnergy = 0.05f, Intensity = m.F("intensity", 1.5f), MaxDistance = 30, BlendDistance = 1.5f, CullMask = 0xFFFFF & ~BowMirror.FloorOnly & ~NoahBody.Seen });
             else if (m.Name.StartsWith("snd_")) { var n = new Node3D { Name = m.Name, Transform = m.At }; AddChild(n); Sfx.I.Loop(m.S("cue"), n, m.F("db", 0), m.F("range", 12)); }
         }
     }
@@ -119,10 +119,20 @@ public partial class ArkModule : Node3D
     /// <summary>Turn detail on or off as Noah moves through the ship.</summary>
     public virtual void SetNear(bool near, bool visible)
     {
-        Near = near; Visible = visible;
+        if (visible && !Visible) _shown = 0; Near = near; Visible = visible;
         ProcessMode = visible ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
-        foreach (var l in _lights) l.Visible = near;
-        foreach (var l in Lamps) l.SetNear(near);
+        if (near) return; _burning = 0;
+        foreach (var l in _lights) l.Visible = false;
+        foreach (var l in Lamps) l.SetNear(false);
+    }
+    int _burning = int.MaxValue, _shown = 9;
+    /// <summary>Everything here is drawn and lit, and has been for a frame or two.</summary>
+    public bool Warm => Visible && (!Near || _burning >= _lights.Count + Lamps.Count) && _shown > 2;
+    /// <summary>Light a few more of the lamps, once a frame. Ark calls this for every stop that has to be lit.</summary>
+    public void Kindle(int most)
+    {
+        if (_shown < 9) _shown++; if (!Near || _burning >= _lights.Count + Lamps.Count) return;
+        for (; most > 0 && _burning < _lights.Count + Lamps.Count; most--, _burning++) if (_burning < Lamps.Count) Lamps[_burning].SetNear(true); else _lights[_burning - Lamps.Count].Visible = true;
     }
 }
 
@@ -137,7 +147,7 @@ public partial class FloorLamp : Node3D
 
     public override void _Ready()
     {
-        _spot = new SpotLight3D { RotationDegrees = new Vector3(-34, 0, 0), Position = new Vector3(0, 0, -0.03f), SpotRange = 4.6f, SpotAngle = 66, SpotAngleAttenuation = 0.55f, SpotAttenuation = 1.1f, LightColor = Warm, LightEnergy = 4.2f, ShadowEnabled = true, LightSize = 0.05f, ShadowBias = 0.02f, ShadowNormalBias = 0.5f, LightVolumetricFogEnergy = 0.8f };
+        _spot = new SpotLight3D { RotationDegrees = new Vector3(-34, 0, 0), Position = new Vector3(0, 0, -0.03f), SpotRange = 4.6f, SpotAngle = 66, SpotAngleAttenuation = 0.55f, SpotAttenuation = 1.1f, LightColor = Warm, LightEnergy = 4.2f, ShadowEnabled = true, LightSize = 0.05f, ShadowBias = 0.02f, ShadowNormalBias = 0.5f, LightVolumetricFogEnergy = 0.8f, DistanceFadeEnabled = true, DistanceFadeShadow = 8f, DistanceFadeBegin = 34f, DistanceFadeLength = 4f };      // far down a stop a lamp keeps its light and loses its shadow
         _fill = new OmniLight3D { Position = new Vector3(0, 0.15f, -0.45f), OmniRange = 2.6f, OmniAttenuation = 1.5f, LightColor = Warm, LightEnergy = 0.35f, LightSpecular = 0.4f, LightVolumetricFogEnergy = 0f };
         AddChild(_spot); AddChild(_fill); _flick = GD.Randf() * 10;
     }

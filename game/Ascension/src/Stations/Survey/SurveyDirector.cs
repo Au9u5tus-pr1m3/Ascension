@@ -138,7 +138,7 @@ public partial class SurveyDirector : Node
 
     // ---------------------------------------------------------------- orders that also move something outside
     public Act Do(Func<SurveyRules, Act> order) { var a = order(R); if (!a.Ok && a.Why != "") Sfx.I.Play("ui_back", -10, 0.8f, "Ui"); Drain(); return a; }
-    public Act StartScan(Scan s) { var a = Do(r => r.StartScan(s)); if (a.Ok) Sfx.I.Play("ui_scan_loop", -14, 1, "Ui"); return a; }
+    public Act StartScan(Scan s) { var a = Do(r => r.StartScan(s)); if (a.Ok) Sfx.I.Play("ui_scan", -10, 1, "Ui"); return a; }
     public Act GoTo(int world) { var a = Do(r => r.GoTo(world)); if (a.Ok) Fly(); return a; }
     void Fly() { double days = Math.Max(1, R.S.BusyUntil - Game.I.S.Clock.Days); if (SpaceView.I is { } v) _ = v.GoToWorld(R.S.HeadingFor, (float)(AutoRun ? 6.5 : days / R.C.DaysPerSecond)); }
 

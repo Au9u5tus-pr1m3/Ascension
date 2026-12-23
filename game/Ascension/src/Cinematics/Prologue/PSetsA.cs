@@ -3,25 +3,25 @@ using static Ascension.PKit;
 
 namespace Ascension;
 
-/// <summary>Earth from orbit, alive or dry. One full screen card, ray traced.</summary>
+/// <summary>Earth from orbit, alive or dry: the angle, the light and the slow turn of Praj's first prologue. One full screen card.</summary>
 internal sealed partial class ProEarthSet : ProFilmSet
 {
-    ShaderMaterial _m = null!; public Vector3 Centre = new(-0.42f, -0.735f, -3.30f);
+    ShaderMaterial _m = null!;
     public override void Build()
     {
-        Env = PKit.Env(Colors.Black, 0, 1.0f); Env.VolumetricFogEnabled = false; Env.SsaoEnabled = Env.SsilEnabled = false;
-        ProLook = new(V(0.92f, 0.98f, 1.12f), V(1, 1, 1), V(1.03f, 1.0f, 0.96f), 1.06f, 1.22f, 1f, 0.034f, 0.30f, 0.34f);
+        Env = PKit.Env(Colors.Black, 0, 1.0f); Env.TonemapMode = Godot.Environment.ToneMapper.Linear; Env.GlowEnabled = Env.VolumetricFogEnabled = Env.SsaoEnabled = Env.SsilEnabled = Env.FogEnabled = false;
+        ProLook = new(V(1, 1, 1), V(1, 1, 1), V(1, 1, 1), 1f, 1f, 1f, 0.026f, 0.10f, 0.10f, 0f, 0f, 0.0005f);
         _m = Shade("planet"); foreach (var n in new[] { ("surface", "earth_surface.jpg"), ("clouds", "earth_clouds.jpg"), ("height", "earth_height.png"), ("bath", "earth_bath.png") }) _m.SetShaderParameter(n.Item1, Texture(n.Item2));
         var q = Put(this, new QuadMesh { Size = Vector2.One }, Transform3D.Identity, _m, false); q.CustomAabb = new Aabb(-V(9e3f, 9e3f, 9e3f), V(18e3f, 18e3f, 18e3f)); q.IgnoreOcclusionCulling = true;
     }
-    /// <summary>s counts from the first frame of the shot, so both Earths begin at the same longitude.</summary>
-    public void At(float s, bool dry) { _m.SetShaderParameter("desert", dry ? 1f : 0f); _m.SetShaderParameter("spin", s * 0.22f); _m.SetShaderParameter("centre", Centre + V(0.010f * s, 0.006f * s, 0.030f * s)); _m.SetShaderParameter("sun", V(0.90f, 0.42f, 0.06f)); }
+    /// <summary>s counts from the first frame of the shot, so both Earths begin at the same longitude. A tenth of a degree a second, and nothing else moves.</summary>
+    public void At(float s, bool dry) { _m.SetShaderParameter("desert", dry ? 1f : 0f); _m.SetShaderParameter("spin", s * 0.1f); }
 }
 
 /// <summary>The remembered room: a tall window at dusk, a curtain that will not keep still, two people against the light.</summary>
 internal sealed partial class ProRoomSet : ProFilmSet
 {
-    public ProLead Noah = null!, Mira = null!; public MeshInstance3D Veil = null!, Left = null!, Right = null!; ShaderMaterial _veil = null!, _steam = null!; DirectionalLight3D _sun = null!; public MeshInstance3D Flare = null!; Node3D _tea = null!, _chair = null!, _plant = null!;
+    public ProLead Noah = null!, Her = null!; public MeshInstance3D Veil = null!, Left = null!, Right = null!; ShaderMaterial _veil = null!, _steam = null!; DirectionalLight3D _sun = null!; public MeshInstance3D Flare = null!; Node3D _tea = null!, _chair = null!, _plant = null!;
     static readonly Vector3 SunDir = new(-0.040f, 0.062f, -1f);
     public override void Build()
     {
@@ -42,7 +42,7 @@ internal sealed partial class ProRoomSet : ProFilmSet
         Cards(_tea, 60, V(0, 0.09f, 0), _steam, new Aabb(V(-1, -1, -1), V(2, 2, 2)), i => new Color(i / 60f, Rf(0, 1), 0, Rf(0.7f, 1.3f)));
         _chair = Put(this, "chair", "main", At(V(-1.62f, 0, 1.55f), 118)); _plant = Put(this, "plant", "main", At(V(1.92f, 0, 0.72f), 40)); Put(this, "chair", "main", At(V(1.62f, 0, 1.75f), -128));
         var dust = Shade("motes", ("box", V(5, 3.2f, 4.5f)), ("flow", V(0.02f, 0.012f, 0.015f)), ("wander", 0.12f), ("size", 0.0034f), ("tint", L(1f, 0.62f, 0.30f)), ("energy", 1.6f), ("flicker", 0.5f)); Cards(this, 420, V(0, 1.6f, 2.3f), dust, new Aabb(V(-4, -3, -4), V(8, 6, 8)), _ => new Color(R.Randf(), R.Randf(), R.Randf(), Rf(0.4f, 1.6f)));
-        Noah = new ProLead("noah", L(0.030f, 0.030f, 0.036f), L(0.020f, 0.020f, 0.022f), L(1f, 0.44f, 0.15f)); AddChild(Noah); Mira = new ProLead("mira", L(0.075f, 0.052f, 0.036f), L(0.05f, 0.035f, 0.03f), L(1f, 0.46f, 0.16f)); AddChild(Mira); Mira.Hair.SetShaderParameter("wind", 1.6f);
+        Noah = new ProLead("noah", L(0.030f, 0.030f, 0.036f), L(0.020f, 0.020f, 0.022f), L(1f, 0.44f, 0.15f)); AddChild(Noah); Her = new ProLead("mira", L(0.075f, 0.052f, 0.036f), L(0.05f, 0.035f, 0.03f), L(1f, 0.46f, 0.16f)); AddChild(Her); Her.Hair.SetShaderParameter("wind", 1.6f);
         Flare = Shine(this, V(-0.62f, 2.10f, -11), 3.0f, L(1f, 0.55f, 0.20f), 0.55f, 20, 0.25f);
     }
     const string Still = ProPeople.Stand;
@@ -56,9 +56,9 @@ internal sealed partial class ProRoomSet : ProFilmSet
     {
         var n = Key(Ns, t, 12.8f, 0, 15.4f, 1, 17.9f, 2, 19.4f, 0, 22.2f, 2, 23.9f, 1, 25.6f, 3, 29.0f, 0, 32.9f, 3, 36, 3); var m = Key(Ms, t, 12.8f, 0, 17.2f, 1, 19.7f, 0, 22.0f, 1, 26.4f, 2, 27.6f, 3, 33.2f, 0, 36, 0);
         float b = Mathf.Sin((float)t * 1.35f), c = Mathf.Sin((float)t * 1.12f + 1); n = n.Copy(); n.R[2].X += 0.8f * b; n.R[4].Y += 1.4f * Mathf.Sin((float)t * 0.7f); n.R[4].X += 1.2f * Mathf.Sin((float)t * 0.9f + 2); m = m.Copy(); m.R[2].X += 0.8f * c; m.R[4].Y += 1.8f * Mathf.Sin((float)t * 0.61f + 1); m.R[4].Z += 1.2f * Mathf.Sin((float)t * 0.83f);
-        Noah.Take(n); Mira.Take(m); _sun.LightEnergy = 3.4f * (0.93f + 0.07f * Mathf.Sin((float)t * 1.7f));
+        Noah.Take(n); Her.Take(m); _sun.LightEnergy = 3.4f * (0.93f + 0.07f * Mathf.Sin((float)t * 1.7f));
     }
-    public void Block(Vector3 noah, float nyaw, Vector3 mira, float myaw, bool veil = true, bool tea = true, bool chair = true, bool plant = true) { Noah.Transform = At(noah, nyaw); Mira.Transform = At(mira, myaw); Veil.Visible = veil; _tea.Visible = tea; _chair.Visible = chair; _plant.Visible = plant; }
+    public void Block(Vector3 noah, float nyaw, Vector3 her, float hyaw, bool veil = true, bool tea = true, bool chair = true, bool plant = true) { Noah.Transform = At(noah, nyaw); Her.Transform = At(her, hyaw); Veil.Visible = veil; _tea.Visible = tea; _chair.Visible = chair; _plant.Visible = plant; }
     public void Wind(float w, float cover) { _veil.SetShaderParameter("wind", w); _veil.SetShaderParameter("cover", cover); }
 }
 

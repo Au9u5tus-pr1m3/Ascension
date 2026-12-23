@@ -61,7 +61,7 @@ public abstract partial class Instrument : Control
     // ---------------------------------------------------------------- focus
     static bool Down(string a) => Input.IsActionPressed(a);
     bool Pressing => Down("use") || Down("confirm") || (_mouse && Down("grab"));
-    bool Pressed => Input.IsActionJustPressed("use") || Input.IsActionJustPressed("confirm") || (_mouse && Input.IsActionJustPressed("grab"));
+    bool Pressed => Input.IsActionJustPressed("confirm") || (_mouse && Input.IsActionJustPressed("grab"));
 
     void Steer()
     {
@@ -154,7 +154,7 @@ public abstract partial class Instrument : Control
         DrawMultilineStringOutline(f, p, s, HorizontalAlignment.Left, width, size, -1, 7, A(Under(0.5f * c.A))); DrawMultilineString(f, p, s, HorizontalAlignment.Left, width, size, -1, A(c)); return Tall(s, f, size, width);
     }
     /// <summary>The key or button for an action, as printed on the device in hand (UI-40).</summary>
-    protected static string Cap(string action) => Pad ? action switch { "confirm" => "A", "cancel" => "B", "alt" => "X", "next" => "RB", "prev" => "LB", _ => "" } : action switch { "confirm" => "E", "cancel" => "Q", "alt" => "R", "next" => "X", "prev" => "Z", _ => "" };
+    protected static string Cap(string action) => Pad ? action switch { "confirm" => "A", "cancel" => "B", "alt" => "X", "next" => "RB", "prev" => "LB", _ => "" } : action switch { "confirm" => "Space", "cancel" => "E", "alt" => "R", "next" => "X", "prev" => "Z", _ => "" };
     protected void KeyCap(Vector2 mid, string s, Color c) { float w = Mathf.Max(24, Wide(s, Hud.SansBold, 17) + 14); var r = new Rect2(mid - new Vector2(w / 2, 13), new Vector2(w, 26)); DrawRect(r, A(Ink with { A = 0.7f }), true); DrawRect(r, A(c with { A = c.A * 0.8f }), false, 1.4f, true); Text(mid + new Vector2(0, 6), s, Hud.SansBold, 17, c, HorizontalAlignment.Center, false); }
 
     protected void Glyph(string name, Vector2 at, float size, Color c, float w = 1.7f, float under = 0.5f) => Glyphs.Draw(this, name, at, size, A(c), w, under * _alpha * c.A);
@@ -166,10 +166,24 @@ public static class Glyphs
     static readonly Dictionary<string, string> Source = new()
     {
         // passes
-        ["Atmosphere"] = "~-.9,-.45 -.45,-.7 0,-.45 .45,-.2 .9,-.45|~-.9,.05 -.45,-.2 0,.05 .45,.3 .9,.05|~-.9,.55 -.45,.3 0,.55 .45,.8 .9,.55",
+        ["Atmosphere"] = "~-.92,-.22 -.2,-.22 .34,-.22 .58,-.46 .40,-.74 .13,-.62|~-.92,.12 .0,.12 .60,.12 .88,-.10 .76,-.38 .60,-.36|~-.92,.46 -.1,.46 .26,.46 .48,.68 .30,.90 .08,.78",
         ["Heat"] = "~0,.9 -.55,.6 -.6,.1 -.2,-.3 -.15,-.9 .3,-.45 .6,.1 .55,.6 0,.9|~0,.9 -.2,.6 0,.2 .2,.6 0,.9",
-        ["Radio"] = ".0,.55,.16|~-.38,.17 -.2,.0 0,-.06 .2,0 .38,.17|~-.68,-.13 -.36,-.4 0,-.5 .36,-.4 .68,-.13|~-.95,-.44 -.5,-.8 0,-.92 .5,-.8 .95,-.44",
+        ["Radio"] = ".0,-.80,.13|~-.34,-.44 0,-.28 .34,-.44|~-.62,-.12 0,.14 .62,-.12|~-.90,.22 0,.56 .90,.22|-.7,.86 -.3,.86|-.1,.86 .1,.86|.3,.86 .7,.86",
         ["Night"] = "~.35,-.85 -.35,-.75 -.85,-.1 -.6,.6 .05,.88 .7,.55 .1,.4 -.12,-.2 .35,-.85|..55,-.35,.09|..82,.1,.07",
+        // what the five places in the Grove ask for
+        ["WantWater"] = "~0,-.92 -.36,-.32 -.56,.14 -.50,.56 -.26,.82 0,.90 .26,.82 .50,.56 .56,.14 .36,-.32 0,-.92|~-.30,.28 -.24,.52 -.02,.64",
+        ["WantLight"] = "o0,0,.36|0,-.58 0,-.93|.41,-.41 .66,-.66|.58,0 .93,0|.41,.41 .66,.66|0,.58 0,.93|-.41,.41 -.66,.66|-.58,0 -.93,0|-.41,-.41 -.66,-.66",
+        ["WantHeat"] = "~0,.9 -.55,.6 -.6,.1 -.2,-.3 -.15,-.9 .3,-.45 .6,.1 .55,.6 0,.9|~0,.9 -.2,.6 0,.2 .2,.6 0,.9",
+        ["WantDepth"] = "-.94,-.60 -.26,-.60|.26,-.60 .94,-.60|~-.26,-.60 -.16,-.20 -.34,.10 -.50,.44 -.30,.80 0,.88 .30,.80 .50,.44 .34,.10 .16,-.20 .26,-.60|.0,.48,.12",
+        ["WantDark"] = "~.30,-.88 -.38,-.76 -.86,-.12 -.64,.58 .02,.90 .72,.56 .10,.40 -.14,-.20 .30,-.88",
+        // the table's own signs
+        ["Tank"] = "~-.44,-.52 -.36,-.84 0,-.94 .36,-.84 .44,-.52|~-.44,.52 -.36,.84 0,.94 .36,.84 .44,.52|-.44,-.52 -.44,.52|.44,-.52 .44,.52|~-.44,.04 -.22,-.07 0,.04 .22,.15 .44,.04",
+        ["Hours"] = "-.60,-.92 .60,-.92|-.60,.92 .60,.92|~-.46,-.92 -.42,-.50 -.07,0 -.42,.50 -.46,.92|~.46,-.92 .42,-.50 .07,0 .42,.50 .46,.92|.0,.64,.13",
+        ["Drone"] = "o-.62,-.40,.27|o.62,-.40,.27|-.42,-.24 -.20,-.02|.42,-.24 .20,-.02|~-.26,-.02 0,-.16 .26,-.02 .20,.24 -.20,.24 -.26,-.02|~-.40,.92 0,.42 .40,.92",
+        ["Crawler"] = "~-.42,-.08 0,-.42 .42,-.08 .30,.20 -.30,.20 -.42,-.08|-.40,0 -.74,-.22 -.92,.62|.40,0 .74,-.22 .92,.62|-.24,.18 -.48,.14 -.54,.76|.24,.18 .48,.14 .54,.76|.0,-.10,.09",
+        ["Foot"] = "o0,-.72,.17|0,-.50 0,.10|0,.10 -.28,.90|0,.10 .30,.90|~-.44,-.02 -.22,-.32 0,-.38 .24,-.30 .46,0",
+        ["Flask"] = "-.26,-.92 .26,-.92|-.16,-.92 -.16,-.30 -.62,.62|.16,-.92 .16,-.30 .62,.62|~-.62,.62 -.60,.84 -.40,.90 .40,.90 .60,.84 .62,.62|-.42,.26 .42,.26",
+        ["Star"] = "o0,0,.22|0,-.40 0,-.95|.28,-.28 .52,-.52|.40,0 .95,0|.28,.28 .52,.52|0,.40 0,.95|-.28,.28 -.52,.52|-.40,0 -.95,0|-.28,-.28 -.52,-.52",
         // dangers
         ["Storm"] = "~.1,-.1 .3,.15 0,.35 -.35,.1 -.2,-.4 .35,-.5 .75,-.1|~-.1,.1 -.3,-.15 0,-.35 .35,-.1 .2,.4 -.35,.5 -.75,.1|~.75,-.1 .85,.3 .6,.7|~-.75,.1 -.85,-.3 -.6,-.7",
         ["Tide"] = "~-.95,.5 -.6,.25 -.3,.5 0,.25 .3,.5 .6,.25 .95,.5|~-.8,.0 -.4,-.55 .15,-.65 .5,-.3 .3,0 .05,-.15 .2,-.3|~-.95,.85 -.6,.6 -.3,.85 0,.6 .3,.85 .6,.6 .95,.85",
@@ -231,6 +245,9 @@ public static class Glyphs
         o.Add(p[^1]); return o.ToArray();
     }
     public static bool Has(string name) => Source.ContainsKey(name);
+    public static IEnumerable<string> Names => Source.Keys;
+    /// <summary>The strokes and rounds of a drawing, in a square from -1 to 1, for those who draw it another way.</summary>
+    public static (IReadOnlyList<Vector2[]> strokes, IReadOnlyList<(Vector2 c, float r, bool fill)> rounds) Shape(string name) { var d = Read(name); return (d.Strokes, d.Rounds); }
     public static void Draw(CanvasItem on, string name, Vector2 at, float size, Color c, float w, float under)
     {
         var d = Read(name); float s = size * 0.5f;

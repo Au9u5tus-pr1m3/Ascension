@@ -86,6 +86,10 @@ public partial class Crawler : Node3D
     public bool Hold;
     /// <summary>Let it run by itself, without a CrawlerLife.</summary>
     public bool Auto = true;
+    /// <summary>The one robot whose feet can be heard: the nearest that shares a room with Noah. CrawlerLife picks it. All the others are only seen.</summary>
+    public static Crawler? Heard;
+    /// <summary>The stop it is in, so that nothing of it is heard through a wall.</summary>
+    public string Room = "";
     /// <summary>Welding, drilling and scanning effects, shared by all.</summary>
     public WeldFx? Fx;
 
@@ -146,7 +150,7 @@ public partial class Crawler : Node3D
     /// <summary>Keep working, but at this point now: for a seam that is being drawn by hand.</summary>
     public void Follow(Vector3 at, Vector3 along) { _work = at; _along = Flat(along, _workN); _job = Mathf.Min(_job, _jobTime * 0.5f); }
     public bool Working => Now is Mode.Weld or Mode.Drill or Mode.Inspect;
-    public void Chirp(float db = -8) { if (Detail < 1 && _body != null && Sfx.I != null) Sfx.I.At("crawl_chirp", _body, db, _r.RandfRange(0.9f, 1.15f), 9f); _blink = 0.09f; }
+    public void Chirp(float db = -20) { if (Detail < 1 && _body != null && Sfx.I != null && Hearing.Of(Room) > 0.5f) Sfx.I.At("crawl_chirp", _body, Mathf.Min(db - 8, -16), _r.RandfRange(0.86f, 1.02f), 5f); _blink = 0.09f; }
 
     // ------------------------------------------------ every frame
     public override void _Process(double delta) { if (Auto) Tick((float)delta); }
@@ -203,7 +207,7 @@ public partial class Crawler : Node3D
             }
         }
         foreach (var l in _legs) { if (l.Up || _tapLeg >= 0 && _legs[_tapLeg] == l) continue; float e = l.At.DistanceTo(Goal(l, 0, out _)); if (l.Set == 0) e0 = Mathf.Max(e0, e); else e1 = Mathf.Max(e1, e); }
-        if (landed) { _bobV -= 0.05f + 0.05f * q; if (_clock - _lastStep > 0.07f && Detail == 0) { _lastStep = _clock; if (Watch is { } w && Sfx.I != null && w.DistanceSquaredTo(_at) < 49 && _body != null) Sfx.I.At("crawl_step", _body, -13, _r.RandfRange(0.92f, 1.1f), 7f); } }
+        if (landed) { _bobV -= 0.05f + 0.05f * q; if (_clock - _lastStep > 0.07f && Detail == 0) { _lastStep = _clock; if (Heard == this && Sfx.I != null && _body != null) Sfx.I.At("crawl_step", _body, -27, _r.RandfRange(0.92f, 1.1f), 4f); } }
         if (busy != 0) return;
         int set = e0 > e1 + 0.004f ? 0 : e1 > e0 + 0.004f ? 1 : 1 - _lastSet; float worst = Mathf.Max(e0, e1); bool walking = _v > 0.03f || _turnTo != null || _off.DistanceTo(Aside) > 0.02f;
         if (walking && worst > reach * 0.6f) set = 1 - _lastSet;
@@ -243,7 +247,7 @@ public partial class Crawler : Node3D
         float k = 1 - Mathf.Exp(-dt * 16); _eyeYaw = Mathf.Lerp(_eyeYaw, Mathf.Clamp(_wantYaw, -0.8f, 0.8f), k); _eyePitch = Mathf.Lerp(_eyePitch, Mathf.Clamp(_wantPitch, -0.6f, 0.55f), k);
         if (_eye != null) _eye.Basis = Basis.FromEuler(new Vector3(_eyePitch, _eyeYaw, 0));
         float lv = Now == Mode.Sleep ? 0.10f + 0.05f * Mathf.Sin(_clock * 0.8f) : _blink > 0 ? 0.02f : 0.9f; if (Mathf.Abs(lv - _level) > 0.02f) { _level = Mathf.Lerp(_level, lv, _blink > 0 ? 1 : 1 - Mathf.Exp(-dt * 8)); _glowEye?.SetInstanceShaderParameter("level", _level); }
-        _nextChirp -= dt; if (_nextChirp < 0) { _nextChirp = _r.RandfRange(9, 34); if (Now != Mode.Sleep && Watch is { } c && c.DistanceTo(_at) < 7) Chirp(-14); }
+        _nextChirp -= dt; if (_nextChirp < 0) { _nextChirp = _r.RandfRange(50, 160); if (Now != Mode.Sleep && Heard == this) Chirp(-18); }
     }
 
     void Jobs(float dt)
@@ -258,11 +262,11 @@ public partial class Crawler : Node3D
                 default: _reach = _work + _workN * 0.05f + _along * 0.10f * Mathf.Sin(_job * 0.9f); break;
             }
             Fx?.Run(this, run, _t2 != null ? _t2.GlobalTransform * new Vector3(0, 0, -Arm2) : _work, t);
-            if (_job >= _jobTime) { Stand(); if (_r.Randf() < 0.5f) Chirp(-12); }
+            if (_job >= _jobTime) Stand();
         }
         // small habits while it waits
         _nextTwitch -= dt;
-        if (_nextTwitch < 0 && _track == null && Now == Mode.Stand && _tapLeg < 0) { _nextTwitch = _r.RandfRange(2.5f, 9f); _tapLeg = _r.Randf() < 0.5f ? 0 : 3; _tapT = 0; _legs[_tapLeg].From = _legs[_tapLeg].At; if (Detail == 0 && Watch is { } w && w.DistanceTo(_at) < 6 && _body != null) Sfx.I?.At("crawl_servo", _body, -16, _r.RandfRange(0.9f, 1.15f), 7f); }
+        if (_nextTwitch < 0 && _track == null && Now == Mode.Stand && _tapLeg < 0) { _nextTwitch = _r.RandfRange(2.5f, 9f); _tapLeg = _r.Randf() < 0.5f ? 0 : 3; _tapT = 0; _legs[_tapLeg].From = _legs[_tapLeg].At; if (Heard == this && _body != null) Sfx.I?.At("crawl_servo", _body, -30, _r.RandfRange(0.9f, 1.15f), 3.5f); }
         if (_tapLeg >= 0)
         {
             var l = _legs[_tapLeg]; _tapT += dt; var g = Goal(l, 0, out var n); float t = _tapT / 0.9f, u = Mathf.Sin(Mathf.Clamp(t, 0, 1) * Mathf.Pi), tap = Mathf.Abs(Mathf.Sin(t * Mathf.Pi * 3)) * 0.018f;
@@ -339,14 +343,14 @@ public partial class WeldFx : Node3D
         {
             // short circuits: the arc stutters, catches, dips
             float n = (float)_r.NextDouble(); k.Flick = n < 0.10f ? 0.08f : Mathf.Lerp(k.Flick, 0.65f + n * 0.7f, 0.6f); float p = on ? k.Flick : 0;
-            if (on && !k.Arc.Visible) { Sfx.I?.At("weld_start", k.Light, -6, 1, 13); k.Sound = Sfx.I?.Loop("weld_loop", k.Light, -8, 13); }
-            if (!on && k.Arc.Visible) { k.Sound?.QueueFree(); k.Sound = null; Sfx.I?.At("weld_stop", k.Light, -8, 1, 12); }
+            if (on && !k.Arc.Visible && Hearing.Of(c.Room) > 0.5f) { Sfx.I?.At("weld_start", k.Light, -22, 1, 6); k.Sound = Sfx.I?.Loop("weld_loop", k.Light, -23, 6); }
+            if (!on && k.Arc.Visible) { if (k.Sound != null) Sfx.I?.At("weld_stop", k.Light, -24, 1, 6); k.Sound?.QueueFree(); k.Sound = null; }
             k.Light.Visible = k.Arc.Visible = on; k.Light.LightEnergy = 1.7f * p; k.Light.GlobalPosition = k.Light.GlobalPosition.Lerp(tip + c.Upward * 0.05f, 0.5f); k.Arc.GlobalPosition = tip; k.ArcMat.SetShaderParameter("power", p); k.ArcMat.SetShaderParameter("seed", (float)_r.NextDouble() * 6.28f);
             k.Sparks.GlobalTransform = new Transform3D(new Basis(new Quaternion(Vector3.Up, c.Upward.Dot(Vector3.Up) < -0.99f ? Vector3.Right : c.Upward)), tip); k.Sparks.Emitting = on; k.Seam?.Mat.SetShaderParameter("head", run);
         }
         else if (k.How == Crawler.Mode.Drill)
         {
-            if (on && k.Sound == null) { k.Sound = Sfx.I?.At("drill", k.Light, -8, (float)(0.95 + _r.NextDouble() * 0.1), 11); if (k.Sound != null) k.Sound.Finished += () => k.Sound = null; k.Light.GlobalPosition = tip; }
+            if (on && k.Sound == null) { k.Sound = Hearing.Of(c.Room) > 0.5f ? Sfx.I?.At("drill", k.Light, -24, (float)(0.95 + _r.NextDouble() * 0.1), 5) : null; if (k.Sound != null) k.Sound.Finished += () => k.Sound = null; k.Light.GlobalPosition = tip; }
             k.Sparks.GlobalPosition = tip; k.Sparks.Emitting = on && _r.NextDouble() < 0.7;
         }
         else { k.Scan.Visible = true; k.ScanMat.SetShaderParameter("at", 0.5f + 0.46f * Mathf.Sin(_t * 1.5f)); k.ScanMat.SetShaderParameter("power", Mathf.Clamp(Mathf.Min(t, 1 - t) * 12, 0, 1)); }
@@ -355,7 +359,7 @@ public partial class WeldFx : Node3D
     public void Stop(Crawler c)
     {
         var k = _kits.FirstOrDefault(x => x.By == c); if (k == null) return;
-        if (k.Arc.Visible) Sfx.I?.At("weld_stop", k.Light, -8, 1, 12);
+        if (k.Arc.Visible && k.Sound != null) Sfx.I?.At("weld_stop", k.Light, -24, 1, 6);
         if (k.Sound != null && IsInstanceValid(k.Sound)) k.Sound.QueueFree(); k.Sound = null; k.Light.Visible = k.Arc.Visible = k.Scan.Visible = false; k.Sparks.Emitting = false; if (k.Seam != null) k.Seam.Hot = false; k.Seam = null; k.By = null;
     }
 

@@ -1,6 +1,6 @@
 # Lines of the first expedition
 
-261 lines: 250 for Atlas, 11 for Noah. Until a line is recorded the game shows it as a caption.
+272 lines: 261 for Atlas, 11 for Noah. Until a line is recorded the game shows it as a caption.
 
 **To hear a recording in the game:** name the file after the line (`wk_1.mp3`, or `.ogg` or `.wav`) and put it in a folder called `voice` beside `Ascension.exe`. It plays the next time the line comes up. Nothing has to be rebuilt, and you can add them one at a time.
 
@@ -31,13 +31,13 @@ Made from the game's line files by `art/story/lines_doc.py`; change a line there
 | `wk_17` | Atlas | Still there. Nothing living on it. Which is the job, as it happens. We've been sent to do something about that. | the brightness returning |
 | `wk_18` | Noah | Sent by who? |  |
 | `wk_19` | Atlas | Not by the people who did it, if that's the worry. They still run things at home. They call themselves a Republic. | dry |
-| `wk_20` | Atlas | We answer to the ones who'd like to put it right. A woman called Mira started it, and ran it longer than I've existed, which is saying something. | plain |
-| `wk_21` | Noah | Mira. | almost no voice |
-| `wk_22` | Atlas | You know the name. Well. It isn't my business. | noting it, and politely not asking |
-| `wk_23` | Atlas | She left you recordings, a good many, made a long time ago for exactly this. They're in your cabin. |  |
-| `wk_24` | Noah | Where is she? |  |
-| `wk_25` | Atlas | Not aboard, Commander. I was told that's hers to explain, not mine. | careful |
-| `wk_26` | Atlas | And I wouldn't hurry down there. They're locked, every one. She set them to open one at a time as the work gets done. Her instructions. I did check. | lighter |
+| `wk_20` | Atlas | We answer to the ones who'd like to put it right. They call themselves Lumen. Very few people know there is a Lumen, and you've just become one of them. | plain |
+| `wk_21` | Noah | Never heard of them. | almost no voice |
+| `wk_22` | Atlas | Good. That's rather the idea. | noting it, and politely not asking |
+| `wk_23` | Atlas | They left something for you. One cylinder, sealed, on the shelf in your cabin. I've no key to it and no idea what's inside, which I have mentioned to them more than once. |  |
+| `wk_24` | Noah | Why me? |  |
+| `wk_25` | Atlas | I asked that as well. I was told you'd be the first to work it out, Commander. | careful |
+| `wk_26` | Atlas | I wouldn't hurry down there. It opens when the work is done, and not before. Their instructions. I did check. | lighter |
 | `wk_27` | Atlas | When your legs agree with you, pull the release and come up to the bridge. There's a view I'm required to show you, and for once the requirement and I are in complete agreement. | cheerful |
 
 ## First walk to the bridge
@@ -50,10 +50,18 @@ Made from the game's line files by `art/story/lines_doc.py`; change a line there
 | `fw_body` | Atlas | None of it was built for people, you'll notice. There weren't any to build it for. I had a path cut when I heard you were coming. | matter-of-fact |
 | `fw_scrap` | Atlas | And this is where broken things go to be useful again. I find it a cheerful place. Mind the noise. | cheerful |
 | `fw_core` | Atlas | Don't look down. Or do, it's rather good. That's most of me. | amused |
+| `fw_stacks` | Atlas | Mind the drop. These are the Stacks. Everything anybody ever thought was worth keeping is in there, and so am I, in a manner of speaking. | proud, trying not to be |
+| `fw_bench` | Atlas | There's a bench halfway along. I had it put in. I'm told people like to sit and look at large things. | dry |
 | `fw_fibre` | Atlas | My nerves, if you like. Every thought I have goes through here. That flicker was the one I'm saying now. | curious |
 | `fw_archive` | Atlas | Everything anyone ever wrote down that somebody thought to keep. I've read it. Some of it twice. | proud |
 | `fw_j1` | Atlas | Straight on, through the doors. Mind the floor. | light |
 | `fw_nudge` | Atlas | No hurry. The lamps will wait. | light |
+
+## gl
+
+| File | Who | Line | How |
+|---|---|---|---|
+| `gl_1` | Atlas | Nobody asked for a window here. I had the glass spare, and it seemed a waste of a wall. | offhand |
 
 ## On the bridge
 
@@ -70,7 +78,7 @@ Made from the game's line files by `art/story/lines_doc.py`; change a line there
 
 | File | Who | Line | How |
 |---|---|---|---|
-| `ls_1` | Atlas | This was Mira's idea, long before me. Light leaks through a gate from the other side. Catch enough of it, and it'll tell you what's over there. | respectful |
+| `ls_1` | Atlas | This was Lumen's idea, long before me. Light leaks through a gate from the other side. Catch enough of it, and it'll tell you what's over there. | respectful |
 | `ls_2` | Atlas | Put your eye to it. The gate drifts, so hold it steady, and take as much light as you've patience for. | brisk |
 | `ls_full` | Atlas | That's plenty. Good steady hands. | pleased |
 | `ls_thin` | Atlas | It's thin, but it's something. Let's see what it says. | dry |
@@ -100,6 +108,8 @@ Made from the game's line files by `art/story/lines_doc.py`; change a line there
 |---|---|---|---|
 | `la_guard` | Atlas | Everyone's clamped down who can be. That's you, mostly. | light |
 | `la_go` | Atlas | Here we go. | crisp |
+| `la_turn` | Atlas | Those are the side jets. I aim with the small ones and push with the big ones. It has never been the other way round, whatever you may hear. |  |
+| `la_ahead` | Atlas | And there's our gate, dead ahead. Engines next. Mind your head. |  |
 | `la_shake` | Atlas | That's the engines finding their feet. The shaking is normal. The noise is also normal. I'd tell you if it wasn't. | raised voice, unbothered |
 | `la_bye` | Atlas | Say goodbye to Neptune, Commander. It'll keep. | raised voice |
 | `la_cut` | Atlas | Engines off in three. Two. There. | crisp |
@@ -110,7 +120,9 @@ Made from the game's line files by `art/story/lines_doc.py`; change a line there
 
 | File | Who | Line | How |
 |---|---|---|---|
-| `cr_1` | Atlas | It's a long way. There's work about the ship if you want it, and your cabin's on the port side. You can hurry the clock along, or sleep through it. I'll wake you for anything that matters. | brisk |
+| `cr_1` | Atlas | It's a long way. I've three jobs that want a pair of hands, and then I'd like you to sleep through the dull part. The way to each is on your map. | brisk |
+| `cr_bed` | Atlas | That's my list done, and done properly. The rest of the way is four months of nothing at all. Your bed's made up, port side. Sleep, and I'll wake you before we brake. |  |
+| `cr_bed2` | Atlas | The rest will keep. What's left is four months of nothing at all. Your bed's made up, port side. Sleep, and I'll wake you before we brake. |  |
 | `cr_half` | Atlas | That's halfway. There's more behind us than in front now. I always like that part. | pleased |
 | `cr_left` | Atlas | You've left me a job or two undone. That's your right. I only mention it. | dry |
 
@@ -119,7 +131,7 @@ Made from the game's line files by `art/story/lines_doc.py`; change a line there
 | File | Who | Line | How |
 |---|---|---|---|
 | `cb_1` | Atlas | This one's yours. I've kept my noise out of it as well as I can. | softer |
-| `cb_2` | Atlas | The recordings are on the shelf. Locked, as advertised. | light |
+| `cb_2` | Atlas | That's Lumen's cylinder on the shelf. Sealed, as advertised. | light |
 | `cb_3` | Noah | ... | his hand rests on the shelf |
 
 ## Sleep
@@ -128,13 +140,15 @@ Made from the game's line files by `art/story/lines_doc.py`; change a line there
 |---|---|---|---|
 | `sl_down` | Atlas | Sleep well. I'll mind the shop. | soft, brisk |
 | `sl_job` | Atlas | Sorry to wake you. Something wants you. | gentle |
-| `sl_gate` | Atlas | Commander. We're nearly there. | gentle |
+| `sl_gate` | Atlas | Commander. Good morning, for want of a better word. We're coming up on the gate, and I'd like you in the chair before I touch the brakes. | gentle |
+| `sl_home` | Atlas | Commander. That's Neptune in the window. You've slept through most of a year, on and off. I'm told that's enviable. |  |
+| `sl_early` | Atlas | You're up early. We've a way to go yet, so nobody will mind if you change your mind. |  |
 
 ## Braking at the gate
 
 | File | Who | Line | How |
 |---|---|---|---|
-| `bk_call` | Atlas | We're coming up on the gate. I need you in the chair for the stop. | brisk |
+| `bk_call` | Atlas | Whenever you're ready. The chair, please, and then we stop this thing. | brisk |
 | `bk_1` | Atlas | Turning the jets forward. This is the launch in reverse, with a better view. | cheerful |
 | `bk_2` | Atlas | There it is. You could drop a moon through it, and nobody built it. Or nobody's owned up. | awed under the joke |
 | `bk_3` | Atlas | The stars you can see in the middle aren't ours. They're from the other side. | quiet |
@@ -155,7 +169,8 @@ Made from the game's line files by `art/story/lines_doc.py`; change a line there
 | File | Who | Line | How |
 |---|---|---|---|
 | `ar_1` | Atlas | Two and a half years until the gate shuts behind us. It sounds like a lot. It never is. | brisk again |
-| `ar_2` | Atlas | We look first, then we send craft down, then we bring home whatever's willing. Your survey glass is ready when you are. | brisk |
+| `ar_star` | Atlas | Forty-two light years, by the old road. We took eighteen seconds. I do wish somebody had seen that. |  |
+| `ar_2` | Atlas | We look first, then we send craft down, then we bring home whatever's willing. Come down to the lab, Commander. There's a table I've been wanting to show you. | brisk |
 | `ar_lab` | Atlas | The lab's on the port side, if you'd rather do the sorting with your own hands. | light |
 
 ## Calling everyone back
@@ -175,7 +190,8 @@ Made from the game's line files by `art/story/lines_doc.py`; change a line there
 
 | File | Who | Line | How |
 |---|---|---|---|
-| `hw_1` | Atlas | Same road, other way. Sleep if you like. There's nothing out here that needs us. | easy |
+| `hw_1` | Atlas | Same road, other way. Two small jobs, if you would, and then there's nothing out here that needs either of us until Neptune. | easy |
+| `hw_bed` | Atlas | That's everything. Bed, if you'd like it. I'll have you up in time to see Neptune come in. |  |
 | `hw_2` | Atlas | The samples are travelling well. I've been checking. More than I need to. | a little proud |
 
 ## Neptune again

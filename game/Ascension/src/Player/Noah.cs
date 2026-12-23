@@ -11,6 +11,10 @@ public partial class Noah : CharacterBody3D
     public static Noah I { get; private set; } = null!;
     public Camera3D Eye { get; private set; } = null!;
     public Hand Hand { get; private set; } = null!;
+    /// <summary>His whole body: stances, both hands, head and eyes.</summary>
+    public NoahBody Body { get; private set; } = null!;
+    /// <summary>Third person: the camera follows over his right shoulder. Key C.</summary>
+    public bool Behind { get; set; }
     public BodyLamp Lamp { get; private set; } = null!;
     public float BaseFov = 64;
     public bool CanMove = true, CanLook = true;
@@ -18,7 +22,16 @@ public partial class Noah : CharacterBody3D
     public bool CanUse = true;
     /// <summary>Camera shake in metres, set by engines and the gate.</summary>
     public float Tremor;
-    const float EyeHeight = 1.66f, Walk = 1.75f, Hurry = 3.3f;
+    const float EyeHeight = 1.66f;
+    /// <summary>The place he is walking on: pull in m/s², and how fast he goes. A landing changes these on the way down and puts them back.</summary>
+    public float Gravity = 9.8f, WalkSpeed = 1.75f, HurrySpeed = 3.3f;
+    /// <summary>How far down he still finds the floor without leaving it, in metres.</summary>
+    public float StepSnap { get => FloorSnapLength; set => FloorSnapLength = value; }
+    /// <summary>Acceleration on top of gravity, in m/s², every physics step: a jet upwards, a wind from the side.</summary>
+    public Vector3 Push;
+    /// <summary>True while neither foot has ground under it. A bump in the floor does not count.</summary>
+    public bool Airborne => _air > 0.12f;
+    float _air;
     float _yaw, _pitch, _bob, _stride, _lean; Vector3 _vel; Station? _station; UsePoint? _aim; Node3D _head = null!; readonly FastNoiseLite _n = new() { Frequency = 1.1f };
     /// <summary>Metres walked, for tests.</summary>
     public float Walked { get; private set; }
@@ -33,7 +46,7 @@ public partial class Noah : CharacterBody3D
         _head = new Node3D { Position = new Vector3(0, EyeHeight, 0) }; AddChild(_head);
         Eye = new Camera3D { Fov = BaseFov, Near = 0.035f, Far = 120000f, PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off }; AddChild(Eye); Eye.TopLevel = true; Eye.MakeCurrent();
         Eye.AddChild(new AudioListener3D());
-        Hand = new Hand(); Eye.AddChild(Hand); Lamp = new BodyLamp(); Eye.AddChild(Lamp);
+        Hand = new Hand(); Eye.AddChild(Hand); Lamp = new BodyLamp(); Eye.AddChild(Lamp); Body = new NoahBody { Name = "Body", Visible = false }; AddChild(Body);
         _yaw = Rotation.Y; Rotation = Vector3.Zero;
         if (!Shot.I.Active) Input.MouseMode = Input.MouseModeEnum.Captured;
     }
@@ -73,13 +86,15 @@ public partial class Noah : CharacterBody3D
         float d = (float)delta;
         var i = HasControl ? Drive ?? Input.GetVector("left", "right", "fwd", "back") : Vector2.Zero;
         bool run = DriveHurry || Input.IsActionPressed("hurry");
-        var want = new Basis(Vector3.Up, _yaw) * new Vector3(i.X, 0, i.Y) * (run ? Hurry : Walk);
-        float k = 1 - Mathf.Exp(-d * (want.LengthSquared() > _vel.LengthSquared() ? 7f : 10f));
-        _vel = _vel.Lerp(want, k);
-        Velocity = new Vector3(_vel.X, IsOnFloor() ? -0.5f : Velocity.Y - 9.8f * d, _vel.Z);
+        var want = new Basis(Vector3.Up, _yaw) * new Vector3(i.X, 0, i.Y) * (run ? HurrySpeed : WalkSpeed);
+        // in the air his legs have nothing to push against, so he keeps most of the way he had
+        float k = 1 - Mathf.Exp(-d * (Airborne ? 0.8f : want.LengthSquared() > _vel.LengthSquared() ? 7f : 10f));
+        _vel = _vel.Lerp(want, k) + new Vector3(Push.X, 0, Push.Z) * d;
+        bool lift = Push.Y > Gravity; float fall = IsOnFloor() && !lift ? -0.5f : (IsOnFloor() ? 0 : Velocity.Y) + (Push.Y - Gravity) * d;
+        Velocity = new Vector3(_vel.X, fall, _vel.Z); _air = IsOnFloor() && !lift ? 0 : _air + d;
         var before = GlobalPosition; MoveAndSlide();
         float moved = new Vector2(GlobalPosition.X - before.X, GlobalPosition.Z - before.Z).Length(); Walked += moved;
-        if (moved > 0.0005f)
+        if (moved > 0.0005f && !Airborne)
         {
             float stride = run ? 1.05f : 0.78f; _stride += moved; _bob += moved / (stride * 2);
             if (_stride > stride) { _stride = 0; Step(run); }

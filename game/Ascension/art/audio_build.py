@@ -10,7 +10,7 @@ engine_loop and brake_loop are made before the cues that must join them.
 import sys, time, os
 from audio_lib import *
 import importlib
-for m in ("audio_move", "audio_beds", "audio_machines", "audio_doors", "audio_controls", "audio_crawlers", "audio_ui", "audio_flight", "audio_gate", "audio_survey", "audio_grove", "audio_music"):
+for m in ("audio_move", "audio_beds", "audio_machines", "audio_doors", "audio_controls", "audio_crawlers", "audio_ui", "audio_flight", "audio_gate", "audio_jump", "audio_survey", "audio_grove", "audio_music"):
     if os.path.exists(os.path.join(HERE, m + ".py")): importlib.import_module(m)
 
 def build(c):

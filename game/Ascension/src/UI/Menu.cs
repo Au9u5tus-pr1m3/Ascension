@@ -54,7 +54,7 @@ public sealed partial class MenuList : Control
     /// <summary>What the keys do, shared by the title and the pause menu.</summary>
     public static List<Item> ControlItems(Action back)
     {
-        var l = new List<Item>(); foreach (var (t, k) in new[] { ("Walk", "W A S D"), ("Walk faster", "Shift"), ("Look, and work a job", "Mouse"), ("Use, sit down", "E"), ("Stand up, leave a job", "Q"), ("Ship map and sled", "Tab"), ("The ship from outside", "V"), ("Time faster, slower", "F, G") }) l.Add(new() { Text = t, Value = () => k, Info = true });
+        var l = new List<Item>(); foreach (var (t, k) in new[] { ("Walk", "W A S D"), ("Walk faster", "Shift"), ("Look, and work a job", "Mouse"), ("Use, sit, stand up, leave", "E"), ("Over his shoulder", "C"), ("Ship map and sled", "Tab"), ("The ship from outside", "V"), ("Menu", "Esc") }) l.Add(new() { Text = t, Value = () => k, Info = true });
         l.Add(new() { Text = "Back", Pick = back }); return l;
     }
 
@@ -85,8 +85,8 @@ public partial class PauseMenu : CanvasLayer
     public override void _Process(double d)
     {
         _since += d; if (!Input.IsActionJustPressed("menu")) return; if (_open) { Shut(); return; }
-        // Escape belongs to whatever he is working at first
-        if (_since < 0.2 || Director.I.Busy || Choose.IsOpen || ShipMap.I is { Shown: true } || Outside.I is { On: true } || (Noah.I is { } n && !n.HasControl && Helm.I is not { Active: true, Strapped: true } && PodEyes.I == null)) return;
+        // Escape is the menu and nothing else, wherever he is and whatever he is doing
+        if (_since < 0.2 || Director.I.Busy) return; ShipMap.I?.Hide();
         _open = true; _was = Input.MouseMode; GetTree().Paused = true; _veil.Visible = true; _m.Shown = true; Main(); Input.MouseMode = Input.MouseModeEnum.Confined;
     }
 }

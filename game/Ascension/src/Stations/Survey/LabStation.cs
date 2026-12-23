@@ -88,7 +88,7 @@ public partial class LabStation : Station
     protected override void Work(float d)
     {
         if (!_shown) { _shown = true; _layer.Visible = true; if (Now != null && Body == null) Bring(Now.Id); }
-        _t += d; Locked = Test != null; if (Test != null && Input.IsActionJustPressed("cancel")) { Sfx.I.Play("ui_back", -10, 1, "Ui"); PutAway(); }
+        _t += d; Locked = Test != null; if (Test != null && (Input.IsActionJustPressed("cancel") || Input.IsActionJustPressed("leave"))) { Sfx.I.Play("ui_back", -10, 1, "Ui"); PutAway(); }
         var size = GetViewport().GetVisibleRect().Size; var m = GetViewport().GetMousePosition(); Lean = Lean.Lerp(new Vector3((m.X / size.X - 0.5f) * 0.045f, -(m.Y / size.Y - 0.5f) * 0.02f, 0), 1 - Mathf.Exp(-d * 4));
         _load = Mathf.MoveToward(_load, 1, d / 0.9f); if (Test == null && Sending == null) _spin += d * 0.22f; Body?.Spin(_spin);
         if (Sending != null) Send(d); else if (Test != null && Body != null) Hand(d, m); else Rest(d);
@@ -107,7 +107,7 @@ public partial class LabStation : Station
     /// <summary>The right hand follows the pointer or the stick.</summary>
     void Hand(float d, Vector2 mouse)
     {
-        var b = Body!; _testT += d; var s = Rig.StageAt; bool on = Input.IsActionPressed("grab") || Input.IsActionPressed("confirm") || Input.IsActionPressed("use"), click = Input.IsActionJustPressed("grab") || Input.IsActionJustPressed("confirm");
+        var b = Body!; _testT += d; var s = Rig.StageAt; bool on = Input.IsActionPressed("grab") || Input.IsActionPressed("confirm"), click = Input.IsActionJustPressed("grab") || Input.IsActionJustPressed("confirm");
         var stick = Stick; if (mouse.DistanceTo(_mouse) > 0.5f && !Instrument.Pad && PointerOn(new Plane(s.Basis.Z, s.Origin)) is { } p) { var q = s.AffineInverse() * p; _tool = new Vector2(q.X, q.Y); }
         _mouse = mouse; if (stick.LengthSquared() > 0.01f) _tool += new Vector2(stick.X, -stick.Y) * d * 0.34f; if (_testT < 0.35f) on = click = false; b.Target = Rig.ToolTip; float ease = 1 - Mathf.Exp(-d * 6);
         switch (Test)

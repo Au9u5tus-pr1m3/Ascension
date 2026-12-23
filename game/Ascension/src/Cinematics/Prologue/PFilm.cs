@@ -8,11 +8,12 @@ internal sealed record ProLook(Vector3 Shadows, Vector3 Mids, Vector3 Highs, flo
 /// <summary>What the camera and the shutter do on one frame. A shot fills this in from the time alone, so any moment can be opened directly.</summary>
 internal sealed class ProFrame
 {
-    public Vector3 Pos, At, Up = Vector3.Up; public float Roll, Lens = 35, Focus = 4, Blur = 0.05f, Shake = 0.25f, Near = 0.05f, Far = 3000;
+    public Vector3 Pos, At, Up = Vector3.Up; public float Roll, Lens = 35, Focus = 4, Blur = 0.05f, Shake = 0.03f, Near = 0.05f, Far = 3000;
     public float Shutter = 0.02f, Ghost, SmearZoom, SmearRot, Fade = 1, Flash, Breathe = 1, Damage, Loss, Collapse, Gain = 1; public Vector2 Smear; public ProLook ProLook = null!;
-    /// <summary>Slow, confident move: almost constant speed, soft at both ends.</summary>
-    public static float E(float p) => Mathf.Lerp(p, p * p * (3 - 2 * p), 0.45f);
-    public void Move(Vector3 p0, Vector3 p1, Vector3 a0, Vector3 a1, float p) { p = E(p); Pos = p0.Lerp(p1, p); At = a0.Lerp(a1, p); }
+    public float Barrel = 0.018f;
+    /// <summary>A rail: the camera leans in or slides at one even speed, and is still moving when the shot is over.</summary>
+    public void Rail(Vector3 p0, Vector3 p1, Vector3 a0, Vector3 a1, float p) { Pos = p0.Lerp(p1, p); At = a0.Lerp(a1, p); }
+    public void Rail(Vector3 p0, Vector3 p1, Vector3 at, float p) => Rail(p0, p1, at, at, p);
 }
 
 /// <summary>
@@ -58,20 +59,21 @@ internal sealed partial class ProFilm : CanvasLayer
     /// <summary>The next frame starts a new shot: forget the light of the last one.</summary>
     public void Cut() => _cut = true;
 
-    static float N(double t, float s) => (float)(Math.Sin(t * 1.31 + s) * 0.5 + Math.Sin(t * 2.17 + s * 2.3) * 0.28 + Math.Sin(t * 3.71 + s * 4.1) * 0.15 + Math.Sin(t * 6.3 + s * 1.7) * 0.07);
+    // a heavy camera on a good head: it breathes, it never shakes
+    static float N(double t, float s) => (float)(Math.Sin(t * 0.41 + s) * 0.62 + Math.Sin(t * 0.93 + s * 2.3) * 0.28 + Math.Sin(t * 1.9 + s * 4.1) * 0.10);
 
     public void Show(ProFrame f, double t, double delta, Godot.Environment env)
     {
         Fit(); if (_cut) _since = 0; // the haze is blended over time: start it afresh, or the last place colours the first half second of this one
         if (env.VolumetricFogEnabled && _since < 12) { env.VolumetricFogTemporalReprojectionAmount = Mathf.Min(0.9f, _since / (_since + 1f)); _since++; }
         Eye.Environment = env; Eye.Near = f.Near; Eye.Far = f.Far;
-        float br = 1f + 0.0035f * Mathf.Sin((float)t * 0.8f); float fov = Mathf.RadToDeg(2 * Mathf.Atan(24.9f / (2 * f.Lens))); Eye.Fov = Mathf.Clamp(fov, 1, 150);
+        float fov = Mathf.RadToDeg(2 * Mathf.Atan(24.9f / (2 * f.Lens))); Eye.Fov = Mathf.Clamp(fov, 1, 150);
         var d = (f.At - f.Pos); if (d.LengthSquared() < 1e-6f) d = Vector3.Forward; var b = Basis.LookingAt(d.Normalized(), Mathf.Abs(d.Normalized().Dot(f.Up)) > 0.995f ? Vector3.Forward : f.Up);
         float a = Mathf.DegToRad(f.Shake) * Mathf.Min(1.6f, 40f / f.Lens + 0.35f); b *= Basis.FromEuler(new Vector3(a * N(t, 1), a * N(t, 5), a * 0.6f * N(t, 9) + Mathf.DegToRad(f.Roll))); Eye.GlobalTransform = new Transform3D(b, f.Pos + b * new Vector3(N(t, 13), N(t, 17), 0) * f.Shake * 0.01f * Mathf.Min(3f, f.Focus * 0.5f));
         float px = _size.X / 960f; _lens.DofBlurAmount = f.Blur * px; _lens.DofBlurFarEnabled = _lens.DofBlurNearEnabled = f.Blur > 0.001f; _lens.DofBlurFarDistance = f.Focus * 1.02f; _lens.DofBlurNearDistance = f.Focus * 0.98f;
         float k = _cut ? 1f : (float)(1 - Math.Exp(-Math.Max(delta, 1e-4) / Math.Max(f.Shutter, 1e-3))); _mixMat.SetShaderParameter("k", k); _cut = false;
         var L = f.ProLook; void P(string n, Variant v) => _grade.SetShaderParameter(n, v);
-        P("clock", (float)(t % 1000)); P("smear", f.Smear); P("smear_zoom", f.SmearZoom); P("smear_rot", f.SmearRot); P("ghost", f.Ghost); P("breathe", br * f.Breathe); P("fade", f.Fade); P("flash", f.Flash); P("damage", f.Damage); P("loss", f.Loss); P("collapse", f.Collapse);
+        P("clock", (float)(t % 1000)); P("smear", f.Smear); P("smear_zoom", f.SmearZoom); P("smear_rot", f.SmearRot); P("ghost", f.Ghost); P("breathe", f.Breathe); P("barrel", f.Barrel); P("fade", f.Fade); P("flash", f.Flash); P("damage", f.Damage); P("loss", f.Loss); P("collapse", f.Collapse);
         P("shadows", L.Shadows); P("mids", L.Mids); P("highs", L.Highs); P("sat", L.Sat); P("contrast", L.Contrast); P("exposure", L.Exposure * f.Gain); P("grain", L.Grain); P("halation", L.Halation); P("vignette", L.Vignette); P("lift", Vector3.One * L.Lift); P("news", L.News); P("fringe", L.Fringe);
     }
 }
@@ -106,7 +108,7 @@ internal sealed partial class ProTitleCard : Control
         if (t >= 41.52 && t < 49.96)
         {
             float w = SS(41.52, 41.95, t) * (1 - SS(49.55, 49.9, t)); DrawRect(new Rect2(150, 780, 842 * w, 82), new Color(0.015f, 0.03f, 0.045f, 0.86f)); DrawRect(new Rect2(150, 780, 8, 82 * Mathf.Min(1, w * 3)), new Color(0.86f, 0.13f, 0.1f));
-            if (w > 0.97f) DrawString(Hud.SansBold, new Vector2(182, 834), "MIRA BECOMES FIRST HUMAN TO MERGE", HorizontalAlignment.Left, -1, 40, new Color(0.95f, 0.97f, 1f));
+            if (w > 0.97f) DrawString(Hud.SansBold, new Vector2(182, 834), "VOLUNTEER BECOMES FIRST HUMAN TO MERGE", HorizontalAlignment.Left, -1, 40, new Color(0.95f, 0.97f, 1f));
         }
         if (t >= Prologue.Dry + 7.7 && t < Prologue.End)
         {

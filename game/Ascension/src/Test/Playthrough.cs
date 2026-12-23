@@ -45,7 +45,7 @@ public partial class Playthrough : Node
                     case Stage.Arrival: await Cap("arrival"); await Until(() => Game.I.Stage != s, 60, "arrival"); break;
                     case Stage.Survey: await Survey(); break;
                     case Stage.Recall: await Chair(); await Press(s, 60); break;
-                    case Stage.Homeward: await SleepTill(s); break;
+                    case Stage.Homeward: await Cruise(s); break;
                     case Stage.Home: await Until(() => A.Goal != "" || Game.I.Stage != s, 40, "Atlas at home"); if (H.Seated) await Stand(); await WalkTo("grove"); await Until(() => Game.I.Stage != s, 10, "the Grove"); break;
                     case Stage.Grove: await Grove(); break;
                     default: await Wait(3); await Cap("free"); goto done;
@@ -115,14 +115,15 @@ public partial class Playthrough : Node
     {
         await Chair(); await Cap("chair"); double t = 0; while (Game.I.Stage == Stage.Plot) { t += await Frame(); if (Choose.IsOpen) { await Wait(1); await Cap("choose"); Choose.Pick(1); await Wait(0.5); } else H.LookTo(N.Eye.GlobalPosition + SpaceView.I!.GateDirection * 100, 0.8f); if (t > 90) { Log("PROBLEM: the gate was never found"); return; } } H.LookFree();
     }
-    async Task Cruise()
+    /// <summary>A long leg: the jobs as they are called, then bed until Atlas wakes him.</summary>
+    async Task Cruise(Stage leg = Stage.Cruise)
     {
-        if (H.Seated) await Stand(); var c = Game.I.S.Clock; bool slept = false; double t = 0; await Cap("under_way");
-        while (Game.I.Stage == Stage.Cruise)
+        if (H.Seated) await Stand(); double t = 0; int slept = 0; await Cap("under_way");
+        while (Game.I.Stage == leg)
         {
-            t += await Frame(); if (t > 1500) { Log("PROBLEM: the cruise never ended"); return; } var story = Expedition.I!;
+            t += await Frame(); if (t > 1500) { Log($"PROBLEM: {leg} never ended"); return; } var story = Expedition.I!;
             if (story.Open.Count > 0) { await DoJob(story.Open[0]); continue; }
-            if (!slept && Game.I.S.FlightProgress > 0.5) { slept = true; await SleepOnce(); continue; } if (c.Speed != 16) c.Speed = 16;
+            if (story.MaySleep && N.HasControl) { if (++slept > 3) { Log("PROBLEM: he cannot get to sleep"); return; } await SleepOnce(); }
         }
     }
     async Task DoJob(Job j)
@@ -132,10 +133,9 @@ public partial class Playthrough : Node
     /// <summary>--job all or --job Gyroscope: go straight to a job (or each in turn) and do it.</summary>
     async Task OneJob(string which)
     {
-        await Until(() => Game.I.Stage == Stage.Cruise && Expedition.I != null && N.HasControl, 20, "the cruise"); foreach (var j in Expedition.PlaceOf.Keys) { if (which != "all" && !which.Split(',').Contains(j.ToString())) continue; Expedition.I!.Open.Clear(); Expedition.I.Open.Add(j); Game.I.S.FlightProgress = 0.9; ShipMap.Ride(Expedition.PlaceOf[j]); await Wait(0.3); await Until(() => A.Here == Expedition.PlaceOf[j] && N.HasControl, 20, "the sled"); await Wait(0.5); await DoJob(j); }
+        await Until(() => Game.I.Stage == Stage.Cruise && Expedition.I != null && N.HasControl, 20, "the cruise"); foreach (var j in Expedition.PlaceOf.Keys) { if (which != "all" && !which.Split(',').Contains(j.ToString())) continue; Expedition.I!.Open.Clear(); Expedition.I.Open.Add(j); Game.I.S.FlightProgress = 0.5; ShipMap.Ride(Expedition.PlaceOf[j]); await Wait(0.3); await Until(() => A.Here == Expedition.PlaceOf[j] && N.HasControl, 20, "the sled"); await Wait(0.5); await DoJob(j); }
     }
-    async Task SleepOnce() { Log("going to bed"); if (await Use(A.Places["cabin"], "bunk")) { await Until(() => Choose.IsOpen, 8, "the sleep question"); await Wait(0.8); await Cap("cabin"); Choose.Pick(0); await Until(() => Sleeper.I!.Asleep, 12, "sleep"); await Wait(3); await Cap("asleep"); await Until(() => !Sleeper.I!.Active && N.HasControl, 90, "waking up"); } }
-    async Task SleepTill(Stage s) { if (H.Seated) await Stand(); await SleepOnce(); Game.I.S.Clock.Speed = 16; await Until(() => Game.I.Stage != s, 300, $"{s} to pass"); }
+    async Task SleepOnce() { Log("going to bed"); if (await Use(A.Places["cabin"], "bunk")) { await Wait(3); await Cap("lying_down"); await Until(() => Sleeper.I!.Asleep, 25, "sleep"); await Wait(6); await Cap("asleep"); await Until(() => !Sleeper.I!.Active && N.HasControl, 90, "waking up"); await Cap("woken"); } }
     async Task Survey()
     {
         await Chair(); await Until(() => SurveyDirector.I is { Begun: true }, 20, "the survey"); await Wait(1); await Cap("survey_chair"); H.UseNow(); await Wait(6); await Cap("survey_glass"); var d = SurveyDirector.I!; _ = Late.Run(d, "AutoPlay", 40.0); if (!Late.Has(d, "AutoPlay")) { Log("no AutoPlay yet: leaving at once"); _ = Late.Run(d.R, "Leave"); } int n = 0; while (Game.I.Stage == Stage.Survey) { await Wait(12); if (n++ < 6) await Cap("survey"); if (n > 60) { Log("PROBLEM: the survey never ended"); return; } }

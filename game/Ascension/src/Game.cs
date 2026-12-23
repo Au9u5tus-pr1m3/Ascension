@@ -85,7 +85,8 @@ public static class InputSetup
     {
         Key("fwd", Godot.Key.W, Godot.Key.Up); Key("back", Godot.Key.S, Godot.Key.Down);
         Key("left", Godot.Key.A, Godot.Key.Left); Key("right", Godot.Key.D, Godot.Key.Right);
-        Key("use", Godot.Key.E); Key("hurry", Godot.Key.Shift); Key("cancel", Godot.Key.Escape, Godot.Key.Q);
+        Key("use", Godot.Key.E); Key("hurry", Godot.Key.Shift); Key("cancel", Godot.Key.Q); Key("behind", Godot.Key.C);
+        Key("leave", Godot.Key.E); Pad("leave", JoyButton.B);      // the same key that starts a thing also ends it; on a controller A works things, so B leaves
         Key("map", Godot.Key.Tab, Godot.Key.M); Key("outside", Godot.Key.V); Key("faster", Godot.Key.F);
         Key("slower", Godot.Key.G); Key("hold", Godot.Key.P); Key("confirm", Godot.Key.Space, Godot.Key.Enter);
         Key("alt", Godot.Key.R); Key("menu", Godot.Key.Escape); Key("next", Godot.Key.X); Key("prev", Godot.Key.Z);

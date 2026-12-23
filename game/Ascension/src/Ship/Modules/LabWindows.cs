@@ -17,6 +17,8 @@ public partial class LabWindows : ArkModule
     readonly Arm[,] _arm = new Arm[2, 2]; readonly Node3D?[] _shutter = new Node3D?[2], _stage = new Node3D?[2], _turret = new Node3D?[2]; readonly Vector3[] _shut0 = new Vector3[2]; readonly float[] _seal = new float[2], _sealWant = new float[2]; readonly float[] _cell = { 1, 0.55f }, _cellNow = { 1, 0.55f };
     readonly SpotLight3D?[] _key = new SpotLight3D?[2]; readonly OmniLight3D?[] _fill = new OmniLight3D?[2]; readonly float[] _key0 = new float[2], _fill0 = new float[2]; Node3D? _case; Vector3 _ra, _rb; float _t, _caseAt = 0.3f, _caseWant = 0.85f, _caseWait; readonly RandomNumberGenerator _r = new() { Seed = 73 }; readonly float[] _idle = new float[4];
     const float Drop = 1.16f;
+    /// <summary>The middle of the round table, on the floor.</summary>
+    public static readonly Vector3 TableAt = new(-4.3f, 0, 7.9f);
 
     // ------------------------------------------------ for the bench game
     /// <summary>Hands off: while true the first cell does nothing by itself.</summary>

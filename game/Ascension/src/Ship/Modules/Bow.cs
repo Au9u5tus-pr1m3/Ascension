@@ -15,22 +15,22 @@ public partial class GlassBridge : ArkModule
     {
         Helm = new Helm(this); AddChild(Helm); AddChild(new BowMirror(this));
         foreach (var n in new[] { "zone_rail", "zone_posts", "mv_keel" }) if (Part(n) is MeshInstance3D thin) thin.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;     // too fine for their shadows to be missed
-        Seat = AddUse("chair", "Take the chair", Helm.Sit, 2.4f); if (Seat != null) Seat.When = () => !Helm.Active;
+        Seat = AddUse("chair", "Take the chair", Helm.Sit, 2.4f); if (Seat != null) Seat.When = () => { Seat.Label = Helm.Offer; return !Helm.Active && Helm.Where != Helm.Spot.Moving; };
     }
     public override void SetNear(bool near, bool visible) { base.SetNear(near, visible); }
 }
 
-/// <summary>The short way to the bridge, with the lift up to the crown and the doors to the glass.</summary>
+/// <summary>The short way to the bridge, with the lift up to the crown. The doors to the glass are moved by <see cref="Door"/>.</summary>
 [Module("approach")]
 public partial class Approach : ArkModule
 {
     public static Approach? I { get; private set; }
-    const float Rise = 5.2f; Node3D? _pad, _doorL, _doorR; float _at, _open; bool _busy; Vector3 _pad0, _l0, _r0; bool _was;
+    const float Rise = 5.2f; Node3D? _pad; float _at; bool _busy; Vector3 _pad0;
     public override void _EnterTree() => I = this;
     public override void _ExitTree() { if (I == this) I = null; }
     protected override void Built()
     {
-        _pad = Part("mv_lift"); _doorL = Part("mv_door_l"); _doorR = Part("mv_door_r"); _pad0 = _pad?.Position ?? Vector3.Zero; _l0 = _doorL?.Position ?? Vector3.Zero; _r0 = _doorR?.Position ?? Vector3.Zero;
+        _pad = Part("mv_lift"); _pad0 = _pad?.Position ?? Vector3.Zero;
         var u = AddUse("lift", "Go up to the crown", () => Ride(true), 1.5f); if (u != null) u.When = () => !_busy;
     }
     /// <summary>Carry Noah between the approach and the crown.</summary>
@@ -49,14 +49,6 @@ public partial class Approach : ArkModule
     async Task Slide(float a, float b, float seconds, bool carry)
     {
         float t = 0; while (t < 1) { t = Mathf.Min(1, t + await Tick() / seconds); float k = t * t * t * (t * (t * 6 - 15) + 10); _at = Mathf.Lerp(a, b, k); if (_pad != null) _pad.Position = _pad0 + new Vector3(0, _at * Rise, 0); if (carry) { var p = Noah.I.GlobalPosition; Noah.I.GlobalPosition = new Vector3(p.X, GlobalPosition.Y + _at * Rise, p.Z); } }
-    }
-    public override void _Process(double delta)
-    {
-        if (Noah.I == null || _doorL == null || _doorR == null) return;
-        var p = GlobalTransform.AffineInverse() * Noah.I.GlobalPosition; bool want = Mathf.Abs(p.X) < 1.6f && p.Z > -3.4f && p.Z < 2.9f && Mathf.Abs(p.Y) < 2;
-        if (want != _was) { _was = want; Sfx.I.At(want ? "door_open" : "door_close", _doorL, -3); }
-        _open = Mathf.MoveToward(_open, want ? 1 : 0, (float)delta * 1.5f); float k = _open * _open * (3 - 2 * _open);
-        _doorL.Position = _l0 + new Vector3(-0.82f * k, 0, 0); _doorR.Position = _r0 + new Vector3(0.82f * k, 0, 0);
     }
 }
 

@@ -16,3 +16,11 @@ Praj's PC has a fast Linux shell (4 cores, .NET, Godot) that compiles the C# and
 **Class names are shared by the whole game.** Give yours a prefix, and check `grep -rn "class YourName" src` before you add one: one clash stops everybody's code from compiling. Save C# files only when they are complete.
 
 The PC shell can also run heavy work of yours (Python, numpy via pip, C with gcc): each call is at most 180 seconds, nothing keeps running between calls, work in `~/w/<NAME>`. Touch nothing else on the PC. Never delete anything there.
+
+
+## Building models on the PC instead of here (23 Dec, 11:50: use this, the container is overloaded)
+The Linux shell on Praj's PC has Blender 5.3 as a Python module now, four cores, and nobody queues there. The heaviest stop of the ship builds in 14 seconds. Any script in `art/` can run there, Python, numpy or C compiled by the script with gcc.
+1. `/home/claude/tools/art2pc.sh NAME` packs `art/` into `/mnt/user-data/outputs/sync/art_NAME.zip`; send it with `device_commit_files` (force) to `D:\\Claude\\Games\\Ascension\\Claude Build\\sync\\art_NAME.zip`.
+2. `device_bash`: `cd "$HOME/mnt/Ascension/Claude Build"; python3 bl2.py NAME mod_stacks.py [args]` (timeout_ms 178000; one call may take 170 seconds at most, so split long jobs). The script sees the project's assets and writes beside them; whatever it wrote is put into `sync/built_NAME.zip`.
+3. `device_stage_files` that zip, then `/home/claude/tools/fromPC.sh NAME` puts the files into the project here. Pack and send as usual.
+Compile checks are quicker there too: `python3 up2.py NAME --build` takes about 6 seconds.

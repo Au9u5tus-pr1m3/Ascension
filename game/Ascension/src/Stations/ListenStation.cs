@@ -60,7 +60,7 @@ public partial class ListenStation : Station
     static Vector3 GateDir() => SpaceView.I?.GateDirection ?? new Vector3(0.5f, 0.2f, -0.8f).Normalized();
 
     protected override void Opened() { Hud.I.Clean = true; if (!_taught) { _taught = true; Say.I.Queue("ls_2"); } }
-    protected override void Closing() { _inside = false; HideSoon(); Hud.I.Clean = false; _tone?.QueueFree(); _tone = null; Game.I.HoldClock = false; Hud.I.Hint(""); if (Now != Step.Off && Now != Step.Name) Now = Step.Off; }
+    protected override void Closing() { _inside = false; HideSoon(); Hud.I.Clean = false; _tone?.QueueFree(); _tone = null; Game.I.HoldClock = false; Hud.I.Hint(""); bool read = Now == Step.Name; Now = Step.Off; if (read) { Allowed = false; Done?.Invoke(); } }
 
     async void HideSoon() { await ToSignal(GetTree().CreateTimer(0.5), SceneTreeTimer.SignalName.Timeout); _layer.Visible = false; }
 
@@ -95,7 +95,7 @@ public partial class ListenStation : Station
     {
         if (!_inside) { _inside = true; _layer.Visible = true; Sfx.I.Play("ui_lock", -12, 1, "Ui"); _tone = Sfx.I.Bed("ui_scan_loop", -60, "Ui"); }
         if (Cam != null) { var p = Cam.GlobalPosition + GateDir() * 1000; GateOnScreen = Cam.IsPositionBehind(p) ? null : Cam.UnprojectPosition(p); }
-        bool use = Input.IsActionJustPressed("use") || Input.IsActionJustPressed("grab") || Input.IsActionJustPressed("confirm") || _auto; _auto = false;
+        bool use = Input.IsActionJustPressed("grab") || Input.IsActionJustPressed("confirm") || _auto; _auto = false;
         switch (Now)
         {
             case Step.Gather:
@@ -104,7 +104,7 @@ public partial class ListenStation : Station
                 Hud.I.Hint("");
                 if (Signal >= 1 || (use && Signal >= 0.30f)) ToMatch(); break;
             case Step.Match: Match(d, use); break;
-            case Step.Name: NameT += d * (float)Say.Pace; if (NameT > 5.5f && (use || NameT > 16)) { Now = Step.Off; Allowed = false; Close(); Done?.Invoke(); } break;
+            case Step.Name: NameT += d * (float)Say.Pace; if (NameT > 5.5f && (use || NameT > 16)) Close(); break;
         }
     }
     bool _auto; public void UseNow() => _auto = true;
@@ -171,7 +171,7 @@ public sealed partial class ListenSheet : Control
             float r2 = Mathf.Lerp(74, 26, near) * u; DrawArc(c, r2, 0, Mathf.Tau, 64, ring, 1.6f, true); foreach (var a in new[] { 0f, 1, 2, 3 }) { var d = Vector2.Right.Rotated(a * Mathf.Pi / 2 + Mathf.Pi / 4); DrawLine(c + d * r2, c + d * (r2 + 10 * u), ring, 1.6f, true); }
             if (_s.GateOnScreen is { } g) { var to = g - c; float t = (float)Time.GetTicksMsec() * 0.001f; for (int i = 0; i < 3; i++) { float q = Mathf.PosMod(t * 0.35f + i / 3f, 1); DrawArc(g, (6 + q * 34) * u, 0, Mathf.Tau, 48, new Color(1f, 0.86f, 0.62f, (1 - q) * 0.35f), 1.1f, true); } if (to.Length() > R * 0.98f) { var d = to.Normalized(); var p = c + d * (R + 26 * u); DrawColoredPolygon(new[] { p + d * 9 * u, p + d.Orthogonal() * 6 * u, p - d.Orthogonal() * 6 * u }, Amber); } }
             T($"{_s.Signal * 100:0}%", c + new Vector2(0, R + 48 * u), (int)(22 * u), Amber, HorizontalAlignment.Center, Hud.Mono, 200); T("light gathered", c + new Vector2(0, R + 72 * u), (int)(16 * u), Dim, HorizontalAlignment.Center, null, 300);
-            if (_s.Signal >= 0.30f) Key("E", _s.Signal < 0.62f ? "Stop here, with a weak reading" : "Stop here", c + new Vector2(0, R + 120 * u));
+            if (_s.Signal >= 0.30f) Key("Click", _s.Signal < 0.62f ? "Stop here, with a weak reading" : "Stop here", c + new Vector2(0, R + 120 * u));
             return;
         }
         if (_open <= 0.01f) return; var b = Band();
@@ -201,7 +201,7 @@ public sealed partial class ListenSheet : Control
         void Row(string k, string v, bool known) { float f = Mathf.Clamp(t * 1.4f - row * 0.5f, 0, 1); T(k, new Vector2(x, y + 74 * u + row * 40 * u), (int)(18 * u), Dim with { A = a * f }); T(v, new Vector2(x + 190 * u, y + 74 * u + row * 40 * u), (int)(20 * u), known ? P(f) : A(f * 0.9f), HorizontalAlignment.Left, Hud.Mono); row++; }
         T(_s.Known ? Gate4System.StarName : "No match", new Vector2(x, y + 20 * u), (int)(40 * u), _s.Known ? P() : A(), HorizontalAlignment.Left, Hud.SansBold);
         Row("Star", _s.Found[0] == 1 ? $"orange dwarf, {Gate4System.StarType}" : "?", _s.Found[0] == 1); Row("Distance from Sol", _s.Known ? $"{Gate4System.DistanceLy} light-years" : "?", _s.Known); Row("Worlds", _s.Known ? "6 in the catalogue" : "?", _s.Known); Row("Water", _s.Found[1] == 1 ? "present, in air" : "?", _s.Found[1] == 1); Row("Oxygen", _s.Found[2] == 1 ? "present" : "?", _s.Found[2] == 1); Row("Light gathered", $"{_s.Signal * 100:0}%", true);
-        if (t > 5.5f) Key("E", "Close the book", new Vector2(x + 90 * u, y + 316 * u));
+        if (t > 5.5f) Key("Click", "Close the book", new Vector2(x + 90 * u, y + 316 * u));
     }
 }
 

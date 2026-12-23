@@ -1,0 +1,124 @@
+using Godot;
+
+namespace Ascension;
+
+/// <summary>
+/// Checks the shell of the ship on the real scene, doors and all. -- --scene scenes/test_shell.tscn --stage Cruise --views shell --shell walk|leaks|doors|routes|cost, or several with +
+///   walk   Noah hurries through ten doors and back (--rounds 1: one way, --pace walk: no hurry): every frame is timed, and every door must be open before he gets there
+///   leaks  flat magenta outside: a small camera stands every metre along every path, looks all round, and counts what is not seen through a window
+///   doors  the same, standing in every doorway while the door is open
+///   cost   what a frame costs the card in the eight dearest places of the first build, to set beside the numbers it had then
+///   routes prints the ways the maps and lamps will show, and the list of doors (needs no graphics card)
+/// Results go to captures/shell.log, pictures of the worst places beside it. art/leak_test.py finds the same holes without the graphics card.
+/// </summary>
+public partial class ShellTest : Node3D
+{
+    readonly System.Text.StringBuilder _b = new();
+    void Say_(string s) { _b.AppendLine(s); Shot.I.Log(s); try { File.WriteAllText(ProjectSettings.GlobalizePath("res://captures/shell.log"), _b.ToString()); } catch { } }
+    async Task Frame() => await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+    async Task Wait(double s) { var t = Time.GetTicksMsec(); while ((Time.GetTicksMsec() - t) / 1000.0 < s) await Frame(); }
+
+    // somebody may be using this PC while the test has the front window: nothing he presses may reach the game
+    public override void _Ready() { foreach (var a in InputMap.GetActions()) InputMap.ActionEraseEvents(a); AddChild(Keep.Load<PackedScene>("res://scenes/ark.tscn").Instantiate()); _ = Go(); }
+    async Task Go()
+    {
+        try
+        {
+            while (Ark.I is not { Here: not "" }) await Frame(); await Wait(Shot.F(Shot.I.Arg("settle", "5"))); Hud.I.Visible = false; Say.I.Clear(); Noah.I.CanUse = false;
+            foreach (var what in Shot.I.Arg("shell", "walk").Split('+')) switch (what) { case "leaks": await Leaks(false); break; case "doors": await Leaks(true); break; case "routes": Routes(); break; case "cost": await Cost(); break; default: await Walk(); break; }
+        }
+        catch (Exception e) { Say_($"PROBLEM: {e}"); }
+        Say_("SHELL DONE"); Shot.I.SaveLog("res://captures/views.png"); GetTree().Quit();
+    }
+
+    async Task Cost()
+    {
+        var vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(vp, true); DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled); Noah.I.CanMove = false; double sum = 0, old = 0;
+        foreach (var (k, q, yaw, was) in new[] { ("seed_vault", 0.94f, 0f, 14.4), ("heat_exchange", 0.94f, 0f, 15.5), ("gyroscope", 0.06f, 180f, 13.7), ("J2", 0f, -90f, 15.3), ("fibre_arch", 0.5f, 180f, 12.5), ("glass_bridge", 0f, 0f, 9.9), ("crawler_bay", 0.06f, 180f, 13.5), ("grove", 0.5f, 0f, 13.3) })
+        {
+            var s = Ark.Map.First(x => x.Key == k); var at = k == "glass_bridge" ? s.At + new Vector3(0.9f, 0, -1.5f) : s.Id == "node" ? s.At : Along(k, s.At) is { } l ? l[Mathf.Clamp((int)(q * l.Count), 0, l.Count - 1)] : s.At; Noah.I.Place(at with { Y = 0.02f }, yaw, -3); await Wait(1.4);
+            double g = 0, c = 0; for (int i = 0; i < 40; i++) { await Frame(); g += RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp) / 40; c += (RenderingServer.ViewportGetMeasuredRenderTimeCpu(vp) + RenderingServer.GetFrameSetupTimeCpu()) / 40; } sum += g; old += was;
+            Say_($"{k,-14} yaw {yaw,4:0}: card {g,5:0.0} ms, was {was:0.0}; processor {c:0.0} ms, {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draws, {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame) / 1000}k triangles; drawn: {string.Join(' ', Ark.I!.Drawn)}");
+        }
+        Say_($"all eight: {sum / 8:0.0} ms on average, was {old / 8:0.0}");
+    }
+
+    /// <summary>The ways the maps, the lamps and the door lines will show, with and without the crossing that is shut on the first walk.</summary>
+    void Routes()
+    {
+        foreach (var (a, b, shut) in new[] { ("waking_pod", "glass_bridge", true), ("waking_pod", "glass_bridge", false), ("glass_bridge", "fibre_arch", false), ("glass_bridge", "gyroscope", false), ("switchgear", "cabin", false), ("glass_bridge", "lab_windows", false), ("glass_bridge", "hangar", false), ("cabin", "airlock", false), ("glass_bridge", "grove", false), ("lab_windows", "hangar", false) })
+        { Ark.ClosedWays.Clear(); if (shut) Ark.ClosedWays.Add(("S1", "bridge_s1")); Say_($"{a} to {b}{(shut ? ", S1 crossing shut" : "")}: {string.Join(" > ", Ark.Route(a, b))}"); }
+        Ark.ClosedWays.Clear(); Say_($"{Ark.Gates.Length} doors: {string.Join(", ", Ark.Gates.Select(g => g.A + "|" + g.B))}"); Say_($"no door between: {string.Join(", ", Ark.Map.SelectMany(s => s.Next.Where(n => string.CompareOrdinal(s.Key, n) < 0 && Ark.I!.Gate(s.Key, n) == null).Select(n => s.Key + "|" + n)))}");
+    }
+
+    // ------------------------------------------------ walking through ten doors
+    static double Pipes() => new[] { Performance.Monitor.PipelineCompilationsCanvas, Performance.Monitor.PipelineCompilationsMesh, Performance.Monitor.PipelineCompilationsSurface, Performance.Monitor.PipelineCompilationsDraw, Performance.Monitor.PipelineCompilationsSpecialization }.Sum(m => Performance.GetMonitor(m));
+    static readonly string[] Way = { "J1", "mind_archive", "fibre_arch", "J2", "gyroscope", "switchgear", "magnetic_spine", "J3", "bridge_p3", "P3", "grove" };
+    static List<Vector3> Along(string key, Vector3 from)
+    {
+        var s = Ark.Map.First(x => x.Key == key); var xf = Ark.I!.Places[key].GlobalTransform; var l = new List<Vector3>();
+        if (Ark.I.Places[key].Mark("path") is { } p && p.Props.TryGetValue("pts", out var pts)) foreach (var q in pts.EnumerateArray()) l.Add(xf * new Vector3((float)q[0].GetDouble(), 0, (float)q[1].GetDouble())); else if (s.Id == "node") l.Add(s.At); else { l.Add(xf * Vector3.Zero); l.Add(xf * new Vector3(0, 0, s.Length)); }
+        if (l.Count > 1 && l[^1].DistanceTo(from) < l[0].DistanceTo(from)) l.Reverse(); return l;
+    }
+    async Task Walk()
+    {
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled); var n = Noah.I; var way = Way.ToList();
+        for (int round = 0; round < int.Parse(Shot.I.Arg("rounds", "2")); round++)
+        {
+            bool hurry = Shot.I.Arg("pace") != "walk"; if (round == 1) way.Reverse(); var start = Ark.Map.First(x => x.Key == way[0]).At + new Vector3(0, 0.02f, 0); if (round == 0) { n.Place(start, 180); await Wait(2.5); }
+            var pts = new List<Vector3>(); var at = n.GlobalPosition; foreach (var k in way) { var seg = Along(k, at); if (k == way[^1]) seg = seg.Take(Math.Max(1, seg.Count / 6)).ToList(); if (round == 1 && k == way[0]) { int near = 0; for (int i = 1; i < seg.Count; i++) if (seg[i].DistanceTo(at) < seg[near].DistanceTo(at)) near = i; seg = seg.Skip(near + 1).ToList(); } pts.AddRange(seg); if (pts.Count > 0) at = pts[^1]; }
+            var gates = way.Skip(1).Select((k, i) => Ark.I!.Gate(way[i], k)).OfType<Door>().ToList(); var worst = new Dictionary<Door, double>(); var open = new Dictionary<Door, float>(); var all = new List<double>(); var slows = new List<(double, string)>(); var vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(vp, true); double pipe0 = Pipes(); var had = new List<string>(); double slow = 0; string slowAt = ""; float stood = 0, since = 0; var last = n.GlobalPosition; ulong t0 = Time.GetTicksUsec(), begun = t0; int i0 = 0; var side = gates.ToDictionary(g => g, g => Mathf.Sign(g.ToLocal(n.GlobalPosition).Z));
+            n.CanMove = true; n.DriveHurry = hurry; foreach (var g in gates) worst[g] = 0;
+            while (i0 < pts.Count)
+            {
+                await Frame(); ulong t = Time.GetTicksUsec(); double ms = (t - t0) / 1000.0; t0 = t; all.Add(ms); var pipes = Pipes(); if (ms > 20) slows.Add((ms, $"{ms,6:0.0} ms in {Ark.I!.Here} at {n.GlobalPosition:0.0}: engine set-up {RenderingServer.GetFrameSetupTimeCpu():0.0}, drawing cpu {RenderingServer.ViewportGetMeasuredRenderTimeCpu(vp):0.0}, card {RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp):0.0}, revealing {Ark.I.Took:0.0}, pipelines made {pipes - pipe0}, just drawn: {string.Join(' ', Ark.I.Drawn.Except(had))}")); pipe0 = pipes; had = Ark.I!.Drawn.ToList(); if (ms > slow) { slow = ms; slowAt = $"{Ark.I!.Here} at {n.GlobalPosition:0.0}"; }
+                var v = pts[i0] - n.GlobalPosition; v.Y = 0; var ahead = i0 + 1 < pts.Count ? (pts[i0 + 1] - pts[i0]) with { Y = 0 } : v; if (v.Length() < 0.36f || v.Length() < 1.2f && v.Dot(ahead) < 0) { i0++; continue; } float d = (float)GetProcessDeltaTime(); n.Look = new Vector2(Mathf.LerpAngle(n.Look.X, Mathf.Atan2(-v.X, -v.Z), 1 - Mathf.Exp(-d * 14)), -0.05f); n.Drive = new Vector2(0, -1);
+                since += d; if (since > 0.5f) { if (n.GlobalPosition.DistanceTo(last) < 0.15f) stood += since; since = 0; last = n.GlobalPosition; } if (stood > 4) { Say_($"PROBLEM: he is stuck in {Ark.I!.Here} at {n.GlobalPosition:0.00}"); break; }
+                foreach (var g in gates) { var p = g.ToLocal(n.GlobalPosition); if (Mathf.Abs(p.Z) < 4.5f && Mathf.Abs(p.X) < 3 && Mathf.Abs(p.Y) < 2) worst[g] = Math.Max(worst[g], ms); int s = Mathf.Sign(p.Z); if (s != side[g] && s != 0 && Mathf.Abs(p.X) < 1.5f) { side[g] = s; open[g] = g.Open; } }
+            }
+            n.Drive = null; n.DriveHurry = false; all.Sort(); double sum = all.Sum();
+            Say_($"{(hurry ? "hurrying" : "walking")} {way[0]} to {way[^1]}: {(Time.GetTicksUsec() - begun) / 1e6:0} s, {all.Count} frames, {all.Count / (sum / 1000):0} a second, middle {all[all.Count / 2]:0.0} ms, slowest in a hundred {all[(int)(all.Count * 0.99)]:0.0} ms, longest {slow:0.0} ms in {slowAt}, stood still {stood:0.0} s");
+            foreach (var (_, w) in slows.OrderByDescending(x => x.Item1).Take(14)) Say_("   " + w);
+            foreach (var g in gates) Say_($"   door {g.Way.A} | {g.Way.B}: longest frame near it {worst[g]:0.0} ms, open {open.GetValueOrDefault(g, -1):0.00} as he went through{(open.GetValueOrDefault(g, -1) < 0.98f ? "   PROBLEM" : "")}");
+        }
+    }
+
+    // ------------------------------------------------ holes
+    const int Px = 160; static readonly Vector3[] Faces = { new(0, 0, 0), new(0, 90, 0), new(0, 180, 0), new(0, -90, 0), new(90, 0, 0), new(-90, 0, 0) };
+    static readonly string[] Inner = { "glass_fibres", "mv_glass_lift", "mv_pod_glass", "fine_glass" };
+    async Task Leaks(bool doors)
+    {
+        // nothing outside but one flat colour, and windows painted blue
+        var env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(1, 0, 1), AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0, 0.3f, 0), AmbientLightEnergy = 0.4f, TonemapMode = Godot.Environment.ToneMapper.Linear };
+        foreach (var c in ArkScene.I!.GetChildren()) if (c is SpaceView or Exterior or CrawlerLife) { ((Node3D)c).Visible = false; ((Node)c).ProcessMode = ProcessModeEnum.Disabled; }
+        var blue = new StandardMaterial3D { AlbedoColor = new Color(0, 0.1f, 1), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, CullMode = BaseMaterial3D.CullModeEnum.Disabled }; int panes = 0;
+        void Paint(Node q) { if (q is MeshInstance3D m && m.Mesh != null && !Inner.Any(x => m.Name.ToString().StartsWith(x))) for (int i = 0; i < m.Mesh.GetSurfaceCount(); i++) if ((m.Mesh.SurfaceGetMaterial(i)?.ResourceName ?? "").StartsWith("glass")) { m.SetSurfaceOverrideMaterial(i, blue); panes++; } foreach (var c in q.GetChildren()) Paint(c); }
+        foreach (var m in Ark.I!.Places.Values) Paint(m); Say_($"{panes} panes painted"); foreach (var d in Door.All) { d.Auto = false; d.Want = false; }
+        var views = new List<(SubViewport V, Camera3D C)>(); foreach (var f in Faces) { var v = new SubViewport { Size = new Vector2I(Px, Px), RenderTargetUpdateMode = SubViewport.UpdateMode.Always, OwnWorld3D = false, World3D = GetWorld3D(), Msaa3D = Viewport.Msaa.Disabled, PositionalShadowAtlasSize = 0 }; AddChild(v); var c = new Camera3D { Fov = 90, Near = 0.03f, Far = 600, Environment = env, RotationDegrees = f }; v.AddChild(c); c.MakeCurrent(); views.Add((v, c)); }
+        GetViewport().Disable3D = true; Noah.I.CanMove = false; int stands = 0, leaking = 0; double share = 0; var worst = new List<(double s, string where, string pic)>(); var only = Shot.I.Arg("where").Split(',', StringSplitOptions.RemoveEmptyEntries);
+        async Task<double> Look(Vector3 at, string name)
+        {
+            foreach (var (_, c) in views) c.GlobalPosition = at; for (int i = 0; i < 3; i++) await Frame(); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); double w = 0; double big = 0; Image? bad = null;
+            foreach (var (v, _) in views)
+            {
+                var img = v.GetTexture().GetImage(); img.Convert(Image.Format.Rgb8); var px = img.GetData(); double sum = 0;
+                for (int y = 0; y < Px; y++) for (int x = 0; x < Px; x++) { int k = (y * Px + x) * 3; if (px[k] < 245 || px[k + 1] > 12 || px[k + 2] < 245) continue; double a = (x + 0.5) / Px * 2 - 1, b = (y + 0.5) / Px * 2 - 1; sum += 1 / Math.Pow(1 + a * a + b * b, 1.5); }   // a pixel's part of the whole view
+                w += sum; if (sum > big) { big = sum; bad = img; }
+            }
+            w *= 4.0 / (Px * Px) / (4 * Math.PI); stands++; share += w; if (w > 0) { leaking++; string f = $"leak_{name}".Replace('|', '_'); if (bad != null && w > 0.0002) { worst.Add((w, $"{name} at {at:0.00}", f)); if (worst.Count(q => q.where.StartsWith(name.Split(' ')[0])) <= 2) bad.SavePng(ProjectSettings.GlobalizePath($"res://captures/{f}.png")); } } return w;
+        }
+        foreach (var s in Ark.Map)
+        {
+            if (only.Length > 0 && !only.Contains(s.Key) || Ark.I.Places[s.Key].Model == null) continue; var pts = new List<Vector3>(); var m = Ark.I.Places[s.Key]; int n0 = stands, l0 = leaking; double w0 = share, top = 0;
+            if (doors) { foreach (var g in Ark.Gates.Where(g => g.A == s.Key)) if (Ark.I.Gate(g.A, g.B) is { } d) { Noah.I.Place(g.At * new Vector3(0, 0.02f, -0.8f), 0); for (int i = 0; i < 6; i++) await Frame(); d.Want = true; while (d.Open < 1) await Frame(); foreach (float z in new[] { -1.4f, -0.5f, 0f, 0.5f, 1.4f }) top = Math.Max(top, await Look(g.At * new Vector3(0, NoahBody.EyeHeight, z), $"{g.A}|{g.B}")); d.Want = false; while (d.Open > 0) await Frame(); } if (stands == n0) continue; }
+            else
+            {
+                if (m.Mark("path") is { } p && p.Props.TryGetValue("pts", out var q)) { float run = 1; Vector3? was = null; foreach (var a in q.EnumerateArray()) { var v = m.GlobalTransform * new Vector3((float)a[0].GetDouble(), 0, (float)a[1].GetDouble()); run += was is { } wv ? v.DistanceTo(wv) : 0; was = v; if (run >= 1) { run = 0; pts.Add(v); } } }
+                else if (s.Id == "node") { pts.Add(s.At); foreach (var g in Ark.Gates.Where(g => g.A == s.Key || g.B == s.Key)) pts.Add(s.At.Lerp(g.At.Origin, 0.75f)); } else if (s.Id == "glass_bridge") for (float z = -0.7f; z > -26; z -= 3) pts.Add(s.At + new Vector3(0, 0, z)); else if (s.Id == "cabin") { foreach (var a in new[] { new Vector2(-2.6f, 7), new(-3.8f, 6.6f), new(-5.2f, 6.4f), new(-6.2f, 7) }) pts.Add(m.GlobalTransform * new Vector3(a.X, 0, a.Y)); } else if (s.Id == "waking_pod") for (float z = -0.5f; z > -3.6f; z -= 1) pts.Add(s.At + new Vector3(0, 0, z)); else if (s.Id == "crown") { pts.Add(s.At + new Vector3(0.35f, 0, 0)); pts.Add(s.At + new Vector3(0, 0, 1.4f)); } else for (float z = 0.5f; z < s.Length; z++) pts.Add(m.GlobalTransform * new Vector3(0, 0, z));
+                foreach (var v in pts) { Noah.I.Place(v + new Vector3(0, 0.02f, 0), 0); top = Math.Max(top, await Look(v + new Vector3(0, NoahBody.EyeHeight, 0), $"{s.Key} {pts.IndexOf(v)}")); }
+            }
+            Say_($"{s.Key,-16} stands {stands - n0,3}  leaking {leaking - l0,3}  open space {(share - w0) / Math.Max(1, stands - n0) * 100,7:0.000}%  worst {top * 100,6:0.00}%");
+        }
+        Say_($"{"ALL",-16} stands {stands,3}  leaking {leaking,3}  open space {share / Math.Max(1, stands) * 100,7:0.000}%"); foreach (var (w, where, pic) in worst.OrderByDescending(x => x.s).Take(12)) Say_($"   {w * 100:0.00}%  {where}  {pic}.png");
+    }
+}
