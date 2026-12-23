@@ -22,7 +22,7 @@ public partial class SurveyTable : Station
     public TableGround Relief { get; private set; } = null!;
     CanvasLayer _layer = null!; static SurveyDirector? D => SurveyDirector.I; SurveyRules R => D!.R; static bool On => D is { Begun: true };
     public override void _EnterTree() => I = this;
-    public override void _ExitTree() { if (I == this) I = null; }
+    public override void _ExitTree() { if (I == this) I = null; if (ArkScene.I is { } ship) ship.Lean = 0; }
 
     // ---- what is in his hands
     /// <summary>The lens he has taken, 0 to 3, or -1.</summary>
@@ -65,14 +65,14 @@ public partial class SurveyTable : Station
 
     protected override void Opened()
     {
-        Noah.I.Hand.Rest(); Hud.I.Clean = true; Hall.Hush = 1; Sheet.Begin(); _face = true; AimHome(); Voice.Take(); _settle = 0;
+        Noah.I.Hand.Rest(); Hud.I.Clean = true; Hall.Hush = 1; if (ArkScene.I is { } ship) ship.Lean = 1; Sheet.Begin(); _face = true; AimHome(); Voice.Take(); _settle = 0;
         if (Noah.I.Behind && NoahBody.Real) { var spot = Hall.GlobalTransform * (LabWindows.TableAt + LabTable.P(LabTable.StandAt, -128)); var to = Hall.GlobalTransform * LabWindows.TableAt; float yaw = Mathf.RadToDeg(Mathf.Atan2(-(to.X - spot.X), -(to.Z - spot.Z))); _leanAt = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(yaw)), spot with { Y = Hall.GlobalPosition.Y + 0.02f }); _leaning = 1; }
         if (R.S.Samples.Count == 0) D!.Once("sv_five", "sv_teach_five_1", "sv_teach_ring_1");
     }
     Transform3D _leanAt; int _leaning; float _settle;
     protected override void Closing()
     {
-        Drop(); Close_(); Voice.Leave(); _layer.Visible = false; Hud.I.Clean = false; Hall.Hush = 0; _face = false; if (On) { D!.Hold = D.Rush = false; } if (_leaning == 2) Noah.I.Body.Free(); _leaning = 0;
+        Drop(); Close_(); Voice.Leave(); _layer.Visible = false; Hud.I.Clean = false; Hall.Hush = 0; if (ArkScene.I is { } ship) ship.Lean = 0; _face = false; if (On) { D!.Hold = D.Rush = false; } if (_leaning == 2) Noah.I.Body.Free(); _leaning = 0;
     }
 
     // ------------------------------------------------ what a newcomer would do well to try next

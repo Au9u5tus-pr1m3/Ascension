@@ -31,7 +31,7 @@ public partial class Sfx
             if (l.Level < 0.003f && want < 0.003f) { l.Level = 0; if (l.P != null && IsInstanceValid(l.P) && l.P.Playing) l.P.Stop(); continue; }
             if (!l.Where.IsInsideTree()) continue;
             if (l.P == null || !IsInstanceValid(l.P)) { if (Find(l.Cue) is not { } f) { _leads.RemoveAt(i); continue; } l.P = Make3D(Round(f), l.Db, l.Pitch, l.Range); l.P.VolumeDb = l.DbSet = -80; l.PitchSet = l.Pitch; l.Where.AddChild(l.P); }
-            if (!l.P.Playing) l.P.Play((float)(_r.NextDouble() * Math.Max(0.01, l.P.Stream.GetLength() - 0.5)));
+            if (!l.P.Playing) { l.P.Play((float)(_r.NextDouble() * Math.Max(0.01, l.P.Stream.GetLength() - 0.5))); Told?.Invoke(l.Cue, l.Db, "led, begins"); }
             // small steps only: every change of these makes the engine throw something away (see the handover)
             float db = l.Db + Mathf.LinearToDb(Mathf.Max(l.Level, 0.0001f)); if (Mathf.Abs(db - l.DbSet) > 0.2f) l.P.VolumeDb = l.DbSet = db; if (Mathf.Abs(l.Pitch - l.PitchSet) > 0.003f) l.P.PitchScale = l.PitchSet = l.Pitch;
         }

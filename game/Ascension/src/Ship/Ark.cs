@@ -161,8 +161,8 @@ public partial class Ark : Node3D
     static readonly Dictionary<string, string[]> Glass = new() { ["glass_bridge"] = ["approach", "crown", "bridge_p1", "bridge_s1"], ["approach"] = ["glass_bridge"], ["crown"] = ["glass_bridge", "bridge_p1", "bridge_s1"], ["bridge_p1"] = ["glass_bridge", "crown", "bridge_s1"], ["bridge_s1"] = ["glass_bridge", "crown", "bridge_p1"] };
     static readonly string[] FromOutside = { "glass_bridge", "crown", "bridge_p1", "bridge_s1", "bridge_p3" };
     readonly HashSet<string> _lit = new(), _seen = new(), _was = new(); readonly HashSet<string> _litWas = new();
-    /// <summary>Every place that is drawn at this moment.</summary>
-    public IReadOnlyCollection<string> Drawn => _was;
+    /// <summary>Every place that is drawn at this moment. Only to be read.</summary>
+    public HashSet<string> Drawn => _was;
     /// <summary>This place is drawn and all its lamps are burning: a door to it may open.</summary>
     public bool Awake(string place) => !Places.TryGetValue(place, out var m) || m.Warm;
 

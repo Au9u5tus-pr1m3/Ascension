@@ -31,12 +31,12 @@ public partial class TableEar : Node
         {
             ulong w0 = Time.GetTicksMsec(); while (!(Noah.I != null && Noah.I.HasControl && Ark.I!.Here == "lab_windows" && SurveyDirector.I is { Begun: true } && SurveyTable.I != null) && Time.GetTicksMsec() - w0 < 90000) await Frame();
             D.Speak = part == "talk"; Sfx.I.Music("", 0.1f); Game.I.S.Stores.Fuel = 90; for (int i = 0; i < 4; i++) { rec[i] = new AudioEffectRecord { Format = AudioStreamWav.FormatEnum.Format16Bits }; AudioServer.AddBusEffect(AudioServer.GetBusIndex(buses[i]), rec[i]); rec[i].SetRecordingActive(true); }
-            _t0 = Time.GetTicksMsec(); if (part != "hands") { Know(6); } await Wait(part == "hands" ? 6 : 4.5); Mark("take"); T.Take(); await Until(() => T.Active && T.Sheet.Offers("lens0"), 8); await Wait(3);
+            _t0 = Time.GetTicksMsec(); _log.AppendLine("gain " + string.Join(' ', buses.Select(b => $"{b}={AudioServer.GetBusVolumeDb(AudioServer.GetBusIndex(b)):0.0}"))); Sfx.Told = (cue, db, where) => _log.AppendLine($"  {(Time.GetTicksMsec() - _t0) / 1000.0:0.00} . {cue} {db:0} dB, {where}"); if (part != "hands") { Know(6); } await Wait(part == "hands" ? 6 : 4.5); Mark("take"); T.Take(); await Until(() => T.Active && T.Sheet.Offers("lens0"), 8); await Wait(3);
             switch (part)
             {
                 case "hands":
                     Mark("rest"); await Wait(4); Mark("turn"); await Drag(new Vector2(900, 500), new Vector2(1180, 560), 0.9); await Wait(2); Mark("turn"); await Drag(new Vector2(1100, 470), new Vector2(760, 520), 0.7); await Wait(2.5);
-                    for (int i = 0; i < 4; i++) { Mark("lens" + i); T.Sheet.Press("lens" + i); await Wait(0.8); if (i == 1) { Mark("lens_back"); T.PutBack(); await Wait(1); Mark("lens1"); T.Sheet.Press("lens1"); await Wait(0.8); } Mark("swing"); await Drag(new Vector2(820, 470 + 20 * i), new Vector2(1130, 430 + 60 * i), 1.8); Mark("run" + i); await Until(() => R.S.Scanning == null, 12); Mark("read"); await Wait(2.2); }
+                    for (int i = 0; i < 4; i++) { Mark("lens" + i); T.Sheet.Press("lens" + i); await Wait(0.8); if (i == 1) { Mark("lens_back"); T.PutBack(); await Wait(1); Mark("lens1"); T.Sheet.Press("lens1"); await Wait(0.8); } Mark("swing"); await Drag(new Vector2(820, 470 + 20 * i), new Vector2(1130, 430 + 60 * i), 1.8); Mark("run" + i); await Wait(0.4); await Until(() => R.S.Scanning == null, 12); Mark("read"); await Wait(2.2); }
                     break;
                 case "crew":
                     for (int n = 0; n < 2; n++)
@@ -61,6 +61,6 @@ public partial class TableEar : Node
         catch (OperationCanceledException) { return; }
         catch (Exception e) { Mark("PROBLEM " + e); }
         for (int i = 0; i < 4; i++) if (rec[i] is { } x) { x.SetRecordingActive(false); x.GetRecording()?.SaveToWav($"{to}/tear_{part}_{buses[i]}.wav"); }
-        File.WriteAllText($"{to}/tear_{part}.txt", _log.ToString()); GetTree().Quit();
+        File.WriteAllText($"{to}/tear_{part}.txt", _log.ToString()); Sfx.Told = null; GetTree().Quit();
     }
 }

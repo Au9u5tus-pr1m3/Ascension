@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_back;
+#include "res://shaders/three.gdshaderinc"
 // Vertex colour: r = baked shade in corners, g = wear (1 on bevels), b = random per part.
 uniform vec3 base : source_color = vec3(0.3);
 uniform float metal = 0.0;
@@ -27,22 +28,15 @@ varying vec3 ln;
 
 void vertex() { lp = VERTEX; ln = NORMAL; }
 
-vec4 tri(sampler2D t, vec3 p, vec3 w) { return texture(t, p.zy) * w.x + texture(t, p.xz + 0.37) * w.y + texture(t, p.xy + 0.71) * w.z; }
-vec3 tri_n(sampler2D t, vec3 p, vec3 w) {
-	vec2 a = texture(t, p.zy).xy * 2.0 - 1.0;
-	vec2 b = texture(t, p.xz + 0.37).xy * 2.0 - 1.0;
-	vec2 c = texture(t, p.xy + 0.71).xy * 2.0 - 1.0;
-	return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z;
-}
 
 void fragment() {
 	vec3 n = normalize(ln);
-	vec3 w = pow(abs(n), vec3(5.0)); w /= (w.x + w.y + w.z);
+	vec3 w = facing(n), c3 = counts(w);
 	vec3 off = vec3(COLOR.b * 7.3, COLOR.b * 3.1, COLOR.b * 5.7);
 	vec3 p = lp * scale + off;
-	vec4 big = tri(tex_masks, p * 0.33, w);
-	vec4 fine = tri(tex_masks, p * 1.35, w);
-	vec3 g = tri_n(tex_scratch_n, p * 1.35, w) * bump * (0.10 + 0.20 * scratch);
+	vec4 big = tri(tex_masks, p * 0.33, c3);
+	vec4 fine = tri(tex_masks, p * 1.35, c3);
+	vec3 g = tri_n(tex_scratch_n, p * 1.35, c3) * bump * (0.10 + 0.20 * scratch);
 
 	float streak = 0.5;
 	if (pattern == 1) {
@@ -50,7 +44,7 @@ void fragment() {
 		streak = s.a;
 		g += (s.a - 0.5) * pattern_strength * 0.22 * w.zxy;
 	} else if (pattern == 2 || pattern == 3 || pattern == 5 || pattern == 6) {
-		g += tri_n(tex_pattern_n, lp * pattern_scale + off, w) * pattern_strength * (pattern == 6 ? 0.6 : 1.0);
+		g += tri_n(tex_pattern_n, lp * pattern_scale + off, c3) * pattern_strength * (pattern == 6 ? 0.6 : 1.0);
 	} else if (pattern == 4) {
 		float s = lp.z * pattern_scale * 6.2831853;
 		float up = smoothstep(0.8, 0.95, n.y) * (1.0 - smoothstep(0.5, 2.0, fwidth(s)));

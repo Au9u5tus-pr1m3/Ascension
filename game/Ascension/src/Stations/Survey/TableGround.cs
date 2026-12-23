@@ -93,7 +93,7 @@ public partial class TableGround : Node3D
             if (how == How.Drone) { Scout = new ScoutRun(Plan); _scout.Visible = true; } else { Crawl = new CrawlRun(Plan, cases); _crawler.Visible = true; } if (how != How.Drone) { _craft = new CraftPiece(fit); AddChild(_craft); } _aim = new Vector2(0, Plan.R * 0.2f);
             while (Show < 1) { Show = Mathf.Min(1, Show + await Frame() / 1.5f); Draw(0); } SurveyDirector.I!.Once(how == How.Drone ? "sv_fly" : "sv_lead", how == How.Drone ? "sv_teach_fly_1" : "sv_teach_lead_1");
             while (!(Scout?.Over ?? Crawl!.Over) && !_asked) { float d = await Frame(); if (GetTree().Paused) continue; Hand(d); Draw(d); }
-            var r = Scout?.Result(_asked) ?? Crawl!.Result(_asked); Sfx.I.Play(r.Harm >= 0.5 ? "ui_warning" : "ui_complete", -8, 1, "Ui"); for (float w = 0; w < 1.1f;) { w += await Frame(); Draw(0); } while (Show > 0) { Show = Mathf.Max(0, Show - await Frame() / 0.9f); Draw(0); } return r;
+            var r = Scout?.Result(_asked) ?? Crawl!.Result(_asked); Sfx.I.Play(r.Harm >= 0.5 ? "ui_warning" : "ui_complete", r.Harm >= 0.5 ? -11 : -14, 1, "Ui"); for (float w = 0; w < 1.1f;) { w += await Frame(); Draw(0); } while (Show > 0) { Show = Mathf.Max(0, Show - await Frame() / 0.9f); Draw(0); } return r;
         }
         finally { if (IsInstanceValid(this)) { Open = Waiting = false; Visible = false; Show = 0; Scout = null; Crawl = null; Steer = null; } }
     }

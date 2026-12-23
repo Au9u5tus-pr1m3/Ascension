@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_back;
+#include "res://shaders/three.gdshaderinc"
 // Polished frame metal. A mirror needs something bright to show, and outside there is only the dark: so besides the real room
 // it reflects a few soft strips of light and the glow of whatever world lies outside. Every bar keeps a clean bright line along it from anywhere.
 uniform vec3 base : source_color = vec3(0.80, 0.82, 0.85);
@@ -14,9 +15,9 @@ varying vec3 lp; varying vec3 ln;
 void vertex() { lp = VERTEX; ln = NORMAL; }
 float strip(float x, float at, float w) { float d = (x - at) / w; return exp(-d * d); }
 void fragment() {
-	vec3 k = pow(abs(normalize(ln)), vec3(5.0)); k /= (k.x + k.y + k.z); vec3 p = lp + vec3(COLOR.b * 7.3, COLOR.b * 3.1, COLOR.b * 5.7);
-	vec4 a = texture(tex_masks, p.zy * 0.8) * k.x + texture(tex_masks, p.xz * 0.8) * k.y + texture(tex_masks, p.xy * 0.8) * k.z;
-	vec4 b = texture(tex_masks, p.zy * 3.1) * k.x + texture(tex_masks, p.xz * 3.1) * k.y + texture(tex_masks, p.xy * 3.1) * k.z;
+	vec3 k = counts(facing(normalize(ln))); vec3 p = lp + vec3(COLOR.b * 7.3, COLOR.b * 3.1, COLOR.b * 5.7);
+	vec4 a = three(tex_masks, p.zy * 0.8, p.xz * 0.8, p.xy * 0.8, k);
+	vec4 b = three(tex_masks, p.zy * 3.1, p.xz * 3.1, p.xy * 3.1, k);
 	float hand = smoothstep(0.52, 0.86, a.r) * 0.6 + smoothstep(0.4, 0.9, b.g) * 0.4;
 	vec3 r = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz);
 	float spread = 1.0 + hand * 0.6;

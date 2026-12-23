@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode blend_premul_alpha, depth_draw_never, cull_disabled, specular_disabled, shadows_disabled, fog_disabled;
+#include "res://shaders/three.gdshaderinc"
 // Real glass: what lies behind is dimmed a little, and the room is reflected on top, faint head-on and strong at a glance.
 uniform vec3 tint : source_color = vec3(0.8, 0.9, 0.94);
 uniform float rough = 0.05;
@@ -12,9 +13,9 @@ varying vec3 lp;
 varying vec3 ln;
 void vertex() { lp = VERTEX; ln = NORMAL; }
 void fragment() {
-	vec3 w = pow(abs(normalize(ln)), vec3(5.0)); w /= (w.x + w.y + w.z);
-	vec4 a = texture(tex_masks, lp.zy * 0.4) * w.x + texture(tex_masks, lp.xz * 0.4) * w.y + texture(tex_masks, lp.xy * 0.4) * w.z;
-	vec4 b = texture(tex_masks, lp.zy * 1.7) * w.x + texture(tex_masks, lp.xz * 1.7) * w.y + texture(tex_masks, lp.xy * 1.7) * w.z;
+	vec3 w = counts(facing(normalize(ln)));
+	vec4 a = three(tex_masks, lp.zy * 0.4, lp.xz * 0.4, lp.xy * 0.4, w);
+	vec4 b = three(tex_masks, lp.zy * 1.7, lp.xz * 1.7, lp.xy * 1.7, w);
 	float nv = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0); float f = pow(1.0 - nv, 5.0);
 	float smudge = smoothstep(0.45, 0.9, a.r) * 0.5 + b.g * 0.35;
 	ALBEDO = vec3(0.0);

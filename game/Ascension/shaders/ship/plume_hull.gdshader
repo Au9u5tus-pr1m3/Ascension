@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_back, fog_disabled;
+#include "res://shaders/three.gdshaderinc"
 // The outside of ships. Many surfaces in one draw call (surface number in vertex alpha), no fog because there is no air,
 // and a second, finer set of panel seams drawn on every armour plate so it holds up from three metres and from three hundred.
 uniform vec4 m_base[16];
@@ -16,19 +17,14 @@ varying vec3 ln;
 varying vec3 wp;
 varying flat int id;
 void vertex() { lp = VERTEX; ln = NORMAL; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; id = clamp(int(COLOR.a * 255.0 + 0.5), 0, 15); }
-vec4 tri(sampler2D t, vec3 p, vec3 w) { return texture(t, p.zy) * w.x + texture(t, p.xz + 0.37) * w.y + texture(t, p.xy + 0.71) * w.z; }
-vec3 tri_n(sampler2D t, vec3 p, vec3 w) {
-	vec2 a = texture(t, p.zy).xy * 2.0 - 1.0, b = texture(t, p.xz + 0.37).xy * 2.0 - 1.0, c = texture(t, p.xy + 0.71).xy * 2.0 - 1.0;
-	return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z;
-}
 float h2(vec2 p) { return fract(sin(dot(p, vec2(41.31, 289.17))) * 43758.5453); }
 void fragment() {
 	vec4 mb = m_base[id], ms = m_surf[id], mw = m_worn[id], mm = m_more[id], mp = m_pat[id];
-	vec3 n = normalize(ln); vec3 w = pow(abs(n), vec3(5.0)); w /= (w.x + w.y + w.z);
+	vec3 n = normalize(ln); vec3 w = facing(n), c3 = counts(w);
 	vec3 off = vec3(COLOR.b * 7.3, COLOR.b * 3.1, COLOR.b * 5.7);
 	vec3 p = lp * mm.y + off;
-	vec4 big = tri(tex_masks, p * 0.33, w), fine = tri(tex_masks, p * 1.35, w);
-	vec3 g = tri_n(tex_scratch_n, p * 1.35, w) * mm.z * (0.08 + 0.16 * ms.y);
+	vec4 big = tri(tex_masks, p * 0.33, c3), fine = tri(tex_masks, p * 1.35, c3);
+	vec3 g = tri_n(tex_scratch_n, p * 1.35, c3) * mm.z * (0.08 + 0.16 * ms.y);
 	float edge = COLOR.g * smoothstep(0.24, 0.52, big.r * 0.55 + fine.r * 0.55);
 	float chip = smoothstep(0.72, 0.78, fine.b * 0.72 + big.b * 0.28) * smoothstep(0.4, 0.8, big.r);
 	float sc = smoothstep(0.35, 0.85, fine.g) * ms.y;

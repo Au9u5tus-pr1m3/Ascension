@@ -82,7 +82,7 @@ public partial class SpaceView : Node3D
         ProcessPriority = 500;      // after the camera has moved
         Sun = new DirectionalLight3D
         {
-            Name = "Sun", LightEnergy = 1.1f, LightVolumetricFogEnergy = 0, ShadowEnabled = true, LightAngularDistance = 0.12f, ShadowBias = 0.04f, ShadowNormalBias = 1.2f,
+            Name = "Sun", LightEnergy = 1.1f, LightVolumetricFogEnergy = 0, ShadowEnabled = true, LightAngularDistance = 0, ShadowBias = 0.04f, ShadowNormalBias = 1.2f,
             DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits, DirectionalShadowMaxDistance = 190, DirectionalShadowSplit1 = 0.06f, DirectionalShadowSplit2 = 0.16f, DirectionalShadowSplit3 = 0.42f, DirectionalShadowBlendSplits = true,
         };
         AddChild(Sun);

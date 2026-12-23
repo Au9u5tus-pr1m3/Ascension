@@ -17,7 +17,7 @@ public partial class TableVoice : Node
     public override void _Ready()
     {
         for (int i = 0; i < _spot.Length; i++) T.AddChild(_spot[i] = new Node3D { Name = "voice_" + i }); var rim = new Node3D { Name = "voice_rim", Position = new Vector3(0.6f, 0.95f, 0) }; T.AddChild(rim); var s = Sfx.I;
-        _hum = s.Led("table_hum", G, -5, 11, 1.2f, 1.2f); _ring = s.Led("ring_sing", G, -8, 14, 9, 5); _roll = s.Led("globe_roll", G, -10, 14, 7, 4); _days = s.Led("days_run", rim, -11, 12, 2.5f, 3); _scout = s.Led("scout_hum", _t.Relief.Drone, -11, 14, 3, 4); _quake = s.Led("ground_shake", G, -9, 14, 7, 4);
+        _hum = s.Led("table_hum", G, -2, 11, 1.2f, 1.2f); _ring = s.Led("ring_sing", G, -8, 14, 9, 5); _roll = s.Led("globe_roll", G, -10, 14, 7, 4); _days = s.Led("days_run", rim, -11, 12, 2.5f, 3); _scout = s.Led("scout_hum", _t.Relief.Drone, -11, 14, 3, 4); _quake = s.Led("ground_shake", G, -9, 14, 7, 4);
     }
     public override void _ExitTree() { if (_d != null) _d.Noted -= Heard; _d = null; }
 
@@ -54,7 +54,7 @@ public partial class TableVoice : Node
     readonly HashSet<int> _flared = new();
 
     // ------------------------------------------------ every frame
-    Vector3 _pole; Basis _turn = Basis.Identity; int _world = -1; float _fuel, _show, _step, _ice, _seek; bool _open; SurveyTable.Card _card; int _site;
+    Vector3 _pole; Basis _turn = Basis.Identity; int _world = -1; float _fuel, _show, _step, _ice, _seek, _rate; bool _open; SurveyTable.Card _card; int _site;
     public override void _Process(double delta)
     {
         float d = (float)delta; if (d <= 0 || SurveyDirector.I is not { Begun: true } dir) return; if (_d != dir) { if (_d != null) _d.Noted -= Heard; _d = dir; dir.Noted += Heard; _fuel = T.Fuel.To; }
@@ -64,7 +64,7 @@ public partial class TableVoice : Node
         // the world, turned by hand or on its way to what he has chosen. By itself it goes round without a sound
         var turn = G.Turn.Orthonormalized(); float v = _world == G.World ? (turn * _turn.Inverse()).GetRotationQuaternion().GetAngle() / d : 0; _turn = turn; _world = G.World; _roll.Set(on && !small && G.Whole > 0.6f ? Eased(v, 0.05f, 1.5f) : 0, 0.90f + 0.20f * Eased(v, 0.2f, 2.5f));
         // the days: silent at their calm pace, a small train of wheels when they run
-        bool busy = r.S.Scanning != null; float rate = (float)dir.Rate; _days.Set(on && !busy && !small ? Eased(rate, 1.5f, 7) * 0.9f : 0, 0.86f + 0.03f * Mathf.Min(rate, 10));
+        bool busy = r.S.Scanning != null; _rate = busy ? 0 : Mathf.Lerp(_rate, (float)dir.Rate, 1 - Mathf.Exp(-d * 3)); _days.Set(on && !busy && !small && _rate > 1.7f ? Eased(_rate, 1.5f, 7) * 0.9f : 0, 0.86f + 0.03f * Mathf.Min(_rate, 10));
         // cards: brass on felt
         if (_card != _t.Showing || _site != _t.Site) { if (on && !small) { var beside = Room(new Vector3(0.7f, 1.75f, -1.1f)); if (_t.Showing != SurveyTable.Card.None) { if (_t.Showing != SurveyTable.Card.Set) At("card_open", beside, 0); } else if (_card != SurveyTable.Card.None) At("card_shut", beside, 0); } _card = _t.Showing; _site = _t.Site; }
         // what is paid sinks in the glass
@@ -86,8 +86,8 @@ public partial class TableVoice : Node
         }
         if (g.Crawl is { } c && show >= 1)
         {
-            var at = g.On(c.X, c.Z); if (c.Moving) { _step -= d; if (_step <= 0) { _step = _r.RandfRange(0.17f, 0.34f); At("beetle_step", at, -3, _r.RandfRange(0.92f, 1.10f)); } }
-            if (c.Cracks > 0.12f) { _ice -= d * (0.8f + 5 * c.Cracks); if (_ice <= 0) { _ice = _r.RandfRange(0.5f, 1.5f); At("thin_ice", at, -4 + 5 * c.Cracks, _r.RandfRange(0.85f, 1.15f)); } }
+            var at = g.On(c.X, c.Z); if (c.Moving) { _step -= d; if (_step <= 0) { _step = _r.RandfRange(0.17f, 0.34f); At("beetle_step", at, -9, _r.RandfRange(0.92f, 1.10f)); } }
+            if (c.Cracks > 0.12f) { _ice -= d * (0.8f + 5 * c.Cracks); if (_ice <= 0) { _ice = _r.RandfRange(0.5f, 1.5f); At("thin_ice", at, -6 + 5 * c.Cracks, _r.RandfRange(0.85f, 1.15f)); } }
             _quake.Set(Eased(c.Shake, 0.03f, 0.9f), 0.96f + 0.1f * c.Shake);
         }
     }

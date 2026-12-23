@@ -7,9 +7,9 @@ uniform vec3 wear_color : source_color = vec3(0.5); uniform float wear_metal = 1
 uniform sampler2D tex_cast_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 void vertex() { CARRY }
 void fragment() {
-	vec3 n = normalize(ln), w = facing3(n); vec3 off = vec3(COLOR.b * 7.3, COLOR.b * 3.1, COLOR.b * 5.7), p = lp * scale + off;
+	vec3 n = normalize(ln), f3 = facing(n), w = counts(f3); vec3 off = vec3(COLOR.b * 7.3, COLOR.b * 3.1, COLOR.b * 5.7), p = lp * scale + off;
 	vec4 big = tri(tex_masks, p * 0.33, w), fine = tri(tex_masks, p * 1.35, w); vec3 g = tri_n(tex_scratch_n, p * 1.35, w) * bump * (0.10 + 0.20 * scratch) + tri_n(tex_cast_n, lp * 9.0 + off, w) * cast_ * 0.6; float streak = 0.5;
-	if (brushed > 0.0) { vec4 s = texture(tex_masks, vec2(dot(p, w.yzx) * 0.12, dot(p, w.zxy) * 5.0)); streak = s.a; g += (s.a - 0.5) * brushed * 0.22 * w.zxy; }
+	if (brushed > 0.0) { vec4 s = texture(tex_masks, vec2(dot(p, f3.yzx) * 0.12, dot(p, f3.zxy) * 5.0)); streak = s.a; g += (s.a - 0.5) * brushed * 0.22 * f3.zxy; }
 	float edge = COLOR.g * smoothstep(0.26, 0.56, big.r * 0.55 + fine.r * 0.55), chip = smoothstep(0.71, 0.76, fine.b * 0.72 + big.b * 0.28) * smoothstep(0.35, 0.75, big.r), sc = smoothstep(0.35, 0.85, fine.g) * scratch; float wr = clamp((edge + chip * 0.45) * wear + sc * 0.30 * max(wear, 0.4), 0.0, 1.0);
 	vec3 col = base * (1.0 + (COLOR.b - 0.5) * 2.0 * vary + (big.r - 0.5) * 0.18 + (fine.r - 0.5) * 0.12); if (brushed > 0.0) col *= 0.84 + 0.32 * streak; col = mix(col, wear_color, wr);
 	float m = mix(metal, wear_metal, wr), r = mix(rough + (big.r - 0.5) * 0.20 + (fine.b - 0.5) * 0.12 + (streak - 0.5) * 0.10, wear_rough, wr);

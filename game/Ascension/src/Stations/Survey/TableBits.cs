@@ -62,7 +62,7 @@ public partial class LanderPass : Node3D
     public override void _Ready()
     {
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _ship = Exterior.Ship("descender", _down ? 0.75f : 0.6f); if (_ship == null) { QueueFree(); return; } AddChild(_ship);
-        _glow = new OmniLight3D { LightColor = new Color("#a9c8ff"), LightEnergy = 0, OmniRange = 44, OmniAttenuation = 0.6f, ShadowEnabled = false, LightVolumetricFogEnergy = 0.4f, Position = new Vector3(0, 0, 4.5f) }; _ship.AddChild(_glow); for (int i = 0; i < 2; i++) AddChild(_burn[i] = new Spark()); AddChild(_heard = new Node3D { Name = "Heard" }); Move(0); Sfx.I.At(_down ? "craft_drop" : "craft_climb", _heard, 0, 1, 40);
+        _glow = new OmniLight3D { LightColor = new Color("#a9c8ff"), LightEnergy = 0, OmniRange = 44, OmniAttenuation = 0.6f, ShadowEnabled = false, LightVolumetricFogEnergy = 0.4f, Position = new Vector3(0, 0, 4.5f) }; _ship.AddChild(_glow); for (int i = 0; i < 2; i++) AddChild(_burn[i] = new Spark()); AddChild(_heard = new Node3D { Name = "Heard" }); Move(0); Sfx.I.At(_down ? "craft_drop" : "craft_climb", _heard, -6, 1, 40);
     }
     // as he sees it from the table: how far to the right of the middle window, how high, how far away
     static readonly (float at, float az, float el, float far)[] Way = { (0, 39, 6, 27), (0.12f, 31.5f, -1.5f, 29), (0.28f, 25, -4.9f, 33), (0.44f, 17.5f, -6.0f, 46), (0.56f, 7, -6.6f, 84), (0.65f, -6, -6.9f, 170), (0.74f, -15.5f, -7.1f, 340), (0.88f, -20.5f, -7.6f, 800), (1, -23, -8.2f, 1700) };

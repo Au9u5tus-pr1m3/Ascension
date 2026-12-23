@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_back;
+#include "res://shaders/three.gdshaderinc"
 // The ship's metal (shaders/metal.gdshader), standing in the open air of the Stacks: the same surfaces, plus haze, the pale light from above, and the lamps baked in for when it is seen from far away.
 // Vertex colour: r = baked shade in corners, g = wear (1 on bevels), b = random per part, a = lamp light falling here (square root).
 #include "res://shaders/ship/stacks_haze.gdshaderinc"
@@ -28,18 +29,13 @@ varying vec3 lp;
 varying vec3 ln;
 varying vec3 wp;
 void vertex() { lp = VERTEX; ln = NORMAL; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-vec4 tri(sampler2D t, vec3 p, vec3 w) { return texture(t, p.zy) * w.x + texture(t, p.xz + 0.37) * w.y + texture(t, p.xy + 0.71) * w.z; }
-vec3 tri_n(sampler2D t, vec3 p, vec3 w) {
-	vec2 a = texture(t, p.zy).xy * 2.0 - 1.0; vec2 b = texture(t, p.xz + 0.37).xy * 2.0 - 1.0; vec2 c = texture(t, p.xy + 0.71).xy * 2.0 - 1.0;
-	return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z;
-}
 // one direction of the tread's raised grid: slope at x, and how much is bar
 vec2 bars(float x, float px) { float f = fract(x) - 0.5, s = sign(f), a = abs(f); float soft = clamp(1.0 - px * 2.2, 0.0, 1.0); return vec2(s * (smoothstep(0.30, 0.37, a) - smoothstep(0.40, 0.47, a)) * soft, mix(0.28, smoothstep(0.33, 0.40, a), soft)); }
 void fragment() {
-	vec3 n = normalize(ln); vec3 w = pow(abs(n), vec3(5.0)); w /= (w.x + w.y + w.z); vec3 off = vec3(COLOR.b * 7.3, COLOR.b * 3.1, COLOR.b * 5.7); vec3 p = lp * scale + off;
-	vec4 big = tri(tex_masks, p * 0.33, w); vec4 fine = tri(tex_masks, p * 1.35, w); vec3 g = tri_n(tex_scratch_n, p * 1.35, w) * bump * (0.10 + 0.20 * scratch); float streak = 0.5, raised = 0.0;
+	vec3 n = normalize(ln); vec3 w = facing(n), c3 = counts(w); vec3 off = vec3(COLOR.b * 7.3, COLOR.b * 3.1, COLOR.b * 5.7); vec3 p = lp * scale + off;
+	vec4 big = tri(tex_masks, p * 0.33, c3); vec4 fine = tri(tex_masks, p * 1.35, c3); vec3 g = tri_n(tex_scratch_n, p * 1.35, c3) * bump * (0.10 + 0.20 * scratch); float streak = 0.5, raised = 0.0;
 	if (pattern == 1) { vec4 s = texture(tex_masks, vec2(dot(p, w.yzx) * 0.12, dot(p, w.zxy) * 5.0) * pattern_scale); streak = s.a; g += (s.a - 0.5) * pattern_strength * 0.22 * w.zxy; }
-	else if (pattern == 2 || pattern == 3 || pattern == 5 || pattern == 6) g += tri_n(tex_pattern_n, lp * pattern_scale + off, w) * pattern_strength * (pattern == 6 ? 0.6 : 1.0);
+	else if (pattern == 2 || pattern == 3 || pattern == 5 || pattern == 6) g += tri_n(tex_pattern_n, lp * pattern_scale + off, c3) * pattern_strength * (pattern == 6 ? 0.6 : 1.0);
 	else if (pattern == 7) { float s = UV.x * pattern_scale * 6.2831853; vec4 str = texture(tex_masks, vec2(UV.x * 3.0, UV.y * 0.25)); vec3 t = normalize(cross(n, vec3(0.31, 0.77, 0.55))); g += t * (cos(s) * 0.45 + (str.a - 0.5) * 0.7) * pattern_strength; streak = 0.5 + 0.35 * sin(s) + (str.a - 0.5) * 0.6; }
 	else if (pattern == 8) {  // a tread: raised bars both ways, worn bright on top
 		vec2 q = (w.y > 0.5 ? lp.xz : (w.x > w.z ? lp.zy : lp.xy)) * pattern_scale; vec2 px = fwidth(q); vec2 bx = bars(q.x, px.x), by = bars(q.y, px.y); raised = max(bx.y, by.y); vec2 sl = -vec2(bx.x * (1.0 - by.y * 0.8), by.x * (1.0 - bx.y * 0.8)) * 0.9 * pattern_strength; g += w.y > 0.5 ? vec3(sl.x, 0.0, sl.y) : (w.x > w.z ? vec3(0.0, sl.y, sl.x) : vec3(sl.x, sl.y, 0.0)); streak = raised;
