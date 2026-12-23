@@ -24,7 +24,7 @@ public partial class LandVisit : Node3D
     /// <summary>Lay out finds, places and the team on a world that is ready. He may still be sitting in the lander.</summary>
     public void Begin(LandWorld world, LandData d, SurveyData sd, LandingOrder o, LandCraft craft)
     {
-        World = world; Craft = craft; Run = new LandRun(d, o); Kinds = sd; var (finds, places) = LandFinds.Place(R, o, d, sd); Places = places; Way = new LandWay(R, R.Sea > -900 ? R.Sea + R.Tide * 0.2f : -1000); LandTalk.Fresh();
+        World = world; Craft = craft; Run = new LandRun(d, o); Kinds = sd; var (finds, places) = LandFinds.Place(R, o, d, sd); Places = places; Way = new LandWay(R, R.Sea > -900 ? R.Sea + R.Tide * 0.2f : -1000, stands: world.Stands); LandTalk.Fresh();
         foreach (var f in finds) { var t = LandThing.Make(f, world.Look, R); AddChild(t); Things.Add(t); var q = t; t.Use.Used = () => _ = Take(q); }
         _floor = new LandFloor(); AddChild(_floor); _floor.Start(R); _floor.Keep(new[] { Vector3.Zero }, 60, true); Fx = new LandFx { Visit = this, World = world }; AddChild(Fx); Crew = new LandCrew { Visit = this }; AddChild(Crew); Crew.Start(o);
         Sight = new LandHud { Run = Run, Feet = () => Feet, Yaw = () => N.Look.X, Shown = 0, Map = LandMap.Draw(R, world.Kind) }; Hud.I.AddChild(Sight); Hands(); AddChild(new LandSounds { World = world, Craft = craft, Ear = () => Noah.I != null ? Noah.I.Eye.GlobalPosition : Vector3.Zero, Roof = () => _covered });
@@ -100,6 +100,8 @@ public partial class LandVisit : Node3D
     }
 
     // ------------------------------------------------ words: where he is, what is worth doing
+    float _wayAt, _wayLong; Task? _wayJob; bool _go; /// <summary>Seconds it would take him to get back from here.</summary>
+    public float Need { get; private set; }
     float _idle; string _here = ""; float _name; readonly HashSet<string> _been = new();
     void Words(float d, Vector3 f, bool aboard)
     {
@@ -108,7 +110,11 @@ public partial class LandVisit : Node3D
         if (_out > 0.2f) { Hud.I.Toast("The lander loses you beyond this line. Turn back.", 2); }
         if (_wade > 1.15f) LandTalk.Once("ld_deep");
         var (head, sub) = Run.Stage switch { >= LandStage.Over => ("Get aboard", "It lifts with you or without you"), LandStage.Last => ("Get back to the lander", "It cannot stand here much longer"), LandStage.Worse => ("Get back to the lander", "What you carry counts only if it gets home"), _ => (Run.Carried.Count + Run.Safe.Count == 0 ? "Find something worth carrying home" : "Fill the six carriers, or go home with what you have", Run.Safe.Count > 0 ? $"{Run.Safe.Count} with the team, safe" : "") };
-        if (Crew.Asking is { } ask && Run.Stage < LandStage.Worse) { head = ask.Head; sub = ask.Sub; } if (aboard && Run.Time > 20) { head = "Lift off when you are ready"; sub = Run.Carried.Count > 0 ? $"{Run.Carried.Count} aboard" : ""; } LandSign.Goal(head, sub);
+        if (_go && Run.Stage < LandStage.Last) (head, sub) = ("Get back to the lander", "Follow the lamps, or the light over it"); else if (Crew.Asking is { } ask && Run.Stage < LandStage.Worse) { head = ask.Head; sub = ask.Sub; } if (aboard && Run.Time > 20) { head = "Lift off when you are ready"; sub = Run.Carried.Count > 0 ? $"{Run.Carried.Count} aboard" : ""; } LandSign.Goal(head, sub);
+        // the way home from here in seconds, at a run, with a little to spare
+        if ((_wayAt -= d) < 0 && _wayJob is not { IsCompleted: false }) { _wayAt = 1.2f; float x = f.X, z = f.Z; _wayJob = Task.Run(() => { var w = Way.Find(x, z, 0, 9); float l = 0; float px = x, pz = z; foreach (var (a, b) in w) { l += MathF.Sqrt((a - px) * (a - px) + (b - pz) * (b - pz)); px = a; pz = b; } _wayLong = w.Count == 0 ? MathF.Sqrt(x * x + z * z) * 1.3f : l; }); }
+        Need = aboard ? 0 : 7 + _wayLong / Mathf.Max(0.8f, D.Walk.Hurry * Run.Pace * 0.86f); Sight.Need = Need; float spare = (float)((Run.W.Worse - Run.Danger) * Run.Long) - Need; Sight.Spare = spare; bool go = !aboard && (spare < 0 || Run.Stage >= LandStage.Worse); if (go && !_go) { Sfx.I.Play("land_warn", -8, 0.9f); Sight.Warn(); } _go = go; Sight.Go = go; World.Lamps.Calling = go ? 1 : spare < 70 ? 0.45f : 0; Craft.Beacon = go ? 2 : Run.Stage >= LandStage.Warning ? 1 : 0;
+        if (Run.Time < 100 && !go && !_busy) LandSign.Hint(Run.Read.Count + _marks.Count(m => m.Value.Text != "") > 1 ? "Space  jets     R  put one down     C  over his shoulder" : "Right mouse  scanner     Space  jets"); else LandSign.Hint("");
         Sight.Shown = aboard && Run.Time < 2 ? 0 : 1; _idle += d; if (_idle > 26 && !Say.I.Busy && LandTalk.Quiet > 24 && Run.Stage < LandStage.Worse) { _idle = 0; LandTalk.Any("ld_idle_" + World.Kind.ToString().ToLowerInvariant()); }
     }
 
@@ -121,7 +127,7 @@ public partial class LandVisit : Node3D
     }
     async Task Over(LandEnd e)
     {
-        Craft.Seat.Enabled = false; Sight.Shown = 0; LandSign.Goal(""); LandSign.NoAsk(); Raise(false); N.Push = Vector3.Zero;
+        Craft.Seat.Enabled = false; Sight.Shown = 0; LandSign.Hint(""); World.Lamps.Calling = 0; Craft.Beacon = 0; LandSign.Goal(""); LandSign.NoAsk(); Raise(false); N.Push = Vector3.Zero;
         if (e == LandEnd.Fell) { Falling = true; N.CanMove = N.CanUse = false; Fx.Fall(); LandTalk.Any("ld_fell", true); await Wait(4.2f); }
         Restore(); _done.TrySetResult(Run.Tale(Things.Where(t => !t.Spot.Gone).Select(t => t.Spot.Find)));
     }

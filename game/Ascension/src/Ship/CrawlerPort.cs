@@ -31,7 +31,7 @@ public partial class CrawlerPort : Node3D
         {
             // a heavy little lid on a motor: it starts gently, and settles
             float most = Mathf.Min(0.95f, Mathf.Sqrt(2 * 1.5f * Mathf.Abs(left)) + 0.01f); _v = Mathf.MoveToward(_v, Mathf.Sign(left) * most, dt * 2.6f); float to = Open + _v * dt; if ((Want - to) * left <= 0) { to = Want; _v = 0; } to = Mathf.Clamp(to, 0, 1);
-            if (!_moving) { _moving = true; if (Open < 0.02f) Say("port_open", -13); } if (to <= 0.001f && Open > 0.001f) Say("port_shut", -13); Open = to;
+            if (!_moving) { _moving = true; if (Open < 0.02f) Say("port_open", -21); } if (to <= 0.001f && Open > 0.001f) Say("port_shut", -19); Open = to;
         }
         else { Open = Want; _v = 0; _moving = false; }
         if (_lid != null) _lid.Rotation = new Vector3(Mathf.DegToRad(Most * Open), 0, 0);

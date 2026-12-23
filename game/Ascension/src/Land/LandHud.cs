@@ -13,8 +13,10 @@ public sealed partial class LandHud : Control
 {
     public LandRun Run = null!; public Func<Vector3> Feet = () => Vector3.Zero; public Func<float> Yaw = () => 0; public LandMap? Map; public float Shown = 1; float _a, _t, _bodyFlash, _slotFlash, _warn; int _slot = -1;
     /// <summary>A mark on something in the world. Far ones shrink to a point and a distance.</summary>
-    public sealed class Mark { public Vector3 At; public string Text = "", Sub = ""; public Color Tint = Hud.Amber; public double Until = double.MaxValue; public bool Always, Way; public float A; public int Shape; /* 0 bracket, 1 diamond, 2 house, 3 crew */ }
+    public sealed class Mark { public Vector3 At; public string Text = "", Sub = ""; public Color Tint = Hud.Amber; public double Until = double.MaxValue; public bool Always, Way; public float A; /* for a find: -1 not judged, 0 nothing, 1 to 3 worth taking */ public int Worth = -1; public bool Find, Bites; public int Shape; /* 0 bracket, 1 diamond, 2 house, 3 crew */ }
     public readonly List<Mark> Marks = new();
+    /// <summary>Seconds he needs to get back from here, how many he can still stay out, and whether it is time to go.</summary>
+    public float Need, Spare; public bool Go;
     /// <summary>The scanner's card.</summary>
     public Vector3 CardAt; public string CardHead = "", CardKind = ""; public string[] CardLines = Array.Empty<string>(); public float CardWorth, CardRisk; public double CardUntil; float _card;
     /// <summary>Scanner raised: 0 to 1, and how far the reading has got.</summary>
@@ -39,18 +41,27 @@ public sealed partial class LandHud : Control
         {
             float a = m.A * _a; if (a < 0.01f) continue; float away = feet.DistanceTo(m.At); bool behind = cam.IsPositionBehind(m.At); var p = behind ? Vector2.Zero : cam.UnprojectPosition(m.At) * (Size / GetViewport().GetVisibleRect().Size); float pad = 60 * u; bool off = behind || p.X < pad || p.X > Size.X - pad || p.Y < pad || p.Y > Size.Y - pad;
             if (off) { if (!m.Always) continue; var local = cam.GlobalTransform.AffineInverse() * m.At; var dir = new Vector2(local.X, -local.Y); if (behind) dir = new Vector2(local.X, Mathf.Abs(local.Z) * 0.6f); dir = dir.Normalized(); var c = Size / 2; float k = Mathf.Min((c.X - pad) / Mathf.Max(0.001f, Mathf.Abs(dir.X)), (c.Y - pad) / Mathf.Max(0.001f, Mathf.Abs(dir.Y))); p = c + dir * k; var n = new Vector2(-dir.Y, dir.X); DrawColoredPolygon(new[] { p + dir * 11 * u, p - dir * 5 * u + n * 7 * u, p - dir * 5 * u - n * 7 * u }, C(m.Tint, a * 0.9f)); Say_(Hud.Mono, p - dir * 26 * u + new Vector2(-40 * u, 5 * u), $"{away:0}", 14, C(Hud.Pale, a * 0.8f), HorizontalAlignment.Center, 80 * u); continue; }
-            float near = Mathf.Clamp(1 - (away - 6) / 40, 0, 1), r = Mathf.Lerp(5, 13, near) * u; var col = C(m.Tint, a * Mathf.Lerp(0.75f, 0.95f, near));
+            float near = Mathf.Clamp(1 - (away - 6) / 40, 0, 1), r = Mathf.Lerp(m.Shape == 2 ? 10 : 6, m.Shape == 2 ? 15 : 17, near) * u; var col = C(m.Tint, a * Mathf.Lerp(0.75f, 0.95f, near));
             switch (m.Shape)
             {
                 case 1: DrawPolyline(new[] { p + new Vector2(0, -r), p + new Vector2(r, 0), p + new Vector2(0, r), p + new Vector2(-r, 0), p + new Vector2(0, -r) }, col, 1.6f * u, true); break;
-                case 2: DrawPolyline(new[] { p + new Vector2(-9, 7) * u, p + new Vector2(-9, -2) * u, p + new Vector2(0, -10) * u, p + new Vector2(9, -2) * u, p + new Vector2(9, 7) * u, p + new Vector2(-9, 7) * u }, col, 1.8f * u, true); break;
+                case 2: float hb = Go ? 1.25f + 0.25f * Mathf.Sin(_t * 6) : 1; House(p, 1.15f * hb * u, C(Go ? Hud.Alert : m.Tint, a), 2.2f * u); break;
                 case 3: DrawArc(p, 6 * u, 0, Mathf.Tau, 20, col, 1.6f * u, true); for (int i = 0; i < 6; i++) { var q = Vector2.FromAngle(i * Mathf.Tau / 6 + 0.5f); DrawLine(p + q * 7 * u, p + q * 12 * u, col, 1.4f * u, true); } break;
-                default: for (int i = 0; i < 4; i++) { float s = i * Mathf.Pi / 2; DrawArc(p, r, s + 0.4f, s + Mathf.Pi / 2 - 0.4f, 8, col, 1.5f * u, true); } break;
+                default: Worth_(m, p, r, a, col, near, u); break;
             }
-            if (m.Text != "" && (near > 0.02f || m.Always)) Say_(Hud.SansBold, p + new Vector2(20 * u, 0), m.Text, 17, C(Hud.Pale, a)); if (away > 4) Say_(Hud.Mono, p + new Vector2(20 * u, (m.Text != "" && (near > 0.02f || m.Always) ? 18 : 5) * u), m.Sub != "" ? $"{away:0} m · {m.Sub}" : $"{away:0} m", 13, C(Hud.Dim, a));
+            if (m.Text != "" && (near > 0.02f || m.Always)) Say_(Hud.SansBold, p + new Vector2(20 * u, 0), m.Text, 17, C(Hud.Pale, a)); if (away > 4 && (!m.Find || m.Text != "" || away > 20)) Say_(Hud.Mono, p + new Vector2(20 * u, (m.Text != "" && (near > 0.02f || m.Always) ? 18 : 5) * u), m.Sub != "" ? $"{away:0} m · {m.Sub}" : $"{away:0} m", 13, C(Hud.Dim, a));
         }
     }
 
+    void House(Vector2 p, float k, Color c, float t) => DrawPolyline(new[] { p + new Vector2(-9, 7) * k, p + new Vector2(-9, -2) * k, p + new Vector2(0, -10) * k, p + new Vector2(9, -2) * k, p + new Vector2(9, 7) * k, p + new Vector2(-9, 7) * k }, c, t, true);
+    /// <summary>A find. A thin pale ring: go and see. Green with one to three bars: worth a carrier. Red with teeth: worth it, and it bites. A grey ring struck through: leave it.</summary>
+    void Worth_(Mark m, Vector2 p, float r, float a, Color col, float near, float u)
+    {
+        if (m.Worth < 0) { float br = 1 + 0.10f * Mathf.Sin(_t * 3); for (int i = 0; i < 3; i++) { float s = i * Mathf.Tau / 3 + _t * 0.5f; DrawArc(p, r * br, s + 0.25f, s + Mathf.Tau / 3 - 0.25f, 12, C(Hud.Pale, a * 0.85f), 1.8f * u, true); } return; }
+        if (m.Worth == 0) { DrawArc(p, r * 0.8f, 0, Mathf.Tau, 28, C(Hud.Dim, a * 0.7f), 1.6f * u, true); DrawLine(p + new Vector2(-0.56f, 0.56f) * r, p + new Vector2(0.56f, -0.56f) * r, C(Hud.Dim, a * 0.7f), 1.6f * u, true); return; }
+        DrawArc(p, r, 0, Mathf.Tau, 36, C(col, a), 2.6f * u, true); if (near > 0.05f) for (int i = 0; i < 3; i++) { var q = p + new Vector2((i - 1) * 9 * u, -r - 9 * u); bool on = i < m.Worth; DrawRect(new Rect2(q - new Vector2(3, 5) * u, new Vector2(6, 10) * u), C(on ? col : Hud.Dim, a * (on ? 1 : 0.35f)), on, on ? -1 : 1.2f * u); }
+        if (m.Bites) for (int i = 0; i < 8; i++) { var d = Vector2.FromAngle(i * Mathf.Tau / 8 + 0.39f); var n = new Vector2(-d.Y, d.X); DrawColoredPolygon(new[] { p + d * (r - 7 * u), p + d * (r - 1 * u) + n * 3 * u, p + d * (r - 1 * u) - n * 3 * u }, C(col, a)); }
+    }
     /// <summary>His body: a ring of seams, dark where it is failing. The jets lie inside it.</summary>
     void Body(float u)
     {
@@ -78,12 +89,29 @@ public sealed partial class LandHud : Control
         }
     }
 
-    /// <summary>What the sky allows: a line that runs out, with the four turns of the weather on it.</summary>
+    /// <summary>
+    /// What the sky allows, to be read without a word: a line from calm to storm, pale, then amber, then red. The bright point is now. The little house runs ahead of it:
+    /// it stands where he would be home if he turned round here, and it runs farther ahead the farther he has gone. While it is on the pale and the amber he may stay. When it touches the red he has to go,
+    /// and the number under the line, until then the minutes he can still stay out, becomes the metres to the lander.
+    /// </summary>
     void Sky(float u)
     {
-        float w = 300 * u, x0 = Size.X / 2 - w / 2, y = 44 * u, d = Run.Danger; var late = d > Run.W.Worse; var col = late ? Hud.Alert : d > Run.W.Warn ? Hud.Amber : Hud.Pale; float a = _a * (0.75f + 0.25f * (late ? Mathf.Sin(_t * 5) : 1)); DrawLine(new Vector2(x0, y), new Vector2(x0 + w, y), C(Hud.Dim, 0.35f * _a), 2 * u, true); DrawLine(new Vector2(x0 + w * d, y), new Vector2(x0 + w, y), C(col, a), 3 * u, true);
-        foreach (var k in new[] { Run.W.Turn, Run.W.Warn, Run.W.Worse, Run.W.Last }) DrawLine(new Vector2(x0 + w * k, y - 5 * u), new Vector2(x0 + w * k, y + 5 * u), C(k > d ? Hud.Pale : Hud.Dim, 0.5f * _a), 1.4f * u, true); double left = Run.Left; Say_(Hud.Mono, new Vector2(x0, y + 24 * u), left > 0 ? $"{(int)(left / 60)}:{(int)(left % 60):00}" : "LEAVE NOW", 17, C(col, a), HorizontalAlignment.Center, w);
-        if (_warn > 0) DrawLine(new Vector2(x0 + w * (0.5f - 0.5f * (1 - _warn) - 0.1f), y - 12 * u), new Vector2(x0 + w * (0.5f + 0.5f * (1 - _warn) + 0.1f), y - 12 * u), C(Hud.Alert, _warn * _a), 2 * u, true);
+        float w = 470 * u, x0 = Size.X / 2 - w / 2, y = 58 * u, d = Run.Danger, need = (float)(Need / Run.Long); float X(float k) => x0 + w * Mathf.Clamp(k, 0, 1); float beat = Go ? 0.6f + 0.4f * Mathf.Sin(_t * 6) : 1; DrawRect(new Rect2(x0 - 26 * u, y - 25 * u, w + 52 * u, 66 * u), new Color(0.01f, 0.009f, 0.008f, 0.26f * _a));
+        void Seg(float a, float b, Color c) { if (d > a) DrawLine(new Vector2(X(a), y), new Vector2(X(Mathf.Min(d, b)), y), C(c, 0.22f * _a), 3 * u, true); if (d < b) DrawLine(new Vector2(X(Mathf.Max(a, d)), y), new Vector2(X(b), y), C(c, 0.92f * _a), 5 * u, true); }
+        Seg(0, Run.W.Warn, Hud.Pale); Seg(Run.W.Warn + 0.004f, Run.W.Worse, Hud.Amber); Seg(Run.W.Worse + 0.004f, 1, Hud.Alert); Peril(new Vector2(X(Run.W.Worse), y - 17 * u), u, C(Hud.Alert, _a * (d > Run.W.Turn ? 0.75f + 0.25f * Mathf.Sin(_t * 3) : 0.8f)));
+        var now = new Vector2(X(d), y); var col = Go ? Hud.Alert : Spare < 70 ? Hud.Amber : Hud.Pale; if (need > 0.002f) { var h = new Vector2(X(d + need), y); DrawLine(now, h, C(Colors.White, 0.35f * _a), 9 * u, true); DrawCircle(h + new Vector2(0, 0.5f * u), 13 * u, new Color(0.02f, 0.017f, 0.014f, 0.92f * _a)); House(h + new Vector2(0, 1.5f * u), 0.95f * u, C(col, _a * beat), 2.2f * u); }
+        DrawColoredPolygon(new[] { now + new Vector2(0, -9) * u, now + new Vector2(6, 0) * u, now + new Vector2(0, 9) * u, now + new Vector2(-6, 0) * u }, C(Colors.White, _a)); if (Go) { Say_(Hud.SansBold, new Vector2(x0, y + 33 * u), $"{new Vector2(Feet().X, Feet().Z).Length():0} m", 24, C(Hud.Alert, beat * _a), HorizontalAlignment.Center, w); House(new Vector2(Size.X / 2 - 46 * u, y + 25 * u), 0.9f * u, C(Hud.Alert, beat * _a), 2 * u); }
+        else { float t = Mathf.Max(0, Spare); Say_(Hud.Mono, new Vector2(x0, y + 33 * u), $"{(int)(t / 60)}:{(int)(t % 60):00}", 21, C(col, _a), HorizontalAlignment.Center, w); }
+        if (_warn > 0) { float k = 1 - _warn; DrawArc(new Vector2(X(Run.W.Worse), y - 17 * u), (12 + 60 * k) * u, 0, Mathf.Tau, 40, C(Hud.Alert, _warn * _a), 2.4f * u, true); }
+    }
+    /// <summary>What it is that is coming: a cloud with a bolt, a cracked line, a wall of ash.</summary>
+    void Peril(Vector2 p, float u, Color c)
+    {
+        void L(float t, params (float x, float y)[] q) => DrawPolyline(q.Select(a => p + new Vector2(a.x, a.y) * u).ToArray(), c, t * u, true); switch (Run.Order.World)
+        {
+            case WorldKind.Ice: L(2, (-12, 2), (-5, -1), (-2, 5), (3, -5), (7, 1), (12, -1)); L(1.6f, (-2, 5), (-4, 10)); L(1.6f, (3, -5), (6, -10)); break; case WorldKind.Ember: for (int i = -1; i <= 1; i++) L(2, (i * 7 - 3, 7), (i * 7 + 2, 2), (i * 7 - 2, -3), (i * 7 + 2, -9)); break;
+            default: DrawArc(p + new Vector2(-5, -2) * u, 5 * u, Mathf.Pi * 0.6f, Mathf.Pi * 1.5f, 12, c, 2 * u, true); DrawArc(p + new Vector2(1, -5) * u, 6 * u, Mathf.Pi * 1.05f, Mathf.Pi * 1.9f, 12, c, 2 * u, true); DrawArc(p + new Vector2(7, -1) * u, 4.4f * u, Mathf.Pi * 1.4f, Mathf.Pi * 2.5f, 12, c, 2 * u, true); L(2, (-6, 3), (8, 3)); L(2, (2, 4), (-1, 9), (3, 9), (0, 14)); break;
+        }
     }
 
     void Chart(float u)

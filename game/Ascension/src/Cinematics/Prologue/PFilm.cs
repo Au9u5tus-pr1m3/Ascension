@@ -94,10 +94,11 @@ internal sealed partial class ProTitleCard : Control
     void Note(string text, float y) { var at = new Vector2(Size.X - 330, y); DrawStringOutline(Hud.Sans, at, text, HorizontalAlignment.Left, -1, 23, 9, new Color(0, 0, 0, 0.45f)); DrawString(Hud.Sans, at, text, HorizontalAlignment.Left, -1, 23, new Color(0.97f, 0.95f, 0.91f, 0.95f)); }
     public void Tick(double t) { T = t; if (_mark != null) { float a = SS(3.2, 4.35, t) * (1 - SS(6.12, 7.44, t)); _mark.Visible = a > 0.001f; ((ShaderMaterial)_mark.Material).SetShaderParameter("a", a); } QueueRedraw(); }
 
+    void Skipping() { if (Prologue.SkipHold > 0.02f) { Note("Hold Esc to skip", 926); DrawRect(new Rect2(Size.X - 330, 940, 180, 2), new Color(1, 1, 1, 0.2f)); DrawRect(new Rect2(Size.X - 330, 940, 180 * Prologue.SkipHold, 2), new Color(1f, 0.72f, 0.4f, 0.95f)); } }
     public override void _Draw()
     {
         double t = T; const float gap = 24;
-        if (Prologue.Waiting) { Cursor(0, gap, Time.GetTicksMsec() / 1000.0); return; }
+        if (Prologue.Waiting) { Cursor(0, gap, Time.GetTicksMsec() / 1000.0); Skipping(); return; }
         float m = SS(3.45, 4.5, t) * (1 - SS(6.1, 7.4, t)); if (m > 0.001f) { const string s = "STUDIO 95"; for (int i = 0; i < s.Length; i++) DrawString(Hud.SansBold, new Vector2(1660 + i * 26.5f, 500), s[i].ToString(), HorizontalAlignment.Left, -1, 22, new Color(0.95f, 0.97f, 1f, m)); }
         if (t >= 8.2 && t < 12.8) { const string s = "EARTH · 2052"; int n = Math.Min(s.Length, 1 + (int)((t - 8.2) / 0.119)); float a = 1 - SS(11.15, 12.08, t); Type(s[..n], Left, Base, 32, gap, a); if (t < 11.3) Cursor(n, gap, n < s.Length ? 0 : t - 9.6); }
         if (t >= 35.2 && t < 36.55) { int n = Math.Clamp(1 + (int)Math.Floor((t - 35.4) / 0.085), 0, 4); Type("2060"[..n], Left, Base, 32, gap, 1); Cursor(n, gap, 0); }
@@ -116,7 +117,7 @@ internal sealed partial class ProTitleCard : Control
             if (s < 0) { int n = Math.Clamp(c - 8, 0, 2); Type("20"[..n], x, Base, 32, gap, 1); Cursor(Math.Min(8, c) + n, gap, 0); }
             else { float blur = SS(1.1, 2.85, s); for (int i = 0; i < 7; i++) { long y = 2060 + (long)(5.0 * (Math.Exp(Math.Max(0, s - i * 0.004) * 3.15) - 1)); Type(y.ToString(), x, Base + i * blur * 2.2f, 32, gap, i == 0 ? 1 - 0.72f * blur : blur * 0.19f); } }
         }
-        if (Prologue.SkipHold > 0.02f) { Note("Hold Esc to skip", 926); DrawRect(new Rect2(Size.X - 330, 940, 180, 2), new Color(1, 1, 1, 0.2f)); DrawRect(new Rect2(Size.X - 330, 940, 180 * Prologue.SkipHold, 2), new Color(1f, 0.72f, 0.4f, 0.95f)); }
+        Skipping();
         if (Prologue.PausedNow) Note("Paused", 890);
     }
 }

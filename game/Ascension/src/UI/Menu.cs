@@ -34,9 +34,9 @@ public sealed partial class MenuList : Control
         float d = (float)delta; _a = Mathf.MoveToward(_a, Shown ? 1 : 0, d * 3.5f); Visible = _a > 0.01f; if (!Visible) return; QueueRedraw(); for (int i = 0; i < Items.Count; i++) Glow[i] = Mathf.Lerp(Glow[i], i == _on ? 1 : 0, 1 - Mathf.Exp(-d * 14)); if (!Shown || Items.Count == 0 || _a < 0.5f) return;
         int was = _on; if (Hit("fwd", "look_up")) { _ptr = false; Step(-1); } if (Hit("back", "look_down")) { _ptr = false; Step(1); }
         if (Input.GetLastMouseVelocity().Length() > 4) _ptr = true; bool over = false; var m = GetLocalMousePosition(); if (_ptr) for (int i = 0; i < _r.Count && i < Items.Count; i++) if (_r[i].HasPoint(m) && Items[i].Can) { _on = i; over = true; }
-        if (was != _on) Sfx.I.Play("ui_move", -14, 1, "Ui"); var it = Items[_on]; int turn = Hit("left", "look_left") ? -1 : Hit("right", "look_right") ? 1 : 0; bool click = Input.IsActionJustPressed("grab") && over;
-        if (it.Turn != null && (turn != 0 || click || Input.IsActionJustPressed("confirm") || Input.IsActionJustPressed("use"))) { it.Turn(turn != 0 ? turn : 1); Sfx.I.Play("ui_tick", -10, 1, "Ui"); return; }
-        if (it.Pick != null && it.Enabled && (click || Input.IsActionJustPressed("confirm") || Input.IsActionJustPressed("use"))) { Sfx.I.Play("ui_select", -8, 1, "Ui"); it.Pick(); }
+        if (was != _on) Sfx.I.Play("ui_move", -14, 1, "Ui"); var it = Items[_on]; int turn = Hit("left", "look_left") ? -1 : Hit("right", "look_right") ? 1 : 0; bool click = Input.IsActionJustPressed(Nm.Of("grab")) && over;
+        if (it.Turn != null && (turn != 0 || click || Input.IsActionJustPressed(Nm.Of("confirm")) || Input.IsActionJustPressed(Nm.Of("use")))) { it.Turn(turn != 0 ? turn : 1); Sfx.I.Play("ui_tick", -10, 1, "Ui"); return; }
+        if (it.Pick != null && it.Enabled && (click || Input.IsActionJustPressed(Nm.Of("confirm")) || Input.IsActionJustPressed(Nm.Of("use")))) { Sfx.I.Play("ui_select", -8, 1, "Ui"); it.Pick(); }
     }
     static bool Hit(string a, string b) => Input.IsActionJustPressed(a) || Input.IsActionJustPressed(b);
     void Step(int s) { for (int i = 0; i < Items.Count; i++) { _on = Mathf.PosMod(_on + s, Items.Count); if (Items[_on].Can) return; } }
@@ -84,7 +84,7 @@ public partial class PauseMenu : CanvasLayer
     void Shut() { _open = false; _m.Shown = false; _veil.Visible = false; GetTree().Paused = false; Input.MouseMode = _was; _since = 0; }
     public override void _Process(double d)
     {
-        _since += d; if (!Input.IsActionJustPressed("menu")) return; if (_open) { Shut(); return; }
+        _since += d; if (!Input.IsActionJustPressed(Nm.Of("menu"))) return; if (_open) { Shut(); return; }
         // Escape is the menu and nothing else, wherever he is and whatever he is doing
         if (_since < 0.2 || Director.I.Busy) return; ShipMap.I?.Hide();
         _open = true; _was = Input.MouseMode; GetTree().Paused = true; _veil.Visible = true; _m.Shown = true; Main(); Input.MouseMode = Input.MouseModeEnum.Confined;

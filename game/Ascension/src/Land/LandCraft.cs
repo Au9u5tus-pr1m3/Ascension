@@ -21,6 +21,8 @@ public partial class LandCraft : Node3D
     public float Thrust { get; set; }
     /// <summary>Light of the fire outside, thrown into the cabin.</summary>
     public float Blaze { get; set; } OmniLight3D _glow = null!;
+    /// <summary>The light on its back: 0 steady and warm, 1 amber and slow, 2 red and quick.</summary>
+    public int Beacon { get; set; } OmniLight3D _back = null!; StandardMaterial3D _backM = null!;
     /// <summary>Red light in the cabin, 0 to 1, and how bright the warm lamps are.</summary>
     public float Alarm { get; set; } public float Lamps { get; set; } = 1; public Vector2 Steer { get; set; }
 
@@ -36,13 +38,13 @@ public partial class LandCraft : Node3D
         _glow = new OmniLight3D { LightColor = new Color("#ff8a3a"), LightEnergy = 0, OmniRange = 6, Position = new Vector3(0, Floor + 1.5f, -3.4f), ShadowEnabled = false }; AddChild(_glow); var al = new OmniLight3D { LightColor = new Color("#ff3a18"), LightEnergy = 0, OmniRange = 4, Position = new Vector3(0, Floor + 2.0f, -1.3f) }; AddChild(al); _alarm.Add(al);
         var noise = LandLook.Pic<Texture2D>("noise4.png"); for (int i = 1; i <= 4; i++) if (P($"glow_pod_{i}") is MeshInstance3D g) { var at = g.Position + new Vector3(0, -0.45f, 0); var m = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/land/plume.gdshader") }; if (noise != null) m.SetShaderParameter("noise4", noise); var cone = new MeshInstance3D { Mesh = Cone(0.34f, 0.10f, 3.2f), MaterialOverride = m, Position = at, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false }; AddChild(cone); var l = i % 2 == 0 ? new OmniLight3D { LightColor = new Color("#a9c4ff"), LightEnergy = 0, OmniRange = 11, Position = at + new Vector3(0, -0.6f, 0) } : null; if (l != null) AddChild(l); _engines.Add((g, cone, m, l)); g.Visible = false; }
         if (Godot.FileAccess.FileExists("res://assets/models/land/lander.json")) { using var j = System.Text.Json.JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://assets/models/land/lander.json")); foreach (var k in j.RootElement.GetProperty("markers").EnumerateArray()) if (k.GetProperty("name").GetString()!.StartsWith("slot_")) { var a = k.GetProperty("pos"); var c = LandKit.Scene("carrier"); if (c == null) break; Mats.Dress(c); FineMats.Dress(c, 6, 0.3f, 0.8f); c.Position = new Vector3((float)a[0].GetDouble(), (float)a[1].GetDouble(), (float)a[2].GetDouble()); AddChild(c); _slots.Add(c); } }
-        Turn(); Held(0);
+        _backM = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = new Color(3, 2, 1.1f) }; AddChild(new MeshInstance3D { Mesh = new CapsuleMesh { Radius = 0.055f, Height = 0.24f, RadialSegments = 12, Rings = 4 }, MaterialOverride = _backM, Position = new Vector3(0, Floor + 2.86f, 0.2f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); _back = new OmniLight3D { LightEnergy = 0, OmniRange = 16, OmniAttenuation = 1.2f, Position = new Vector3(0, Floor + 3.1f, 0.2f), LightVolumetricFogEnergy = 0 }; AddChild(_back); Turn(); Held(0);
     }
     readonly List<(CollisionShape3D S, float Side)> _rails = new();
     static ArrayMesh Cone(float r0, float r1, float len) { var st = new SurfaceTool(); st.Begin(Mesh.PrimitiveType.Triangles); const int A = 22, B = 10; for (int j = 0; j <= B; j++) for (int i = 0; i <= A; i++) { float t = j / (float)B, a = i * Mathf.Tau / A, r = Mathf.Lerp(r0, r1, t) * (1 + 0.35f * Mathf.Sin(t * 3)); st.SetUV(new Vector2(i / (float)A, t)); st.SetNormal(new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a))); st.AddVertex(new Vector3(Mathf.Cos(a) * r, -t * len, Mathf.Sin(a) * r)); } for (int j = 0; j < B; j++) for (int i = 0; i < A; i++) { int a = j * (A + 1) + i; foreach (int k in new[] { a, a + 1, a + A + 1, a + 1, a + A + 2, a + A + 1 }) st.AddIndex(k); } return st.Commit(); }
     void Box(Vector3 size, Vector3 at) => _solid.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Position = at });
     /// <summary>The craft can be touched, or is only a picture (while it flies).</summary>
-    public bool Solid { set => _solid.CollisionLayer = value ? 1u : 0u; }
+    public bool Solid { set => _solid.CollisionLayer = value ? 1u : 0u; } bool Solid_ => _solid.CollisionLayer != 0;
     /// <summary>How many of the six carriers in the rack hold something.</summary>
     public void Held(int n) { for (int i = 0; i < _slots.Count; i++) if (_slots[i].FindChild("glow_ring", true, false) is Node3D g) g.Visible = i < n; }
     float _tilt; void Turn()
@@ -54,6 +56,7 @@ public partial class LandCraft : Node3D
     {
         float d = (float)delta; _t += d; if (Moving) { _open = Mathf.MoveToward(_open, _want, d / 4.2f); Turn(); } _belt = Mathf.MoveToward(_belt, _beltTo, d / 1.1f); float bk = Mathf.SmoothStep(0, 1, _belt); if (_hl != null) _hl.Rotation = new Vector3(Mathf.Lerp(-2.0f, 0, bk), 0, Mathf.Lerp(-0.25f, 0, bk)); if (_hr != null) _hr.Rotation = new Vector3(Mathf.Lerp(-2.0f, 0, bk), 0, Mathf.Lerp(0.25f, 0, bk)); if (_dish != null) _dish.Rotation = new Vector3(0, _t * 0.35f, 0);
         if (_stick != null) _stick.Rotation = new Vector3(Steer.Y * 0.4f, 0, -Steer.X * 0.4f); if (_gas != null) _gas.Rotation = new Vector3(-0.5f + Thrust, 0, 0); _thrust = Mathf.Lerp(_thrust, Thrust, 1 - Mathf.Exp(-d * 7)); foreach (var (g, c, m, l) in _engines) { bool on = _thrust > 0.01f; g.Visible = c.Visible = on; if (!on) { if (l != null) l.LightEnergy = 0; continue; } float f = _thrust * (0.94f + 0.06f * Mathf.Sin(_t * 43 + g.Position.Z * 9)); m.SetShaderParameter("power", f); if (l != null) l.LightEnergy = 5 * f; }
+        { var bc = Beacon switch { 2 => new Color(1, 0.16f, 0.06f), 1 => new Color(1, 0.55f, 0.16f), _ => new Color(1, 0.80f, 0.55f) }; float b = Beacon switch { 2 => 0.12f + 0.88f * Mathf.Pow(Mathf.Max(0, Mathf.Sin(_t * 7)), 2), 1 => 0.25f + 0.75f * Mathf.Pow(Mathf.Max(0, Mathf.Sin(_t * 2.6f)), 2), _ => 0.55f }; _backM.AlbedoColor = new Color(bc.R * (0.6f + 6 * b), bc.G * (0.6f + 6 * b), bc.B * (0.6f + 6 * b)); _back.LightColor = bc; _back.LightEnergy = Visible && Solid_ ? b * (Beacon == 0 ? 0.35f : 1.6f) : 0; }
         foreach (var (l, e) in _lights) l.LightEnergy = e * Lamps; _glow.LightEnergy = Blaze * (5.5f + 1.6f * Mathf.Sin(_t * 37) * Mathf.Sin(_t * 23 + 1)); foreach (var l in _alarm) l.LightEnergy = Alarm * (0.6f + 0.9f * Mathf.Pow(Mathf.Max(0, Mathf.Sin(_t * 4.4f)), 2));
     }
     /// <summary>True when he is inside, past the ramp.</summary>

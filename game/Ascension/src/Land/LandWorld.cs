@@ -35,7 +35,7 @@ public partial class LandWorld : Node3D
         L.Set("map_h", LandLook.One(Land.H, Relief.M, Relief.M)); L.Set("map_f", LandLook.One(Land.F, Relief.FM, Relief.FM)); L.Set("map_n", LandLook.Raw(n1, Relief.M, Relief.M, Image.Format.Rgh, true)); L.Set("map_fn", LandLook.Raw(n2, Relief.FM, Relief.FM, Image.Format.Rgh, true)); L.Set("map_c", LandLook.Raw(Land.Cover, Relief.CN, Relief.CN, Image.Format.Rgba8));
         L.Set("shade_near", LandLook.Two(shN, open, Relief.CN, Relief.CN)); L.Set("shade_far", LandLook.One(shF, Relief.FM, Relief.FM)); L.Set("sky_lut", LandLook.Colours(_sky, LandAir.W, LandAir.H)); L.Set("noise4", LandLook.Pic<Texture2D>("noise4.png")); L.Set("map_shore", LandLook.One(shore, Relief.CN, Relief.CN)); Say_("pictures up");
         var wind = new Vector2(-0.45f * Mathf.Sign(Land.SunX), -0.89f).Normalized(); L.WindWay = wind; await Task.Run(() => { _plan = new LandDress(Land, seed) { WindX = wind.X, WindZ = wind.Y }; _plan.Coast(); }); Say_($"{_plan.All.Count} things placed");
-        await Load(); Say_("models read"); Light(); await Beat(); Ground(span); if (L.HasSea) Sea(span); await Beat(); Say_("light, ground and sea"); Pools(); await Beat(); Say_("pools"); _dress = new LandDressing { Name = "Dressing" }; AddChild(_dress); await _dress.Build(_plan, L, Land, Beat); _dress.Solid_(_solidNow); Say_("dressed"); await Great(); Say_("great things"); Carpet(); Say_("built"); Ready_ = true; if (Visible) Step(0);
+        await Load(); Say_("models read"); Light(); await Beat(); Ground(span); if (L.HasSea) Sea(span); await Beat(); Say_("light, ground and sea"); Pools(); await Beat(); Say_("pools"); _dress = new LandDressing { Name = "Dressing" }; AddChild(_dress); await _dress.Build(_plan, L, Land, Beat); _dress.Solid_(_solidNow); Say_("dressed"); await Great(); Say_("great things"); Beasts(); await Beat(); Lamps = new LandLamps { Name = "Lamps", World = this }; AddChild(Lamps); await Lamps.Build(Beat); Say_($"{Lamps.Count} way lamps"); Carpet(); Say_("built"); Ready_ = true; if (Visible) Step(0);
     }
     readonly System.Diagnostics.Stopwatch _slice = new(); public double Worst { get; private set; }
     /// <summary>Let a frame go by when this one has had its share of the work.</summary>
@@ -75,7 +75,7 @@ public partial class LandWorld : Node3D
         float side = Mathf.Sign(L.Star.X) == 0 ? 1 : Mathf.Sign(L.Star.X); var moon = new Vector3(-0.40f * side, 0.50f, 0.80f).Normalized(); _skyMat.SetShaderParameter("moon_at", new Vector4(moon.X, moon.Y, moon.Z, 0.036f)); _skyMat.SetShaderParameter("moon_turn", new Basis(new Vector3(0.3f, 1, 0.1f).Normalized(), 1.9f)); _skyMat.SetShaderParameter("moon_col", new Vector3(1.5f, 1.35f, 1.2f)); _skyMat.SetShaderParameter("star_disc", new Vector3(L.StarColour.R, L.StarColour.G, L.StarColour.B) * 42f);
         Env = new Godot.Environment
         {
-            BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = _skyMat, ProcessMode = Sky.ProcessModeEnum.Quality, RadianceSize = Sky.RadianceSizeEnum.Size128 }, AmbientLightSource = Godot.Environment.AmbientSource.Sky, AmbientLightSkyContribution = 1f, AmbientLightEnergy = 1.55f, ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
+            BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = _skyMat, ProcessMode = Sky.ProcessModeEnum.Quality, RadianceSize = Sky.RadianceSizeEnum.Size128 }, AmbientLightSource = Godot.Environment.AmbientSource.Sky, AmbientLightSkyContribution = 1f, AmbientLightEnergy = 1.40f, ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
             TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapExposure = 1.0f * Gfx.Brightness, GlowEnabled = true, GlowIntensity = 0.45f, GlowBloom = 0.02f, GlowHdrThreshold = 1.3f, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Screen, SsaoEnabled = true, SsaoRadius = 1.4f, SsaoIntensity = 2.2f, SsaoPower = 1.5f, SsaoLightAffect = 0.1f, SsilEnabled = false,
             VolumetricFogEnabled = false, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, FogDensity = 0.0002f, FogSkyAffect = 0, FogLightColor = new Color(0.6f, 0.5f, 0.4f), AdjustmentEnabled = true, AdjustmentContrast = 1.05f, AdjustmentSaturation = 1.08f,
         };
@@ -128,6 +128,17 @@ public partial class LandWorld : Node3D
         await Beat();
     }
     ShaderMaterial _bell = null!;
+    /// <summary>The way lamps and the light on the lander. What stands about, for whoever needs a way round it.</summary>
+    public LandLamps Lamps { get; private set; } = null!; public IReadOnlyList<Stand> Stands => _plan.All;
+
+    /// <summary>What is alive far out: great ones wading where the haze is, and wings about the cliffs. None of it ever comes near.</summary>
+    void Beasts()
+    {
+        if (Kind != WorldKind.Living) return; var g = new RandomNumberGenerator { Seed = Seed ^ 77 }; float s = Mathf.Sign(Land.SunX) is var q && q == 0 ? 1 : q; Vector3 W(float x, float z) => new(x * s, 0, z);
+        // three of them, each on a round of its own through the shallows, across the light
+        AddChild(LandStrider.Great(this, 74, 5.2f, W(-420, 1000), W(60, 860), W(520, 980), W(260, 1240), W(-240, 1280))); AddChild(LandStrider.Great(this, 58, 4.6f, W(180, 1180), W(-360, 1260), W(-700, 1020), W(-420, 900))); AddChild(LandStrider.Great(this, 46, 4.2f, W(560, 700), W(760, 900), W(980, 720), W(800, 560)));
+        var arch = Land.Marks.Find(m => m.What == "arch"); if (arch != null) AddChild(LandFlock.Make(this, new Vector3(arch.X, 62, arch.Z + 30), 30, 62)); AddChild(LandFlock.Make(this, W(210, 420) with { Y = 46 }, 22, 80));
+    }
 
     void Carpet()
     {
@@ -155,7 +166,7 @@ public partial class LandWorld : Node3D
     /// <summary>What the storm does to light, sea and air. The front stands on the horizon long before it is over him: its height is the clock he can see.</summary>
     void Weather()
     {
-        var L = Look; float s = L.Storm, k = Mathf.Max(s, L.Dark); Env.AmbientLightEnergy = 1.55f * (1 - 0.30f * k) + 0.35f * L.Flash; Env.AmbientLightSkyContribution = 1 - 0.55f * k; Env.AmbientLightColor = new Color(0.40f, 0.45f, 0.50f); Env.TonemapExposure = Gfx.Brightness * (1 + 0.55f * k); L.Swell = 0.6f + 0.85f * s; Sun.LightEnergy = _sunE * (1 - 0.76f * k); Env.FogDensity = 0.00012f * (1 + 9 * L.Murk); var h = L.StarColour; Env.FogLightColor = new Color(0.55f, 0.50f, 0.46f) * (1 - 0.6f * k);
+        var L = Look; float s = L.Storm, k = Mathf.Max(s, L.Dark); Env.AmbientLightEnergy = 1.40f * (1 - 0.36f * k) + 0.35f * L.Flash; Env.AmbientLightSkyContribution = 1 - 0.55f * k; Env.AmbientLightColor = new Color(0.25f, 0.285f, 0.32f); Env.TonemapExposure = Gfx.Brightness * (1 + 0.55f * k); L.Swell = 0.6f + 0.85f * s; Sun.LightEnergy = _sunE * (1 - 0.76f * k); Env.FogDensity = 0.00012f * (1 + 9 * L.Murk); var h = L.StarColour; Env.FogLightColor = new Color(0.55f, 0.50f, 0.46f) * (1 - 0.6f * k);
         float az = Mathf.Atan2(L.Star.X, L.Star.Z) + 0.35f * Mathf.Sign(L.Star.X); float rise = Kind == WorldKind.Living ? Mathf.Pow(Mathf.Clamp(Front, 0, 1), 1.7f) : 0; L.Front = new Vector4(az, 1.75f * rise, 1.1f + 1.6f * rise, s); 
     }
     /// <summary>How near the storm has come, 0 below the horizon to 1 over his head.</summary>

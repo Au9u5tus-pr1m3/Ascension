@@ -58,14 +58,14 @@ public partial class LanderPass : Node3D
 {
     Node3D? _ship; OmniLight3D _glow = null!; readonly Spark[] _burn = new Spark[2]; float _t; bool _down; float _dur; Vector3 _far;
     /// <summary>Start one. site is the direction of the place in the room's own sky.</summary>
-    public static void Fly(LabWindows hall, Vector3 site, bool down) { var p = new LanderPass { _down = down, _far = site.Normalized(), _dur = down ? 11f : 10.5f, Name = "Lander" }; hall.AddChild(p); }
+    public static void Fly(LabWindows hall, Vector3 site, bool down) { var p = new LanderPass { _down = down, _far = site.Normalized(), _dur = down ? 7.4f : 7.0f, Name = "Lander" }; hall.AddChild(p); }
     public override void _Ready()
     {
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; _ship = Exterior.Ship("descender", _down ? 0.75f : 0.6f); if (_ship == null) { QueueFree(); return; } AddChild(_ship);
         _glow = new OmniLight3D { LightColor = new Color("#a9c8ff"), LightEnergy = 0, OmniRange = 44, OmniAttenuation = 0.6f, ShadowEnabled = false, LightVolumetricFogEnergy = 0.4f, Position = new Vector3(0, 0, 4.5f) }; _ship.AddChild(_glow); for (int i = 0; i < 2; i++) AddChild(_burn[i] = new Spark()); Move(0);
     }
     // as he sees it from the table: how far to the right of the middle window, how high, how far away
-    static readonly (float at, float az, float el, float far)[] Way = { (0, 38, 8, 24), (0.13f, 31.5f, 1.5f, 25), (0.27f, 26, -3.0f, 28), (0.41f, 18.5f, -5.4f, 38), (0.54f, 8, -6.6f, 70), (0.66f, -5, -7.0f, 150), (0.78f, -15, -7.2f, 330), (0.90f, -20, -7.6f, 800), (1, -22.5f, -8.2f, 1700) };
+    static readonly (float at, float az, float el, float far)[] Way = { (0, 39, 6, 27), (0.12f, 31.5f, -1.5f, 29), (0.28f, 25, -4.9f, 33), (0.44f, 17.5f, -6.0f, 46), (0.56f, 7, -6.6f, 84), (0.65f, -6, -6.9f, 170), (0.74f, -15.5f, -7.1f, 340), (0.88f, -20.5f, -7.6f, 800), (1, -23, -8.2f, 1700) };
     static float Bend(float a, float b, float c, float d, float t) => 0.5f * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
     /// <summary>In the hall's own space.</summary>
     static Vector3 At(float k)

@@ -176,7 +176,7 @@ public partial class Ark : Node3D
         Flood(Here);
         // a camera behind his shoulder, or at a station, may stand in the stop before
         string eye = Here; if (!outside && GetViewport()?.GetCamera3D() is { } c && c.GlobalPosition.DistanceTo(Noah.I.GlobalPosition) < 12) Flood(eye = Locate(c.GlobalPosition, Here));
-        foreach (var k in _lit) { _seen.Add(k); if ((k == Here || k == eye || k.StartsWith("bridge_")) && Glass.TryGetValue(k, out var l)) _seen.UnionWith(l); _seen.UnionWith(Stacks.Across(k)); } if (outside) _seen.UnionWith(FromOutside);
+        foreach (var k in _lit) { _seen.Add(k); if ((k == Here || k == eye || k == "approach" || k.StartsWith("bridge_")) && Glass.TryGetValue(k, out var l)) _seen.UnionWith(l); _seen.UnionWith(Stacks.Across(k)); } if (outside) _seen.UnionWith(FromOutside);
         if (now || !_seen.SetEquals(_was) || !_lit.SetEquals(_litWas))
         {
             foreach (var (k, m) in Places) { bool on = _seen.Contains(k), lit = _lit.Contains(k); if (now || on != _was.Contains(k) || lit != _litWas.Contains(k)) m.SetNear(lit, on); }

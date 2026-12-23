@@ -196,7 +196,7 @@ def top(m, c, sector_, gap, LA):
     """The hole in the crown's floor, the iris that shuts it, and the rail round it. Heights are the crown's own."""
     c = np.asarray(c, float); xz = (c[0], c[2]); P = [(math.sin(LA + a) * r, math.cos(LA + a) * r) for r, s in ((2.45, 1), (1.08, -1)) for a in np.linspace(-gap, gap, 15)[::s]]
     m.add(holed([(math.sin(a) * 2.9, math.cos(a) * 2.9) for a in np.linspace(0, tau, 72, endpoint=False)], xz, .86, .18), 'dark', (0, -.12, 0)); m.add(holed(P, xz, .80, .018), 'deck'); m.bolts([on(c, a, .90, 0) for a in range(15, 375, 30)], UP, .010, .003)
-    m.add(loop_lathe([(.80, -.38), (.86, -.38), (.90, -.20), (.90, -.105), (.845, -.105), (.845, -.19)], 72, .004), 'gun', c); m.add(loop_lathe([(.80, -.105), (1.05, -.105), (1.05, -.074), (.80, -.074)], 72, .003), 'gun', c)
+    m.add(loop_lathe([(.80, -.38), (.86, -.38), (.90, -.20), (.90, -.105), (.845, -.105), (.845, -.19)], 72, .004), 'dark', c); m.add(loop_lathe([(.80, -.105), (1.05, -.105), (1.05, -.074), (.80, -.074)], 72, .003), 'gun', c)
     m.add(loop_lathe([(.6535, -.019), (.806, -.019), (.806, .003), (.790, .006), (.6535, .006)], 96, .0025), 'steel', c); m.add(hoop(.664, .008, .006, 96, .001), 'rubber', c + UP * .003); m.add(hoop(.735, .010, .003, 96), 'amber', c + UP * .0065); m.add(hoop(.700, .006, .003, 96), 'glow_amber', c + UP * .0065)
     B = blade(); area = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(B, B[1:] + B[:1])); bl = prism([(x, -z) for x, z in (B if area < 0 else B[::-1])], .0032, .0008, 1)
     for i in range(BLADES):

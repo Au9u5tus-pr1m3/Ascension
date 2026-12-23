@@ -13,8 +13,8 @@ public partial class ShipMap : CanvasLayer
     public override void _Process(double delta)
     {
         if (Shot.I.Arg("map") != "" && !_s.Open) _s.Toggle(true);
-        if (Input.IsActionJustPressed("map") && !GetTree().Paused && !Choose.IsOpen) { if (_s.Open) _s.Toggle(false); else if (Game.I.Stage > Stage.Waking && Noah.I is { HasControl: true }) _s.Toggle(true); }
-        else if (_s.Open && Input.IsActionJustPressed("cancel")) _s.Toggle(false);
+        if (Input.IsActionJustPressed(Nm.Of("map")) && !GetTree().Paused && !Choose.IsOpen) { if (_s.Open) _s.Toggle(false); else if (Game.I.Stage > Stage.Waking && Noah.I is { HasControl: true }) _s.Toggle(true); }
+        else if (_s.Open && Input.IsActionJustPressed(Nm.Of("cancel"))) _s.Toggle(false);
     }
     /// <summary>Ride there: a short dark, the sound of the sled, and he steps off at the stop.</summary>
     public static async void Ride(string place)
@@ -38,8 +38,8 @@ sealed partial class MapSheet : Control
     {
         _t += (float)d; _a = Mathf.MoveToward(_a, Open ? 1 : 0, (float)d * 5); Visible = _a > 0.01f; if (!Visible) return; QueueRedraw(); if (!Open) return;
         var m = GetLocalMousePosition(); if (Input.GetLastMouseVelocity().Length() > 3) { string was = _pick; float best = 46 * Size.Y / 1080f; _pick = ""; foreach (var (k, p) in _at) if (Names.ContainsKey(k) && m.DistanceTo(p) < best) { best = m.DistanceTo(p); _pick = k; } if (_pick != was && _pick != "") Sfx.I.Play("ui_move", -16, 1, "Ui"); }
-        var s = new Vector2(Input.GetAxis("left", "right"), Input.GetAxis("fwd", "back")); if ((Input.IsActionJustPressed("left") || Input.IsActionJustPressed("right") || Input.IsActionJustPressed("fwd") || Input.IsActionJustPressed("back")) && s.LengthSquared() > 0.1f) { var from = _pick != "" && _at.TryGetValue(_pick, out var q) ? q : _at.GetValueOrDefault(Ark.I!.Here, Size / 2); float bs = float.MaxValue; string to = _pick; foreach (var (k, p) in _at) { if (!Names.ContainsKey(k) || k == _pick) continue; var v = p - from; float along = v.Dot(s.Normalized()); if (along < 4) continue; float sc = v.Length() + (v - s.Normalized() * along).Length() * 2; if (sc < bs) { bs = sc; to = k; } } _pick = to; Sfx.I.Play("ui_move", -14, 1, "Ui"); }
-        if (_pick != "" && CanRide && (Input.IsActionJustPressed("grab") || Input.IsActionJustPressed("use") || Input.IsActionJustPressed("confirm")) && _pick != Ark.I!.Here) { var p = _pick; Toggle(false); ShipMap.Ride(p); }
+        var s = new Vector2(Input.GetAxis(Nm.Of("left"), Nm.Of("right")), Input.GetAxis(Nm.Of("fwd"), Nm.Of("back"))); if ((Input.IsActionJustPressed(Nm.Of("left")) || Input.IsActionJustPressed(Nm.Of("right")) || Input.IsActionJustPressed(Nm.Of("fwd")) || Input.IsActionJustPressed(Nm.Of("back"))) && s.LengthSquared() > 0.1f) { var from = _pick != "" && _at.TryGetValue(_pick, out var q) ? q : _at.GetValueOrDefault(Ark.I!.Here, Size / 2); float bs = float.MaxValue; string to = _pick; foreach (var (k, p) in _at) { if (!Names.ContainsKey(k) || k == _pick) continue; var v = p - from; float along = v.Dot(s.Normalized()); if (along < 4) continue; float sc = v.Length() + (v - s.Normalized() * along).Length() * 2; if (sc < bs) { bs = sc; to = k; } } _pick = to; Sfx.I.Play("ui_move", -14, 1, "Ui"); }
+        if (_pick != "" && CanRide && (Input.IsActionJustPressed(Nm.Of("grab")) || Input.IsActionJustPressed(Nm.Of("use")) || Input.IsActionJustPressed(Nm.Of("confirm"))) && _pick != Ark.I!.Here) { var p = _pick; Toggle(false); ShipMap.Ride(p); }
     }
     static bool CanRide => Game.I.Stage is not (Stage.Waking or Stage.FirstWalk);
 

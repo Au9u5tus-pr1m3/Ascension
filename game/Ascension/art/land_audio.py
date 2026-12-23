@@ -14,6 +14,24 @@ def circ(t, a, D): return (t - a + D / 2) % D - D / 2                       # se
 def glassy(r, f0, ratios, t60, dur, amps=None): f = np.array([f0 * q * r.uniform(.997, 1.003) for q in ratios]); return bank(f, np.array([t60 / (1 + .35 * i) for i in range(len(f))]), np.array(amps or [1 / (1 + .8 * i) for i in range(len(f))]), dur)
 def grains(r, dur, rate, lo, hi, t60=.006, spread=1.3): n = ns(dur); d = dust(n, rate, r, False, spread); k = 26; b = bank(np.exp(r.uniform(np.log(lo), np.log(hi), k)), r.uniform(.5, 1.6, k) * t60, r.standard_normal(k), t60 * 3); return conv(d, b)[:n]
 
+# ------------------------------------------------------------------ the first look
+@snd("mus_land", "music", -19.5, ch=2, db=-4, note="80 s, plays once, the first time a ramp goes down on a world. The tune opens at once in the major, broad and slow, and then leaves him alone with the wind.", q=.6)
+def mus_land(c):
+    from audio_music import _chord, _stars, WIDE
+    import audio_play as AP; strings, horn, glass, felt, drum, voice, pad_air, sub, Desk, glue, hz = AP.strings, AP.horn, AP.glass, AP.felt, AP.drum, AP.voice, AP.pad_air, AP.sub, AP.Desk, AP.glue, AP.hz
+    r = rng("mus_land"); D = Desk(84.); D.put(sub("D1", 12, r, 2.0, 5), 0, .17, 0); D.put(pad_air(["D3", "A3", "E4"], 14, r, 2.2, 5, .6), 0, .16, .7, .6)
+    prog = [(2.0, 9.2, ["D1", "D2", "A2", "E3", "F#3"], .62), (11.0, 8.2, ["G1", "D2", "B2", "F#3", "A3"], .74), (19.0, 7.8, ["B1", "F#2", "D3", "A3"], .64), (26.6, 7.8, ["E1", "B1", "G2", "D3", "F#3"], .60), (34.2, 7.4, ["G1", "D2", "B2", "E3", "A3"], .80), (41.4, 6.6, ["A1", "E2", "D3", "E3", "B3"], .88), (47.8, 10., ["D1", "D2", "A2", "F#3", "A3", "E4"], .96), (57.4, 8.6, ["G1", "D2", "B2", "F#3"], .54), (65.6, 12., ["D1", "A1", "D2", "A2", "E3"], .34)]
+    for a, d, n_, v in prog: _chord(D, n_, a, d, r, v, .145, 2.4 if v < .85 else 1.5, 3.8, 5 if v < .85 else 6, 1.15 - .4 * v, .8, .3, .8, .07); h = hz(n_[0]); D.put(sub(h if h < 60 else h / 2, d - 1.5, r, 1.6, 3.), a, .08 + .17 * v, 0); D.put(pad_air([f for f in n_ if hz(f) > 140][-3:] + ["A4"], d - .5, r, 2.8, 4., .6), a, .07 + .10 * v, .7, .5)
+    for a, d, f, v in ((4.4, 1.8, "D3", .60), (5.9, 1.9, "E3", .66), (7.5, 4.0, "A3", .86), (11.1, 4.0, "F#3", .78), (15.2, 1.7, "D3", .64), (16.6, 1.8, "E3", .70), (18.1, 4.4, "B3", .90), (22.3, 4.6, "A3", .76), (48.0, 7.0, "D3", .80), (48.1, 6.8, "A2", .74), (57.6, 6.0, "G2", .52)): D.put(horn(f, d, r, v, .9, 2.4, 5), a, .20, .85, .4)
+    for a, d, f, v in ((26.8, 1.7, "D4", .5), (28.4, 1.7, "E4", .55), (30.0, 4.4, "A4", .72), (34.3, 3.4, "F#4", .66), (37.8, 1.5, "D5", .74), (39.2, 1.7, "E5", .80), (40.9, 4.6, "B5", .96), (45.4, 2.6, "A5", .92), (48.0, 7.2, "F#5", .86), (56.2, 1.8, "E5", .5), (58.2, 5.0, "D5", .46)): D.put(strings(f, d, r, v, .7, 2.4, 8, body="viola", mute=.9), a, .20, .9, .35); (v > .7 and D.put(strings(hz(f) / 2, d, r, v, .7, 2.2, 6, body="viola", mute=.8), a, .13, .9, .3))
+    D.put(voice([(0, "A4", 0), (1.4, "A4", .45), (4.6, "D5", .62), (7.6, "E5", .75), (10., "F#5", .9), (15., "A5", .95), (19., "F#5", .75), (22., "E5", .55), (25., "D5", .4), (29., "A4", 0)], 29.6, r, .20, .95, 1.1), 33.2, .15, .85, .9)
+    for a, d, n_, v in prog:
+        for j in range(5): D.put(felt(n_[-1 - (j * 2) % 3], r, (.20 + .10 * v) * r.uniform(.7, 1.1), 6., r.uniform(-.5, .5)), a + .8 + j * (d - 1.5) / 5 + r.uniform(-.25, .25), 1.2, .55, .4)
+    for a, f, v in ((66.6, "D4", .34), (68.3, "E4", .34), (70.0, "A4", .44), (72.8, "F#4", .38)): D.put(felt(f, r, v, 8.), a, 1.8, .55, .35)
+    for a, f, p_ in ((1.6, "A5", -.4), (9.6, "E6", .5), (24.8, "D6", -.3), (38.8, "B5", .4), (53.4, "E6", -.5), (75.4, "A5", .3)): D.put(glass(f, 4., r, 2.2, 5., .15, p_), a, .24, .8, 1.)
+    for a, g in ((2.0, .20), (11.0, .22), (34.2, .24), (47.8, .36)): D.put(drum(r, 38, 2., .12, 3.6), a, g, .9, .4)
+    _stars(D, r, 3, 62, 26, ["A5", "D6", "E6", "F#6", "B5"], .17, 4.5); y = glue(D.mix(hall=.62, far=.44), amt=.10); y = tone(y, WIDE, .35); y[:, -ns(6.):] *= np.linspace(1, 0, ns(6.)) ** 1.4; return y[:, :ns(82.)]
+
 # ------------------------------------------------------------------ beds
 @snd("land_sea", "bed", -27, ch=2, loop=True, note="Surf on a shallow shore: swells that stand up, fall over and drain back through gravel.", q=.5)
 def land_sea(c):
@@ -35,6 +53,12 @@ def land_rain(c):
 def land_storm(c):
     r = rng("storm"); n = loopn(32); t = tt(n); g = wander(n, .08, .8, r); I = lambda q, v: np.interp(q, t, v)
     y = paint(n, lambda q, f: (1 + .85 * I(q, g)) ** 2.4 * (hump(f, 130 * 2 ** (.8 * I(q, g)), 1.25) + .45 * hump(f, 420 * 2 ** (1.0 * I(q, g)), .8) + .10 * hump(f, 1700 * 2 ** (.6 * I(q, g)), .9)), r, 2, 2048, True); y += .5 * rms(y) * unit(cnoise(n, [(24, -6), (40, 0), (70, -3), (130, -16), (400, -40)], r, 2) * (1 + .5 * wander(n, .2, 2, r))); return tone(y, OPEN, .3, circ=True)
+@snd("land_drone", "bed", -31, ch=2, loop=True, note="The scout drone from inside: four small rotors a little out of step, and the air they push.")
+def land_drone(c):
+    r = rng("drone"); n = loopn(14); t = tt(n); D = n / SR; y = np.zeros((2, n))
+    for i in range(4):
+        f = round((88 + 2.7 * i + r.uniform(-.5, .5)) * D) / D; p = (-.7, .7, -.35, .35)[i]; s = sum(np.sin(2 * np.pi * (f * k * t + r.random())) * k ** -.9 * np.exp(-((np.log2(f * k / 330)) / 1.7) ** 2) for k in range(1, 22)); y += np.stack([s * (1 - max(p, 0) * .6), s * (1 + min(p, 0) * .6)])
+    a = unit(cnoise(n, [(200, -30), (600, -12), (1400, -3), (2600, 0), (5000, -8), (9000, -22)], r, 2)); return tone(unit(y) + .34 * a * (1 + .3 * np.sin(2 * np.pi * round(177 * D) / D * t)), SOFT, .35, circ=True)
 @snd("land_life", "bed", -35, ch=2, loop=True, note="Small life close by: wet ticks, slow bubbles, a glassy breath now and then.")
 def land_life(c):
     r = rng("life"); n = loopn(34); y = np.zeros((2, n))

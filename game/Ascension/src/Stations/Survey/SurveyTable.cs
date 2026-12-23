@@ -49,10 +49,10 @@ public partial class SurveyTable : Station
     }
 
     // ------------------------------------------------ the eyes
-    const float FaceYaw = 8.5f; float _near, _side, _fovNow = 45;
+    const float FaceYaw = 8.5f; float _near, _side, _fovNow = 43.5f;
     Transform3D View()
     {
-        var at = LabWindows.TableAt + new Vector3(Mathf.Lerp(3.30f, 3.16f, _near), Mathf.Lerp(2.55f, 2.52f, _near), 0); return Hall.GlobalTransform * new Transform3D(Basis.FromEuler(new Vector3(Mathf.DegToRad(Mathf.Lerp(-23.2f, -23.5f, _near)), Mathf.DegToRad(90 - FaceYaw * _side), 0)), at);
+        var at = LabWindows.TableAt + new Vector3(Mathf.Lerp(3.30f, 3.16f, _near), Mathf.Lerp(2.55f, 2.52f, _near), 0); return Hall.GlobalTransform * new Transform3D(Basis.FromEuler(new Vector3(Mathf.DegToRad(Mathf.Lerp(-22.7f, -23.0f, _near)), Mathf.DegToRad(90 - FaceYaw * _side), 0)), at);
     }
     /// <summary>The place the globe is turned towards: where the eyes are while he works.</summary>
     Vector3 EyeAt => Hall.GlobalTransform * (LabWindows.TableAt + new Vector3(3.30f, 2.55f, 0));
@@ -76,7 +76,7 @@ public partial class SurveyTable : Station
     public Hint Next { get; private set; }
     Hint Try()
     {
-        var s = R.S; if (s.Leaving || s.Finished || s.HeadingFor >= 0 || s.Landings > 0) return Hint.None; if (Held != 0) return Showing == Card.Set ? Hint.None : Hint.Ground; if (Showing != Card.None || R.Busy) return Hint.None;
+        var s = R.S; if (s.Leaving || s.Finished || s.HeadingFor >= 0 || s.Landings > 0 || R.FilledCount == 5) return Hint.None; if (Held != 0) return Showing == Card.Set ? Hint.None : Hint.Ground; if (Showing != Card.None || R.Busy) return Hint.None;
         if (Lens >= 0) return _swinging || s.Worlds.Any(w => w.Passes.Count > 0) ? Hint.None : Hint.Swing; return R.Here.Sites.Any(x => R.StageOf(x) == Found.Landing) && R.Ready.Any() ? Hint.Craft : Hint.Look;
     }
     /// <summary>Slow breathing, each thing a little after the one before it.</summary>
@@ -200,7 +200,7 @@ public partial class SurveyTable : Station
     public override void _Process(double delta)
     {
         base._Process(delta); float d = (float)Math.Min(delta, 0.1); if (Hall == null || !On || !Hall.IsVisibleInTree()) return; Sync(d);
-        float q = 1 - Mathf.Exp(-d * 3.4f); _near = Mathf.Lerp(_near, Showing != Card.None ? 1 : 0, q); _side = Mathf.Lerp(_side, Showing != Card.None ? 1 : 0, q); _fovNow = Mathf.Lerp(45, 44.4f, _near); if (Active && !Leaving) { ViewAt = View(); ViewFov = _fovNow; }
+        float q = 1 - Mathf.Exp(-d * 3.4f); _near = Mathf.Lerp(_near, Showing != Card.None ? 1 : 0, q); _side = Mathf.Lerp(_side, Showing != Card.None ? 1 : 0, q); _fovNow = Mathf.Lerp(43.5f, 43, _near); if (Active && !Leaving) { ViewAt = View(); ViewFov = _fovNow; }
         if (_leaning == 1 && Active && _shown) { _leaning = 2; Noah.I.Body.Take("table", _leanAt, 0.01f); Noah.I.Place(_leanAt.Origin, Mathf.RadToDeg(_leanAt.Basis.GetEuler().Y)); }
         if (!Active) _shown = false;
     }
@@ -287,7 +287,7 @@ public partial class SurveyTable : Station
     /// <summary>Turn to a place and say what is known of it. If a team is calling from there, that comes first.</summary>
     public void Choose(int id)
     {
-        if (R.Site(id) is not { } s) return; if (Held != 0) { SetOn(id); return; } Report = null; Site = id; var t = R.TeamAt(id); Showing = t is { Phase: TeamPhase.Deciding } ? Card.Event : t is { Phase: TeamPhase.Calling } ? Card.Call : Card.Site; if (s.World == R.S.World) Aim(s.Lat, s.Lon); if (Showing == Card.Call && R.CanGuide(t!.Id).Ok && R.S.Landings > 0 && t.Rounds > 0) D!.Once("sv_guide", "sv_teach_guide_1");
+        if (R.Site(id) is not { } s) return; if (Held != 0) { SetOn(id); return; } Report = null; Site = id; var t = R.TeamAt(id); Showing = t is { Phase: TeamPhase.Deciding } ? Card.Event : t is { Phase: TeamPhase.Calling } ? Card.Call : Card.Site; if (s.World == R.S.World) Aim(s.Lat, s.Lon); if (Showing == Card.Call && Landfall.Plays.Contains(How.Crawler) && R.CanGuide(t!.Id).Ok && R.S.Landings > 0 && t.Rounds > 0) D!.Once("sv_guide", "sv_teach_guide_1");
     }
     public void ChooseWorld(int w) { if (R.S.Leaving || R.S.HeadingFor >= 0) return; Drop(); World = w; Site = 0; Report = null; Showing = Card.World; }
     public void AskHome() { Drop(); Site = 0; Report = null; Showing = Card.Home; }

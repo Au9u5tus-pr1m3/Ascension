@@ -23,7 +23,7 @@ public partial class Exterior : Node3D
     public bool IsOutside { get; private set; }
     static readonly string[] GlassRooms = { "glass_bridge", "crown", "bridge_p1", "bridge_s1", "bridge_p3" }; readonly List<ArkModule> _lent = new();
     /// <summary>Strength of the small windows, for a dimmed or sleeping ship.</summary>
-    public float Windows { get => _windows; set { _windows = value; _win?.SetShaderParameter("energy", 3.4f * value); } }
+    public float Windows { get => _windows; set { _windows = value; _win?.SetShaderParameter(Nm.Of("energy"), 3.4f * value); } }
 
     float _windows = 1f, _thrust, _brake, _heat; static ShaderMaterial? _win, _hot, _jet, _engine; readonly List<Node3D> _always = new(), _outer = new(), _trench = new(); bool _bow;
     sealed class Plume { public MeshInstance3D[] Cones = []; public ShaderMaterial[] Mats = []; public MeshInstance3D Flare = null!; public ShaderMaterial FlareMat = null!; public OmniLight3D? Light; public float Size = 1; public bool Forward; public float Shine; }
@@ -52,11 +52,11 @@ public partial class Exterior : Node3D
     {
         if (_win != null) return;
         static float Size(string n) => n.StartsWith("hull") ? 1.5f : 0.30f;
-        _hull = FineMats.Build("plume_hull", Size, 0.8f, 0.86f, 0.55f); _hullFar = FineMats.Build("plume_hull", n => Size(n) * 1.6f, 0.8f, 0.86f, 0.55f); _hullFar.SetShaderParameter("soot_aft", 0f);
-        _win = Glow("plume_window"); _win.SetShaderParameter("energy", 3.4f);
-        _hot = Glow("plume_glow"); _hot.SetShaderParameter("cold", new Color("#ff5a14")); _hot.SetShaderParameter("hot", new Color("#ff8a30")); _hot.SetShaderParameter("idle", 1.1f); _hot.SetShaderParameter("peak", 7f); _hot.SetShaderParameter("swim", 0.15f);
-        _jet = Glow("plume_glow"); _jet.SetShaderParameter("cold", new Color("#ff7a2a")); _jet.SetShaderParameter("idle", 0.24f); _jet.SetShaderParameter("peak", 3.6f);
-        _engine = Glow("plume_glow"); _engine.SetShaderParameter("cold", new Color("#2c5fae")); _engine.SetShaderParameter("idle", 0.35f); _engine.SetShaderParameter("peak", 3.0f);
+        _hull = FineMats.Build("plume_hull", Size, 0.8f, 0.86f, 0.55f); _hullFar = FineMats.Build("plume_hull", n => Size(n) * 1.6f, 0.8f, 0.86f, 0.55f); _hullFar.SetShaderParameter(Nm.Of("soot_aft"), 0f);
+        _win = Glow("plume_window"); _win.SetShaderParameter(Nm.Of("energy"), 3.4f);
+        _hot = Glow("plume_glow"); _hot.SetShaderParameter(Nm.Of("cold"), new Color("#ff5a14")); _hot.SetShaderParameter(Nm.Of("hot"), new Color("#ff8a30")); _hot.SetShaderParameter(Nm.Of("idle"), 1.1f); _hot.SetShaderParameter(Nm.Of("peak"), 7f); _hot.SetShaderParameter(Nm.Of("swim"), 0.15f);
+        _jet = Glow("plume_glow"); _jet.SetShaderParameter(Nm.Of("cold"), new Color("#ff7a2a")); _jet.SetShaderParameter(Nm.Of("idle"), 0.24f); _jet.SetShaderParameter(Nm.Of("peak"), 3.6f);
+        _engine = Glow("plume_glow"); _engine.SetShaderParameter(Nm.Of("cold"), new Color("#2c5fae")); _engine.SetShaderParameter(Nm.Of("idle"), 0.35f); _engine.SetShaderParameter(Nm.Of("peak"), 3.0f);
     }
     void Sync() { ShowFor(global::Ascension.Outside.I is { On: true }); Snap(); }
     static ShaderMaterial Glow(string s) => new() { Shader = Keep.Load<Shader>($"res://shaders/ship/{s}.gdshader") };
@@ -103,7 +103,7 @@ public partial class Exterior : Node3D
         Lights(); var n = s.Instantiate<Node3D>(); n.Name = id; Dress(n, false);
         foreach (var c in n.GetChildren()) if (c is MeshInstance3D m && c.Name.ToString().StartsWith("glow_engine"))
         {
-            m.SetInstanceShaderParameter("level", 0.15f + burn); if (burn <= 0) continue; float r = m.GetAabb().Size.X * 0.5f; var f = Glow("plume_flare"); f.SetShaderParameter("power", burn * 0.6f);
+            m.SetInstanceShaderParameter(Nm.Of("level"), 0.15f + burn); if (burn <= 0) continue; float r = m.GetAabb().Size.X * 0.5f; var f = Glow("plume_flare"); f.SetShaderParameter(Nm.Of("power"), burn * 0.6f);
             m.AddChild(new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One }, MaterialOverride = f, Scale = Vector3.One * r * 11, Position = new Vector3(0, 0, r * 1.4f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = r * 8 });
             var q = Glow("plume"); foreach (var (k, v) in new (string, float)[] { ("power", 0.45f + burn * 0.5f), ("radius", r), ("reach", r * 16), ("core", 0.5f), ("seed", r * 7) }) q.SetShaderParameter(k, v); m.AddChild(new MeshInstance3D { Mesh = Cone(r * 0.8f, r * 0.9f, r * 1.3f, r * 16, 20, 14), MaterialOverride = q, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = 2 });
         }
@@ -156,7 +156,7 @@ public partial class Exterior : Node3D
         if (Auto && SpaceView.I is { } v) { Thrust = v.Thrust; Brake = v.Brake; }
         float step(float now, float want, float up, float down) => Mathf.MoveToward(now, Mathf.Clamp(want, 0, 1), d * (want > now ? up : down));
         _thrust = step(_thrust, Thrust, 0.45f, 0.7f); _brake = step(_brake, Brake, 0.6f, 0.9f); _heat = Mathf.Lerp(_heat, Mathf.Max(_thrust, _brake * 0.6f), 1 - Mathf.Exp(-d * 0.15f));
-        _engine?.SetShaderParameter("level", _thrust); _jet?.SetShaderParameter("level", _brake); _hot?.SetShaderParameter("level", _heat);
+        _engine?.SetShaderParameter(Nm.Of("level"), _thrust); _jet?.SetShaderParameter(Nm.Of("level"), _brake); _hot?.SetShaderParameter(Nm.Of("level"), _heat);
         if (_shine != null && SpaceView.I is { } sv) { var c = sv.WorldShine; float e = Mathf.Max(c.R, Mathf.Max(c.G, c.B)); _shine.Visible = e > 0.01f; if (e > 0.01f) { _shine.LightColor = new Color(c.R / e, c.G / e, c.B / e).Lerp(new Color(0.80f, 0.90f, 1f), 0.55f); _shine.LightEnergy = e * 0.62f; var to = -sv.WorldDirection; if (to.LengthSquared() > 0.1f) _shine.Basis = Basis.LookingAt(to, Mathf.Abs(to.Normalized().Y) > 0.98f ? Vector3.Right : Vector3.Up); } }
         if (_stars != null) { _stars.Visible = IsOutside; float sun = SpaceView.I?.Sun is { Visible: true } q ? q.LightEnergy : 0; _stars.LightEnergy = Mathf.Lerp(0.62f, 0.22f, Mathf.Clamp(sun / 1.1f, 0, 1)); }
         float t = (float)Time.GetTicksMsec() * 0.001f;
@@ -164,7 +164,7 @@ public partial class Exterior : Node3D
         {
             float k = p.Forward ? _brake : _thrust, f = k * (1 + 0.03f * Mathf.Sin(t * 31 + p.Size) + 0.02f * Mathf.Sin(t * 47)); bool on = k > 0.004f && (p.Forward || IsOutside);
             foreach (var c in p.Cones) c.Visible = on; p.Flare.Visible = on; if (p.Light != null) { p.Light.Visible = on; p.Light.LightEnergy = p.Shine * f; } if (!on) continue;
-            foreach (var m in p.Mats) m.SetShaderParameter("power", f); p.FlareMat.SetShaderParameter("power", f * 0.22f);
+            foreach (var m in p.Mats) m.SetShaderParameter(Nm.Of("power"), f); p.FlareMat.SetShaderParameter(Nm.Of("power"), f * 0.22f);
         }
     }
 

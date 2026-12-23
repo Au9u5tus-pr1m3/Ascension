@@ -18,6 +18,8 @@ public partial class LabWindows : ArkModule
     public LabTable Table { get; private set; } = null!;
     /// <summary>0 the room as it is, 1 its lamps drawn down so that the world over the table is the brightest thing in it.</summary>
     public float Hush;
+    /// <summary>1 puts out the room behind him while he works at the cell, so that the sample has the light to itself.</summary>
+    public float Night;
     /// <summary>Is he in the hall?</summary>
     public bool Inside { get; private set; }
 
@@ -52,7 +54,7 @@ public partial class LabWindows : ArkModule
     public Node3D? Stage(int window = 0) => _stage;
 
     // ------------------------------------------------
-    readonly Node3D?[] _hoop = new Node3D?[2], _core = new Node3D?[3]; Node3D? _case; Vector3 _ra, _rb; float _caseAt = 0.3f, _caseWant = 0.85f, _caseWait, _hush; readonly List<(Light3D l, float e, float keep)> _mood = new(); AreaLight3D _glass = null!; readonly List<Door> _ways = new(); bool _open;
+    readonly Node3D?[] _hoop = new Node3D?[2], _core = new Node3D?[3]; Node3D? _case; Vector3 _ra, _rb; float _caseAt = 0.3f, _caseWant = 0.85f, _caseWait, _hush, _night; readonly List<(Light3D l, float e, float keep)> _mood = new(); AreaLight3D _glass = null!; readonly List<Door> _ways = new(); bool _open;
     public override void _EnterTree() => I = this;
     public override void _ExitTree() { if (I == this) I = null; }
 
@@ -69,7 +71,7 @@ public partial class LabWindows : ArkModule
             var inv = GlobalTransform.AffineInverse(); for (int i = 0; i < 3; i++) a.Rest[i] = inv * a.J[i]!.GlobalTransform; a.At = a.Goal = a.T; a.Dir = a.Want = (a.T - a.W).Normalized(); if (a.JawA != null) a.JawA0 = a.JawA.Position; if (a.JawB != null) a.JawB0 = a.JawB.Position; if (a.JawA != null && a.JawB != null) a.GripAxis = (a.JawB0 - a.JawA0).Normalized(); a.Grip = a.GripWant = 0.2f; a.Ok = true;
         }
         _case = Part("mv_carrier"); _ra = Mark("rail_a")?.At.Origin ?? Vector3.Zero; _rb = Mark("rail_b")?.At.Origin ?? Vector3.Zero; for (int i = 0; i < 2; i++) _hoop[i] = Part($"mv_hoop_{i + 1}"); for (int i = 0; i < 3; i++) _core[i] = Part($"mv_core_{i + 1}");
-        foreach (var l in GetChildren().OfType<Light3D>()) { string n = l.Name; float keep = n.StartsWith("spot_halo") ? 0.16f : n.StartsWith("spot_table") ? 0.62f : n.StartsWith("omni_cove") ? 0.45f : n.StartsWith("omni_rack") || n.StartsWith("omni_core") || n.StartsWith("omni_desk") ? 0.55f : 1; if (keep < 1) _mood.Add((l, l.LightEnergy, keep)); }
+        foreach (var l in GetChildren().OfType<Light3D>()) { string n = l.Name; float keep = n.StartsWith("spot_halo") ? 0.16f : n.StartsWith("spot_table") ? 0.62f : n.StartsWith("omni_cove") ? 0.45f : n.StartsWith("omni_rack") || n.StartsWith("omni_core") || n.StartsWith("omni_desk") ? 0.55f : 1; if (l != _key && l != _fill && !n.StartsWith("lamp_")) _mood.Add((l, l.LightEnergy, keep)); }
         // small things and flat ones throw no shadow; the lamps over the table draw only the table, and him; the lamps at the feet of the ribs draw none
         foreach (var f in Parts("f_")) if (f is GeometryInstance3D g) g.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         foreach (var l in GetChildren().OfType<Light3D>()) if (l.Name.ToString() is var n && (n.StartsWith("spot_halo") || n.StartsWith("spot_table"))) l.ShadowCasterMask = LabTable.Casts | NoahBody.Seen;
@@ -127,7 +129,7 @@ public partial class LabWindows : ArkModule
     {
         float d = (float)delta; _t += d; Inside = Noah.I is { } n && IsInstanceValid(n) && n.IsInsideTree() && ToLocal(n.GlobalPosition) is { X: > -9.7f and < 2.2f, Y: > -1 and < 4, Z: > 0 and < 16 }; Sky();
         // the light of the room
-        _hush = Mathf.Lerp(_hush, Hush, 1 - Mathf.Exp(-d * 1.8f)); foreach (var (l, e, keep) in _mood) l.LightEnergy = e * Mathf.Lerp(1, keep, _hush); PortSide.Level(Part("glow_halo"), Mathf.Lerp(0.42f, 0.10f, _hush));
+        _hush = Mathf.Lerp(_hush, Hush, 1 - Mathf.Exp(-d * 1.8f)); _night = Mathf.Lerp(_night, Night, 1 - Mathf.Exp(-d * 3.2f)); foreach (var (l, e, keep) in _mood) l.LightEnergy = e * Mathf.Lerp(1, keep, _hush) * (1 - _night); PortSide.Level(Part("glow_halo"), Mathf.Lerp(0.42f, 0.10f, _hush));
         if (SpaceView.I is { } v) { var w = v.WorldShine; float k = Mathf.Max(w.R, Mathf.Max(w.G, w.B)); _glass.Visible = Near && k > 0.002f; if (_glass.Visible) { _glass.LightColor = new Color(w.R / k, w.G / k, w.B / k); _glass.LightEnergy = Mathf.Min(1.3f, k * 2.4f); } } else _glass.Visible = false;
         for (int i = 0; i < 2; i++) _hoop[i]?.RotateY(d * (i == 0 ? 0.045f : -0.031f)); for (int i = 0; i < 3; i++) if (_core[i] is { } c && Mathf.Sin(_t * 0.21f + i * 2.1f) > 0.2f) c.RotateY(d * 0.22f);
         // the cell

@@ -60,7 +60,11 @@ void fragment() {
 	float grow = mix(0.9, 1.35, ease(20.0, 120.0, dist)); vec3 N = normalize(N0 + bump * grow);
 	// the pools: stone that settled out of warm water, pale, banded, stained where things live on it
 	float crust = ease(0.42, 0.60, cr + 0.12 * (nz.g - 0.5)); if (crust > 0.01) {
-		vec3 pc, pt; layer(6, p, gX.xz, gY.xz, min(k, 0.75), off, pc, pt); vec4 fl = texture(noise4, p / 5.0), f2 = texture(noise4, p / 1.3 + 0.2); float band = 0.5 + 0.5 * sin(P.y * 17.0 + nz.r * 9.0); pc *= mix(vec3(1.0), vec3(1.10, 0.86, 0.64), band * 0.6);
+		vec3 pc, pt; layer(6, p, gX.xz, gY.xz, min(k, 0.75), off, pc, pt); vec2 fp = p; float side = ease(0.12, 0.30, slope);
+		if (side > 0.01) { // down the front of a basin the stone hangs in curtains
+			vec2 b = pow(abs(N0.xz), vec2(4.0)); b /= b.x + b.y + 1e-5; vec3 c1 = vec3(0.0), t1 = vec3(0.0), c2 = vec3(0.0), t2 = vec3(0.0); const float hang = 0.45; if (b.x > 0.05) layer(6, vec2(P.z, -P.y * hang), vec2(gX.z, -gX.y * hang), vec2(gY.z, -gY.y * hang), min(k, 0.5), off, c1, t1); if (b.y > 0.05) layer(6, vec2(P.x + 37.0, -P.y * hang), vec2(gX.x, -gX.y * hang), vec2(gY.x, -gY.y * hang), min(k, 0.5), off, c2, t2);
+			pc = mix(pc, c1 * b.x + c2 * b.y, side); vec3 q = vec3(0.0, -t1.y * hang, t1.x) * b.x + vec3(t2.x, -t2.y * hang, 0.0) * b.y; pt = mix(pt, vec3(q.xz, t1.z * b.x + t2.z * b.y), side); fp = mix(p, vec2(P.x + P.z, P.y * 0.5), side); }
+		vec4 fl = texture(noise4, fp / 5.0), f2 = texture(noise4, fp / 1.3 + 0.2); float band = 0.5 + 0.5 * sin(P.y * 17.0 + nz.r * 9.0); pc *= mix(vec3(1.0), vec3(1.10, 0.86, 0.64), band * 0.6);
 		float film_ = ease(0.50, 0.74, fl.r + 0.34 * (f2.g - 0.5) + 0.20 * (0.5 - pt.z)); pc = mix(pc, vec3(0.105, 0.135, 0.018) * (0.6 + 0.9 * f2.r), film_ * 0.85); pc *= 0.72 + 0.35 * nz.g;
 		col = mix(col, pc, crust * (1.0 - 0.6 * top)); hgt = mix(hgt, pt.z, crust); rgh = mix(rgh, mix(0.50, 0.32, film_), crust); N = normalize(mix(N, normalize(N0 + vec3(pt.x, 0.0, pt.y) * grow), crust)); }
 	// water: soaked ground is dark and shines, hollows hold a film

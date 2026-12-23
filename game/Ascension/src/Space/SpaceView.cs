@@ -229,14 +229,14 @@ public partial class SpaceView : Node3D
     void Shared(ShaderMaterial m)
     {
         if (_box.MaterialOverride != m) _box.MaterialOverride = m;
-        m.SetShaderParameter("clock", (float)(_clock % 7200.0)); m.SetShaderParameter("exposure", Exposure); m.SetShaderParameter("shimmer", Mathf.Max(Thrust, Brake)); m.SetShaderParameter("room", RoomTurn.Transposed());
+        m.SetShaderParameter(Nm.Of("clock"), (float)(_clock % 7200.0)); m.SetShaderParameter(Nm.Of("exposure"), Exposure); m.SetShaderParameter(Nm.Of("shimmer"), Mathf.Max(Thrust, Brake)); m.SetShaderParameter(Nm.Of("room"), RoomTurn.Transposed());
     }
 
     /// <summary>Put a globe in the picture: direction and distance in its own radii, turned the given way.</summary>
     void PlaceGlobe(ShaderMaterial m, Vector3 dir, float dist, Basis turn)
     {
         _radius = 105000f / Mathf.Sqrt(Mathf.Max(dist * dist - 1f, 0.05f)); _centre = dir * (dist * _radius); _turn = turn; _globe = true; WorldDirection = dir; if (Now == Mode.Crossing) Bodies[0] = dir; else if (Now == Mode.FarSystem) Bodies[_trip >= 0 ? (_trip < 0.5f ? _from : _to) : World] = dir;
-        m.SetShaderParameter("world_at", (_centre - Eye()) / _radius); m.SetShaderParameter("world_turn", turn.Transposed());
+        m.SetShaderParameter(Nm.Of("world_at"), (_centre - Eye()) / _radius); m.SetShaderParameter(Nm.Of("world_turn"), turn.Transposed());
     }
 
     void Light(Vector3 toStar, Color c, float energy)
@@ -260,10 +260,10 @@ public partial class SpaceView : Node3D
         if (Homeward) { dist = 1 + Mathf.Exp(SpaceMap.Curve(dep, -2.002f, -1.05f, 0.14f, 1.335f, 3.1f, 6.9f)); dir = SpaceMap.Path(dep, Dir(46, -50), Dir(38, -40), Dir(24, -22), Dir(14, -9), Dir(8, -4), Dir(4, -1)); }
         else { var to = sky * SpaceMap.NeptuneInOrbit * SpaceMap.OrbitRadii - Vector3.Forward * away; dist = Mathf.Max(to.Length(), 1.03f); dir = to.Normalized(); }
         bool near = Homeward ? Now == Mode.Neptune || dep < 1 || true : dist < 1500f; float gone = Ease(8f, 60f, dist);
-        m.SetShaderParameter("home_sky", SpaceMap.HomeGalaxy * sky.Transposed()); m.SetShaderParameter("sun_dir", sun); m.SetShaderParameter("sun_power", Lerp(1f, 0.55f, Homeward ? dep : Mathf.Max(gone * 0.5f, Voyage))); m.SetShaderParameter("with_neptune", near); m.SetShaderParameter("home_gain", Lerp(3f, HomeGlow, Homeward ? Ease(0.35f, 0.9f, dep) : gone));
+        m.SetShaderParameter(Nm.Of("home_sky"), SpaceMap.HomeGalaxy * sky.Transposed()); m.SetShaderParameter(Nm.Of("sun_dir"), sun); m.SetShaderParameter(Nm.Of("sun_power"), Lerp(1f, 0.55f, Homeward ? dep : Mathf.Max(gone * 0.5f, Voyage))); m.SetShaderParameter(Nm.Of("with_neptune"), near); m.SetShaderParameter(Nm.Of("home_gain"), Lerp(3f, HomeGlow, Homeward ? Ease(0.35f, 0.9f, dep) : gone));
         _homeFor = Now == Mode.Neptune && dep < 0.0005f ? _homeFor + 1 : 0; if (_homeFor > 90) Homeward = false;      // settled in orbit: the next departure is outward again
         var turn = sky * SpaceMap.NeptuneTurn * new Basis(Vector3.Up, Mathf.DegToRad((float)(_clock * 0.045 % 360.0)));
-        PlaceGlobe(m, dir, dist, turn); m.SetShaderParameter("ring_pole", (turn * Vector3.Up).Normalized()); m.SetShaderParameter("ring_gain", 1f - Ease(12f, 60f, dist)); m.SetShaderParameter("light_col", new Vector3(SunCol.R, SunCol.G, SunCol.B) * 7.2f);
+        PlaceGlobe(m, dir, dist, turn); m.SetShaderParameter(Nm.Of("ring_pole"), (turn * Vector3.Up).Normalized()); m.SetShaderParameter(Nm.Of("ring_gain"), 1f - Ease(12f, 60f, dist)); m.SetShaderParameter(Nm.Of("light_col"), new Vector3(SunCol.R, SunCol.G, SunCol.B) * 7.2f);
         FarGate(m, (sky * SpaceMap.GateInOrbit).Normalized(), RimAngle(900));
         WorldShine = new Color(0.12f, 0.30f, 0.70f) * (1f / (dist * dist)); _globe = Now == Mode.Neptune && dist < 12f; if (!_globe) WorldDirection = Homeward ? dir : Vector3.Forward;
         Light(sun, SunCol, Lerp(1.15f, 0.42f, Homeward ? dep : Mathf.Max(gone * 0.4f, Voyage)));
@@ -274,12 +274,12 @@ public partial class SpaceView : Node3D
     {
         float t = (float)(_clock % 3600.0), pulse = 0.5f + 0.5f * Mathf.Sin(t * 3.4f), hint = Mathf.Clamp(GateGlint, 0, 1);
         Gate(m, axis, rim, power * (1 + breathe * 0.22f * Mathf.Sin(t * 1.7f) * Mathf.Sin(t * 0.43f + 1) + hint * (0.5f + 2.2f * pulse)));
-        m.SetShaderParameter("bend_out", 0.20f * (1 + breathe * (0.30f * Mathf.Sin(t * 0.9f) + 0.18f * Mathf.Sin(t * 2.3f + 2)) + hint * 0.6f * pulse)); GateDirection = axis;
+        m.SetShaderParameter(Nm.Of("bend_out"), 0.20f * (1 + breathe * (0.30f * Mathf.Sin(t * 0.9f) + 0.18f * Mathf.Sin(t * 2.3f + 2)) + hint * 0.6f * pulse)); GateDirection = axis;
     }
 
     static void Gate(ShaderMaterial m, Vector3 axis, float rim, float power)
     {
-        m.SetShaderParameter("gate_axis", axis); m.SetShaderParameter("gate_angle", rim); m.SetShaderParameter("rim_power", power);
+        m.SetShaderParameter(Nm.Of("gate_axis"), axis); m.SetShaderParameter(Nm.Of("gate_angle"), rim); m.SetShaderParameter(Nm.Of("rim_power"), power);
     }
 
     // ------------------------------------------------ the gate and the crossing
@@ -321,13 +321,13 @@ public partial class SpaceView : Node3D
         var star = (b * far.ToStar).Normalized(); float hurl = through ? 1 - Mathf.Exp(-(s - OutAt) * 4.2f) : 0; var world = SpaceMap.DropWorld.Slerp(far.ToWorld, glide).Normalized(); float dist = Mathf.Exp(Mathf.Lerp(Mathf.Lerp(Mathf.Log(70f), Mathf.Log(4.1f), hurl), Mathf.Log(far.Dist), glide)); if (c >= 1) dist = far.Dist;
         var home = _homeward ? SpaceMap.HomeSky(1, true) : SpaceMap.TurnSky(1); var sun = _homeward ? SpaceMap.SunDir(1, true) : SpaceMap.SunOut(1, 1);
         if (_homeward) star = Dir(150, 14);
-        if (c <= 0 && a < 0.35f) FarGate(m, SpaceMap.GateAxis, rim, Lerp(0.55f, rimPower, a / 0.35f), 1 - a / 0.35f); else { Gate(m, axis, rim, rimPower); m.SetShaderParameter("bend_out", 0.20f); }
-        GateDirection = rim > Mathf.Pi * 0.5f ? -axis : axis; m.SetShaderParameter("star_smear", 2.6f); m.SetShaderParameter("rim_near", _homeward ? RimWarm : RimCold); m.SetShaderParameter("rim_far", _homeward ? RimCold : RimWarm); m.SetShaderParameter("wind_in", windIn); m.SetShaderParameter("wind_out", windOut);
-        m.SetShaderParameter("hush", 1f); m.SetShaderParameter("pulse", pulse); m.SetShaderParameter("homeward", _homeward); m.SetShaderParameter("world_show", show);
-        m.SetShaderParameter("jump", jump); m.SetShaderParameter("draw_out", lines); m.SetShaderParameter("throat", throat); m.SetShaderParameter("flare", flare); m.SetShaderParameter("mouth", mouth); m.SetShaderParameter("warm", warm); m.SetShaderParameter("rush", _rush);
-        m.SetShaderParameter("home_sky", SpaceMap.HomeGalaxy * home.Transposed()); m.SetShaderParameter("far_sky", SpaceMap.FarGalaxy * far.Turn.Transposed() * b.Transposed());
-        m.SetShaderParameter("home_gain", HomeGlow); m.SetShaderParameter("sun_dir", sun); m.SetShaderParameter("sun_power", 0.55f); m.SetShaderParameter("star_dir", star); m.SetShaderParameter("star_size", far.StarSize); m.SetShaderParameter("star_power", 1f);
-        m.SetShaderParameter("light_col", far.Tint * far.Light); Storms(m, 0); Scan(m, false);
+        if (c <= 0 && a < 0.35f) FarGate(m, SpaceMap.GateAxis, rim, Lerp(0.55f, rimPower, a / 0.35f), 1 - a / 0.35f); else { Gate(m, axis, rim, rimPower); m.SetShaderParameter(Nm.Of("bend_out"), 0.20f); }
+        GateDirection = rim > Mathf.Pi * 0.5f ? -axis : axis; m.SetShaderParameter(Nm.Of("star_smear"), 2.6f); m.SetShaderParameter(Nm.Of("rim_near"), _homeward ? RimWarm : RimCold); m.SetShaderParameter(Nm.Of("rim_far"), _homeward ? RimCold : RimWarm); m.SetShaderParameter(Nm.Of("wind_in"), windIn); m.SetShaderParameter(Nm.Of("wind_out"), windOut);
+        m.SetShaderParameter(Nm.Of("hush"), 1f); m.SetShaderParameter(Nm.Of("pulse"), pulse); m.SetShaderParameter(Nm.Of("homeward"), _homeward); m.SetShaderParameter(Nm.Of("world_show"), show);
+        m.SetShaderParameter(Nm.Of("jump"), jump); m.SetShaderParameter(Nm.Of("draw_out"), lines); m.SetShaderParameter(Nm.Of("throat"), throat); m.SetShaderParameter(Nm.Of("flare"), flare); m.SetShaderParameter(Nm.Of("mouth"), mouth); m.SetShaderParameter(Nm.Of("warm"), warm); m.SetShaderParameter(Nm.Of("rush"), _rush);
+        m.SetShaderParameter(Nm.Of("home_sky"), SpaceMap.HomeGalaxy * home.Transposed()); m.SetShaderParameter(Nm.Of("far_sky"), SpaceMap.FarGalaxy * far.Turn.Transposed() * b.Transposed());
+        m.SetShaderParameter(Nm.Of("home_gain"), HomeGlow); m.SetShaderParameter(Nm.Of("sun_dir"), sun); m.SetShaderParameter(Nm.Of("sun_power"), 0.55f); m.SetShaderParameter(Nm.Of("star_dir"), star); m.SetShaderParameter(Nm.Of("star_size"), far.StarSize); m.SetShaderParameter(Nm.Of("star_power"), 1f);
+        m.SetShaderParameter(Nm.Of("light_col"), far.Tint * far.Light); Storms(m, 0); Scan(m, false);
         Others(m, 0, b * far.Turn, SpaceMap.Ship(0, far.Dist)); PlaceGlobe(m, world, dist, b * SpaceMap.WorldTurn(0, _spin)); _globe = through && !_homeward;
         WorldDirection = _globe ? world : SpaceMap.GateAxis; InJump = jump * (1 - mouth); JumpLight = (_homeward ? warm : 1 - warm) > 0.5f ? new Color(0.50f, 0.72f, 1f) : new Color(1f, 0.62f, 0.32f); JumpLight = new Color(0.50f, 0.72f, 1f).Lerp(new Color(1f, 0.62f, 0.32f), warm);
         // the old sun is weak out here; the new one takes over through the ring, is lost in the jump, and is there at once on the other side
@@ -372,14 +372,14 @@ public partial class SpaceView : Node3D
         }
         var star = (turn * (-pos).Unit()).Normalized(); float au = (float)(pos.Length / Km.Au);
         float bright = v.Light; if (_trip >= 0) bright = Mathf.Lerp(SpaceMap.Vantages[_from].Light, SpaceMap.Vantages[_to].Light, Ease(0.3f, 0.7f, s));
-        m.SetShaderParameter("star_dir", star); m.SetShaderParameter("star_size", SpaceMap.StarSize(au)); m.SetShaderParameter("star_power", 1f); m.SetShaderParameter("light_col", v.Tint * bright);
-        m.SetShaderParameter("far_sky", SpaceMap.FarGalaxy * turn.Transposed()); m.SetShaderParameter("home_sky", SpaceMap.HomeGalaxy); m.SetShaderParameter("sun_dir", Dir(178, 3)); m.SetShaderParameter("sun_power", 0.4f);
+        m.SetShaderParameter(Nm.Of("star_dir"), star); m.SetShaderParameter(Nm.Of("star_size"), SpaceMap.StarSize(au)); m.SetShaderParameter(Nm.Of("star_power"), 1f); m.SetShaderParameter(Nm.Of("light_col"), v.Tint * bright);
+        m.SetShaderParameter(Nm.Of("far_sky"), SpaceMap.FarGalaxy * turn.Transposed()); m.SetShaderParameter(Nm.Of("home_sky"), SpaceMap.HomeGalaxy); m.SetShaderParameter(Nm.Of("sun_dir"), Dir(178, 3)); m.SetShaderParameter(Nm.Of("sun_power"), 0.4f);
         Others(m, focus, turn, pos); PlaceGlobe(m, (turn * dirSys).Normalized(), dist, turn * v.Turn.Transposed() * SpaceMap.WorldTurn(focus, _spin)); _globe = dist < 12;
-        if (focus == 1) m.SetShaderParameter("vents", SpaceMap.Vents);
+        if (focus == 1) m.SetShaderParameter(Nm.Of("vents"), SpaceMap.Vents);
         // the gate they came through, small, astern: from this side home's cold light is inside the ring
-        m.SetShaderParameter("rim_near", RimWarm); m.SetShaderParameter("rim_far", RimCold);
+        m.SetShaderParameter(Nm.Of("rim_near"), RimWarm); m.SetShaderParameter(Nm.Of("rim_far"), RimCold);
         var toGate = SpaceMap.GateFar - pos; float ring = Mathf.Asin((float)Math.Min(SpaceMap.GateRadiusKm / Math.Max(toGate.Length, 501), 0.99)); GateDirection = (turn * toGate.Unit()).Normalized();
-        if (ring < 0.004f) FarGate(m, GateDirection, Mathf.Max(ring, 0.0011f), 0.45f); else { Gate(m, GateDirection, ring, 0.8f); m.SetShaderParameter("bend_out", 0.20f); }
+        if (ring < 0.004f) FarGate(m, GateDirection, Mathf.Max(ring, 0.0011f), 0.45f); else { Gate(m, GateDirection, ring, 0.8f); m.SetShaderParameter(Nm.Of("bend_out"), 0.20f); }
         Storms(m, focus); Scan(m, true); Light(star, OrangeCol, Mathf.Lerp(1.5f, 1.15f, focus == 3 ? 1 : 0));
         WorldShine = SpaceMap.Shine[focus] * (1.5f / (dist * dist));
         if (_trip >= 1) { World = _to; _trip = -1; var t = _arrived; _arrived = null; t?.TrySetResult(); }
@@ -394,23 +394,23 @@ public partial class SpaceView : Node3D
             at[i] = new Vector4(0, 0, 1, -1); cols[i] = SpaceMap.Tints[i]; if (i == focus) continue;
             var rel = SpaceMap.Place(i, focus) - pos; float r = (float)(rel.Length / SpaceMap.Vantages[i].RadiusKm), face = i == 3 ? Mathf.Min(r, 520f) : r;      // the giant is drawn a little larger than life so its rings can be made out
             var u = (turn * rel.Unit()).Normalized(); Bodies[i] = u; at[i] = new Vector4(u.X * face, u.Y * face, u.Z * face, i);
-            if (focus == 0 && i == 1 && r < 400) { moon = true; m.SetShaderParameter("moon_at", new Vector4(u.X * r, u.Y * r, u.Z * r, 1)); m.SetShaderParameter("moon_turn", (turn * SpaceMap.MoonTurn(focus)).Transposed()); m.SetShaderParameter("parent_dir", -u); at[i].W = -1; }
-            if (focus == 1 && i == 0 && r < 400) { parent = true; m.SetShaderParameter("parent_at", new Vector4(u.X * r, u.Y * r, u.Z * r, 1)); m.SetShaderParameter("parent_turn", (turn * SpaceMap.Vantages[0].Turn.Transposed() * SpaceMap.WorldTurn(0, _spin)).Transposed()); m.SetShaderParameter("parent_dir", u); at[i].W = -1; }
+            if (focus == 0 && i == 1 && r < 400) { moon = true; m.SetShaderParameter(Nm.Of("moon_at"), new Vector4(u.X * r, u.Y * r, u.Z * r, 1)); m.SetShaderParameter(Nm.Of("moon_turn"), (turn * SpaceMap.MoonTurn(focus)).Transposed()); m.SetShaderParameter(Nm.Of("parent_dir"), -u); at[i].W = -1; }
+            if (focus == 1 && i == 0 && r < 400) { parent = true; m.SetShaderParameter(Nm.Of("parent_at"), new Vector4(u.X * r, u.Y * r, u.Z * r, 1)); m.SetShaderParameter(Nm.Of("parent_turn"), (turn * SpaceMap.Vantages[0].Turn.Transposed() * SpaceMap.WorldTurn(0, _spin)).Transposed()); m.SetShaderParameter(Nm.Of("parent_dir"), u); at[i].W = -1; }
         }
-        if (focus == 0 && !moon) m.SetShaderParameter("moon_at", new Vector4(0, 0, 1, 0));
-        if (focus == 1 && !parent) m.SetShaderParameter("parent_at", new Vector4(0, 0, 1, 0));
-        m.SetShaderParameter("other_at", at); m.SetShaderParameter("other_col", cols); m.SetShaderParameter("other_pole", (turn * SpaceMap.GiantPole).Normalized());
+        if (focus == 0 && !moon) m.SetShaderParameter(Nm.Of("moon_at"), new Vector4(0, 0, 1, 0));
+        if (focus == 1 && !parent) m.SetShaderParameter(Nm.Of("parent_at"), new Vector4(0, 0, 1, 0));
+        m.SetShaderParameter(Nm.Of("other_at"), at); m.SetShaderParameter(Nm.Of("other_col"), cols); m.SetShaderParameter(Nm.Of("other_pole"), (turn * SpaceMap.GiantPole).Normalized());
     }
 
     /// <summary>Direction from the ship to each of the four worlds beyond the gate, for labels.</summary>
     public readonly Vector3[] Bodies = { Vector3.Forward, Vector3.Forward, Vector3.Forward, Vector3.Forward };
 
-    static void Storms(ShaderMaterial m, int world) => m.SetShaderParameter("storm_at", SpaceMap.Storms[world]);
+    static void Storms(ShaderMaterial m, int world) => m.SetShaderParameter(Nm.Of("storm_at"), SpaceMap.Storms[world]);
 
     void Scan(ShaderMaterial m, bool on)
     {
         int k = _scan switch { "atmosphere" => 1, "heat" => 2, "radio" => 3, "night" => 4, _ => 0 };
-        m.SetShaderParameter("scan_kind", on && _scanShown > 0.001f ? k : 0); m.SetShaderParameter("scan_amount", _scanShown);
-        if (on && _globe) { var side = WorldDirection.Cross(Vector3.Up).Normalized(); m.SetShaderParameter("scan_axis", (_turn.Transposed() * (side * 0.94f + Vector3.Down * 0.34f)).Normalized()); }
+        m.SetShaderParameter(Nm.Of("scan_kind"), on && _scanShown > 0.001f ? k : 0); m.SetShaderParameter(Nm.Of("scan_amount"), _scanShown);
+        if (on && _globe) { var side = WorldDirection.Cross(Vector3.Up).Normalized(); m.SetShaderParameter(Nm.Of("scan_axis"), (_turn.Transposed() * (side * 0.94f + Vector3.Down * 0.34f)).Normalized()); }
     }
 }

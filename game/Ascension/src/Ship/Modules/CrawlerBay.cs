@@ -48,10 +48,10 @@ public partial class CrawlerBay : ArkModule
         foreach (var b in _b)
         {
             float was = b.Down; b.Down = Mathf.MoveToward(b.Down, b.Want, d / 1.6f); if (b.Head == null) continue; b.Head.Position = b.Home - new Vector3(0, b.Travel * StarSide.Ease(b.Down) + 0.004f * Mathf.Sin(_t * 1.3f + b.Seat.Z) * (1 - b.Down), 0);
-            if (was < 1 && b.Down >= 1 && Near && IsVisibleInTree()) Sfx.I.At("clamp", b.Head, -14, 1.2f, 7); if (b.Light != null) b.Light.LightEnergy = b.LightE * (0.72f + 0.28f * b.Down);
+            if (was < 1 && b.Down >= 1 && Near && IsVisibleInTree()) Sfx.I.At("clamp", b.Head, -22, 1.2f, 6); if (b.Light != null) b.Light.LightEnergy = b.LightE * (0.72f + 0.28f * b.Down);
         }
         // the carousel shows the next tool every few seconds
-        if ((_turnWait -= d) <= 0) { _turnWait = 4.5f + 3 * Mathf.Abs(Mathf.Sin(_t)); _turnWant += Mathf.Tau / 8; if (Near && IsVisibleInTree() && _tools != null) Sfx.I.At("crawl_servo", _tools, -15, 0.6f, 7); }
+        if ((_turnWait -= d) <= 0) { _turnWait = 4.5f + 3 * Mathf.Abs(Mathf.Sin(_t)); _turnWant += Mathf.Tau / 8; if (Near && IsVisibleInTree() && _tools != null) Sfx.I.At("crawl_servo", _tools, -26, 0.6f, 6); }
         _turn = Mathf.Lerp(_turn, _turnWant, 1 - Mathf.Exp(-d * 3.2f)); if (_tools != null) _tools.Basis = new Basis(Vector3.Up, _turn);
         for (int i = 1; i <= 2; i++) StarSide.Level(Part($"glow_ceil_{i}"), 0.5f + 0.5f * Mathf.Pow(0.5f + 0.5f * Mathf.Sin(_t * 1.1f + i * 2), 2));
     }

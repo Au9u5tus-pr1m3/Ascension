@@ -22,9 +22,9 @@ def _calls(n, r, count, f=(74, 150), room="vast", ch=2):
         d = r.uniform(3, 5.5); m = ns(d); f0 = np.exp(r.uniform(*np.log(f))); g = 2 ** (r.uniform(.12, .42) * r.choice([-1, 1]) * smooth(tt(m) / d) + .01 * wander(m, .5, 3, r)); ph = TAU * np.cumsum(f0 * g) / SR
         v = sum(a * np.sin(h * ph + r.uniform(0, 6)) * (1 + .4 * wander(m, 2, 11, r)) for h, a in ((1, 1), (2, .5), (3, .34), (4, .15), (5, .1), (7, .05))) * np.sin(np.pi * tt(m) / d) ** 1.5; addc(y, pan(v, r.uniform(-.7, .7)), t0, r.uniform(.4, 1))
     return unit(cconv(y, space(room, ch)))
-def _breaths(n, r, k, rise=.42, sharp=1.6):
+def _breaths(n, r, k, rise=.42, sharp=1.6, jit=.09):
     """k uneven breaths round the loop, 0..1."""
-    e = np.sort(np.arange(k) + r.uniform(-.09, .09, k)) / k * n / SR; dur = n / SR; t = tt(n); y = np.zeros(n)
+    e = np.sort(np.arange(k) + r.uniform(-jit, jit, k)) / k * n / SR; dur = n / SR; t = tt(n); y = np.zeros(n)
     for i in range(k):
         a = e[i]; L = (e[(i + 1) % k] - a) % dur; q = ((t - a) % dur) / L; w = np.where(q < rise, smooth(q / rise), smooth((1 - q) / (1 - rise))) * (q < 1); y = np.maximum(y, w ** sharp * r.uniform(.72, 1))
     return y
@@ -52,12 +52,12 @@ def bed_flank(c):
 
 @cue("bed_core", "bed", -25, 2, True, note="The crossings over the deep machinery. Something the size of a building turns below the grate.")
 def bed_core(c):
-    r = rng(c["name"]); n = loopn(29.8); b = _breaths(n, r, 12, .3, 1.3); b2 = _breaths(n, r, 7, .55, 1.4)
+    r = rng(c["name"]); n = loopn(29.8); b = _breaths(n, r, 5, .4, 1.5, .30); b2 = _breaths(n, r, 4, .55, 1.4, .25)
     y = drone(n, _hull(r, .97, 1.2), r, 2, ((20, 3), (300, -6)))
     y += .75 * unit(cnoise(n, [(20, -8), (34, 0), (80, -2), (170, -12), (500, -30), (4000, -70)], r, 2) * (.18 + b))
     turn = unit(cnoise(n, [(60, -30), (180, -4), (330, 0), (700, -8), (1800, -22), (6000, -50)], r) * np.roll(b, ns(.35)) ** 2); y += .22 * unit(cconv(turn, space("vast", 2)))
     y += .26 * unit(cconv(harm(n, 49, [-4, 0, -9, -12, -15, -18, -24], r, .3) * (.5 + .5 * b2), space("deep", 2)))
-    h = conv(pulse(.006), bank(*join(shell(2.6, .02, r, 5, 900, (3, .008)), plate(3, 2, .03, r, 900, (4, .01))), 2.)); hits = train(n, (np.arange(12) + r.uniform(-.03, .03, 12)) / 12 * n / SR + .9, r.uniform(.3, 1, 12), True)
+    h = conv(pulse(.006), bank(*join(shell(2.6, .02, r, 5, 900, (3, .008)), plate(3, 2, .03, r, 900, (4, .01))), 2.)); hits = train(n, (np.arange(5) + r.uniform(-.35, .35, 5)) / 5 * n / SR + .9, r.uniform(.2, 1, 5), True)
     y += .17 * unit(cconv(cconv(hits, h), space("vast", 2))) + .13 * _far(n, r, 40, 300, 1800, "deep") + .22 * _calls(n, r, 5, (48, 110))
     return tone(y, [(28, -3), (42, 0), (75, 0), (130, -1), (260, -5), (550, -10), (1200, -17), (2500, -27), (5000, -39), (10000, -51), (17000, -64)], .65, circ=True)
 

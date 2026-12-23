@@ -12,6 +12,7 @@ from audio_lib import *
 import importlib
 for m in ("audio_move", "audio_beds", "audio_machines", "audio_doors", "audio_controls", "audio_crawlers", "audio_ui", "audio_flight", "audio_gate", "audio_jump", "audio_lift", "audio_survey", "audio_grove", "audio_music"):
     if os.path.exists(os.path.join(HERE, m + ".py")): importlib.import_module(m)
+import audio_calm        # last: it goes over everything that runs all the time
 
 def build(c):
     t = time.time(); x = master(c["fn"](c), c); write(c["name"], x, c["q"]); return x, time.time() - t

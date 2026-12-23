@@ -41,4 +41,6 @@ public static class Landfall
     public static Func<SiteState, How, Task<LandingResult>>? Go;
     /// <summary>Which of the three the landing can play so far. It adds the others when they are ready; until then the table plays them itself, over a small relief of the place.</summary>
     public static readonly HashSet<How> Plays = new() { How.OnFoot };
+    /// <summary>The worlds whose ground is built, by number: 0 living, 1 ice, 2 ember. Going down himself is offered only there. The landing adds the others when it has them.</summary>
+    public static readonly HashSet<int> Worlds = new() { 0 };
 }

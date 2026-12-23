@@ -62,7 +62,7 @@ def hum_coil(c):
 
 @cue("hum_reactor", "machine", -22, 1, True, note="Reactor shield: one deep breath every six seconds, felt before it is heard.")
 def hum_reactor(c):
-    r = rng(c["name"]); n = loopn(24); b = _breaths(n, r, 4, .4, 1.25); b2 = np.roll(b, ns(1.1)); t = tt(n)
+    r = rng(c["name"]); n = loopn(24); b = _breaths(n, r, 4, .4, 1.25, .24); b2 = np.roll(b, ns(1.1)); t = tt(n)
     y = .8 * drone(n, (np.array([27.5, 36.7, 41, 55, 61, 73.4, 82, 110, 146.8]), 4., np.array([.8, 1, .4, .9, .35, .6, .25, .3, .14])), r) * (.35 + .8 * b)
     y += .9 * unit(tvf(cnoise(n, [(20, -8), (40, 0), (110, -3), (300, -9), (900, -20), (4000, -46)], r), lambda q, f: lowp(f, 70 * 2 ** (1.9 * np.interp(q, t, b)), 15) * (.2 + np.interp(q, t, b)), circ=True))
     th = np.stack([drone(n, (f0 * np.array([.993, 1, 1.006]), 1.1, np.ones(3)), r) for f0 in (220, 293.7, 440, 660)]); y += .15 * unit((th * np.array([1, .7, .45, .2])[:, None]).sum(0) * b2 ** 2)

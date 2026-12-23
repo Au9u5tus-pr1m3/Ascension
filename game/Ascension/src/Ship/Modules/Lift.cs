@@ -48,7 +48,7 @@ public partial class Approach
         _hold = new Basis(Vector3.Up, yaw - 0.85f) * Vector3.Forward; _holds = NoahBody.Real; _held = false;
         Sfx.I.At(up ? "lift_up" : "lift_down", _pad ?? this, 0, 1, 14); await Slide(to, n, Seconds, yaw); Sfx.I.At("lift_seat", _pad ?? this); if (_held) n.Body.HandTo(false, null, "rest", 0.4f); _holds = _held = false; _railWant = false; Sfx.I.At("lift_rail_down", _pad ?? this, -5);
         // down onto its locks: a few millimetres, felt more than seen
-        for (float t = 0; t < 0.6f;) { t += await Tick(); float k = Mathf.Min(t / 0.6f, 1); _dip = -0.007f * Mathf.Sin(Mathf.Pi * k) * (1 - k); Hold(n, to, yaw); } _dip = 0; Hold(n, to, yaw);
+        for (float t = 0; t < 0.6f;) { t += await Tick(); float k = Mathf.Min(t / 0.6f, 1); _dip = -0.007f * Mathf.Sin(Mathf.Pi * k) * (1 - k); _sole = Foot * Ease(k); Hold(n, to, yaw); } _dip = 0; Hold(n, to, yaw); _sole = 0;
         if (NoahBody.Real) n.Body.Free(0.4f); n.Place(n.GlobalPosition, Mathf.RadToDeg(n.Look.X), Mathf.RadToDeg(n.Look.Y)); n.SetPhysicsProcess(true); n.CanMove = n.CanUse = true; _fresh = true; _since = 0; while (_rail > 0.02f) await Tick(); _busy = false;
     }
     static float Flat(Vector3 v) => new Vector2(v.X, v.Z).Length();
@@ -56,11 +56,11 @@ public partial class Approach
     Transform3D Under(Noah n, float yaw) => new(new Basis(Vector3.Up, yaw), n.GlobalPosition);
     void Hold(Noah n, float y, float yaw)
     {
-        n.GlobalPosition = Middle with { Y = GlobalPosition.Y + y + _dip }; if (!NoahBody.Real) return; n.Body.Carry(Under(n, yaw));
+        n.GlobalPosition = Middle with { Y = GlobalPosition.Y + y + _dip - _sole }; if (!NoahBody.Real) return; n.Body.Carry(Under(n, yaw));
         // a hand on the rail, as one does
         if (_holds && _rail > 0.98f) { n.Body.HandTo(false, new Transform3D(Basis.LookingAt(_hold, Vector3.Up), n.GlobalPosition + _hold * 0.545f + new Vector3(0, RailHigh + 0.012f, 0)), "rest_on", _held ? 0.05f : 0.6f); _held = true; }
     }
-    Vector3 _hold; bool _holds, _held;
+    Vector3 _hold; bool _holds, _held; float _sole; const float Foot = 0.0092f;        // his body stands this much into every floor; so there is no drop when he is let go
     async Task<float> Tick() { await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame); return (float)GetPhysicsProcessDeltaTime() * (float)Say.Pace; }
 
     /// <summary>On his own feet to a point, slower as he comes near. He can look where he likes meanwhile.</summary>

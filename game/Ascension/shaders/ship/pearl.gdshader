@@ -18,6 +18,8 @@ uniform float coat = 0.20;
 uniform float level = 1.0;
 uniform float heat = 0.0;       // harm: the seams glow and the skin beside them warms
 uniform float glow = 1.0;       // the light behind his jaw
+uniform float cap = 0.90;       // no single lamp, however near, gives him more light than this (a lamp of energy 1 at one metre gives 1)
+uniform float sky = 1.0;        // how much of the sky's even light he takes: it has no direction, so too much of it makes plaster of him
 varying vec3 flow; varying vec3 keep; varying vec3 run;
 void vertex() { flow = (MODELVIEW_MATRIX * vec4(TANGENT, 0.0)).xyz; }
 // the colours of a pearl: blue and lilac against peach, a breath of rose, hardly any green
@@ -29,13 +31,16 @@ void fragment() {
 	vec3 c = base * film(band * 1.1 + 0.1 + 0.25 * dot(n, VIEW), tone) * mix(0.975, 1.015, m.r) * texture(face, UV).rgb;
 	c = mix(c, c * vec3(0.88, 0.70, 0.58), (1.0 - ao) * 0.75);        // folds are warm, not grey
 	c *= 1.0 - 0.45 * COLOR.g;
-	ALBEDO = c * level; ROUGHNESS = mix(0.40, 0.34, m.r); SPECULAR = 0.5; AO = mix(ao, 1.0, 0.1); AO_LIGHT_AFFECT = 0.4; SSS_STRENGTH = 0.14;
+	ALBEDO = c * level; ROUGHNESS = mix(0.40, 0.34, m.r); SPECULAR = 0.5; AO = mix(ao, 1.0, 0.1) * sky; AO_LIGHT_AFFECT = 0.4; SSS_STRENGTH = 0.14;
 	vec3 amber = vec3(1.0, 0.34, 0.045); EMISSION = amber * (1.0 - COLOR.a) * 0.55 * glow * level + mix(amber, vec3(1.0, 0.18, 0.02), heat) * heat * (COLOR.g * 0.9 + pow(m.r, 4.0) * 0.05);
 }
 float lobe(float ht, float hb, float nh, float a, float c) { float q = ht * ht / (a * a) + hb * hb / (c * c) + nh * nh; return 1.0 / (PI * a * c * q * q); }
 void light() {
 	vec3 h = normalize(LIGHT + VIEW), N = NORMAL, T = normalize(run - N * dot(run, N)), B = cross(N, T); float nl = dot(N, LIGHT), nv = max(dot(N, VIEW), 0.001), nh = max(dot(N, h), 0.0), vh = max(dot(VIEW, h), 0.0);
 	vec3 L = LIGHT_COLOR * ATTENUATION; float ao = keep.z;
+	// a lamp at his hip or the sun on his hand must not burn the strands away: the last third of what a lamp may give comes ever more slowly, and lamps that fall on the same spot share it
+	float p = max(L.r, max(L.g, L.b)) / PI, knee = cap * 0.66; if (p > knee) { L *= (knee + (cap - knee) * (1.0 - exp((knee - p) / (cap - knee)))) / p; }
+	float had = max(DIFFUSE_LIGHT.r, max(DIFFUSE_LIGHT.g, DIFFUSE_LIGHT.b)) / cap; L /= 1.0 + had * had;
 	// light goes a little way in and comes out warm past the edge of the shade
 	float w = 0.26, d = clamp((nl + w) / (1.0 + w), 0.0, 1.0); d *= d; float d0 = clamp(nl, 0.0, 1.0); DIFFUSE_LIGHT += L * mix(vec3(d0), vec3(d), vec3(1.0, 0.62, 0.45)) / PI * mix(0.75, 1.0, ao);
 	if (nl > 0.0) {

@@ -40,7 +40,9 @@ public partial class Game : Node
         if (save) Save();
     }
 
-    public void NewGame() { S = new GameState(); }
+    public void NewGame() { Spare(); S = new GameState(); }
+    /// <summary>Starting again keeps a copy of the game that was there, as save_before.json beside it.</summary>
+    static void Spare() { try { if (SaveFile is { } f) File.Copy(f, Path.Combine(Path.GetDirectoryName(f) ?? ".", "save_before.json"), true); } catch (Exception e) { GD.PushWarning($"No spare of the old save: {e.Message}"); } }
 
     // A save goes to the game's own folder in Windows. When that drive is full it goes beside the game instead, and whichever is newer is the one that opens.
     static string Beside => OS.HasFeature("editor") ? ProjectSettings.GlobalizePath("res://captures/save.json") : Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()) ?? ".", "save.json");

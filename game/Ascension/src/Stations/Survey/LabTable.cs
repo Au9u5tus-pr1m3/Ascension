@@ -88,7 +88,7 @@ public partial class LabTable : Node3D
     public void Settle(int i, LifePiece? p)
     {
         if (Wait) return; var j = Jars[i]; string key = p == null ? "" : p.Kind + p.Look; if (j.Holds == key) return; j.Holds = key; j.Life?.QueueFree(); j.Life = null; if (p == null) return;
-        var b = SampleBody.Grow(p.Form, p.Look); AddChild(b); float k = Mathf.Min(0.115f / Mathf.Max(0.06f, b.Top), 0.50f); b.Position = j.At - new Vector3(0, 0.002f, 0); b.Scale = Vector3.One * k; b.Shade(0.36f); j.Life = b; j.Fill = 0; j.Lamp ??= new OmniLight3D { LightColor = Life, OmniRange = 0.30f, OmniAttenuation = 0.2f, LightEnergy = 0, ShadowEnabled = false, LightVolumetricFogEnergy = 0, LightSpecular = 0.3f }; if (j.Lamp.GetParent() == null) AddChild(j.Lamp); j.Lamp.Position = j.At + new Vector3(0, 0.150f, 0);
+        var b = SampleBody.Grow(p.Form, p.Look); AddChild(b); float k = Mathf.Min(0.115f / Mathf.Max(0.06f, b.Top), 0.50f); b.Position = j.At - new Vector3(0, 0.002f, 0); b.Scale = Vector3.One * k; b.Shade(0.46f); j.Life = b; j.Fill = 0; j.Lamp ??= new OmniLight3D { LightColor = Life, OmniRange = 0.30f, OmniAttenuation = 0.2f, LightEnergy = 0, ShadowEnabled = false, LightVolumetricFogEnergy = 0, LightSpecular = 0.3f }; if (j.Lamp.GetParent() == null) AddChild(j.Lamp); j.Lamp.Position = j.At + new Vector3(0, 0.150f, 0);
     }
 
     public override void _Process(double delta)

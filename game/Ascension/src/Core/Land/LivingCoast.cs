@@ -103,21 +103,23 @@ public static class LivingCoast
 
     static void Pools(Relief R, LandNoise n, Func<float, float, (float X, float Z)> P, float side)
     {
-        const float W = 9.5f, D = 6.4f, Step = 0.92f; float Fall(float r, float f) => Mix(13.4f, 0.9f, MathF.Pow(Clamp01((f - 30) / 72), 0.92f)) + 1.0f * n.At(r / 15, f / 15 + 77);
-        float Level(int i, int j) { float cx = (i + 0.5f + (n.Unit(i, j, 21) - 0.5f) * 0.86f) * W, cy = (j + 0.5f + (n.Unit(i, j, 22) - 0.5f) * 0.86f) * D; return MathF.Round(Fall(cx, cy) / Step) * Step + 0.10f * n.Unit(i, j, 23); }
+        // Every basin is a rounded dish. Where two overlap the higher one lies on top, so all lips bulge downhill, one over the other like scales. Here and there a lip has worn down to a way up.
+        const float W = 8.6f, D = 5.6f, Step = 0.56f; float Fall(float r, float f) => Mix(13.4f, 0.9f, MathF.Pow(Clamp01((f - 30) / 72), 0.92f)) + 1.0f * n.At(r / 15, f / 15 + 77);
+        (float X, float Y, float R) At(int i, int j) => ((i + 0.5f + 0.5f * (j & 1) + (n.Unit(i, j, 21) - 0.5f) * 0.7f) * W, (j + 0.5f + (n.Unit(i, j, 22) - 0.5f) * 0.6f) * D, 0.66f + 0.30f * n.Unit(i, j, 27)); float Level(int i, int j) { var c = At(i, j); return MathF.Round(Fall(c.X, c.Y) / Step) * Step + 0.10f * n.Unit(i, j, 23); }
         Rows(M, jz => {
             float z = jz * Cell - Wing; if (z < 12 || z > 128) return; for (int ix = 0; ix < M; ix++)
             {
-                float x = ix * Cell - Wing, r = -x * side, f = z; if (r < -78 || r > 26) continue; float wr = r + 1.5f * n.At(r / 7, f / 7) + 0.45f * n.At(r / 2.1f, f / 2.1f + 5), wf = f + 1.5f * n.At(r / 7 + 31, f / 7) + 0.45f * n.At(r / 2.1f + 13, f / 2.1f);
+                float x = ix * Cell - Wing, r = -x * side, f = z; if (r < -78 || r > 26) continue; float wr = r + 0.9f * n.At(r / 6, f / 6) + 0.38f * n.At(r / 1.9f, f / 1.9f + 5), wf = f + 0.8f * n.At(r / 6 + 31, f / 6) + 0.38f * n.At(r / 1.9f + 13, f / 1.9f);
                 float edge = Math.Min(Math.Min(wr + 58 - 12 * Ease(60, 30, f), 8 - 10 * Ease(40, 95, f) * 0.6f - wr), Math.Min(wf - 27 - 5 * Ease(-20, -50, r), 109 - 8 * Ease(-10, 10, r) - wf)) + 6.5f * n.At(r / 13 + 3, f / 13) + 2.5f * n.At(r / 5, f / 5 + 9), inside = Ease(-4, 4, edge); if (inside <= 0) continue;
-                float gx = wr / W, gy = wf / D; int ci = (int)MathF.Floor(gx), cj = (int)MathF.Floor(gy), bi = 0, bj = 0; float bd = 1e9f, bx = 0, by = 0; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) { int i = ci + a, j = cj + b; float px = (i + 0.5f + (n.Unit(i, j, 21) - 0.5f) * 0.86f) * W, py = (j + 0.5f + (n.Unit(i, j, 22) - 0.5f) * 0.86f) * D, d = (px - wr) * (px - wr) + (py - wf) * (py - wf); if (d < bd) { bd = d; bi = i; bj = j; bx = px; by = py; } }
-                float L = Level(bi, bj), deep = n.Unit(bi, bj, 24) < 0.16f ? 0.02f : 0.22f + 0.62f * n.Unit(bi, bj, 25), nearest = 9, wall = -1e9f, rim = 0;
-                for (int b = -2; b <= 2; b++) for (int a = -2; a <= 2; a++)
+                int cj = (int)MathF.Floor(wf / D), ci = (int)MathF.Floor(wr / W - 0.25f), bi = 0, bj = 0; float L = -1e9f, own = 0, spare = 1e9f; bool any = false; int si = 0, sj = 0;
+                for (int b = -2; b <= 2; b++) for (int a = -2; a <= 2; a++) { int i = ci + a, j = cj + b; var c = At(i, j); float u = (wr - c.X) / W, v = (wf - c.Y) / D, q = MathF.Sqrt(u * u + v * v) - c.R; if (q < 0) { float l = Level(i, j); if (l > L) { L = l; bi = i; bj = j; own = -q; any = true; } } else if (q < spare) { spare = q; si = i; sj = j; } } if (!any) { bi = si; bj = sj; L = Level(bi, bj); own = 0; }
+                float deep = n.Unit(bi, bj, 24) < 0.14f ? 0.02f : 0.22f + 0.62f * n.Unit(bi, bj, 25), e = own * 0.5f * (W + D), wall = -1e9f, rim = 0.17f * MathF.Exp(-e * e / 0.14f), foot = 9;
+                for (int b = -3; b <= 3; b++) for (int a = -3; a <= 3; a++)
                     {
-                        if (a == 0 && b == 0) continue; int i = bi + a, j = bj + b; float px = (i + 0.5f + (n.Unit(i, j, 21) - 0.5f) * 0.86f) * W, py = (j + 0.5f + (n.Unit(i, j, 22) - 0.5f) * 0.86f) * D, ex = px - bx, ey = py - by, l = MathF.Sqrt(ex * ex + ey * ey), e = ((bx + px) * 0.5f - wr) * ex / l + ((by + py) * 0.5f - wf) * ey / l; if (e > 3) continue; nearest = Math.Min(nearest, e); float Lk = Level(i, j);
-                        if (Lk > L + 0.05f) { float t = Ease(0, 0.55f + 0.35f * (Lk - L), e); wall = Math.Max(wall, Mix(Lk + 0.15f, L - 0.35f, MathF.Pow(t, 0.7f))); } else rim = Math.Max(rim, (Lk < L - 0.05f ? 0.17f : 0.13f) * MathF.Exp(-e * e / 0.16f));
+                        int i = ci + a, j = cj + b; if (i == bi && j == bj) continue; float Lk = Level(i, j); if (Lk < L + 0.05f) continue; var c = At(i, j); float u = (wr - c.X) / W, v = (wf - c.Y) / D, q = MathF.Sqrt(u * u + v * v), away = (q - c.R) * MathF.Sqrt((wr - c.X) * (wr - c.X) + (wf - c.Y) * (wf - c.Y)) / MathF.Max(0.05f, q); if (away is > 4.5f or < 0) continue; foot = Math.Min(foot, away);
+                        float dh = Lk - L, turn = MathF.Atan2(u, v) - (n.Unit(i, j, 28) - 0.5f) * 3.4f, worn = n.Unit(i, j, 29) < 0.62f ? Ease(0.62f, 0.34f, MathF.Abs(turn)) : 0, steep = Clamp01(away / (0.36f + 0.30f * dh)), easy = Clamp01(away / (1.1f + 1.7f * dh)); wall = Math.Max(wall, Mix(Mix(Lk + 0.15f, L - 0.35f, MathF.Pow(steep, 1.8f)), Mix(Lk + 0.04f, L - 0.35f, easy * easy * (3 - 2 * easy)), worn));
                     }
-                float h = L - deep * Ease(0.30f, 1.9f, nearest) - 0.02f + rim + 0.03f * n.At(r / 0.9f, f / 0.9f); if (wall > h) h = wall; int o = jz * M + ix; float was = R.H[o]; R.H[o] = Mix(was, h, inside); if (inside > 0.80f && deep > 0.1f && R.H[o] < L + 0.02f) R.Water[o] = L + 0.055f; if (inside > 0.35f) { int q = Math.Min(jz / 2, CN - 1) * CN + Math.Min(ix / 2, CN - 1); R.Crust[q] = (byte)Math.Max(R.Crust[q], 255 * Ease(0.35f, 0.9f, inside)); }
+                float h = L - deep * Ease(0.25f, 1.8f, Math.Min(e, foot)) - 0.02f + rim + 0.03f * n.At(r / 0.9f, f / 0.9f); if (wall > h) h = wall; int o = jz * M + ix; float was = R.H[o]; R.H[o] = Mix(was, h, inside); if (inside > 0.80f && deep > 0.1f && R.H[o] < L + 0.02f) R.Water[o] = L + 0.055f; if (inside > 0.35f) { int q = Math.Min(jz / 2, CN - 1) * CN + Math.Min(ix / 2, CN - 1); R.Crust[q] = (byte)Math.Max(R.Crust[q], 255 * Ease(0.35f, 0.9f, inside)); }
             }
         });
         // water reaches a little way under each rim, so no gap shows

@@ -63,7 +63,7 @@ internal static class PKit
             "tower_shell" => Shade("concrete", ("base", Lin(0.27f, 0.25f, 0.23f)), ("scale", 0.12f), ("board", 0.5f), ("runs", 1f)), "lattice" => Plain(0.055f, 0.050f, 0.046f, 0.55f, 0.6f), "insul" => Plain(0.05f, 0.022f, 0.012f, 0.2f),
             "rock" => Shade("concrete", ("base", Lin(0.055f, 0.050f, 0.046f)), ("board", 90f), ("runs", 0.3f), ("wet", 0.9f), ("scale", 0.8f)), "rust" => Shade("metal_big", ("paint", Lin(0.09f, 0.05f, 0.032f)), ("rusty", 1f), ("scale", 0.55f), ("rough", 0.6f), ("metal", 0.5f)),
             "coral" => Shade("coral"), "fish" => Plain(0.05f, 0.07f, 0.08f, 0.3f, 0.4f), "hullrust" => Shade("metal_big", ("paint", Lin(0.055f, 0.075f, 0.085f)), ("low_paint", Lin(0.14f, 0.035f, 0.02f)), ("waterline", 2.3f), ("rusty", 0.72f), ("scale", 0.32f), ("panel", 2.4f), ("rough", 0.6f)), "shippaint" => Shade("metal_big", ("paint", Lin(0.42f, 0.38f, 0.32f)), ("rusty", 0.55f), ("scale", 0.45f), ("rough", 0.6f), ("metal", 0f)),
-            "black" => Plain(0.002f, 0.002f, 0.002f, 0.3f), "body" or "cloth" or "skin" or "hair" => new StandardMaterial3D(),
+            "black" => Plain(0.002f, 0.002f, 0.002f, 0.3f), "body" or "cloth" or "skin" or "hair" or "person" => new StandardMaterial3D(),
             "ceramic" or "leather" => Mats.Get(name), _ => Mats.Get(name)
         };
         return Cache[name] = m;

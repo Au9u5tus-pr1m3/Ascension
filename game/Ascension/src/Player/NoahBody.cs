@@ -56,6 +56,8 @@ public partial class NoahBody : Node3D
     public float Eyes { get => _eyes; set => _eyes = Mathf.Clamp(value, 0, 1); }
     /// <summary>Where his eyes are, in the world, looking along -Z: the way his head lies on its own, before he turns it to look at something.</summary>
     public Transform3D Head { get; private set; } = Transform3D.Identity;
+    /// <summary>True while a camera is so close that he would only be in its way.</summary>
+    public bool Unseen;
     /// <summary>True: head and all, for a camera outside him. False: seen from his own eyes.</summary>
     public bool Whole { get => _whole; set => _whole = value; }
 
@@ -83,11 +85,15 @@ public partial class NoahBody : Node3D
     {
         _stage = new Node3D { Name = "Lights", TopLevel = true }; AddChild(_stage); _key = new SpotLight3D { Position = new Vector3(-1.25f, 1.75f, -1.75f), SpotRange = 5.5f, SpotAngle = 34, SpotAngleAttenuation = 0.6f, SpotAttenuation = 0.7f, LightColor = new Color("#ffe1c8"), LightSize = 0.22f, LightSpecular = 0.8f, ShadowEnabled = true, ShadowCasterMask = Seen, ShadowBias = 0.03f, ShadowNormalBias = 0.7f, LightVolumetricFogEnergy = 0, LightCullMask = Him }; _stage.AddChild(_key); _key.Basis = Basis.LookingAt(new Vector3(0, 0.12f, 0) - _key.Position);
         OmniLight3D Add(Vector3 at, string c, float range, float spec) { var o = new OmniLight3D { Position = at, LightColor = new Color(c), OmniRange = range, OmniAttenuation = 0.9f, LightSpecular = spec, LightVolumetricFogEnergy = 0, LightCullMask = Him, ShadowEnabled = false }; _stage.AddChild(o); return o; }
-        _rim = Add(new Vector3(1.15f, 1.35f, 1.55f), "#c8cffc", 4.2f, 1f); _soft = Add(new Vector3(0.9f, 0.2f, -1.7f), "#f2cdb2", 3.6f, 0.2f); for (int s = 0; s < 2; s++) _amber[s] = Add(Vector3.Zero, "#ff8a26", 0.34f, 0.3f);
+        _rim = Add(new Vector3(1.15f, 1.35f, 1.55f), "#efe2e4", 4.2f, 1f); _soft = Add(new Vector3(0.9f, 0.2f, -1.7f), "#f2cdb2", 3.6f, 0.2f); for (int s = 0; s < 2; s++) _amber[s] = Add(Vector3.Zero, "#ff8a26", 0.34f, 0.3f);
     }
+    /// <summary>How much of his own light he keeps on the ground, where the sun and the sky light him: only enough for the strands to show in a storm.</summary>
+    public static float Ashore = 1; int _where = -1;
     void Lit(NoahRig r, Transform3D fig)
     {
-        var up = fig.Basis; float yaw = up.GetEuler().Y; _stage.GlobalTransform = new Transform3D(new Basis(Vector3.Up, yaw), fig * r.Hips); float k = Fill; _key.LightEnergy = 1.5f * k; _rim.LightEnergy = 0.75f * k; _soft.LightEnergy = 0.28f * k;
+        var up = fig.Basis; float yaw = up.GetEuler().Y; _stage.GlobalTransform = new Transform3D(new Basis(Vector3.Up, yaw), fig * r.Hips); var land = LandWorld.I; int where = Stance == "pod" ? 0 : land == null ? 1 : 2;
+        if (where != _where) { _where = where; foreach (var m in Skins) { m.SetShaderParameter("cap", where == 0 ? 9f : where == 1 ? 0.90f : 0.80f); m.SetShaderParameter("sky", where == 2 ? 0.75f : 1f); } }
+        float k = Fill * (where == 0 ? 1 : where == 1 ? 0.8f : Ashore * (0.10f + 0.12f * Mathf.Max(land!.Look.Storm, land.Look.Dark))); _key.LightEnergy = 1.5f * k; _rim.LightEnergy = 0.5f * k; _soft.LightEnergy = 0.28f * k;
         for (int s = 0; s < 2; s++) { var t = HeadFree(r); _amber[s].GlobalPosition = fig * (r.P[r.Head] + t * (new Vector3(s == 0 ? -0.088f : 0.088f, 1.655f, -0.045f) - r.RestP[r.Head])); _amber[s].LightEnergy = 0.10f * (1 + _strain); }
     }
     static T? Find<T>(Node n) where T : Node { if (n is T t) return t; foreach (var c in n.GetChildren()) if (Find<T>(c) is { } r) return r; return null; }
@@ -131,14 +137,14 @@ public partial class NoahBody : Node3D
         float t = _t, e = Ease(t); var fr = fig.Basis.GetRotationQuaternion(); var inv = fig.AffineInverse(); var hip = fig * r.Hips; var rot = (fr * r.G[r.Root]).Normalized(); var ank = new Vector3[2]; var foot = new Quaternion[2]; for (int s = 0; s < 2; s++) { ank[s] = fig * r.P[r.Foot[s]]; foot[s] = (fr * r.G[r.Foot[s]]).Normalized(); }
         bool lie = _stance == "lie" || _fromStance == "lie", up = !lie && hip.Y > _fHip.Y + 0.18f, down = !lie && hip.Y < _fHip.Y - 0.18f; static float Cut(float x, float a, float b) => Ease(Mathf.Clamp((x - a) / (b - a), 0, 1)); float ky = up ? Cut(t, 0.20f, 0.94f) : down ? Cut(t, 0.06f, 0.92f) : e, kx = up ? Cut(t, 0, 0.82f) : down ? Cut(t, 0, 0.88f) : e;
         for (int i = 0; i < r.Count; i++) if (i != r.Root) r.Q[i] = NoahRig.Mix(_fq[i], r.Q[i], e);
-        var p = new Vector3(Mathf.Lerp(_fHip.X, hip.X, kx), Mathf.Lerp(_fHip.Y, hip.Y, ky) + (lie ? Mathf.Sin(t * Mathf.Pi) * 0.035f : 0), Mathf.Lerp(_fHip.Z, hip.Z, kx)); r.Hips = inv * p; r.Q[r.Root] = (fr.Inverse() * _fRot.Slerp(rot, e)).Normalized(); r.Solve();
-        if (up || down) { float bow = Mathf.Sin(Mathf.Clamp(up ? t * 1.12f : t, 0, 1) * Mathf.Pi); void Lean(int b, float a) { r.Nudge(b, new Quaternion((r.G[r.Root] * r.RestG[r.Root].Inverse()) * Vector3.Right, a * bow)); r.Solve(); } Lean(r.Root, -0.27f); Lean(r.Spine1, -0.09f); Lean(r.Spine2, -0.08f); Lean(r.Spine3, -0.06f); Lean(r.Neck1, 0.14f); Lean(r.Neck2, 0.14f); }
+        var p = new Vector3(Mathf.Lerp(_fHip.X, hip.X, kx), Mathf.Lerp(_fHip.Y, hip.Y, ky) + (lie ? Mathf.Sin(t * Mathf.Pi) * 0.035f : 0), Mathf.Lerp(_fHip.Z, hip.Z, kx)); r.Hips = inv * p; r.Q[r.Root] = (fr.Inverse() * _fRot.Normalized().Slerp(rot.Normalized(), e)).Normalized(); r.Solve();
+        if (up || down) { float bow = Mathf.Sin(Mathf.Clamp(up ? t * 1.12f : t, 0, 1) * Mathf.Pi); void Lean(int b, float a) { r.Nudge(b, NoahRig.About((r.G[r.Root] * r.RestG[r.Root].Inverse()).Normalized() * Vector3.Right, a * bow)); r.Solve(); } Lean(r.Root, -0.27f); Lean(r.Spine1, -0.09f); Lean(r.Spine2, -0.08f); Lean(r.Spine3, -0.06f); Lean(r.Neck1, 0.14f); Lean(r.Neck2, 0.14f); }
         for (int s = 0; s < 2; s++)
         {
             float far = _fAnk[s].DistanceTo(ank[s]), k = far < 0.035f ? e : lie ? s == 1 ? Cut(t, 0.06f, 0.80f) : Cut(t, 0.18f, 0.94f) : s == 0 ? Cut(t, 0.02f, 0.52f) : Cut(t, 0.36f, 0.88f); var a = _fAnk[s].Lerp(ank[s], k); if (far >= 0.035f && !lie) a.Y += Mathf.Sin(k * Mathf.Pi) * Mathf.Min(0.10f, 0.03f + far * 0.12f);
             if (lie && far >= 0.035f)      // over the edge of the bed, not through it: up first and then across, or across first and then down
             { float w0 = s == 1 ? 0.06f : 0.18f, w1 = s == 1 ? 0.80f : 0.94f, w = w1 - w0; bool rise = ank[s].Y > _fAnk[s].Y; float kh = rise ? Cut(t, w0 + 0.26f * w, w1) : Cut(t, w0, w0 + 0.70f * w), kv = rise ? Cut(t, w0, w0 + 0.52f * w) : Cut(t, w0 + 0.46f * w, w1); a = new Vector3(Mathf.Lerp(_fAnk[s].X, ank[s].X, kh), Mathf.Lerp(_fAnk[s].Y, ank[s].Y, kv) + Mathf.Sin(kv * Mathf.Pi) * 0.10f, Mathf.Lerp(_fAnk[s].Z, ank[s].Z, kh)); k = kh; }
-            r.Leg(s, inv * a, (fr.Inverse() * _fFoot[s].Slerp(foot[s], k)).Normalized(), r.G[r.Shin1[s]] * Vector3.Right);
+            r.Leg(s, inv * a, (fr.Inverse() * _fFoot[s].Normalized().Slerp(foot[s].Normalized(), k)).Normalized(), r.G[r.Shin1[s]] * Vector3.Right);
         }
         r.Solve();
     }
@@ -174,7 +180,7 @@ public partial class NoahBody : Node3D
 
     void Show(bool player, bool arms)
     {
-        bool own = !_whole; Visible = Real; _stage.Visible = Real && IsVisibleInTree(); if (!Real) return; bool only = arms; if (_bodyM != null) _bodyM.Visible = !only; if (_headM != null) { _headM.Visible = !only; _headM.Layers = own ? BowMirror.Seen : Seen | BowMirror.Seen; } foreach (var e in _eyeM) if (e != null) { e.Visible = !only; e.Layers = own ? BowMirror.Seen : Seen | BowMirror.Seen; }
+        bool own = !_whole; Visible = Real && !Unseen; _stage.Visible = Visible && IsVisibleInTree(); if (!Visible) return; bool only = arms; if (_bodyM != null) _bodyM.Visible = !only; if (_headM != null) { _headM.Visible = !only; _headM.Layers = own ? BowMirror.Seen : Seen | BowMirror.Seen; } foreach (var e in _eyeM) if (e != null) { e.Visible = !only; e.Layers = own ? BowMirror.Seen : Seen | BowMirror.Seen; }
         for (int s = 0; s < 2; s++) if (_armM[s] is { } a) a.Visible = !only || _h[s].Reach > 0.01f || _h[s].Thing != null;
     }
 }

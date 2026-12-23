@@ -7,10 +7,13 @@ public sealed class LandWay
 {
     public const int G = 256; const float C = 4; readonly float[] _cost = new float[G * G], _y = new float[G * G]; readonly Relief _r; readonly float _dry;
     /// <summary>sea is the level that must stay below his knees; steepest is the slope he can climb.</summary>
-    public LandWay(Relief r, float sea, float steepest = 1.05f)
+    public LandWay(Relief r, float sea, float steepest = 1.05f, IEnumerable<Stand>? stands = null)
     {
         _r = r; _dry = sea; var way = new bool[G * G]; foreach (var t in r.Paths) for (int i = 0; i < t.Count; i++) { int k = At(t.X[i], t.Z[i]); if (k >= 0) way[k] = true; }
         Rows(G, j => { for (int i = 0; i < G; i++) { float x = i * C - Wing + C / 2, z = j * C - Wing + C / 2, y = r.Near(x, z), s = 0; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) { var (gx, gz) = r.Grade(x + a * 1.4f, z + b * 1.4f, 0.8f); s = Math.Max(s, MathF.Sqrt(gx * gx + gz * gz)); } int k = j * G + i; _y[k] = y; float c = 1 + 2.2f * s * s; if (s > steepest && !way[k]) c = 60; if (r.Sea > -900) { float d = sea - y; if (d > 0.35f) c += 25 * d; } if (r.Pool(x, z) is { } w && w - y > 0.4f) c += 4; if (way[k]) c *= 0.7f; _cost[k] = c; } });
+        // the lander itself: round it, never through it
+        for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { float x = i * C + C / 2, z = j * C + C / 2; if (Math.Abs(x) < 5 && z > -7 && z < 5) { int k = At(x, z); if (k >= 0) _cost[k] += 14; } }
+        if (stands != null) foreach (var s in stands) { float wide = s.What switch { "big" => 1.3f, "wall" => 4.5f, "columns" => 2.2f, "sail" => 0.22f, "mid" => 1.0f, _ => 0 } * s.Size; if (wide < 0.7f) continue; int n = (int)MathF.Ceiling(wide / C); for (int b = -n; b <= n; b++) for (int a = -n; a <= n; a++) { int k = At(s.X + a * C, s.Z + b * C); if (k < 0) continue; float x = k % G * C - Wing + C / 2, z = k / G * C - Wing + C / 2, d = MathF.Sqrt((x - s.X) * (x - s.X) + (z - s.Z) * (z - s.Z)); if (d < wide + 1.4f) _cost[k] += (way[k] ? 2 : 9) * Math.Clamp((wide + 1.4f - d) / 2, 0.2f, 1.5f); } }
     }
     static int At(float x, float z) { int i = (int)((x + Wing) / C), j = (int)((z + Wing) / C); return i < 0 || j < 0 || i >= G || j >= G ? -1 : j * G + i; }
     /// <summary>Corners of a way from one place to another, the last one exactly there. Empty when there is none.</summary>

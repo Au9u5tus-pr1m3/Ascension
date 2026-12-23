@@ -39,7 +39,7 @@ public partial class LandDressing : Node3D
         {
             if (++n_ % 6 == 0) await beat(); var k = Kinds[s.What]; int take = s.Take % k.Takes; var b = Basis.FromEuler(new Vector3(s.TiltX, 0, s.TiltZ)) * new Basis(Vector3.Up, s.Yaw); var t = new Transform3D(b.Scaled(new Vector3(1, 1, 1) * s.Size), new Vector3(s.X, s.Y, s.Z)); t.Basis = b * Basis.FromScale(Vector3.One * s.Size);
             if (k.Far == 0) One(k, take, t, s); else { float Square = Thrift[s.What].Square; var key = (s.What, take, (int)MathF.Floor(s.X / Square), (int)MathF.Floor(s.Z / Square)); if (!gather.TryGetValue(key, out var l)) gather[key] = l = new(); l.Add(t); }
-            if (s.What == "mid" && s.Size > 0.34f) Solid(k, take, t);
+            if (s.What == "mid" && s.Size > 0.34f) Solid(k, take, t); else if (s.What == "sail_small" && s.Size > 1.1f) Stem(t.Origin, 0.10f * s.Size, 0.7f * s.Size); else if (s.What == "frond" && s.Size > 1.5f) Stem(t.Origin, 0.08f * s.Size, 0.5f * s.Size);
         }
         foreach (var ((what, take, i, j), l) in gather)
         {
@@ -59,8 +59,9 @@ public partial class LandDressing : Node3D
     }
     void One((string File, string Name, int Takes, string Skin, float Far, bool Shadow) k, int take, Transform3D t, Stand s)
     {
-        if (LandKit.Get(k.File, k.Name + (take + 1)) is not { } mesh) return; var one = new MeshInstance3D { Mesh = mesh, Transform = t, MaterialOverride = Skin(k.Skin), CastShadow = GeometryInstance3D.ShadowCastingSetting.On, LodBias = Thrift[s.What].Lod }; AddChild(one); _casts.Add((one, t.Origin, Thrift[s.What].Cast + s.Size * 3)); if (s.What == "big") Solid(k, take, t); else if (s.What is "columns" or "wall") Rough(k.File, k.Name + (take + 1), t); else if (s.What == "sail") _solid.AddChild(new CollisionShape3D { Shape = new CylinderShape3D { Radius = 0.05f * s.Size, Height = 0.5f * s.Size }, Position = t.Origin + new Vector3(0, 0.25f * s.Size, 0) });
+        if (LandKit.Get(k.File, k.Name + (take + 1)) is not { } mesh) return; var one = new MeshInstance3D { Mesh = mesh, Transform = t, MaterialOverride = Skin(k.Skin), CastShadow = GeometryInstance3D.ShadowCastingSetting.On, LodBias = Thrift[s.What].Lod }; AddChild(one); _casts.Add((one, t.Origin, Thrift[s.What].Cast + s.Size * 3)); if (s.What == "big") Solid(k, take, t); else if (s.What is "columns" or "wall") Rough(k.File, k.Name + (take + 1), t); else if (s.What == "sail") _solid.AddChild(new CollisionShape3D { Shape = new CylinderShape3D { Radius = 0.085f * s.Size, Height = 0.5f * s.Size }, Position = t.Origin + new Vector3(0, 0.25f * s.Size, 0) });
     }
+    readonly Dictionary<int, Shape3D> _stems = new(); void Stem(Vector3 at, float r, float high) { int k = Mathf.RoundToInt(r * 20); if (!_stems.TryGetValue(k, out var s)) _stems[k] = s = new CylinderShape3D { Radius = k / 20f, Height = 1.6f }; _solid.AddChild(new CollisionShape3D { Shape = s, Position = at + new Vector3(0, 0.6f, 0) }); }
     readonly Dictionary<string, Shape3D> _shapes = new(); static readonly Dictionary<string, Vector3[]> _hull = new();
     /// <summary>The outer points of every kind of rock, worked out once on other threads.</summary>
     static async Task Shapes(LandDress dress)

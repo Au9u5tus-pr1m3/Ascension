@@ -24,7 +24,7 @@ import time, glob, collections
 from scipy import ndimage as nd, sparse as sp
 from scipy.sparse.csgraph import dijkstra, connected_components
 from scipy.spatial import cKDTree
-WAYS = os.path.join(PROPS, 'crawler_ways.json'); QUIET = {'glass_bridge', 'crown', 'cabin', 'approach', 'chair', 'door', 'grove_life', 'waking_pod'}
+WAYS = os.path.join(PROPS, 'crawler_ways.json'); QUIET = {'glass_bridge', 'crown', 'cabin', 'approach', 'chair', 'door', 'grove_life', 'waking_pod', 'stacks', 'lab_windows_craft', 'lab_windows_table', 'well_aft', 'well_fore'}
 RC, H, CELL = .45, .04, .075; MARGIN = .010                # ball, grid, spacing of the net; air left round every part
 STEP = .14; HEAD = 8                                       # body travel per half stride on the flat; headings at a standing place
 rng = np.random.default_rng(7)
@@ -63,7 +63,7 @@ class Stop:
         import copy; q = copy.copy(s); q.solid = np.concatenate([s.solid, f32(solid)]); q.glass = s.glass if other is None else np.concatenate([s.glass, f32(other)]); q.build(); return q
     def noah(s, p):
         """How far a point is from the room Noah's body needs on his way through."""
-        a, b = s.path[:-1], s.path[1:]; q = p[..., None, [0, 2]] - a; d = b - a; dd = (d * d).sum(-1); t = np.clip((q * d).sum(-1) / np.maximum(dd, 1e-9), 0, 1); r = np.linalg.norm(q - t[..., None] * d, axis=-1); r = np.where(dd > 1, 9, r); h = s.ys[:-1] * (1 - t) + s.ys[1:] * t; y = p[..., 1, None] - h; return np.hypot(np.maximum(r - .27, 0), np.maximum(np.maximum(y - 1.92, -y), 0)).min(-1)
+        a, b = s.path[:-1], s.path[1:]; q = p[..., None, [0, 2]] - a; d = b - a; dd = (d * d).sum(-1); t = np.clip((q * d).sum(-1) / np.maximum(dd, 1e-9), 0, 1); r = np.linalg.norm(q - t[..., None] * d, axis=-1); r = np.where(dd > 1, 9, r) if s.id == 'node' else r; h = s.ys[:-1] * (1 - t) + s.ys[1:] * t; y = p[..., 1, None] - h; return np.hypot(np.maximum(r - .27, 0), np.maximum(np.maximum(y - 1.92, -y), 0)).min(-1)
 
 # ------------------------------------------------------------------ the skin and the net on it
 def skin(S):
@@ -462,20 +462,19 @@ def mark_of(j):
     """What a stop was when it was measured: its model and its markers."""
     import hashlib; J = json.load(open(j)); return hashlib.md5(open(j[:-5] + '.glb', 'rb').read()).hexdigest() + hashlib.md5(json.dumps(J.get('markers')).encode()).hexdigest()[:8]
 if __name__ == '__main__':
-    v = sys.argv[1:]; most = float(v[v.index('--minutes') + 1]) if '--minutes' in v else 1e9; ids = [a for i, a in enumerate(v) if not a.startswith('-') and (i == 0 or v[i - 1] != '--minutes')]; out = next((a[6:] for a in v if a.startswith('--out=')), WAYS); new = '--changed' in v; R = json.load(open(out)) if (ids or new) and os.path.exists(out) else {}; t0 = time.time(); long = 0; left = []
+    v = sys.argv[1:]; most = float(v[v.index('--minutes') + 1]) if '--minutes' in v else 1e9; ids = [a for i, a in enumerate(v) if not a.startswith('-') and (i == 0 or v[i - 1] != '--minutes')]; out = next((a[6:] for a in v if a.startswith('--out=')), WAYS); new = '--changed' in v; R = json.load(open(out)) if (ids or new) and os.path.exists(out) else {}; t0 = time.time(); left = []
     if 'v' not in R: R = {'v': 2, 'stops': {}}
     here = [j for j in sorted(glob.glob(os.path.join(ARK, '*.json'))) if os.path.exists(j[:-5] + '.glb') and 'markers' in json.load(open(j))]
     for id in [k for k in R['stops'] if k not in {os.path.basename(j)[:-5] for j in here}]: R['stops'].pop(id)
     for j in here:
         id = os.path.basename(j)[:-5]
         if (ids and id not in ids) or (not ids and id in QUIET) or (new and R['stops'].get(id, {}).get('m') == mark_of(j)): continue
-        t1 = time.time()
-        if t1 - t0 + long * .8 > most * 60: left.append(id); continue
+        t1 = time.time(); need = R['stops'].get(id, {}).get('sec', 60) * 1.35 + 4
+        if t1 - t0 + need > most * 60 and t1 - t0 > 3: left.append(id); continue
         try: W = build(Stop(id), ports=0 if id in ('node', 'hull_bridge', 'stack_walk', 'gallery') else 2 if json.load(open(j))['length'] < 18 else 3)
         except Exception as e: import traceback; print(id, 'FAILED', repr(e)[:200], traceback.format_exc()[-400:]); continue
         if W is None or not (W['nodes'] or W['docks']): print(f'{id:15s} no robots here'); R['stops'][id] = dict(m=mark_of(j)); continue
         fresh = [h['at'] for h in W['ports'] + W['shut'] if not h['had']]
         if fresh and '--dry' not in v: print(f'{"":15s} drilled {len(fresh)} holes, {bore(j[:-5] + ".glb", fresh)} triangles cut')
-        R['stops'][id] = dict(m=mark_of(j), **pack(W)); long = max(long, time.time() - t1); tmp = out + '.new'; json.dump(R, open(tmp, 'w'), separators=(',', ':')); os.replace(tmp, out)      # after every stop, so that nothing is lost when time runs out
-    if os.path.exists(out + '.new'): os.remove(out + '.new')
-    json.dump(R, open(out, 'w'), separators=(',', ':')); print('NOT YET MEASURED, run it again: ' + ' '.join(left) if left else 'ALL MEASURED', f'({os.path.getsize(out) / 1e6:.1f} MB in {out})')
+        R['stops'][id] = dict(m=mark_of(j), sec=round(time.time() - t1), **pack(W)); tmp = out + '.new'; json.dump(R, open(tmp, 'w'), separators=(',', ':')); os.replace(tmp, out)      # after every stop, so that nothing is lost when time runs out
+    tmp = out + '.new'; json.dump(R, open(tmp, 'w'), separators=(',', ':')); os.replace(tmp, out); print('NOT YET MEASURED, run it again: ' + ' '.join(left) if left else 'ALL MEASURED', f'({os.path.getsize(out) / 1e6:.1f} MB in {out})')

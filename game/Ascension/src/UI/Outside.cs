@@ -21,11 +21,11 @@ public partial class Outside : Node3D
     public override void _Input(InputEvent e) { if (!On) return; if (e is InputEventMouseMotion m) { _yaw -= m.Relative.X * 0.0022f; _pitch = Mathf.Clamp(_pitch + m.Relative.Y * 0.0018f, -1.1f, 1.2f); _idle = 0; } if (e is InputEventMouseButton { Pressed: true } b) { if (b.ButtonIndex == MouseButton.WheelUp) _want *= 0.88f; if (b.ButtonIndex == MouseButton.WheelDown) _want *= 1.13f; _want = Mathf.Clamp(_want, 120, 900); } }
     void Place(float d)
     {
-        _idle += d; if (_idle > 2) _yaw += d * 0.022f * Mathf.Min(1, (_idle - 2) / 3); var s = Input.GetVector("look_left", "look_right", "look_up", "look_down"); _yaw -= s.X * d * 1.4f; _pitch = Mathf.Clamp(_pitch + s.Y * d, -1.1f, 1.2f); _want = Mathf.Clamp(_want * (1 + Input.GetAxis("fwd", "back") * d * 0.8f), 120, 900); _dist = Mathf.Lerp(_dist, _want, 1 - Mathf.Exp(-d * 4));
+        _idle += d; if (_idle > 2) _yaw += d * 0.022f * Mathf.Min(1, (_idle - 2) / 3); var s = Input.GetVector("look_left", "look_right", "look_up", "look_down"); _yaw -= s.X * d * 1.4f; _pitch = Mathf.Clamp(_pitch + s.Y * d, -1.1f, 1.2f); _want = Mathf.Clamp(_want * (1 + Input.GetAxis(Nm.Of("fwd"), Nm.Of("back")) * d * 0.8f), 120, 900); _dist = Mathf.Lerp(_dist, _want, 1 - Mathf.Exp(-d * 4));
         var c = new Vector3(0, 0, 98); var dir = new Vector3(Mathf.Sin(_yaw) * Mathf.Cos(_pitch), Mathf.Sin(_pitch), Mathf.Cos(_yaw) * Mathf.Cos(_pitch)); _cam.GlobalPosition = c + dir * _dist; _cam.LookAt(c, Vector3.Up);
     }
     public override void _Process(double delta)
     {
-        if (On) Place((float)delta); if (Input.IsActionJustPressed("outside") && !GetTree().Paused && !Choose.IsOpen && ShipMap.I is not { Shown: true }) { if (On) Toggle(false); else if (Can && Noah.I is { } n && (n.HasControl || Helm.I is { Settled: true })) Toggle(true); } else if (On && Input.IsActionJustPressed("cancel")) Toggle(false);
+        if (On) Place((float)delta); if (Input.IsActionJustPressed(Nm.Of("outside")) && !GetTree().Paused && !Choose.IsOpen && ShipMap.I is not { Shown: true }) { if (On) Toggle(false); else if (Can && Noah.I is { } n && (n.HasControl || Helm.I is { Settled: true })) Toggle(true); } else if (On && Input.IsActionJustPressed(Nm.Of("cancel"))) Toggle(false);
     }
 }

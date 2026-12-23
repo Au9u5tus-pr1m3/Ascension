@@ -22,7 +22,7 @@ public partial class Carrier : Node3D
     public Vector3 Spot => _at; public Vector3 Facing => _fwd;
     public void Go(Track t) { if (t.Count < 2) return; _track = t; _s = 0; _v = 0; t.Smooth(0, 0.1f, out _at, out _up, out _fwd); _fwd = _fwd.Normalized(); }
     /// <summary>Lift the tray to be read, hold it, set it down.</summary>
-    public void Handle() { _handle = HandleTime; if (Detail == 0 && Hearing.Of(Room) > 0.5f) Sfx.I?.At("tray_slide", this, -25, 1, 5); }
+    public void Handle() { _handle = HandleTime; if (Detail == 0 && Hearing.Of(Room) > 0.5f) Sfx.I?.At("tray_slide", this, -33, 1, 5); }
 
     public void Tick(float dt)
     {
@@ -33,7 +33,7 @@ public partial class Carrier : Node3D
             float left = _track.Length - _s, want = Hold ? 0 : Mathf.Min(Pace, Mathf.Sqrt(2 * 0.7f * Mathf.Max(0, left)) + 0.01f); _v = Mathf.MoveToward(_v, want, dt * (Hold ? 2.2f : 0.8f)); _s += _v * dt; _track.Smooth(_s, 0.1f, out _at, out _up, out var d); if (d.LengthSquared() > 1e-5f) _fwd = d.Normalized();
             if (left < 0.01f) { _track = null; _v = 0; }
         }
-        if (_handle > 0) { _handle -= dt; if (_handle <= 0 && Detail == 0 && Hearing.Of(Room) > 0.5f) Sfx.I?.At("tray_slide", this, -27, 1.1f, 5); }
+        if (_handle > 0) { _handle -= dt; if (_handle <= 0 && Detail == 0 && Hearing.Of(Room) > 0.5f) Sfx.I?.At("tray_slide", this, -34, 1.1f, 5); }
         if (Detail >= 2) return;
         var x = _fwd.Cross(_up).Normalized(); GlobalTransform = new Transform3D(new Basis(x, _up, x.Cross(_up)), _at); _roll += _v * dt / 0.026f; foreach (var w in _wheels) w.Basis = new Basis(Vector3.Right, -_roll);
         _pitch = Mathf.Lerp(_pitch, Mathf.Clamp((_v - before) / Mathf.Max(dt, 1e-3f) * 0.03f, -0.05f, 0.05f), 1 - Mathf.Exp(-dt * 8)); _body!.Transform = new Transform3D(new Basis(Vector3.Right, _pitch), _bodyHome + new Vector3(0, Mathf.Sin(_t * 31) * 0.0005f * _v / 0.6f, 0));

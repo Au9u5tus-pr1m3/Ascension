@@ -12,8 +12,8 @@ namespace Ascension;
 public partial class Stacks : Node3D
 {
     public static Stacks? I { get; private set; }
-    /// <summary>Drawing layer of everything in the hollows. The Sun leaves it out: no daylight gets in here.</summary>
-    public const uint Deep = 1u << 16;
+    /// <summary>Drawing layer of everything in the hollows. The Sun leaves it out: no daylight gets in here. (16 to 18 belong to the cabin and the lab.)</summary>
+    public const uint Deep = 1u << 14;
     const float Near = 25f;
 
     // stops that look into the hollows: which sets they see, and what stands across from them. Draw those stops too, whenever this one is drawn

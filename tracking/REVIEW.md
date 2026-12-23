@@ -5,27 +5,27 @@ Praj's verdicts on Claude's build, in his own words, with what each one means fo
 ## 23 Dec 2026, 10:25: first play of the first expedition
 He played about 47 minutes, from the title to the survey. He did none of the six jobs. The log shows no errors. **Verdict: take another pass.** The plan for it is `docs/build/PASS2.md`.
 
-| His words | What it means | Where |
+| His words | What it means | What became of it in the second build |
 |---|---|---|
-| "The models and animation in the prologues is not that great, The angle of the earth should be similar to my astra prologues and not too much movement / just refine the models and animation for now, we will have to redo the projogue anyways" | Earth at Astra's angle, calm cameras, better people and movement. No rebuild yet | PASS2 F |
-| "lets not mention Mira, we will only talk about Lumen" | Mira is out of every line, headline and prop. Lumen only | PASS2 G |
-| "the hand rotates the wrong way in side the bot" (the pod) | The wrist turned palm-up the wrong way round | PASS2 A |
-| "crawlers going through walls , they can walk on walls as well / and it was also too noisy from the crawlers" | No clipping, more of them on walls and ceilings, much quieter | PASS2 E |
-| "hand stretches and gets attached in a bad way" | Arms of a fixed length on a real body | PASS2 A |
-| "if it needs time to render I suggest doors instead of black void" | Sliding doors at every opening | PASS2 C |
-| "some of the ship area looks cut off to space, not fully build" | No holes, no machinery sliced at a module's edge | PASS2 C |
-| "we will have to 3d model our character to show him when we sit down etc, even a 3rd person option, I will send you pictures" | Noah's whole body, seen when sitting, lying and walking, with a third-person view | PASS2 A |
-| "lift animations need to be fixed, hand animations need to be fixed" | | PASS2 A, E |
-| "no mini map?" "i coudnt finmd the lab without mini map" | A small map on screen all the time, with the way marked | PASS2 G |
-| "when we pointed the ship to move towards the gate, it reversed from neptune, without the thrusters in the front and then immediately accelarated" | Turn on jets you can see, then build up speed forwards. Never backwards | PASS2 G |
-| "some windows show the broken inide of the ship, you can either add more pathways and viewing room through the parts of the ship we havent used yet" | The hollows between the hulls become a real place, with new paths and viewing rooms | PASS2 D |
-| "nohas room should be a lot better, bigger windows, like a penhouse / better layout" (picture sent) | | PASS2 B |
-| "for the first one, we have to get noah to sleep so that it speeds up time and wake him up right before deceleration" | Three jobs, then bed, then woken just before braking | PASS2 G |
-| "also esc is only for menu, not for getting out of chair, e is for all that" | E sits, stands, starts and leaves everything. Esc only opens the menu | PASS2 G |
-| "we get out from chair immediately, it dosent take us back" / "if the chair is front when we renter by just pressing e and it will come to us" | The chair always carries him back before he stands, and comes when called | PASS2 G |
-| "the sequence of going through the gate didn't feel right and us recahing ANOTHER SOLAR SYSTEM was not moot, it should be like star wars like" | One unbroken jump: stars stretch, a tunnel, snap out, and the new system is plainly there | PASS2 G |
-| "surveying the world, show us in the lap initially" / "they dont show our survey landers goin to the survey spots" / "they survey we need to give the player other thing to do" / "there is wird wind sound looking, its annoysing when surveying" / "look like surveying needs to improved to make it fun and strategic" | Survey starts in the lab at a big table, landers are seen going down, there is always something to do, the looping wind is gone, and choices matter | PASS2 H |
-| "how expensive will it be for us to go down there, like no mans sky?" | One landing site on foot is about one more night of building. Whole planets are dozens, and heavy to run | PASS2 I |
+| "The models and animation in the prologues is not that great, The angle of the earth should be similar to my astra prologues and not too much movement / just refine the models and animation for now, we will have to redo the projogue anyways" | Earth at Astra's angle, calm cameras, better people and movement | Earth measured off Astra's version (position, size, tilt, light) and used for the living and the dead Earth. Every camera on a slow rail. People rebuilt with real motion capture. He will redo it later |
+| "lets not mention Mira, we will only talk about Lumen" | Mira is out of every line, headline and prop | Done everywhere in the game. One sealed Lumen cylinder on the shelf in his room |
+| "the hand rotates the wrong way in side the bot" (the pod) | The wrist turned palm-up the wrong way round | Turns through thumb-up now, fingers close one after another. The camera no longer drifts |
+| "crawlers going through walls , they can walk on walls as well / and it was also too noisy from the crawlers" | No clipping, more of them on walls and ceilings, much quieter | Feet measured against the walls themselves; they come and go by small round ports; most walk on walls and ceilings; heard only close by |
+| "hand stretches and gets attached in a bad way" | Arms of a fixed length on a real body | The old hand is gone. One body with fixed arms, coming into the picture from his side |
+| "if it needs time to render I suggest doors instead of black void" | Sliding doors at every opening | Done: zigzag seam, open as he comes, the way to the goal lit |
+| "some of the ship area looks cut off to space, not fully build" | No holes, no machinery sliced at a module's edge | A leak test stands every metre along every path and looks for holes; what it found is closed |
+| "we will have to 3d model our character to show him when we sit down etc, even a 3rd person option, I will send you pictures" | Noah's whole body, with a third-person view | Built from his three pictures. Seen in the chair, in bed, in the lift. **C** looks over his shoulder |
+| "lift animations need to be fixed, hand animations need to be fixed" | | New lift: rail, drum, iris overhead, gate; eyes steady to a tenth of a millimetre. Hands as above |
+| "no mini map?" "i coudnt finmd the lab without mini map" | A small map on screen all the time, with the way marked | Done. **Tab** opens the whole ship |
+| "when we pointed the ship to move towards the gate, it reversed from neptune, without the thrusters in the front and then immediately accelarated" | Turn on jets you can see, then build up speed forwards. Never backwards | Done: side jets turn the ship, then the drive lights |
+| "some windows show the broken inide of the ship, you can either add more pathways and viewing room through the parts of the ship we havent used yet" | The hollows between the hulls become a real place | The Stacks: two new paths, a bench, open bridges, two viewing lounges with a telescope |
+| "nohas room should be a lot better, bigger windows, like a penhouse / better layout" (picture sent) | | Rebuilt after his picture, 11 by 13 metres, three leaning windows |
+| "for the first one, we have to get noah to sleep so that it speeds up time and wake him up right before deceleration" | Three jobs, then bed, then woken just before braking | Done: 132 days in one sleep. No time speed keys on this flight |
+| "also esc is only for menu, not for getting out of chair, e is for all that" | E sits, stands, starts and leaves everything | Done everywhere |
+| "we get out from chair immediately, it dosent take us back" / "if the chair is front when we renter by just pressing e and it will come to us" | The chair carries him back before he stands, and comes when called | Done |
+| "the sequence of going through the gate didn't feel right and us recahing ANOTHER SOLAR SYSTEM was not moot, it should be like star wars like" | One unbroken jump, and the new system is plainly there | 46 seconds: the galaxy bends, the stars pull into lines, a tunnel, a hard stop, a new sun rises over a new world and its name comes up |
+| "surveying the world, show us in the lap initially" / "they dont show our survey landers goin to the survey spots" / "they survey we need to give the player other thing to do" / "there is wird wind sound looking, its annoysing when surveying" / "look like surveying needs to improved to make it fun and strategic" | Starts in the lab, landers seen going down, always something to do, no wind | A big table with the globe over it: lenses for scans, craft set down by hand, five places to fill, storms that move. Each craft is seen leaving past the window and landing on the globe. The wind (a sound file wrongly set to repeat) is gone |
+| "how expensive will it be for us to go down there, like no mans sky?" | | One landing site is in the build: ride down, walk about 500 m, storm coming in. Whole planets are another matter (see PASS2, part I) |
 
 **What he chose when asked**
 - Planets: walk one landing site. Ride the lander down, explore about 500 m on foot.

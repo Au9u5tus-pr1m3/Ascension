@@ -117,7 +117,7 @@ public partial class SurveyDirector : Node
                 Stop("scan", R.Data.Scans[R.LastScan].Name); Sfx.I.Play("ui_scan_done", -6, 1, "Ui"); if (n.Text == "landing" && Once("sv_land", "sv_teach_land_1") || n.Text == "trace" && Once("sv_trace", "sv_teach_trace_1")) break;
                 if (n.Text == "nothing") Line("scan_none", true); else if (n.Text == "blurred") Line("scan_blur", true); else if (Chance(0.6)) Line("scan_" + R.LastScan switch { Scan.Atmosphere => "air", Scan.Heat => "heat", Scan.Radio => "radio", _ => "night" }, true); break;
             case "arrived": Stop("arrived", ""); Line("arrive_" + new[] { "living", "ice", "ember", "giant" }[R.S.World]); break;
-            case "launch": Sfx.I.Play("craft_launch", -4); if (here) Out(site!, true); if (!Once("sv_launch", "sv_teach_launch_1") && Chance(0.5)) Line("launch", true); break;
+            case "launch": Sfx.I.Play("craft_launch", -4); if (here) Out(site!, true); _wentAt = Time.GetTicksMsec(); if (Speak && here && !Game.I.S.Flags.Contains("sv_launch")) Say.I.Clear(); if (!Once("sv_launch", "sv_teach_launch_1") && Chance(0.5)) Line("launch", true); break;
             case "landed": Sfx.I.Play("craft_entry", -16); break;
             case "call": Stop("call", where); Sfx.I.Play("team_call", -4, 1, "Ui"); if (!Once("sv_call", "sv_teach_call_1") && Chance(0.35)) Line("call", true); break;
             case "event": Stop("event", where); Sfx.I.Play("team_call", -4, 1.12f, "Ui"); if (Chance(0.6)) Line("event", true); break;
@@ -159,7 +159,18 @@ public partial class SurveyDirector : Node
         if (ids.Length > 0) Say.I.OneOf(ids);
     }
     /// <summary>Lines that teach something, said once in a game. True when they were said now.</summary>
-    public bool Once(string flag, params string[] ids) { if (!Speak || !Game.I.S.Flags.Add(flag)) return false; Say.I.Queue(ids); return true; }
+    public bool Once(string flag, params string[] ids) { if (!Speak || !Game.I.S.Flags.Add(flag)) return false; foreach (var id in ids) Say.I.While(() => !Late(id), id); return true; }
+    ulong _wentAt;
+    /// <summary>A lesson whose moment has passed is left out: he has done the thing already, or it is over.</summary>
+    bool Late(string id)
+    {
+        var s = R.S; bool looked = s.Scanning != null || s.Worlds.Any(w => w.Passes.Count > 0), down = s.Landings > 0, tested = s.Samples.Any(x => x.Done.Count > 0), sent = s.Cradles.Any(c => c.Pieces.Count > 0 || c.Sealed); return id switch
+        {
+            "sv_teach_ring_1" => looked, "sv_teach_trace_1" => down || R.Here.Sites.Any(x => R.StageOf(x) == Found.Landing), "sv_teach_land_1" => down || SurveyTable.I is { Held: not 0 }, "sv_teach_fit_1" => down || SurveyTable.I is { Held: 0 }, "sv_teach_launch_1" => Time.GetTicksMsec() - _wentAt > 3500,
+            "sv_teach_storm_1" or "sv_teach_scout_1" => SurveyTable.I is not { Showing: SurveyTable.Card.Site or SurveyTable.Card.Set }, "sv_teach_call_1" or "sv_teach_guide_1" => !R.Waiting.Any(), "sv_teach_run_1" => Asked || !R.Ahead().Any(), "sv_teach_lab_1" => s.Samples.Count == 0 || LabStation.AtWork,
+            "sv_lab_open_1" => !LabStation.AtWork || tested, "sv_lab_teach_1" or "sv_lab_teach_2" => !LabStation.AtWork || tested || sent, "sv_lab_teach_3" => !LabStation.AtWork || sent, _ => false
+        };
+    }
 
     // ---------------------------------------------------------------- orders that also move something outside
     public Act Do(Func<SurveyRules, Act> order) { var a = order(R); if (!a.Ok && a.Why != "") Sfx.I.Play("ui_back", -10, 0.8f, "Ui"); Quiet = 0; Drain(); return a; }

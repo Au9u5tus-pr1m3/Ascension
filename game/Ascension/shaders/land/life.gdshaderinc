@@ -1,6 +1,9 @@
 // Shared by everything alive: how it bends, and how light comes through it. Needs air.gdshaderinc first.
 varying float lit; varying vec3 pos; varying vec3 glow_through; varying float soft_;
 
+/// Leaves right in front of the eye thin out, so nothing ever covers his sight.
+bool too_near(float dist, vec2 px, float from, float to) { return dist < to && fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715)) + 0.61803 * mod(floor(land_clock * 60.0), 32.0))) > ease(from, to, dist); }
+
 float gust_at(vec2 p) { return texture(noise4, (p - land_wind.xy * land_wind.w) / 95.0).r * 0.75 + texture(noise4, (p - land_wind.xy * land_wind.w * 1.25) / 31.0).g * 0.45; }
 /// Where a point of something rooted at base goes in the wind. give: 0 at the root to 1 at the tip. tall: its height in metres.
 vec3 blown(vec3 v, vec3 base, float give, float tall, float beat) {

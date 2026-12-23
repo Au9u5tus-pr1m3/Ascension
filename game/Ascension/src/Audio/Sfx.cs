@@ -76,6 +76,8 @@ public partial class Sfx : Node
     /// <summary>A looping sound attached to something. Stop it by freeing the player.</summary>
     public AudioStreamPlayer3D? Loop(string cue, Node3D where, float db = 0, float range = 14f, float pitch = 1f)
     {
+        // the bed of a place is played once, for the whole place (ArkScene). A marker that asks for it again would double it
+        if (cue.StartsWith("bed_") && Hearing.Place(where) == "glass_bridge") return null;
         if (Find(cue) is not { } f) return null; var s = Round(f);
         var p = Make3D(s, db, pitch, range); p.Bus = "Ship"; p.VolumeDb = -80; where.AddChild(p); _machines.Add(new Machine { P = p, Db = db, Place = Hearing.Place(where), Where = where });
         p.Ready += () => p.Play((float)(_r.NextDouble() * Math.Max(0.01, s.GetLength())));

@@ -3,7 +3,7 @@ lander: about 10 m, nose -Z, ramp +Z, origin on the ground under its middle, cab
 mule: one of the team's field machines. mv_body, mv_eye, mv_drill, mv_leg1..6_a (0.62 long) and _b (0.86), each leg part along +Y from its joint."""
 import sys
 from ext_lib import *
-WHAT = [a for a in sys.argv[1:] if not a.startswith('-')] or ['lander', 'mule', 'scanner', 'carrier']
+WHAT = [a for a in sys.argv[1:] if not a.startswith('-')] or ['lander', 'mule', 'scanner', 'carrier', 'waylamp']
 F = 1.15
 def V3(*a): return np.array(a, float)
 def inw(q, c): n = np.cross(q[2] - q[0], q[3] - q[1]); return q if n @ (np.asarray(c, float) - q.mean(0)) > 0 else q[::-1]
@@ -166,4 +166,10 @@ def carrier():
     m = ModX('carrier', 'land', 7, reach=.08, lift=.001); m.add(lathe([(0, 0), (.066, 0), (.072, .006), (.072, .046), (.064, .052), (0, .052)], 36, .003), 'graphite'); m.add(lathe([(0, .300), (.064, .300), (.072, .306), (.072, .338), (.060, .350), (.034, .352), (.030, .372), (0, .374)], 36, .003), 'graphite'); m.add(lathe([(.0725, .018), (.0755, .020), (.0755, .034), (.0725, .036)], 36, 0), 'hull_pale'); m.add(tube([(-.028, .366, 0), (-.030, .392, 0), (.030, .392, 0), (.028, .366, 0)], .006, 10, .012), 'steel')
     for k in range(3): a = k / 3 * tau; m.add(rail([(math.cos(a) * .067, .05, math.sin(a) * .067), (math.cos(a) * .067, .302, math.sin(a) * .067)], .007, .005, .001, 0), 'steel')
     m.part('glass_tube', (0, 0, 0)); m.add(lathe([(.060, .052), (.060, .300)], 32, 0), 'glass'); m.part('glow_ring', (0, 0, 0)); m.add(lathe([(.060, .056), (.0635, .057), (.0635, .061), (.060, .062)], 32, 0), 'glow_amber'); m.body(); m.save(rays=20)
+def waylamp():
+    # what the team marks its ways with: a spike pushed into the ground, a warm light under a hood
+    m = ModX('waylamp', 'land', 9, reach=.06, lift=.001); m.add(lathe([(0, -.24), (.006, -.10), (.011, 0), (.011, .40), (.015, .42), (.015, .45), (.009, .46), (.009, .60), (0, .60)], 14, .002), 'graphite'); m.add(lathe([(.011, .0), (.034, .003), (.042, .012), (.030, .023), (.011, .027)], 22, .002), 'steel'); m.add(lathe([(.0112, .27), (.0128, .272), (.0128, .325), (.0112, .327)], 14, 0), 'amber')
+    m.add(lathe([(0, .594), (.028, .599), (.038, .612), (.038, .628), (.030, .635), (0, .635)], 28, .002), 'graphite'); m.add(lathe([(.0382, .614), (.0410, .616), (.0410, .624), (.0382, .626)], 28, 0), 'brass'); m.add(lathe([(0, .772), (.020, .768), (.046, .748), (.048, .738), (.040, .735), (0, .735)], 28, .002), 'graphite'); m.add(lathe([(.004, .770), (.004, .790), (0, .792)], 10, 0), 'brass')
+    for k in range(3): a = k / 3 * tau + .4; m.add(tube([(math.cos(a) * .035, .632, math.sin(a) * .035), (math.cos(a) * .037, .685, math.sin(a) * .037), (math.cos(a) * .035, .738, math.sin(a) * .035)], .0028, 8, .01), 'steel')
+    m.part('glow_bulb', (0, .685, 0)); m.add(lathe([(0, .637), (.022, .641), (.029, .662), (.030, .690), (.025, .722), (.012, .734), (0, .735)], 20, 0), 'glow_lamp'); m.body(); m.save(rays=20)
 for w in WHAT: globals()[w]()

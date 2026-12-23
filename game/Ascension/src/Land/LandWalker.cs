@@ -19,7 +19,7 @@ public partial class LandWalker : Node
     {
         try
         {
-            var v = Visit; await Say_("look", 2.5f); await Call(); int most = int.Parse(Shot.I.Arg("finds", "9"));
+            if (Shot.I.Arg("green") != "") { await Green(); return; } var v = Visit; await Say_("look", 2.5f); await Call(); int most = int.Parse(Shot.I.Arg("finds", "9"));
             while (v.Run.End == null)
             {
                 float back = v.Feet.Length() / (v.Run.Data.Walk.Hurry * v.Run.Pace) * 1.7f; if (v.Run.Left < back + 20 || v.Run.Stage >= LandStage.Worse || v.Run.Body < 0.35f || most <= 0) break; if (v.Crew.Asking is { } ask && ask.Who.Where.DistanceTo(v.Feet) < 90) { if (await To(ask.Who.Where, 2.0f, "to the team")) { Look(ask.Who.Where, 1); await Wait(0.4f); LandKeys.Hold = true; ask.Who.Use.Used?.Invoke(); float g = 0; while (v.Crew.Asking == ask && g < 24 && v.Run.End == null) { g += D; await Frame(); } LandKeys.Hold = false; } }
@@ -32,6 +32,21 @@ public partial class LandWalker : Node
         }
         catch (Exception e) { Shot.I.Log("PROBLEM walker " + e); }
         if (Noah.I != null) { Noah.I.Drive = null; Noah.I.DriveHurry = false; }
+    }
+    /// <summary>As somebody would who has never been here: looks about, strolls to what catches his eye, never lifts the scanner, takes what looks worth it, wanders too far, and finds his way back by the lamps alone.</summary>
+    async Task Green()
+    {
+        var v = Visit; _doing = "looks out"; for (float t = 0; t < 6; t += D) { var n = Noah.I; n.Look = new Vector2(Mathf.DegToRad(180) + 0.75f * Mathf.Sin(t * 1.05f), -0.05f); await Frame(); } int took = 0; for (int i = 0; i < 4 && v.Run.End == null && !v.Sight.Go; i++)
+        {
+            var f = v.Feet; var t = v.Things.Where(x => !x.Spot.Gone && !x.Spot.Find.Deep && !_seen.Contains(x)).OrderBy(x => x.GlobalPosition.DistanceTo(f)).FirstOrDefault(); if (t == null) break; _seen.Add(t); if (!await To(t.GlobalPosition, 4.4f, "strolls to something", false)) continue; _doing = "looks at it"; for (float q = 0; q < 1.6f; q += D) { Look(t.Heart, D * 4); await Frame(); } var m = v.Sight.Marks.Find(x => x.Find && x.At == t.Heart); Shot.I.Log($"green: {t.Spot.Find.Form} {t.Spot.Find.Nature} worth {t.Spot.Find.Value:0.00}, the mark says {m?.Worth} bites {m?.Bites}"); if (m == null || m.Worth <= 0) continue;
+            if (!await To(t.GlobalPosition, 1.5f, "close", false)) continue; _doing = "taking"; Look(t.Grip, 1); await Wait(0.3f); _ = v.Take(t); float w = 0; while (w < 14 && v.Run.End == null) { w += D; if (t.Resting && w > 1.2f) LandKeys.Press(); await Frame(); if (!v.Busy && w > 1.5f) break; } if (t.Spot.Gone) took++; LandKeys.Clear_(); if (took >= 2) break;
+        }
+        _doing = "wanders off"; var far = v.Places.OrderByDescending(p => p.X * p.X + p.Z * p.Z).FirstOrDefault(p => p.Id != "bones"); if (far != null && !v.Sight.Go) { var way = v.Way.Find(v.Feet.X, v.Feet.Z, far.X, far.Z); foreach (var (x, z) in way) { if (v.Sight.Go || v.Run.End != null) break; float l = 6; while (l > 0 && !v.Sight.Go && v.Run.End == null) { l -= D; var g = new Vector3(x, v.Feet.Y, z) - v.Feet; if (new Vector2(g.X, g.Z).Length() < 2.6f) break; Look(Noah.I.Eye.GlobalPosition + g.Normalized() * 8, D * 3); Noah.I.Drive = new Vector2(0, -1); Noah.I.DriveHurry = true; await Frame(); } } }
+        Shot.I.Log($"green: told to go at danger {v.Run.Danger:0.00}, {v.Feet.Length():0} m out, needs {v.Need:0} s, spare {v.Sight.Spare:0} s"); _doing = "follows the lamps"; var lamps = v.World.Lamps.All; float t0 = _t; var here = lamps.OrderBy(q => q.At.DistanceSquaredTo(v.Feet)).First(); float along = here.Along + 0.1f; int lost = 0; while (along > 9 && v.Run.End == null)
+        {
+            var f = v.Feet; var next = lamps.Where(q => q.Along < along - 1).OrderBy(q => q.At.DistanceTo(f) + (q.Along < along - 24 ? 60 : 0)).FirstOrDefault(); if (next.At == default) break; float w = 0; bool ok = false; while (w < 9 && v.Run.End == null) { w += D; var g = (next.At - v.Feet) with { Y = 0 }; if (g.Length() < 2.2f) { ok = true; break; } Look(Noah.I.Eye.GlobalPosition + g.Normalized() * 8 + new Vector3(0, -0.3f, 0), D * 4); Noah.I.Drive = new Vector2(w > 4 ? 0.8f : 0, -1).Normalized(); Noah.I.DriveHurry = true; LandKeys.Jet = w > 2.5f; await Frame(); } LandKeys.Jet = false; if (!ok) lost++; along = next.Along;
+        }
+        Shot.I.Log($"green: back by the lamps in {_t - t0:0} s, {lost} hard to reach, {v.Feet.Length():0} m from the lander"); _doing = "home"; await To(v.Craft.GlobalTransform * new Vector3(0, 0, 9), 1.0f, "home"); await Straight(v.Craft.GlobalTransform * new Vector3(0, 0, 8.6f), 4); await Straight(v.Craft.Door, 8); await Straight(v.Craft.Seat.GlobalPosition + new Vector3(0, 0, 0.7f), 5); await Wait(0.6f); if (v.Craft.Aboard(v.Feet)) v.Craft.Seat.Used?.Invoke(); else Shot.I.Log($"PROBLEM not aboard at {v.Feet:0.0}");
     }
     async Task Say_(string s, float t) { _doing = s; await Wait(t); }
     async Task Wait(float s) { if (Noah.I != null) Noah.I.Drive = Vector2.Zero; while (s > 0 && Visit.Run.End == null) { s -= D; await Frame(); } }

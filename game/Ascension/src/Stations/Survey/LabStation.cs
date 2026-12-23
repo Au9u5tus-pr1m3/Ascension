@@ -56,15 +56,18 @@ public partial class LabStation : Station
         }
         else { Rig.BuildOwn(); _view = new Transform3D(Basis.Identity, Rig.StageAt * new Vector3(0, 0.235f, 0.86f)).LookingAt(Rig.StageAt * new Vector3(0, 0.082f, 0), Vector3.Up); }
     }
+    /// <summary>He stands at the bench.</summary>
+    public static bool AtWork { get; private set; }
     public void OpenBench() { if (!_ready) Fit(null); Open(_view, _fov, 1.1f); }
 
     protected override void Opened()
     {
         if (SurveyDirector.I is not { Begun: true }) { GD.PushWarning("[lab] no survey is running"); return; }
-        Noah.I.Hand.Rest(); _clean = Hud.I.Clean; Hud.I.Clean = true; D.Hold = true; Rig.InUse = true; _shown = false; Test = null; Said = null; Sending = null; Answer = null; Gift = null; _idle = 0; ViewAt = _view; ViewFov = _fov;
+        AtWork = true; Noah.I.Hand.Rest(); _clean = Hud.I.Clean; Hud.I.Clean = true; D.Hold = true; Rig.InUse = true; _shown = false; Test = null; Said = null; Sending = null; Answer = null; Gift = null; _idle = 0; ViewAt = _view; ViewFov = _fov;
         if (!D.Once("sv_lab_first", "sv_lab_open_1", "sv_lab_teach_1", "sv_lab_teach_2", "sv_lab_teach_3") && R.S.Samples.Count > 0) D.Line("lab_open", true); if (Now == null || R.Sample(Now.Id) == null) Next();
     }
-    protected override void Closing() { if (_hall is { Table.Wait: true } h) h.Table.Wait = false; Gift = null; Answer = null; Hud.I.Clean = _clean; _layer.Visible = false; if (SurveyDirector.I is { } d) d.Hold = false; PutAway(); if (Rig != null) { Rig.LampLevel = 1; Rig.Seal(false); Rig.InUse = false; } }
+    public override void _ExitTree() { AtWork = false; }
+    protected override void Closing() { AtWork = false; if (_hall is { } h) { h.Table.Wait = false; h.Night = 0; } Gift = null; Answer = null; Hud.I.Clean = _clean; _layer.Visible = false; if (SurveyDirector.I is { } d) d.Hold = false; PutAway(); if (Rig != null) { Rig.LampLevel = 1; Rig.Seal(false); Rig.InUse = false; } }
 
     // ================================================================ samples
     /// <summary>Bring up the sample that has least time left.</summary>
@@ -102,6 +105,7 @@ public partial class LabStation : Station
         _t += d; Locked = Test != null && Instrument.Pad; if (Test != null && (Input.IsActionJustPressed("cancel") || Input.IsActionJustPressed("grab_alt"))) { Sfx.I.Play("ui_back", -10, 1, "Ui"); PutAway(); }
         var size = GetViewport().GetVisibleRect().Size; var m = GetViewport().GetMousePosition(); Lean = Lean.Lerp(new Vector3((m.X / size.X - 0.5f) * 0.045f, -(m.Y / size.Y - 0.5f) * 0.02f, 0), 1 - Mathf.Exp(-d * 4));
         _load = Mathf.MoveToward(_load, 1, d / 0.9f); if (Test == null && Sending == null) _spin += d * 0.22f; Body?.Spin(_spin);
+        if (_hall != null) _hall.Night = _carry >= 0 ? 0 : Test == LabTest.Dark ? 0.5f + 0.5f * (1 - Rig.LampLevel) : 0.5f;
         if (_carry >= 0) { Carry(d); if (_carry >= 0 || Leaving) return; }
         if (Sending != null) Send(d); else if (Test != null && Body != null) { Hand(d, m); Answered(d); } else Rest(d);
         _answerT -= d; if (Answer != null && _answerT <= 0) Answer = null;

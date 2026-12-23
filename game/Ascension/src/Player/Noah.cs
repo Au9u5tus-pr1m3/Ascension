@@ -48,6 +48,7 @@ public partial class Noah : CharacterBody3D
         Eye.AddChild(new AudioListener3D());
         Hand = new Hand(); Eye.AddChild(Hand); Lamp = new BodyLamp(); Eye.AddChild(Lamp); Body = new NoahBody { Name = "Body", Visible = false }; AddChild(Body); Eye.CullMask &= ~BowMirror.Seen;      // what only the floor of the bridge may show, such as his own head
         Body.Stepped += (left, at, hard) => { if (NoahBody.Real && Body.Stance == "") Step(hard > 0.8f, hard); }; if (!InputMap.HasAction("behind")) { InputMap.AddAction("behind"); InputMap.ActionAddEvent("behind", new InputEventKey { PhysicalKeycode = Key.C }); InputMap.ActionAddEvent("behind", new InputEventJoypadButton { ButtonIndex = JoyButton.RightStick }); }
+        if (Shot.I.Arg("over") != "") AddChild(new OverTour { Name = "OverTour" }); if (Shot.I.Arg("ashore") != "") AddChild(new NoahAshore { Name = "Ashore" }); Behind = Shot.I.Arg("behind") != "";      // --behind 1 starts with the camera over his shoulder
         _yaw = Rotation.Y; Rotation = Vector3.Zero;
         if (!Shot.I.Active) Input.MouseMode = Input.MouseModeEnum.Captured;
     }
@@ -130,6 +131,7 @@ public partial class Noah : CharacterBody3D
         if (HasControl && Input.IsActionJustPressed("behind")) Behind = !Behind; Room(d); _busy = _station == null ? 0 : _busy + d;
         if (_station == null) { Eye.GlobalTransform = EyeHome; Eye.Fov = Mathf.Lerp(Eye.Fov, BaseFov, 1 - Mathf.Exp(-d * 6)); }
         // from outside he is seen whole; at a job, once the camera has come in, only the arm that works
+        Body.Unseen = _outside > 0.001f && _station == null && Eye.GlobalPosition.DistanceTo(Body.Head.Origin) < 0.55f;      // pressed against a wall, the camera looks past him and not through him
         if (NoahBody.Real && Body.Stance is "" or "stand") Body.Whole = Body.Stance == "stand" ? Body.Whole : _outside > 0 && _busy < 0.4f && Eye.GlobalPosition.DistanceTo(Body.Head.Origin) > 0.36f; Lamp.At = NoahBody.Real && _outside > 0.5f && _station == null ? new Transform3D(Basis.FromEuler(new Vector3(_pitch * 0.6f, _yaw, 0)), Body.Head.Origin) : null;
         Aim();
     }

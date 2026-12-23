@@ -51,12 +51,20 @@ public partial class TableSheet : Instrument
     // ---------------------------------------------------------------- the picture
     protected override void Paint()
     {
-        if (!_t.Active || SurveyDirector.I is not { Begun: true }) return; Alpha = _a; var s = R.S; bool lens = _t.Lens >= 0, held = _t.Held != 0, card = _t.Showing != SurveyTable.Card.None; _main = "";
+        if (!_t.Active || SurveyDirector.I is not { Begun: true }) return; Alpha = _a; Spoken(); Alpha = _a; var s = R.S; bool lens = _t.Lens >= 0, held = _t.Held != 0, card = _t.Showing != SurveyTable.Card.None; _main = "";
         if (Working is { } how) { Doing(how); return; }
         Rim(lens, held, card); if (!lens) Places(held, card); if (!lens && !held) Worlds(card); if (card) DrawCard(); else Strip(lens, held);
         if (lens) RingWords(); if (!card) Hint(); Foot(lens, held, card);
         if (_sayT > 0 && _say != "") { Alpha = _a * Mathf.Clamp(_sayT * 2, 0, 1); float w = Wide(_say, Hud.SansBold, 24) + 44; Back(new Rect2(Size.X / 2 - w / 2, Size.Y * 0.79f - 30, w, 46), 0.72f); Text(new Vector2(Size.X / 2, Size.Y * 0.79f + 2), _say, Hud.SansBold, 24, Amber, HorizontalAlignment.Center); Alpha = _a; }
     }
+
+    /// <summary>Atlas's words stand over the bright ring round the table's foot: a soft dark band goes behind them.</summary>
+    void Spoken()
+    {
+        if (_words == null || !IsInstanceValid(_words)) _words = Hud.I.FindChildren("*", "Label", true, false).OfType<Label>().FirstOrDefault(l => l.AutowrapMode == TextServer.AutowrapMode.WordSmart && l.OffsetRight - l.OffsetLeft > 1000); if (_words == null) return;
+        if (_words.Text != "") _spoken = _words.Text; float k = Ease("spoken", _words.Text != "" ? 1 : 0, 10, 0); if (k < 0.02f || _spoken == "") return; var s = Hud.Sans.GetMultilineStringSize(_spoken, HorizontalAlignment.Center, 1120, 27); Alpha = _a * k; Back(new Rect2(Size.X / 2 - s.X / 2 - 36, Size.Y + _words.OffsetTop - 34, s.X + 72, s.Y + 46), 0.58f);
+    }
+    Label? _words; string _spoken = "";
 
     void Rim(bool lens, bool held, bool card)
     {
@@ -82,9 +90,9 @@ public partial class TableSheet : Instrument
             Tag(new Vector2(b.X, b.Y - 78), fuel ? $"Fuel {R.Fuel:0}" : $"{R.DaysLeft:0} days", fuel ? $"{Stores.ReturnFuel:0} of it is for the way home" : "until the gate closes", Amber);
         }
     }
-    void Cost(Vector2 at, double fuel, double days, bool right = false)
+    void Cost(Vector2 at, double fuel, double days, bool right = false, bool bare = false)
     {
-        float x = at.X; string f = $"{fuel:0.#}", dd = $"{days:0} days"; float w = (fuel > 0 ? 26 + Wide(f, Hud.SansBold, 20) + 22 : 0) + (days > 0 ? 26 + Wide(dd, Hud.SansBold, 20) : 0); if (right) x -= w; x = Mathf.Clamp(x, 24, Size.X - w - 24); if (fuel > 0) { var c = R.CanAfford(fuel) ? Pale : Alert; Glyph("Tank", new Vector2(x + 9, at.Y + 4), 22, c); Text(new Vector2(x + 26, at.Y + 11), f, Hud.SansBold, 20, c); x += 26 + Wide(f, Hud.SansBold, 20) + 22; }
+        float x = at.X; string f = $"{fuel:0.#}", dd = $"{days:0} days"; float w = (fuel > 0 ? 26 + Wide(f, Hud.SansBold, 20) + 22 : 0) + (days > 0 ? 26 + Wide(dd, Hud.SansBold, 20) : 0); if (right) x -= w; x = Mathf.Clamp(x, 24, Size.X - w - 24); if (!bare) Back(new Rect2(x - 12, at.Y - 14, w + (days > 0 ? 24 : 2), 36), 0.60f); if (fuel > 0) { var c = R.CanAfford(fuel) ? Pale : Alert; Glyph("Tank", new Vector2(x + 9, at.Y + 4), 22, c); Text(new Vector2(x + 26, at.Y + 11), f, Hud.SansBold, 20, c); x += 26 + Wide(f, Hud.SansBold, 20) + 22; }
         if (days > 0) { Glyph("Hours", new Vector2(x + 9, at.Y + 4), 22, Pale); Text(new Vector2(x + 26, at.Y + 11), dd, Hud.SansBold, 20, Pale); }
     }
 
@@ -121,14 +129,14 @@ public partial class TableSheet : Instrument
     void Hint()
     {
         if (_t.Next is not (SurveyTable.Hint.Look or SurveyTable.Hint.Craft)) return; bool look = _t.Next == SurveyTable.Hint.Look; if (look ? Lens >= 0 : Craft >= 0) return; var t = _t.T; var mid = Vector3.Zero; for (int i = 0; i < 4; i++) mid += (look ? t.Lenses[i].At.Origin : t.Berth(i).Origin) / 4; if (_t.See(t.GlobalTransform * mid) is not { } p) return;
-        string words = look ? R.S.Worlds.Any(w => w.Passes.Count > 0) ? "Take another lens" : "Take a lens" : "Take a craft"; float w2 = Wide(words, Hud.SansBold, 25) + 40, k = Ease("hint", 1, 3, 0), up = Px(t.GlobalTransform * mid, look ? 0.30f : 0.36f); var o = new Vector2(Mathf.Clamp(p.X + (look ? -70 : 70), w2 / 2 + 30, Size.X - w2 / 2 - 30), p.Y - up); var was = Alpha; Alpha = was * k;
-        Path(new[] { o + new Vector2(look ? 24 : -24, 22), p + new Vector2(0, -Px(t.GlobalTransform * mid, look ? 0.10f : 0.17f)) }, Amber with { A = 0.7f }, 1.6f); Back(new Rect2(o.X - w2 / 2, o.Y - 24, w2, 46), 0.72f, true); Text(new Vector2(o.X, o.Y + 8), words, Hud.SansBold, 25, Amber, HorizontalAlignment.Center); Alpha = was;
+        string words = look ? R.S.Worlds.Any(w => w.Passes.Count > 0) ? "Take another lens" : "Take a lens" : "Take a craft"; float w2 = Wide(words, Hud.SansBold, 25) + 40, k = Ease("hint", 1, 3, 0), up = Px(t.GlobalTransform * mid, look ? 0.30f : 0.36f); var o = new Vector2(Mathf.Clamp(p.X + (look ? -80 : 190), w2 / 2 + 30, Size.X - w2 / 2 - 30), p.Y - up * (look ? 1 : 0.62f)); var was = Alpha; Alpha = was * k;
+        Path(new[] { o + new Vector2(look ? 24 : -w2 / 2, look ? 22 : 0), p + new Vector2(look ? 0 : Px(t.GlobalTransform * mid, 0.10f), -Px(t.GlobalTransform * mid, look ? 0.10f : 0.07f)) }, Amber with { A = 0.7f }, 1.6f); Back(new Rect2(o.X - w2 / 2, o.Y - 24, w2, 46), 0.72f, true); Text(new Vector2(o.X, o.Y + 8), words, Hud.SansBold, 25, Amber, HorizontalAlignment.Center); Alpha = was;
     }
 
     void RingWords()
     {
         var def = R.Data.Scans[(Scan)_t.Lens]; var c = R.ScanCost((Scan)_t.Lens); var m = Pad ? Size / 2 : GetViewport().GetMousePosition(); if (_t.Ring == Vector3.Zero) { Tag(new Vector2(Size.X / 2, Size.Y * 0.13f), def.Name, def.Gives, Amber); return; }
-        int n = R.WouldLearn((Scan)_t.Lens, _t.Ring.X, _t.Ring.Y, _t.Ring.Z).Count(); var p = m + new Vector2(34, -46); p.X = Mathf.Min(p.X, Size.X - 260); Back(new Rect2(p.X - 12, p.Y - 20, 236, n > 0 ? 62 : 36), 0.55f); Cost(p, c.fuel, c.days); if (n > 0) Text(p + new Vector2(0, 34), n == 1 ? "crosses one trace" : $"crosses {n} traces", Hud.Sans, 19, Amber);
+        int n = R.WouldLearn((Scan)_t.Lens, _t.Ring.X, _t.Ring.Y, _t.Ring.Z).Count(); var p = m + new Vector2(34, -46); p.X = Mathf.Min(p.X, Size.X - 260); Back(new Rect2(p.X - 12, p.Y - 20, 236, n > 0 ? 62 : 36), 0.55f); Cost(p, c.fuel, c.days, false, true); if (n > 0) Text(p + new Vector2(0, 34), n == 1 ? "crosses one trace" : $"crosses {n} traces", Hud.Sans, 19, Amber);
     }
 
     void Foot(bool lens, bool held, bool card)
@@ -191,13 +199,13 @@ public partial class TableSheet : Instrument
     {
         if (R.Site(_t.Site) is not { } s || R.CraftOf(_t.Held) is not { } c) return; var o = R.LookBefore(s, c.Fit); double mid = (o.Lo + o.Hi) / 2; Head(R.SiteName(s.Id), $"{R.Data.Fits[c.Fit].Name}: {R.Data.Fits[c.Fit].Note}"); Wants(s); Rule();
         Text(P() + new Vector2(0, 40), Share(o.Lo, o.Hi), Hud.SansBold, 42, Fear(mid)); Text(P() + new Vector2(0, 66), "something goes wrong", Hud.Sans, 18, Pale with { A = 0.8f }); Text(P(W * 0.55f) + new Vector2(0, 40), Share(o.FindLo, o.FindHi), Hud.SansBold, 42, Pale); Text(P(W * 0.55f) + new Vector2(0, 66), "they find something each time", Hud.Sans, 18, Pale with { A = 0.8f }); _y += 88; Dangers(o, 4); Gap(6);
-        Do("crew", "Standard", "Send a crew", "", _t.SendCrew, $"{R.Data.Fits[c.Fit].Fuel:0.#} fuel", R.CanAfford(R.Data.Fits[c.Fit].Fuel) ? Pale : Alert); if (R.CanGoDown(s.Id, c.Id).Ok) Do("self", "Foot", "Go down in her yourself", "from the hangar, starboard side", _t.GoDown); if (R.CanScout(s.Id).Ok) Do("scout", "Drone", "Fly the scout over it first", "", () => { _t.PutBack(); _t.Choose(s.Id); _t.Scout(); }, $"{R.C.ScoutFuel:0.#} fuel");
+        Do("crew", "Standard", "Send a crew", "", _t.SendCrew, $"{R.Data.Fits[c.Fit].Fuel:0.#} fuel", R.CanAfford(R.Data.Fits[c.Fit].Fuel) ? Pale : Alert); if (R.CanGoDown(s.Id, c.Id).Ok && Landfall.Worlds.Contains(s.World)) Do("self", "Foot", "Go down in her yourself", "from the hangar, starboard side", _t.GoDown); if (R.CanScout(s.Id).Ok) Do("scout", "Drone", "Fly the scout over it first", "", () => { _t.PutBack(); _t.Choose(s.Id); _t.Scout(); }, $"{R.C.ScoutFuel:0.#} fuel");
     }
     void Cases(TeamState t) { int all = R.Data.Fits[R.CraftOf(t.Craft)!.Fit].Cases; for (int i = 0; i < all; i++) { var r = new Rect2(_x + i * 52, _y + 2, 42, 30); DrawRect(r, (i < t.Finds.Count ? Amber : Dim) with { A = 0.9f * Alpha }, false, 1.6f, true); if (i < t.Finds.Count) Glyph(t.Finds[i].Form.ToString(), r.GetCenter(), 24, Amber); } Text(P(all * 52 + 10) + new Vector2(0, 24), t.Hurt ? "she is damaged" : t.Finds.Count == 0 ? "nothing in the cases yet" : "", Hud.Sans, 19, t.Hurt ? Alert : Dim); _y += 46; }
     void CallCard()
     {
         if (R.TeamAt(_t.Site) is not { Phase: TeamPhase.Calling } t || R.Site(t.Site) is not { } s) return; Head(R.SiteName(s.Id), t.News != "" ? t.News : "They are ready for your word.", t.BadNews ? Alert : null); Cases(t); Wants(s); Rule(); var o = R.LookNow(t); double mid = (o.Lo + o.Hi) / 2; Dangers(o, 3); Gap(4); bool more = s.Finds.Count > 0 && R.CasesLeft(t) > 0 && !R.S.Leaving;
-        if (more) { Do("c0", "Push", "Once more", $"{Share(o.FindLo, o.FindHi)} they find something: {o.FindWhy}", () => _t.Order(Order.Push), Share(o.Lo, o.Hi), Fear(mid), "goes wrong"); if (R.CanGuide(t.Id).Ok) Do("c1", "Crawler", "Take them yourself", "through the crawler's eyes, two minutes", _t.Guide); Do("c2", "Hold", "Wait", $"{R.C.Hold:0} days, and see", () => _t.Order(Order.Hold)); }
+        if (more) { Do("c0", "Push", "Once more", $"{Share(o.FindLo, o.FindHi)} they find something: {o.FindWhy}", () => _t.Order(Order.Push), Share(o.Lo, o.Hi), Fear(mid), "goes wrong"); if (R.CanGuide(t.Id).Ok) Do("c1", "Crawler", "Take them yourself", Landfall.Plays.Contains(How.Crawler) ? "through the crawler's eyes, two minutes" : "you choose their way from up here", _t.Guide); Do("c2", "Hold", "Wait", $"{R.C.Hold:0} days, and see", () => _t.Order(Order.Hold)); }
         double up = (o.LiftLo + o.LiftHi) / 2; Do("c3", "Lift", "Bring them up", more ? "" : s.Finds.Count == 0 ? "there is nothing more here" : "every case is full", () => _t.Order(Order.PullOut), up > 0.02 ? Share(o.LiftLo, o.LiftHi) : "", Fear(up), up > 0.02 ? "" : "");
     }
     void EventCard()

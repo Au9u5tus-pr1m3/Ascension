@@ -1,6 +1,6 @@
 # Overnight build plan: the first expedition
 
-Read this whole file before touching anything. Owner: Claude (lead). Praj approved the build at 01:39 on 23 Dec 2026 and is asleep. Nobody can answer questions: take the best reading, note it in your hand-in, carry on.
+Read this whole file before touching anything, then `PASS2.md`, which wins where they differ. Owner: Claude (lead). Praj approved the build at 01:39 on 23 Dec 2026 and is asleep. Nobody can answer questions: take the best reading, note it in your hand-in, carry on.
 
 **Goal:** Praj wakes to a finished, beautiful, playable first expedition (45 to 60 minutes). His words: "I want AAA", "very good graphics, I don't want boxy shit", "gameplay needs to be very deep", "the ship feels alive".
 
@@ -47,7 +47,7 @@ Design source, in this order of authority: `docs/design/blueprint-first-expediti
 | `reactor_shield` | stern of J3 | (0,0,98) | 0 | 8, ends at the bulkhead |
 | `node` P1/P2/P3 | port corners | (-26,0,0) (-26,0,48) (-26,0,96) | | 4x4 |
 | `cabin_passage` | port | (-26,0,2) | 0 | 14, cabin door on its port side |
-| `cabin` | room | port of the passage | | about 7x6 |
+| `cabin` | room | port of the passage, x -39..-27.75, z 2.6..15.4 | | about 11 deep and 12.8 along the hull, 3.4 to 4.2 high |
 | `airlock` | port | (-26,0,16) | 0 | 14 |
 | `lab_windows` | port | (-26,0,30) | 0 | 16 |
 | `seed_vault` | port | (-26,0,50) | 0 | 16 |
@@ -59,8 +59,10 @@ Design source, in this order of authority: `docs/design/blueprint-first-expediti
 | `crawler_bay` | starboard | (26,0,50) | 0 | 14 |
 | `hangar` | starboard | (26,0,64) | 0 | 16, big pane onto the launch bay |
 | `heat_exchange` | starboard | (26,0,80) | 0 | 14 |
-| `hull_bridge` | crossings J1-P1, J1-S1, J3-P3 | | ±90 | 22, glazed, space on both sides |
-| `core_bridge` | crossings J2-P2, J2-S2 | | ±90 | 22, grate over deep machinery |
+| `hull_bridge` | crossings J1-P1, J1-S1, J3-P3 | | ±90 | 22, glazed: space on the bow side, the Stacks on the other |
+| `core_bridge` | crossings J2-P2, J2-S2 | | ±90 | 22, an open bridge across the Stacks |
+| `stacks_p`, `stacks_s` (`stack_walk`) | through the forward hollows, crossing to crossing | (-13,0,2) and (13,0,46) | 0 and 180 | 44, dips 3 m in the middle |
+| `gallery_p`, `gallery_s` (`gallery`) | viewing lounge off P2 and S2, outboard | (-28,0,48) and (28,0,48) | -90 and 90 | 8 |
 | `fuel_tanks` | crossing J3-S3 | | 90 | 22, zigzag between tanks |
 
 Outer sides of port and starboard modules carry windows (port: local -X, starboard: local +X). Not every module needs one; airlock, cabin passage, seed vault, scrap recovery, hangar and heat exchange do.

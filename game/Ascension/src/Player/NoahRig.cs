@@ -72,6 +72,8 @@ public sealed class NoahRig
         a = a.Normalized(); b = b.Normalized(); float d = a.Dot(b); if (d > 0.999999f) return Quaternion.Identity; if (d < -0.99999f) { var x = a.Cross(Mathf.Abs(a.X) < 0.8f ? Vector3.Right : Vector3.Up).Normalized(); return new Quaternion(x, Mathf.Pi); }
         var c = a.Cross(b); return new Quaternion(c.X, c.Y, c.Z, 1 + d).Normalized();
     }
+    /// <summary>A turn about an axis that may have drifted a little from length one, or have no length at all: then nothing turns.</summary>
+    public static Quaternion About(Vector3 axis, float angle) { float l = axis.Length(); return l > 1e-5f && float.IsFinite(l) && float.IsFinite(angle) ? new Quaternion(axis / l, angle) : Quaternion.Identity; }
     public static Quaternion Mix(Quaternion a, Quaternion b, float k) { if (a.Dot(b) < 0) b = -b; var q = new Quaternion(Mathf.Lerp(a.X, b.X, k), Mathf.Lerp(a.Y, b.Y, k), Mathf.Lerp(a.Z, b.Z, k), Mathf.Lerp(a.W, b.W, k)); return q.LengthSquared() < 1e-8f ? a : q.Normalized(); }
     public static Quaternion Rx(float deg) => new(Vector3.Right, Mathf.DegToRad(deg)); public static Quaternion Ry(float deg) => new(Vector3.Up, Mathf.DegToRad(deg)); public static Quaternion Rz(float deg) => new(Vector3.Back, Mathf.DegToRad(deg));
 }

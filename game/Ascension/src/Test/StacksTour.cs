@@ -5,7 +5,7 @@ namespace Ascension;
 /// <summary>
 /// A walk through the hollows in the real ship, doors and all: -- --gpu --scene scenes/test_stacktour.tscn --stage Cruise --views tour [--do pic+walk_p+walk_s+room_p+room_s+edge_stacks_p+edge_core_p2+speed+wells]
 /// walk_x goes from the core crossing through the Stacks to the hull crossing and checks the floor under him all the way, sits on the bench, and looks at him from the side on the stairs.
-/// room_x sits down in the viewing room and puts his eye to the telescope. edge_place runs him at the rails. speed measures every stop of the hollows with the real lights on. wells looks out of every round window. Notes go to captures/tour.log. No key pressed by whoever uses the PC reaches it.
+/// room_x sits down in the viewing room and puts his eye to the telescope. edge_place runs him at the rails. roam_place lets him wander at random for --secs (240) seconds; edge_ and roam_ need no picture (--headless --fixed-fps 60). speed measures every stop of the hollows with the real lights on. wells looks out of every round window. Notes go to captures/tour.log. No key pressed by whoever uses the PC reaches it.
 /// </summary>
 public partial class StacksTour : Node3D
 {
@@ -13,7 +13,8 @@ public partial class StacksTour : Node3D
     void Note(string s) { _b.AppendLine(s); Shot.I.Log(s); try { File.WriteAllText(ProjectSettings.GlobalizePath("res://captures/tour.log"), _b.ToString()); } catch { } }
     async Task Frame() => await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     async Task Wait(double s) { var t = Time.GetTicksMsec(); while ((Time.GetTicksMsec() - t) / 1000.0 < s) await Frame(); }
-    async Task Grab(string name) { await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/{name}.jpg"); }
+    static readonly bool Blind = DisplayServer.GetName() == "headless";
+    async Task Grab(string name) { if (Blind) return; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/{name}.jpg"); }
 
     public override void _Ready() { foreach (var a in InputMap.GetActions()) InputMap.ActionEraseEvents(a); AddChild(_side = new Camera3D { Fov = 50, Near = 0.05f, Far = 60000 }); AddChild(Keep.Load<PackedScene>("res://scenes/ark.tscn").Instantiate()); _ = Go(); }
     async Task Go()
@@ -21,7 +22,7 @@ public partial class StacksTour : Node3D
         try
         {
             while (Ark.I is not { Here: not "" }) await Frame(); await Wait(4); Say.I.Clear(); Noah.I.CanUse = true;
-            foreach (var what in Shot.I.Arg("do", "walk_p+walk_s+room_p+room_s").Split('+')) switch (what) { case "walk_p": await Walk(true); break; case "walk_s": await Walk(false); break; case "room_p": await Room(true); break; case "room_s": await Room(false); break; case "pic": await Picture(); break; case "speed": await Speed(); break; case "wells": await Wells(); break; default: if (what.StartsWith("edge_")) await Edges(what[5..]); break; }
+            foreach (var what in Shot.I.Arg("do", "walk_p+walk_s+room_p+room_s").Split('+')) switch (what) { case "walk_p": await Walk(true); break; case "walk_s": await Walk(false); break; case "room_p": await Room(true); break; case "room_s": await Room(false); break; case "pic": await Picture(); break; case "speed": await Speed(); break; case "wells": await Wells(); break; case "cabin": await Cabin(); break; default: if (what.StartsWith("edge_")) await Edges(what[5..]); else if (what.StartsWith("roam_")) await Roam(what[5..]); break; }
         }
         catch (Exception e) { Note($"PROBLEM: {e}"); }
         Note("TOUR DONE"); Shot.I.SaveLog("res://captures/views.png"); GetTree().Quit();
@@ -79,6 +80,12 @@ public partial class StacksTour : Node3D
         Hud.I.Visible = true; if (MiniMap.I is { } m2) m2.Off = false; n.CanMove = true;
     }
 
+    /// <summary>His room, only to see that what moves in there is lit like everything round it (the hollows once shared a drawing layer with it).</summary>
+    async Task Cabin()
+    {
+        var n = Noah.I; var o = Ark.Map.First(x => x.Key == "cabin").At; n.Place(o + new Vector3(-4.30f, 0.03f, 7.15f), 111, -14); await Wait(4); await Grab("cb_chair"); n.Place(o + new Vector3(-2.60f, 0.03f, 6.4f), 104, -6); await Wait(2.5); await Grab("cb_room"); Note($"cabin: {Ark.I!.Here}, Sun leaves out {~SpaceView.I!.Sun.LightCullMask & 0xFFFFF:X}");
+    }
+
     /// <summary>Real time from one picture to the next with nothing holding it back, everything lit, turning right round at several places in each stop of the hollows.</summary>
     async Task Speed()
     {
@@ -119,6 +126,24 @@ public partial class StacksTour : Node3D
             }
         }
         n.Drive = null; n.DriveHurry = false; Note($"edges of {key}: {tries} runs at the rails, {bad} got through; lowest {lowest:0.00} m, widest {widest:0.0} m from the line");
+    }
+    /// <summary>Wanders about one stop at random, as somebody does who tries everything: he must never fall, hang fast or come out through a wall. Needs no picture (--headless --fixed-fps 60).</summary>
+    async Task Roam(string key)
+    {
+        double secs = double.Parse(Shot.I.Arg("secs", "240"), System.Globalization.CultureInfo.InvariantCulture); var n = Noah.I; var m = Ark.I!.Places[key]; var xf = m.GlobalTransform; var inv = xf.AffineInverse(); if (m.Mark("path") is not { } p) { Note($"PROBLEM: {key} has no path"); return; }
+        var pts = p.Props["pts"].EnumerateArray().Select(q => new Vector2((float)q[0].GetDouble(), (float)q[1].GetDouble())).ToArray(); var ys = p.Props.TryGetValue("ys", out var h) ? h.EnumerateArray().Select(q => (float)q.GetDouble()).ToArray() : new float[pts.Length]; var rng = new Random(7);
+        void Back() { int i = rng.Next(pts.Length); n.Place(xf * new Vector3(pts[i].X, ys[i] + 0.03f, pts[i].Y), rng.Next(360)); }
+        Back(); await Wait(1); n.CanMove = true; double t = 0, leg = 0, held = 0; int legs = 0, fell = 0, hung = 0, away = 0; var cells = new HashSet<(int, int)>(); var spot = n.GlobalPosition; float lowest = 0, highest = 0;
+        while (t < secs)
+        {
+            await Frame(); double d = GetProcessDeltaTime(); t += d; leg -= d; var l = inv * n.GlobalPosition;
+            if (leg <= 0) { legs++; leg = 0.3 + rng.NextDouble() * 2.2; n.Look = new Vector2((float)(rng.NextDouble() * Math.Tau), -0.1f); n.Drive = new Vector2((float)(rng.NextDouble() - 0.5) * 1.4f, -1); n.DriveHurry = rng.NextDouble() < 0.6; }
+            if (Ark.I.Here != key) { away++; Back(); held = 0; spot = n.GlobalPosition; continue; }
+            cells.Add((Mathf.FloorToInt(l.X * 2), Mathf.FloorToInt(l.Z * 2))); float off = l.Y - Floor(pts, ys, new Vector2(l.X, l.Z)); lowest = Mathf.Min(lowest, off); highest = Mathf.Max(highest, off);
+            if (off < -0.6f || l.Y < ys.Min() - 0.6f) { if (fell++ < 6) Note($"PROBLEM: {key}: fell at {l:0.00}, {off:0.00} m off the floor"); Back(); held = 0; spot = n.GlobalPosition; continue; }
+            if (n.GlobalPosition.DistanceTo(spot) > 0.12f) { spot = n.GlobalPosition; held = 0; } else if ((held += d) > 8) { if (hung++ < 6) Note($"PROBLEM: {key}: cannot get away from {l:0.00}"); Back(); held = 0; spot = n.GlobalPosition; }
+        }
+        n.Drive = null; n.DriveHurry = false; Note($"roamed {key}: {t:0} s, {legs} legs, over {cells.Count * 0.25f:0} square metres, out by a door {away} times; fell {fell}, hung {hung}; {lowest:0.00} to {highest:0.00} m from the line of the floor");
     }
     static float Off(Vector2 a, Vector2 b, Vector2 at) { var d = b - a; float k = Mathf.Clamp((at - a).Dot(d) / Mathf.Max(1e-6f, d.LengthSquared()), 0, 1); return at.DistanceTo(a + d * k); }
 

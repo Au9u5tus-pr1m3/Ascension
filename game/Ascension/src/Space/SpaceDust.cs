@@ -30,7 +30,7 @@ public partial class SpaceDust : Node3D
         _speed = Mathf.Lerp(_speed, want, 1 - Mathf.Exp(-d * 0.8f)); _travel = (_travel + _speed * d) % 360000.0;
         float at = cross * SpaceView.CrossSeconds, show = mode == SpaceView.Mode.Crossing ? Mathf.Clamp((SpaceView.LipAt - 1 - at) / 3, 0, 1) + Mathf.Clamp((at - SpaceView.OutAt - 1) / 5, 0, 1) : 1; _shown = show;
         _mm.Visible = _shown > 0.01f;
-        _mat.SetShaderParameter("travel", (float)(_travel % 130.0)); _mat.SetShaderParameter("speed", _speed); _mat.SetShaderParameter("to_star", toStar);
-        _mat.SetShaderParameter("gain", _shown); _mat.SetShaderParameter("tint", mode == SpaceView.Mode.FarSystem || (mode == SpaceView.Mode.Crossing && cross > 0.5f) ? new Vector3(1f, 0.78f, 0.56f) : new Vector3(0.80f, 0.90f, 1f));
+        _mat.SetShaderParameter(Nm.Of("travel"), (float)(_travel % 130.0)); _mat.SetShaderParameter(Nm.Of("speed"), _speed); _mat.SetShaderParameter(Nm.Of("to_star"), toStar);
+        _mat.SetShaderParameter(Nm.Of("gain"), _shown); _mat.SetShaderParameter(Nm.Of("tint"), mode == SpaceView.Mode.FarSystem || (mode == SpaceView.Mode.Crossing && cross > 0.5f) ? new Vector3(1f, 0.78f, 0.56f) : new Vector3(0.80f, 0.90f, 1f));
     }
 }

@@ -52,9 +52,9 @@ def deck(W, L, w, z0=0.0, edge=True, rows=1.2, under=True, hatch=True):
     m, g = W.m, W.m.rng; n = max(1, round(L / rows)); s = L / n; cols = 2 if w > 1.3 else 1
     for i in range(n):
         for c in range(cols):
-            x = ((c + .5) / cols - .5) * w; plain = hatch and g.random() < .10; W.add(tread(w / cols - .012, s - .012), 'deck' if plain else 'deck_rib', (x, -.018, z0 + (i + .5) * s))
+            x = ((c + .5) / cols - .5) * w; plain = hatch and g.random() < .10; W.add(tread(w / cols - .012, s - .012, cut=2 if plain else 1), 'deck' if plain else 'deck_rib', (x, -.018, z0 + (i + .5) * s))
             [W.add(_head(.011), 'steel', (x + a * (w / cols / 2 - .05), -.002, z0 + (i + .5) * s + b * (s / 2 - .05))) for a in (-1, 1) for b in (-1, 1)]
-            if plain: [W.add(tube([(x + a * .06, .0, z0 + (i + .5) * s), (x + a * .06, .012, z0 + (i + .5) * s), (x + a * .06 + .10, .012, z0 + (i + .5) * s), (x + a * .06 + .10, 0, z0 + (i + .5) * s)], .006, 7, .01), 'steel') for a in (-1.6, .6)]
+            if plain: zg = z0 + (i + .5 + .375) * s; [W.add(tube([(x + a * .06, .0, zg), (x + a * .06, .012, zg), (x + a * .06 + .10, .012, zg), (x + a * .06 + .10, 0, zg)], .006, 7, .01), 'steel') for a in (-1.6, .6)]          # grips near the edge, clear of the plate's own points: right over one they would darken the whole plate
         if under: W.add(rbox(w + .06, .15, .09, .012, 1), 'graphite', (0, -.125, z0 + i * s + .05)); [W.add(rbox(.07, .12, s, .010, 1), 'dark', (x, -.10, z0 + (i + .5) * s)) for x in (-w * .22, w * .22)]
     if edge: [girder(W, sd, L, w, z0, rows) for sd in (-1, 1)]
 def block_lamp(W, at, yaw, w=.21, h=.062, energy=.9):

@@ -64,12 +64,13 @@ for u in (.13, .87):                                        # four small lamps o
 m.body()
 
 # ---------------------------------------------------------------- the seat: a long low curve that follows the glass
-def arcpts(R_, a0, a1, n, c=(0, 1.75)): t = np.radians(np.linspace(a0, a1, n)); return np.column_stack([c[0] + np.sin(t) * R_, np.zeros(n), c[1] + np.cos(t) * R_])
-SA = arcpts(3.05, -31, 31, 26); m.add(sweep(fillet([(-.27, .30), (.27, .30), (.27, .375), (.22, .395), (-.22, .395), (-.27, .375)], .012, 2, True)[0] * [-1, 1], SA), 'graphite')
-for k in range(3): t0, t1 = -30.2 + k * 20.2, -30.2 + (k + 1) * 20.2 - .4; pr = fillet([(-.245, .395), (.245, .395), (.262, .430), (.235, .468), (.0, .480), (-.235, .468), (-.262, .430)], .020, 3, True)[0] * [-1, 1]; m.add(sweep(pr, arcpts(3.05, t0, t1, 14)), 'leather')
-for t in (-25, -8.4, 8.4, 25): a = math.radians(t); c = np.array([math.sin(a) * 3.05, 0, 1.75 + math.cos(a) * 3.05]); m.add(prism([(-.16, 0), (.16, 0), (.10, .06), (.07, .24), (.17, .31), (-.17, .31), (-.07, .24), (-.10, .06)], .08, .010, 2), 'gun', c, rot=(0, t - 90, 0))
-m.add(sweep(np.array([(-.012, -.006), (.012, -.006), (.012, .006), (-.012, .006)]), arcpts(3.27, -30, 30, 26) + [0, .297, 0]), 'glow_amber'); m.add(sweep(np.array([(-.012, -.006), (.012, -.006), (.012, .006), (-.012, .006)]), arcpts(2.83, -30, 30, 26) + [0, .297, 0]), 'glow_amber'); m.solid(join(*[rbox(.62, .48, .56, 0).moved((math.sin(math.radians(t)) * 3.05, .24, 1.75 + math.cos(math.radians(t)) * 3.05), rotm(0, t, 0)) for t in np.linspace(-27, 27, 6)]))
-m.mark('sit_bench', (0, .48, 4.84), (0, 180, 0)); m.mark('use_bench', (0, 0, 4.80), (0, 180, 0), label='Sit'); m.mark('view_bench', (0, 1.24, 4.92), (-3, 180, 0))
+BZ = 2.10          # the middle of its curve. It ends well short of the walls: he comes in behind it and has to get round it to the glass
+def arcpts(R_, a0, a1, n, c=(0, BZ)): t = np.radians(np.linspace(a0, a1, n)); return np.column_stack([c[0] + np.sin(t) * R_, np.zeros(n), c[1] + np.cos(t) * R_])
+SA = arcpts(3.05, -19, 19, 18); m.add(sweep(fillet([(-.27, .30), (.27, .30), (.27, .375), (.22, .395), (-.22, .395), (-.27, .375)], .012, 2, True)[0] * [-1, 1], SA), 'graphite')
+for k in range(3): t0, t1 = -18.4 + k * 12.4, -18.4 + (k + 1) * 12.4 - .4; pr = fillet([(-.245, .395), (.245, .395), (.262, .430), (.235, .468), (.0, .480), (-.235, .468), (-.262, .430)], .020, 3, True)[0] * [-1, 1]; m.add(sweep(pr, arcpts(3.05, t0, t1, 10)), 'leather')
+for t in (-15, -5, 5, 15): a = math.radians(t); c = np.array([math.sin(a) * 3.05, 0, BZ + math.cos(a) * 3.05]); m.add(prism([(-.16, 0), (.16, 0), (.10, .06), (.07, .24), (.17, .31), (-.17, .31), (-.07, .24), (-.10, .06)], .08, .010, 2), 'gun', c, rot=(0, t - 90, 0))
+m.add(sweep(np.array([(-.012, -.006), (.012, -.006), (.012, .006), (-.012, .006)]), arcpts(3.27, -18.2, 18.2, 18) + [0, .297, 0]), 'glow_amber'); m.add(sweep(np.array([(-.012, -.006), (.012, -.006), (.012, .006), (-.012, .006)]), arcpts(2.83, -18.2, 18.2, 18) + [0, .297, 0]), 'glow_amber'); m.solid(join(*[rbox(.62, .48, .56, 0).moved((math.sin(math.radians(t)) * 3.05, .24, BZ + math.cos(math.radians(t)) * 3.05), rotm(0, t, 0)) for t in np.linspace(-14, 14, 4)]))
+m.mark('sit_bench', (0, .48, BZ + 3.09), (0, 180, 0)); m.mark('use_bench', (0, 0, BZ + 3.05), (0, 180, 0), label='Sit'); m.mark('view_bench', (0, 1.24, BZ + 3.17), (-3, 180, 0))
 
 # ---------------------------------------------------------------- the one instrument: a brass telescope on a turned column
 SP = np.array([2.28, 0, 5.78]); HS = 1.36; m.add(spin([(0, .09), (.10, .09), (.16, .05), (.24, .03), (.24, -.008)][::-1], 40, .008), 'graphite', SP); [m.add(_head(.018), 'steel', SP + [math.sin(a) * .20, .034, math.cos(a) * .20]) for a in np.linspace(0, tau, 6, endpoint=False)]

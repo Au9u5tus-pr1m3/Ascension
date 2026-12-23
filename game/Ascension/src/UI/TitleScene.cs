@@ -14,9 +14,12 @@ public partial class TitleScene : Node3D
     }
     void Main()
     {
-        var l = new List<MenuList.Item>(); if (Game.HasSave) l.Add(new() { Text = "Continue", Pick = () => { _m.Shown = false; Hud.I.Clean = false; Director.I.Continue(); } }); l.Add(new() { Text = Game.HasSave ? "Start again" : "Begin", Pick = () => { if (Game.HasSave) _m.Set("Start again and lose the old save?", new() { new() { Text = "No, go back", Pick = Main }, new() { Text = "Yes, start again", Pick = Begin } }); else Begin(); } });
-        l.Add(new() { Text = "Skip the prologue", Pick = () => { _m.Shown = false; Hud.I.Clean = false; Game.I.NewGame(); Director.I.AfterPrologue(); } }); l.Add(new() { Text = "Settings", Pick = () => _m.Set("Settings", MenuList.SettingsItems(Main)) }); l.Add(new() { Text = "Controls", Pick = () => _m.Set("Controls", MenuList.ControlItems(Main)) }); l.Add(new() { Text = "Quit", Pick = () => GetTree().Quit() }); _m.Set("", l);
+        var l = new List<MenuList.Item>(); if (Game.HasSave) l.Add(new() { Text = "Continue", Pick = () => { _m.Shown = false; Hud.I.Clean = false; Director.I.Continue(); } }); l.Add(new() { Text = Game.HasSave ? "Start again" : "Begin", Pick = () => Fresh(Begin) });
+        l.Add(new() { Text = "Skip the prologue", Pick = () => Fresh(Skip) }); l.Add(new() { Text = "Settings", Pick = () => _m.Set("Settings", MenuList.SettingsItems(Main)) }); l.Add(new() { Text = "Controls", Pick = () => _m.Set("Controls", MenuList.ControlItems(Main)) }); l.Add(new() { Text = "Quit", Pick = () => GetTree().Quit() }); _m.Set("", l);
     }
+    /// <summary>A new game takes the place of the old one: ask first.</summary>
+    void Fresh(System.Action go) { if (Game.HasSave) _m.Set("Start again and lose the old save?", new() { new() { Text = "No, go back", Pick = Main }, new() { Text = "Yes, start again", Pick = go } }); else go(); }
+    void Skip() { _m.Shown = false; Hud.I.Clean = false; Game.I.NewGame(); Director.I.AfterPrologue(); }
     void Begin() { _m.Shown = false; Hud.I.Clean = false; Sfx.I.Music("", 1.5f); Director.I.StartNew(); }
     void Pose(float t) { float k = 0.5f - 0.5f * Mathf.Cos(t * 0.035f); var a = new Vector3(-2.6f, 1.25f, -0.9f); var b = new Vector3(-1.5f, 1.45f, -2.0f); _cam.Position = a.Lerp(b, k); _cam.LookAt(new Vector3(0.9f - 0.3f * k, 1.25f, -8.0f), Vector3.Up); _cam.ResetPhysicsInterpolation(); }
     public override void _Process(double d) { _t += (float)d; Pose(_t); _card.Small = _m.Items.Count > 6; _m.At = _m.Items.Count > 6 ? new Vector2(120, 380) : new Vector2(120, 610); }

@@ -5,19 +5,21 @@ namespace Ascension;
 /// <summary>
 /// Gets the ship ready in its first dark second, so that nothing stutters later when it is met for the first time.
 /// It reads the sounds from disk on the engine's loading threads, makes the endless copies of the room tones,
-/// and wakes every stop once in a small hidden picture, so the graphics card and the physics have already built all they need before a door opens on it.
+/// and wakes every stop, and the Stacks between them, once in a small hidden picture, so the graphics card and the physics have already built all they need before a door opens on it.
 /// </summary>
 public partial class Ahead : Node
 {
-    readonly Queue<string> _todo = new(), _tones = new(); readonly List<string> _now = new(); readonly Queue<ArkModule> _stops = new(); readonly List<ArkModule> _shown = new(); SubViewport? _view; int _wait = 1;
+    readonly Queue<string> _todo = new(), _tones = new(); readonly List<string> _now = new(); readonly Queue<ArkModule> _stops = new(); readonly List<ArkModule> _shown = new(); SubViewport? _view; int _wait = 1, _hollows;
 
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always; const string at = "res://assets/audio";
+        // the first save works out how to write down everything a game holds, which stopped the picture for a sixteenth of a second 45 seconds after every start: do it once now, and throw it away
+        if (Game.I is { } game && typeof(Game).GetField("Json", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)?.GetValue(null) is System.Text.Json.JsonSerializerOptions how) try { System.Text.Json.JsonSerializer.Serialize(game.S, how); } catch { }
         if (DirAccess.Open(at) is { } dir)
         {
             var l = dir.GetFiles().Select(f => f.EndsWith(".import") ? f[..^7] : f).Where(f => f.EndsWith(".ogg") || f.EndsWith(".wav")).Distinct().Where(f => !f.StartsWith("mus_")).ToList();      // music is long and fades in: it can wait
-            foreach (var f in l) if (f.StartsWith("bed_")) _tones.Enqueue(f[..^4]);
+            foreach (var f in l) if (f.StartsWith("bed_") || f.StartsWith("water_")) _tones.Enqueue(f[..^4]);
             // what he meets in the first minute comes first
             foreach (var f in l.OrderBy(f => f.StartsWith("door_") ? 0 : f.StartsWith("bed_") ? 1 : f.StartsWith("step_") ? 2 : f.StartsWith("crawl_") || f.StartsWith("weld_") ? 3 : f.StartsWith("lift_") ? 4 : 5)) _todo.Enqueue($"{at}/{f}");
         }
@@ -36,6 +38,12 @@ public partial class Ahead : Node
     {
         // each group stays awake for three frames: it is drawn, its own clockwork runs once, and its walls are handed to the physics
         if (_view == null || _wait-- > 0) return; foreach (var m in _shown) if (IsInstanceValid(m)) { if (Ark.I?.Drawn.Contains(m.Name.ToString()) != true) m.SetNear(false, false); foreach (var p in m.GetChildren()) if (p is ReflectionProbe r) r.Visible = true; } _shown.Clear();
+        if (_hollows == 1) { _hollows = 2; if (Ark.I is { } a) Stacks.Show(new HashSet<string>(a.Drawn)); }
+        if (_stops.Count == 0 && _hollows == 0 && Ark.I is { } ark)
+        {
+            // last the Stacks: five hundred pieces, which would else be made at the moment he opens the first door to a crossing
+            _hollows = 1; _wait = 2; if (Stacks.I == null) ark.AddChild(new Stacks { Name = "Stacks" }); Stacks.I?.See(new HashSet<string>(ark.Places.Keys)); return;
+        }
         if (_stops.Count == 0) { _view.QueueFree(); _view = null; return; } _wait = 2;
         while (_shown.Count < 6 && _stops.TryDequeue(out var m)) { if (m.Visible) continue; foreach (var p in m.GetChildren()) if (p is ReflectionProbe r) r.Visible = false; m.SetNear(false, true); _shown.Add(m); }        // a probe is taken once, and must not be taken now
     }

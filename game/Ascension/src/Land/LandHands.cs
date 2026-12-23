@@ -18,7 +18,7 @@ public partial class LandVisit
     void Work(float d)
     {
         var n = N; Raise(LandKeys.Scanning && !_busy && !_asking && n.CanLook && !Craft.Aboard(Feet)); _up = Mathf.MoveToward(_up, _raised ? 1 : 0, d * 4.5f); Sight.Raised = _up; if (_raised) Scanning(d); else { Sight.Aim = null; Sight.Reading = 0; } _scan.Step(d, _raised, _read, _aim != null);
-        if (LandKeys.Drop && !_busy) PutDown();
+        if (LandKeys.Drop && !_busy) PutDown(); Glance(d);
         // eyes go down with him when he kneels
         if (_kneel > 0 && n.HasControl == false && !n.Behind) { float k = _kneel * _kneel * (3 - 2 * _kneel); var e = n.Eye.GlobalTransform; var o = e.Origin + new Vector3(0, -0.72f * k, 0); var flat = (_kneelTo - o) with { Y = 0 }; o += flat.Normalized() * 0.18f * k; var want = Basis.LookingAt((_kneelTo - o).Normalized(), Vector3.Up); n.Eye.GlobalTransform = new Transform3D(new Basis(e.Basis.GetRotationQuaternion().Slerp(want.GetRotationQuaternion(), k)), o); n.Eye.Fov = Mathf.Lerp(n.BaseFov, 52, k); }
         foreach (var t in Things) if (!t.Spot.Gone) t.Use.Enabled = !t.Spot.Find.Deep && !_busy;
@@ -51,7 +51,19 @@ public partial class LandVisit
     /// <summary>Put a mark on a thing, or bring its mark up to date.</summary>
     void Note(LandThing t)
     {
-        var f = t.Spot.Find; bool known = Run.Known(f); if (!_marks.TryGetValue(t, out var m)) { _marks[t] = m = new() { At = t.Heart }; Sight.Marks.Add(m); } m.Until = known ? double.MaxValue : Sight.Now + 40; if (!Sight.Marks.Contains(m)) Sight.Marks.Add(m); m.Text = known ? LandWords.Name(f, Kinds) : ""; m.Sub = f.Deep && known ? "deep" : ""; m.Tint = !known ? Hud.Amber : f.Nature == Nature.Danger ? Hud.Alert : f.Nature == Nature.Useful ? new Color(0.76f, 0.88f, 0.30f) : Hud.Dim; m.Shape = f.Deep ? 1 : 0;
+        var f = t.Spot.Find; bool read = Run.Known(f), known = read || _glanced.Contains(t); if (!_marks.TryGetValue(t, out var m)) { _marks[t] = m = new() { At = t.Heart, Find = true }; Sight.Marks.Add(m); } m.Until = known ? double.MaxValue : Sight.Now + 40; if (!Sight.Marks.Contains(m)) Sight.Marks.Add(m); m.Text = read ? LandWords.Name(f, Kinds) : ""; m.Worth = known ? f.Nature == Nature.Inert ? 0 : LandWords.Worth(f) < 0.34f ? 1 : LandWords.Worth(f) < 0.67f ? 2 : 3 : -1; m.Bites = known && f.Nature == Nature.Danger; m.Sub = f.Deep && known ? "deep" : ""; m.Tint = !known ? Hud.Amber : f.Nature == Nature.Danger ? Hud.Alert : f.Nature == Nature.Useful ? new Color(0.76f, 0.88f, 0.30f) : Hud.Dim; m.Shape = f.Deep ? 1 : 0;
+    }
+    // what stands right in front of him he can judge without the scanner: whether it is worth a carrier, and whether it bites
+    readonly HashSet<LandThing> _glanced = new(); readonly Dictionary<LandThing, float> _seeing = new(); float _notice; bool _called; float _out2;
+    void Glance(float d)
+    {
+        var o = N.Eye.GlobalPosition; var way = -N.Eye.GlobalBasis.Z; bool look = (_notice -= d) < 0; if (look) _notice = 0.3f; foreach (var t in Things)
+        {
+            if (t.Spot.Gone) continue; var v = t.Heart - o; float l = v.Length(); if (l > 17) continue; float s = v.Dot(way) / Mathf.Max(l, 0.1f); if (look && s > 0.3f && (!_marks.TryGetValue(t, out var m) || m.Until < Sight.Now + 6) && !Hits(o, t.Heart - v / l * 0.5f)) Note(t);
+            if (l < 6.5f && s > 0.90f && !_glanced.Contains(t)) { float k = _seeing.GetValueOrDefault(t) + d; _seeing[t] = k; if (k > 0.55f && !Hits(o, t.Heart - v / l * 0.5f)) { _glanced.Add(t); Note(t); Sfx.I.Play("land_answer", -18, 1.3f); } }
+        }
+        // the first steps off the ramp set the scanner going by itself, so he sees at once what it is for
+        if (!_called && !Craft.Aboard(Feet) && (_out2 += d) > 1.1f) { _called = true; Call(); }
     }
     void Unmark(LandThing t) { if (_marks.Remove(t, out var m)) Sight.Marks.Remove(m); }
 
@@ -62,8 +74,8 @@ public partial class LandVisit
         if (_busy || !_live || t.Spot.Gone) return; var f = t.Spot.Find; if (Run.Full) { Hud.I.Toast("Six carriers, all full. R puts down the least of them.", 4); Sfx.I.Play("land_no", -8); LandTalk.Once("ld_six"); return; }
         _busy = true; var n = N; Raise(false); n.CanMove = n.CanLook = n.CanUse = false; LandSign.NoAsk(); LandKeys.Clear_(); var grip = t.Grip; _kneelTo = grip; var flat = (grip - Feet) with { Y = 0 }; if (flat.Length() < 0.05f) flat = new Basis(Vector3.Up, n.Look.X) * Vector3.Forward; float yaw = Mathf.Atan2(-flat.X, -flat.Z); bool low = grip.Y - Feet.Y < 0.75f;
         Vector3 stand = Feet; float away = flat.Length(), near = Mathf.Max(0.62f, low ? 0.66f : 0.55f); if (away > near) stand += flat.Normalized() * (away - near); stand.Y = Mathf.Max(R.Near(stand.X, stand.Z), Feet.Y - 0.4f); var from = Feet; Sfx.I.Play("land_kneel", -12); if (low) n.Body.Take("kneel", new Transform3D(new Basis(Vector3.Up, yaw), stand), 0.5f); float yaw0 = n.Look.X, turn = Mathf.AngleDifference(yaw0, yaw);
-        for (float u = 0; u < 1; u += LandTime.Of(this) / 0.5f) { float k = u * u * (3 - 2 * u); _kneel = low ? k : 0.35f * k; n.Look = new Vector2(yaw0 + turn * k, Mathf.Lerp(n.Look.Y, low ? -0.5f : -0.2f, k * 0.3f)); n.GlobalPosition = from.Lerp(stand, k); await Frame(); }
-        _kneel = low ? 1 : 0.35f; t.Near(true); Reach(t, 0); bool got = false, first = !_quiet; float held = 0, wait = 0.32f; LandKeys.Clear_();
+        for (float u = 0; u < 1; u += LandTime.Of(this) / 0.5f) { float k = u * u * (3 - 2 * u); _kneel = low ? k : 0.35f * k; n.Body.Whole = n.Behind; n.Look = new Vector2(yaw0 + turn * k, Mathf.Lerp(n.Look.Y, low ? -0.5f : -0.2f, k * 0.3f)); n.GlobalPosition = from.Lerp(stand, k); await Frame(); }
+        _kneel = low ? 1 : 0.35f; t.Near(true); n.Body.Whole = n.Behind; Reach(t, 0); bool got = false, first = !_quiet; float held = 0, wait = 0.32f; LandKeys.Clear_();
         while (_live && !t.Spot.Gone)
         {
             float d = LandTime.Of(this); wait -= d; held += d; Reach(t, 0.0f); Sight.Beat = t.Resting ? 1 - t.Pulse : -t.Pulse; Sight.BeatAt = grip; LandSign.Ask(Hud.Click, t.Lively ? t.Resting ? "Now" : "Wait for it to rest" : "Take it"); if (LandKeys.Stop && held > 0.5f) break;

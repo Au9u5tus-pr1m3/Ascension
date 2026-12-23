@@ -75,6 +75,7 @@ public partial class ShellTest : Node3D
         }
         if (Godot.FileAccess.FileExists("res://views.txt")) foreach (var line in Godot.FileAccess.GetFileAsString("res://views.txt").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         { var p = line.Split(' '); var v = p[0].Split(',').Select(x => (float)Shot.F(x)).ToArray(); if (v.Length < 6 || p.Length < 2) continue; await Stand(new Vector3(v[0], v[1], v[2]), v[3], v[4], v[5]); await Take(p[1]); }
+        cam.QueueFree(); Noah.I.Eye.MakeCurrent(); await Wait(0.5);
     }
 
     /// <summary>The nearest place he can stand: the camera may hang at a window, he may not.</summary>
@@ -118,7 +119,7 @@ public partial class ShellTest : Node3D
     async Task Leaks(bool doors)
     {
         // nothing outside but one flat colour, and windows painted blue
-        var env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(1, 0, 1), AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0, 0.3f, 0), AmbientLightEnergy = 0.4f, TonemapMode = Godot.Environment.ToneMapper.Linear };
+        var env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(1, 0, 1), AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0, 0.3f, 0), AmbientLightEnergy = 0.4f, ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled, TonemapMode = Godot.Environment.ToneMapper.Linear };
         foreach (var c in ArkScene.I!.GetChildren()) if (c is SpaceView or Exterior or CrawlerLife) { ((Node3D)c).Visible = false; ((Node)c).ProcessMode = ProcessModeEnum.Disabled; }
         var blue = new StandardMaterial3D { AlbedoColor = new Color(0, 0.1f, 1), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, CullMode = BaseMaterial3D.CullModeEnum.Disabled }; int panes = 0;
         void Paint(Node q) { if (q is MeshInstance3D m && m.Mesh != null && !Inner.Any(x => m.Name.ToString().StartsWith(x))) for (int i = 0; i < m.Mesh.GetSurfaceCount(); i++) if ((m.Mesh.SurfaceGetMaterial(i)?.ResourceName ?? "").StartsWith("glass")) { m.SetSurfaceOverrideMaterial(i, blue); panes++; } foreach (var c in q.GetChildren()) Paint(c); }
@@ -144,6 +145,7 @@ public partial class ShellTest : Node3D
             {
                 if (m.Mark("path") is { } p && p.Props.TryGetValue("pts", out var q)) { float run = 1; Vector3? was = null; foreach (var a in q.EnumerateArray()) { var v = m.GlobalTransform * new Vector3((float)a[0].GetDouble(), 0, (float)a[1].GetDouble()); run += was is { } wv ? v.DistanceTo(wv) : 0; was = v; if (run >= 1) { run = 0; pts.Add(v); } } }
                 else if (s.Id == "node") { pts.Add(s.At); foreach (var g in Ark.Gates.Where(g => g.A == s.Key || g.B == s.Key)) pts.Add(s.At.Lerp(g.At.Origin, 0.75f)); } else if (s.Id == "glass_bridge") for (float z = -0.7f; z > -26; z -= 3) pts.Add(s.At + new Vector3(0, 0, z)); else if (s.Id == "cabin") { foreach (var a in new[] { new Vector2(-2.6f, 7), new(-3.8f, 6.6f), new(-5.2f, 6.4f), new(-6.2f, 7) }) pts.Add(m.GlobalTransform * new Vector3(a.X, 0, a.Y)); } else if (s.Id == "waking_pod") for (float z = -0.5f; z > -3.6f; z -= 1) pts.Add(s.At + new Vector3(0, 0, z)); else if (s.Id == "crown") { pts.Add(s.At + new Vector3(0.35f, 0, 0)); pts.Add(s.At + new Vector3(0, 0, 1.4f)); } else for (float z = 0.5f; z < s.Length; z++) pts.Add(m.GlobalTransform * new Vector3(0, 0, z));
+                pts.RemoveAll(v => Ark.Gates.Any(g => { var q = g.At.AffineInverse() * v; return Mathf.Abs(q.Z) < 0.45f && Mathf.Abs(q.X) < 1.2f && Mathf.Abs(q.Y) < 2; }));          // nobody stands in a shut door
                 foreach (var v in pts) { Noah.I.Place(v + new Vector3(0, 0.02f, 0), 0); top = Math.Max(top, await Look(v + new Vector3(0, NoahBody.EyeHeight, 0), $"{s.Key} {pts.IndexOf(v)}")); }
             }
             Say_($"{s.Key,-16} stands {stands - n0,3}  leaking {leaking - l0,3}  open space {(share - w0) / Math.Max(1, stands - n0) * 100,7:0.000}%  worst {top * 100,6:0.00}%");

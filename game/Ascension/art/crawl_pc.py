@@ -23,7 +23,7 @@ for f in ('crawler.glb', 'crawler_port.glb', 'carrier.glb'):
     d = f'{A}/props/{f}'; os.path.lexists(d) and os.unlink(d); os.symlink(f'{P}/props/{f}', d)
 w = A + '/props/crawler_ways.json'
 if not os.path.exists(w) and os.path.exists(P + '/props/crawler_ways.json'): open(w, 'wb').write(open(P + '/props/crawler_ways.json', 'rb').read())
-r = subprocess.run(['python3', 'ext_crawl_fit.py', *(sys.argv[1:] or ['--changed']), '--minutes', '2.1'], cwd=G + '/art', env=dict(os.environ, PYTHONWARNINGS='ignore'), capture_output=True, text=True); print('\n'.join(l[:230] for l in (r.stdout + r.stderr[-900:]).splitlines()))
+r = subprocess.run(['python3', 'ext_crawl_fit.py', *(sys.argv[1:] or ['--changed']), '--minutes', '2.55'], cwd=G + '/art', env=dict(os.environ, PYTHONWARNINGS='ignore'), capture_output=True, text=True); print('\n'.join(l[:230] for l in (r.stdout + r.stderr[-900:]).splitlines()))
 with zipfile.ZipFile(B + '/sync/crawl.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=1) as q:
     n = 0
     for f in sorted(os.listdir(A + '/ark')):

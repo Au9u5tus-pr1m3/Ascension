@@ -47,7 +47,21 @@ def sinter(n):
     z, lip, band, t = make('sinter', n); a = tone(n, 61, 3); c = mixc(rgb('#8d7a60'), rgb('#cabda3'), band * .55 + t * .45); c = mixc(c, rgb('#e3dac5'), lip * .75); c = mixc(c, rgb('#96623a'), step(.62, .92, tone(n, 62, 4) * .8 + (1 - t) * .2) * .55); c = mixc(c, rgb('#5c5644'), step(.35, .02, t) * .55); c = c * (.88 + .2 * a)[..., None]; return finish(z, c, 2.2, (2., 9.), .55, .2)
 def web(n=1024):
     v, t, h, c = make('web', n); h = cv2.GaussianBlur(h, (0, 0), .9); o = np.stack([np.clip(v, 0, 1), np.clip(t, 0, 1), h], -1); cv2.imwrite(OUT + '/web.png', (o[..., ::-1] * 255 + .5).astype(np.uint8)); print('web.png')
-WORLDS = {'living': [rock, cliff, shingle, sand, soil, mat, sinter]}
+
+# ---------------------------------------------------------------- the ice moon: blue where it is clear, white where it is broken, rust where the deep has bled through
+def ice_clear(n):
+    z, near, deep, bub = make('ice_clear', n); t, t2 = tone(n, 201, 2), tone(n, 202, 4); c = mixc(rgb('#06202e'), rgb('#12475c'), t); c = mixc(c, rgb('#2d7f96'), blur(deep, 5.) * .65); c = mixc(c, rgb('#0a2f3a'), step(.55, .9, t2) * .5); c = mixc(c, rgb('#a8d6e0'), near * .80); c = mixc(c, rgb('#e6f4f6'), step(.55, 1, near) * .75); c = mixc(c, rgb('#d4ecf0'), bub * .62); c = mixc(c, rgb('#6e4632'), step(.70, .96, tone(n, 203, 3)) * near * .55); return finish(z, c, 6., (2., 12.), .30, .10)
+def ice_wall(n):
+    z, clear, band, g = make('ice_wall', n); t = tone(n, 211, 3); c = mixc(rgb('#8fb4c0'), rgb('#dce9ec'), band * .6 + g * .4); c = mixc(c, rgb('#1d6480'), clear * .85); c = mixc(c, rgb('#0b3a50'), clear * step(.5, .9, t) * .6); c = mixc(c, rgb('#7d5238'), step(.72, .95, band * .55 + tone(n, 212, 5) * .45) * .55); return finish(z, c, 6., (2.4, 12.), .65, .35)
+def ice_rubble(n):
+    z, who, big, g = make('ice_rubble', n); pal = [rgb(x) for x in ('#cfe2e7', '#a9cad4', '#5c9cb0', '#e8f2f4', '#2f7590', '#b7c6c8', '#9db0b4', '#dbe8ea')]; k = (who * 7.999).astype(int); c = np.array(pal)[k]; c = c * (.78 + .22 * np.modf(who * 53.7)[0] + .14 * g)[..., None]; c = mixc(c, rgb('#4d7d8c'), step(.18, 0, big) * .5); return finish(z, c, 2.4, (2.4, 10.), .75, .35)
+def ice_frost(n):
+    z, tail, glit, g = make('ice_frost', n); t = tone(n, 231, 3); c = mixc(rgb('#a9bcc4'), rgb('#dfe8ea'), t * .6 + g * .4); c = mixc(c, rgb('#8fb3c2'), (1 - tail) * .35); c = mixc(c, rgb('#ffffff'), glit * .9); c = mixc(c, rgb('#a08a78'), step(.74, .97, tone(n, 232, 4)) * .35); return finish(z, c, 2.6, (2., 10.), .45, .15)
+def ice_crust(n):
+    z, rim, who, dirt = make('ice_crust', n); t = tone(n, 241, 4); c = mixc(rgb('#7ea6b4'), rgb('#c8d9de'), who * .5 + t * .5); c = mixc(c, rgb('#eef5f6'), rim * .7); c = mixc(c, rgb('#5a4436'), dirt * .70); return finish(z, c, 3.2, (2.4, 12.), .75, .35)
+def ice_bloom(n):
+    z, film, who, bl = make('ice_bloom', n); t = tone(n, 251, 4); c = mixc(rgb('#2f7082'), rgb('#9cc4cd'), who * .6 + t * .4); c = mixc(c, mixc(rgb('#454a10'), rgb('#8c8f22'), bl * .7 + t * .3), film * .92); c = mixc(c, rgb('#c3b84a'), step(.6, 1, bl) * .55); return finish(z, c, 2.2, (2., 10.), .6, .25)
+WORLDS = {'living': [rock, cliff, shingle, sand, soil, mat, sinter], 'ice': [ice_clear, ice_wall, ice_rubble, ice_frost, ice_crust, ice_bloom]}
 def build(world, n):
     fs = WORLDS[world]; cols = 4 if len(fs) > 4 else 2; rows = (len(fs) + cols - 1) // cols; A = np.zeros((rows * n, cols * n, 3), np.uint8); N = np.zeros_like(A); rng = []
     for i, f in enumerate(fs):

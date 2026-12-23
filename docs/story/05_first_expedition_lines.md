@@ -1,6 +1,6 @@
 # Lines of the first expedition
 
-272 lines: 261 for Atlas, 11 for Noah. Until a line is recorded the game shows it as a caption.
+417 lines: 405 for Atlas, 12 for Noah. Until a line is recorded the game shows it as a caption.
 
 **To hear a recording in the game:** name the file after the line (`wk_1.mp3`, or `.ogg` or `.wav`) and put it in a folder called `voice` beside `Ascension.exe`. It plays the next time the line comes up. Nothing has to be rebuilt, and you can add them one at a time.
 
@@ -52,16 +52,11 @@ Made from the game's line files by `art/story/lines_doc.py`; change a line there
 | `fw_core` | Atlas | Don't look down. Or do, it's rather good. That's most of me. | amused |
 | `fw_stacks` | Atlas | Mind the drop. These are the Stacks. Everything anybody ever thought was worth keeping is in there, and so am I, in a manner of speaking. | proud, trying not to be |
 | `fw_bench` | Atlas | There's a bench halfway along. I had it put in. I'm told people like to sit and look at large things. | dry |
+| `gl_1` | Atlas | Nobody asked for a window here. I had the glass spare, and it seemed a waste of a wall. | offhand |
 | `fw_fibre` | Atlas | My nerves, if you like. Every thought I have goes through here. That flicker was the one I'm saying now. | curious |
 | `fw_archive` | Atlas | Everything anyone ever wrote down that somebody thought to keep. I've read it. Some of it twice. | proud |
 | `fw_j1` | Atlas | Straight on, through the doors. Mind the floor. | light |
 | `fw_nudge` | Atlas | No hurry. The lamps will wait. | light |
-
-## gl
-
-| File | Who | Line | How |
-|---|---|---|---|
-| `gl_1` | Atlas | Nobody asked for a window here. I had the glass spare, and it seemed a waste of a wall. | offhand |
 
 ## On the bridge
 
@@ -254,29 +249,51 @@ Made from the game's line files by `art/story/lines_doc.py`; change a line there
 
 | File | Who | Line | How |
 |---|---|---|---|
-| `sv_open_1` | Atlas | There it is, Commander, and nobody has ever looked at it before. I suggest we start by looking. | First time the survey opens. Bright, ready to work. |
-| `sv_open_2` | Atlas | Every ring you can see is a place we could put a craft down. At the moment, that is all I can tell you about any of them. | First time the survey opens. Bright, ready to work. |
-| `sv_teach_scan_1` | Atlas | We have four ways of looking, and each one sees something the others miss. They all cost time and a little fuel, so choose the ones you need. | Teaching the four passes. |
-| `sv_teach_site_1` | Atlas | That has filled in some of the rings. Pick one and I will show you what I know about it, and what I don't. | After the first pass. |
-| `sv_teach_craft_1` | Atlas | The craft are fitted differently, so choose one that suits the ground. The number beside it is the chance of something going wrong. | First time a site is chosen. |
-| `sv_teach_call_1` | Atlas | They are calling in, Commander. They will tell you what they have and what they can see, and then they will do exactly as you say. | First call from a team. Slightly formal. |
-| `sv_teach_wait_1` | Atlas | Nothing needs you for a while. I can run the clock on until somebody does. | First quiet moment with teams down. |
-| `sv_teach_lab_1` | Atlas | The first cases are aboard, Commander. They are waiting for you at the lab windows, and some of them won't wait for ever. | First samples aboard. |
-| `sv_teach_upkeep_1` | Atlas | The outer planet is mostly fuel, if you don't mind the weather. A Harvester could be there and back while we work. | First time fuel is worth thinking about. |
-| `sv_scan_air_1` | Atlas | The air is mapped. I can see the storms now, and which sites have something breathing. | The air pass is finished. |
-| `sv_scan_air_2` | Atlas | That is the air done. If a storm is on its way to one of these sites, you will see it coming before they do. | The air pass is finished. |
-| `sv_scan_air_3` | Atlas | I have read the air from top to bottom. Some of it is weather, some of it is poison, and some of it is alive. | The air pass is finished. |
+| `sv_table_1` | Atlas | There. That is the world below us, down to the last cloud. Take hold of it, Commander. | He comes up to the table for the first time and the world gathers over it. Proud, trying not to show it. |
+| `sv_teach_five_1` | Atlas | Five places, and the Grove needs something living in each: water, light, heat, depth and dark. | First time at the table. The five jars light up one after another. |
+| `sv_teach_ring_1` | Atlas | Take a lens and swing its ring over the globe. We look wherever the ring goes, and it costs us fuel and days. | Teaching the passes. |
+| `sv_teach_trace_1` | Atlas | There is something there. One more way of looking, and we will know whether we can land on it. | The first trace of a place. |
+| `sv_teach_land_1` | Atlas | Two layers agree, so that is ground we can trust. Take a craft from the tray and set it down there. | The first place where a craft can land. |
+| `sv_teach_fit_1` | Atlas | Each of them is good at something. Hold one over a place and I will tell you the odds. | First craft in his hand. |
+| `sv_teach_storm_1` | Atlas | The broken line is where that storm is going. I would rather our people weren't under it. | The first time a storm is going to cross a place he is looking at. |
+| `sv_teach_launch_1` | Atlas | Look up, Commander. There she goes. | The first craft drops past the windows. |
+| `sv_teach_scout_1` | Atlas | The scout could fly over it first. It costs next to nothing, and it finds out what would have gone wrong. | A place that looks dangerous. |
+| `sv_teach_guide_1` | Atlas | You could take the next stretch yourself, through the crawler's eyes. They say you have the hands for it. | The first time guiding a team is offered. |
+| `sv_teach_worlds_1` | Atlas | Not everything we need lives down there. Those smaller worlds behind it are real too, and we can go and see. | When one of the five can only be found on another world. |
+| `sv_teach_harvest_1` | Atlas | The giant is mostly fuel, if you don't mind the weather. A Harvester could be there and back while we work. | First time fuel is worth thinking about. |
+| `sv_teach_run_1` | Atlas | Nothing needs you for a moment. Hold Space, and I will let the days run. | First quiet moment with teams down. |
+| `sv_teach_job_1` | Atlas | One of the ship's machines would like a pair of hands, when you have a moment. | A ship job is waiting during the survey. |
+| `sv_fill_1` | Atlas | That is one of the five, Commander. It suits the table. | Something living goes into its jar. |
+| `sv_fill_2` | Atlas | Another place filled. I have stopped pretending not to count. | Something living goes into its jar. |
+| `sv_fill_3` | Atlas | There. The table looks better already. | Something living goes into its jar. |
+| `sv_five_1` | Atlas | That is all five. We can go home whenever you say, and I would like to be there when they are planted. | All five places are filled. Quietly delighted. |
+| `sv_scan_none_1` | Atlas | There was nothing along that line. I have crossed it off, which is also progress. | A pass that crossed no place worth landing. |
+| `sv_scan_none_2` | Atlas | An empty strip, Commander. It was a very thorough look at nothing. | A pass that crossed no place worth landing. |
+| `sv_scouted_1` | Atlas | The scout is back. It has marked what it liked, and what it didn't. | The scout drone has been over a place. |
+| `sv_scouted_2` | Atlas | That is the whole place, seen from above. I feel better about it already. | The scout drone has been over a place. |
+| `sv_guided_1` | Atlas | The crew say they could have done that themselves. They were very quiet while you did it, though. | He has guided a team well. |
+| `sv_guided_2` | Atlas | Good hands, Commander. The crawler sends its regards. | He has guided a team well. |
+| `sv_guidedbad_1` | Atlas | The crawler has seen better days. So have the crew, and they send their regards all the same. | He has guided a team badly. |
+| `sv_back_1` | Atlas | Welcome home, Commander. Please mind the floor, that is somebody's planet. | He has come back up from a world himself. |
+| `sv_back_2` | Atlas | There you are. The hangar is counting your fingers. | He has come back up from a world himself. |
+| `sv_fell_1` | Atlas | That was a good body, Commander. The new one is the same, only cleaner. | He fell on the ground below and woke in the pod. |
+| `sv_go_1` | Atlas | I have her fuelled and warm for you. Starboard side, down in the hangar. | He has chosen to go down himself. |
+| `sv_teach_call_1` | Atlas | They are calling in, Commander. Once more, wait, or up: they will do exactly as you say. | First call from a team. Slightly formal. |
+| `sv_teach_lab_1` | Atlas | The first cases are aboard. They are at the window behind you, and some of them won't wait for ever. | First samples aboard. |
+| `sv_scan_air_1` | Atlas | That strip is read. I can tell you where something is breathing, and where the air would bite. | The air pass is finished. |
+| `sv_scan_air_2` | Atlas | The air along that line is done. Some of it is poison, and some of it is alive. | The air pass is finished. |
+| `sv_scan_air_3` | Atlas | I have read it from top to bottom, Commander. Nothing in it surprised me, which is how I like my air. | The air pass is finished. |
 | `sv_scan_heat_1` | Atlas | The heat is in. You can see where the ground is restless, and where things have gathered to keep warm. | The heat pass is finished. |
-| `sv_scan_heat_2` | Atlas | That is the heat map finished. I would treat the bright patches with some respect. | The heat pass is finished. |
-| `sv_scan_heat_3` | Atlas | I have the warmth of the whole face of it. There is more going on under some of those sites than I would like. | The heat pass is finished. |
+| `sv_scan_heat_2` | Atlas | That is the heat along that line. I would treat the bright patches with some respect. | The heat pass is finished. |
+| `sv_scan_heat_3` | Atlas | I have the warmth of it. There is more going on under some of that than I would like. | The heat pass is finished. |
 | `sv_scan_radio_1` | Atlas | Nobody is calling, and nobody answered. What we do have is a very good echo of what lies under the ground. | The radio pass is finished. No civilisation. |
-| `sv_scan_radio_2` | Atlas | The radio pass is finished. There are no voices down there, only depth, and now we know how much of it. | The radio pass is finished. No civilisation. |
-| `sv_scan_radio_3` | Atlas | It is quiet on every band, Commander. The echoes tell me where the ice is thin and how far the sea comes in. | The radio pass is finished. No civilisation. |
+| `sv_scan_radio_2` | Atlas | There are no voices down there, only depth, and now we know how much of it. | The radio pass is finished. No civilisation. |
+| `sv_scan_radio_3` | Atlas | It is quiet on every band. The echoes tell me where the ice is thin and how far the sea comes in. | The radio pass is finished. No civilisation. |
 | `sv_scan_night_1` | Atlas | There are no cities, and there is a great deal of light. Whatever lives here has made its own. | The night side pass is finished. |
-| `sv_scan_night_2` | Atlas | I have been round the dark side of it. Some of those lights are moving, and some of what I saw was moving in front of them. | The night side pass is finished. |
+| `sv_scan_night_2` | Atlas | I have been round the dark side. Some of those lights are moving, and some of what I saw was moving in front of them. | The night side pass is finished. |
 | `sv_scan_night_3` | Atlas | The night side is worth the trip. You can tell a good deal about a place by what glows there. | The night side pass is finished. |
 | `sv_scan_blur_1` | Atlas | Some of that came back soft, I am afraid. There is something at those sites, and I can't swear to what. | Part of the pass came back blurred. |
-| `sv_scan_blur_2` | Atlas | It isn't as sharp as I should like in places. A second pass would clear it up, or a team could go and see. | Part of the pass came back blurred. |
+| `sv_scan_blur_2` | Atlas | It isn't as sharp as I should like in places. Another pass would clear it up, or a team could go and see. | Part of the pass came back blurred. |
 | `sv_scan_blur_3` | Atlas | I have most of it. Where the picture is blurred, please assume that I am worried. | Part of the pass came back blurred. |
 | `sv_arrive_living_1` | Atlas | Here we are again. It looks as though it has managed perfectly well without us. | Back at the living world. |
 | `sv_arrive_living_2` | Atlas | Back over the living world, Commander. The weather has moved on, and so have some of the animals. | Back at the living world. |
@@ -296,7 +313,7 @@ Made from the game's line files by `art/story/lines_doc.py`; change a line there
 | `sv_call_3` | Atlas | The team would like a word, and then they would like an order. | A team calls in at the end of a round. |
 | `sv_call_4` | Atlas | There is a call from the surface. Nobody is shouting, which I take as a good sign. | A team calls in at the end of a round. |
 | `sv_call_5` | Atlas | They have finished this stretch, and they want to know whether there is another. | A team calls in at the end of a round. |
-| `sv_call_6` | Atlas | Somebody down there needs a decision, and you are the one with the chair. | A team calls in at the end of a round. |
+| `sv_call_6` | Atlas | Somebody down there needs a decision, and you are the one with the table. | A team calls in at the end of a round. |
 | `sv_event_1` | Atlas | This one isn't in the handbook, Commander. I did check. | Something unusual has happened to a team. |
 | `sv_event_2` | Atlas | They have found something odd, and they have had the good sense to ask first. | Something unusual has happened to a team. |
 | `sv_event_3` | Atlas | I think you will want to hear this before anybody touches it. | Something unusual has happened to a team. |
@@ -384,3 +401,131 @@ Made from the game's line files by `art/story/lines_doc.py`; change a line there
 | `sv_lab_full_1` | Atlas | That Cradle is full, Commander. The other one may have room. | That Cradle has no room. |
 | `sv_lab_clear_1` | Atlas | That is the last of them. The bench is clean, and you may have the arms back when they've cooled. | The bench is empty. |
 | `sv_lab_clear_2` | Atlas | Nothing is waiting, Commander. The next cases will come up with the next craft. | The bench is empty. |
+
+## Going down to a world
+
+| File | Who | Line | How |
+|---|---|---|---|
+| `ld_go_1` | Atlas | There's a lander with a seat in it. The team only needs the racks. Come to the launch bay when you're ready. | pleased |
+| `ld_board_1` | Atlas | It's warm, and it's pointed the right way. After you, Commander. | brisk |
+| `ld_strap_1` | Atlas | Do sit. The next part goes better sitting. | light |
+| `ld_clamps_1` | Atlas | Doors. Clamps. That small lurch is perfectly normal. I say that every time. | brisk |
+| `ld_ship_1` | Atlas | That's us, from the outside. Bigger than you thought? I've never seen it either. I only live here. | quieter |
+| `ld_burn_1` | Atlas | Going down. I've picked a line that's mostly survivable. | cheerful |
+| `ld_fire_1` | Atlas | This is the loud part. Don't touch the glass. | raised a little over the noise |
+| `ld_cloud_1` | Atlas | Cloud. That's water, that is. Real weather. Give it a moment. | interested |
+| `ld_ground_1` | Atlas | And there's the ground. It does come up, doesn't it? | dry |
+| `ld_touch_1` | Atlas | Down. Everything's still attached. | after a silence |
+| `ld_ramp_1` | Atlas | The ramp's yours, Commander. Take your time over the first step. Nobody gets another. | gentle |
+| `ld_noah_1` | Noah | I'd forgotten there was this much sky. | low, to himself |
+| `ld_up_1` | Atlas | Everybody in? Hold on to something that isn't alive. | brisk |
+| `ld_up_air_1` | Atlas | Through the worst of it. You can let go of the chair. | light |
+| `ld_up_dock_1` | Atlas | And there's home, with the lights on. Mind the step. | warm |
+| `ld_home_full_1` | Atlas | A full rack. The lab's going to be unbearable about this. | delighted |
+| `ld_home_some_1` | Atlas | Not a bad haul. I'll have the bench cleared. | pleased |
+| `ld_home_none_1` | Atlas | Nothing in the carriers. Well. You've had some air. | kind, dry |
+| `ld_turn_living_1` | Atlas | The wind's changed its mind, Commander. No hurry yet. I only mention it. | unhurried |
+| `ld_turn_living_2` | Atlas | There's weather getting up over the water. We've time, if we're tidy about it. | unhurried |
+| `ld_warn_living_1` | Atlas | That front's coming ashore. I'd start thinking of the lander with some affection. | firmer |
+| `ld_warn_living_2` | Atlas | The sky's about to become somebody's problem. I'd rather it weren't ours. Start back when you can. | firmer |
+| `ld_worse_living_1` | Atlas | That's quite enough. Back to the lander, please, at whatever you call a run. | urgent, still polite |
+| `ld_worse_living_2` | Atlas | It's here, Commander. Whatever you're holding is the last thing you're taking. Home. | urgent, still polite |
+| `ld_last_1` | Atlas | The lander won't stand much more of this. Nor, I suspect, will you. | urgent |
+| `ld_last_2` | Atlas | I can hold it a little longer. I'd rather not find out how much. | urgent |
+| `ld_over_1` | Atlas | It has to lift, Commander. With you in it, for preference. Now. | sharp |
+| `ld_turn_ice_1` | Atlas | It's getting colder. I didn't think there was any further to go. | unhurried |
+| `ld_turn_ice_2` | Atlas | The ice has started talking. That's the tide pulling at it. Worth keeping an ear on. | unhurried |
+| `ld_warn_ice_1` | Atlas | The big world's pulling harder. The floor's going to start opinions of its own. Turn round soon. | firmer |
+| `ld_worse_ice_1` | Atlas | The whole plain's shifting. Back to the lander, please, and don't stand on anything that groans. | urgent, still polite |
+| `ld_turn_ember_1` | Atlas | The wind's coming off the day side now. It's bringing the day with it. | unhurried |
+| `ld_turn_ember_2` | Atlas | Warmer. I know. It's about to be a word we miss. | unhurried |
+| `ld_warn_ember_1` | Atlas | There's ash on the way, and it's hot. I'd turn round while you can still see where round is. | firmer |
+| `ld_worse_ember_1` | Atlas | It's coming in like a wall. Lander, Commander. Follow the mark; you won't have your eyes much longer. | urgent, still polite |
+| `ld_met_storm` | Atlas | That was lightning, looking for the tallest thing about. Try not to be it. When the ground prickles, move. | quick |
+| `ld_met_tide` | Atlas | The tide's in earnest. What was a path is about to be a harbour. | dry |
+| `ld_met_animals` | Atlas | There's something out there, Commander. Long legs, and it hunts by noise. I'd put that scanner away. | low |
+| `ld_met_toxins` | Atlas | That haze is alive, and it isn't friendly. Go round it. Holding your breath won't help; you don't have any. | quick |
+| `ld_met_vents` | Atlas | The ground's letting off steam. Quite literally. First it glows, then it goes. | brisk |
+| `ld_met_quakes` | Atlas | The ground moved. It isn't supposed to do that on my watch. When it shivers, be somewhere else. | brisk |
+| `ld_met_dust` | Atlas | Dust, and thickening. Keep the lander's mark in front of you. Your eyes are about to become decorative. | brisk |
+| `ld_met_cold` | Atlas | It's cold enough to make your joints argue. Keep moving, and come in to warm up. | brisk |
+| `ld_met_thinice` | Atlas | That noise was the floor. It's thinner here than I'd like. When it creaks, don't wait to see why. | low, quick |
+| `ld_warn_bolt_1` | Atlas | Prickling. Move. | quick |
+| `ld_warn_bolt_2` | Atlas | There's a charge under you. Elsewhere, please. | quick |
+| `ld_warn_bolt_3` | Atlas | Mind the sparks. | quick |
+| `ld_warn_vent_1` | Atlas | It's going to blow. Step away. | quick |
+| `ld_warn_vent_2` | Atlas | Glowing. Back off. | quick |
+| `ld_warn_cloud_1` | Atlas | More of that haze coming up. Round it, not through it. | quick |
+| `ld_warn_beast_1` | Atlas | It's heard you. Out of its line, quickly. | low, quick |
+| `ld_warn_beast_2` | Atlas | Here it comes. Sideways, Commander. Not back. | low, quick |
+| `ld_warn_fall_1` | Atlas | The ground's about to jump. Get clear. | quick |
+| `ld_warn_crack_1` | Atlas | It's giving way. Off it. | quick |
+| `ld_warn_crack_2` | Atlas | That's going. Move. | quick |
+| `ld_landed_1` | Atlas | That was a landing, in the sense that you've stopped. | dry |
+| `ld_sting_1` | Atlas | It objected. Read it first next time. The scanner's cheaper than your hand. | mild |
+| `ld_body1_1` | Atlas | You've taken a knock. Nothing that won't keep, but I've started a list. | light |
+| `ld_body2_1` | Atlas | Your joints are stiffening, Commander. That's damage, not age. The lander can put it right. | concerned |
+| `ld_body3_1` | Atlas | You're coming apart at the seams, and I do mean the seams. Get under a roof, or get home. | sharp |
+| `ld_mended_1` | Atlas | That's better. Nearly as good as issued. | pleased |
+| `ld_fell_1` | Atlas | Commander? ...No. All right. Leave it there. I'll fetch you the other one. | very quiet, then practical |
+| `ld_wake_1` | Atlas | There you are. New body, same Commander. What you gave the team came home. What you were carrying didn't. | gentle, brisk |
+| `ld_wake_2` | Atlas | Don't look for the join. That's your spare, and a perfectly good one. There are fewer of them now. | gentle, brisk |
+| `ld_at_arch` | Atlas | I've been looking at that from orbit for days. It's rather better from underneath, isn't it? | quiet |
+| `ld_at_pools` | Atlas | Warm water, coming down in steps. The stone builds its own edges. Mind your feet; it's all edges. | interested |
+| `ld_at_sails` | Atlas | They stand broadside to the wind. The wind goes past, and supper stays behind. | interested |
+| `ld_at_den` | Atlas | A roof. Nothing that falls out of the sky will find you in there. I can't vouch for what else might. | dry |
+| `ld_at_bones` | Atlas | Shells. Every one of them was somebody. They all seem to have come here to stop. | quiet |
+| `ld_at_lookout` | Atlas | Best view on the coast, and no one to charge for it. Take a moment. I'll put it down as survey work. | warm |
+| `ld_read_arch` | Atlas | Got it. The sea's been at that since before there were people. It'll be at it afterwards. | quiet |
+| `ld_read_pools` | Atlas | Got it. Each pool's a shade warmer than the one below, with its own tenants, and they don't mix. I know streets like that. | amused |
+| `ld_read_sails` | Atlas | Got it. One foot, no trunk, and a skin thinner than your eyelid. It ought to blow away. It's made a living out of not. | admiring |
+| `ld_read_den` | Atlas | Got it. The lamps in there aren't for you. They're for whatever comes in out of the rain. | low |
+| `ld_read_bones` | Atlas | Got it. They stopped one at a time, over a very long while, all in the one hollow. I've no explanation. I'd rather like one. | quiet |
+| `ld_read_lookout` | Atlas | Got it. From there you can see the weather, the way home, and everything between. That's all a lookout is for. | warm |
+| `ld_answer` | Atlas | There. The scanner calls, and anything worth your while calls back. Hold it on one and it'll tell you more. | pleased |
+| `ld_deepfind` | Atlas | That one's under the rock. Leave it to the team. They've a drill and no imagination. | dry |
+| `ld_saw_danger_1` | Atlas | Handsome, isn't it? It'd have your fingers. Take it at rest, or leave it. | interested |
+| `ld_saw_danger_2` | Atlas | That one bites. Worth having all the same, in a jar, with the lid on. | interested |
+| `ld_saw_inert_1` | Atlas | Nobody home. It grew and it stopped, or it never started. The lab may still care. | mild |
+| `ld_saw_inert_2` | Atlas | No beat at all. I'd keep the carrier for something with a pulse. | mild |
+| `ld_seen_1` | Atlas | Noted. | brisk |
+| `ld_seen_2` | Atlas | On the list. | brisk |
+| `ld_seen_3` | Atlas | I'll write it up nicely. | brisk |
+| `ld_kind_tide_skin` | Atlas | Alive, and very flat about it. It'll fold when you touch it. That isn't a complaint. | interested |
+| `ld_kind_count_shell` | Atlas | They open together. They're counting, and they never lose their place. I find that companionable. | warm |
+| `ld_kind_night_bell` | Atlas | It lights when it thinks nobody's looking. That's one for the Grove, if it'll have us. | soft |
+| `ld_kind_lean_frond` | Atlas | It's leaning towards you. Nobody's leaned towards you in a very long time, Commander. | soft |
+| `ld_kind_glass_swimmer` | Atlas | You can't see them. You can see their shadows. Go slowly, or you won't see those either. | low |
+| `ld_kind_moor_smoke` | Atlas | That isn't smoke. It's looking for somewhere to put down roots. We might offer. | soft |
+| `ld_kind_ice_choir` | Atlas | It's humming. All of it, slightly out of tune. I've turned your ears up. You're welcome. | soft |
+| `ld_kind_brine_thread` | Atlas | It ties itself in knots and then undoes them. I've met committees like that. | amused |
+| `ld_kind_cold_lamp` | Atlas | The colder it gets, the better it burns. Nobody told it that's the wrong way round. | soft |
+| `ld_kind_ash_seed` | Atlas | It's waiting for rain. It hasn't rained here in an age. It's waiting anyway. | soft |
+| `ld_kind_vent_lace` | Atlas | It knits towards anything warm. That would include you. Hold still. | amused |
+| `ld_kind_shade_film` | Atlas | It lives in your shadow. Well, in a shadow. Yours will do. | amused |
+| `ld_flinch` | Atlas | Too soon. Wait for the dark part of the beat, then close your hand. | gentle |
+| `ld_six` | Atlas | Six carriers, and six only. Somebody costed this. | dry |
+| `ld_first_1` | Atlas | And that's one. Nobody's carried anything home from anywhere in a very long time. | warm |
+| `ld_took_1` | Atlas | Good. | brisk |
+| `ld_took_2` | Atlas | Stowed. | brisk |
+| `ld_took_3` | Atlas | That'll do nicely. | brisk |
+| `ld_took_4` | Atlas | Careful hands. The requisition was right about that. | brisk |
+| `ld_full_1` | Atlas | That's all six. Give them to the team, or bring them home. | brisk |
+| `ld_deep` | Atlas | That's as far as you go in that. You don't float. I've checked. | dry |
+| `ld_crew_dig_1` | Atlas | I've sent one of them over. It'll take a while by itself. It'd go quicker with someone to lean on it. | brisk |
+| `ld_ask_free_1` | Atlas | One of the team has its foot under a rock, and is being very polite about it. Could you lend a hand? | amused |
+| `ld_ask_hold_1` | Atlas | They've struck something good, and the drill keeps wandering off. It needs somebody with weight. Are you free? | brisk |
+| `ld_ask_late_1` | Atlas | They've managed. Don't feel bad. Well. A little. | dry |
+| `ld_dug_1` | Atlas | It's up, it's whole, and it's theirs. That one's safe whatever happens to you. I mean that kindly. | pleased |
+| `ld_handed_1` | Atlas | They have it. Whatever the weather does to you now, it can't do to those. | pleased |
+| `ld_handed_2` | Atlas | Safe with the team. You may now be careless. Please don't. | pleased |
+| `ld_helped_1` | Atlas | It says thank you. It clicked, but I know what it meant. | warm |
+| `ld_idle_living_1` | Atlas | I've nothing to add. I just like the sound of that sea. | soft |
+| `ld_idle_living_2` | Atlas | Mild, with a breeze. People used to pay for this. | soft |
+| `ld_idle_living_3` | Atlas | There are big shapes wading, a long way out. They haven't noticed us. I'd like to keep it that way. | soft |
+| `ld_idle_living_4` | Atlas | If you stand still you can hear it growing. So I'm told. I've only got your ears. | soft |
+| `ld_idle_living_5` | Atlas | Take your time. Not much of it. But take it. | soft |
+| `ld_idle_ice_1` | Atlas | No wind, no weather, no sound but you. I've known livelier libraries. | soft |
+| `ld_idle_ice_2` | Atlas | Do look up now and then. You don't often get a sky with an ocean in it. | soft |
+| `ld_idle_ember_1` | Atlas | The sun's been going down here for as long as there's been a here. It never quite gets on with it. | soft |
+| `ld_idle_ember_2` | Atlas | Black glass, all the way to the light. Somebody ought to dust. | soft |

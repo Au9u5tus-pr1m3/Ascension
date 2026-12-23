@@ -42,9 +42,9 @@ public partial class Prologue : Node3D
         foreach (var f in DirAccess.GetFilesAt("res://assets/models/prologue")) { var n = f.EndsWith(".import") ? f[..^7] : f; if (n.EndsWith(".glb")) ResourceLoader.LoadThreadedRequest("res://assets/models/prologue/" + n); }
         foreach (var n in new[] { "earth_surface.jpg", "earth_clouds.jpg", "earth_height.png", "earth_bath.png" }) ResourceLoader.LoadThreadedRequest("res://assets/textures/prologue/" + n);
         await Frames(2);
-        foreach (var s in _shots.Select(s => s.Set).Distinct()) { if (!IsInsideTree()) return; Ensure(s); s.Visible = false; _film.Titles.Tick(0); await Frames(1); Snap(); }
-        foreach (var s in _shots) { if (!IsInsideTree()) return; if (_shot >= 0) _shots[_shot].Set.Visible = false; _shot = _shots.IndexOf(s); s.Set.Visible = true; double t = (s.In + s.Out) / 2; Fill(s, t); _f.Fade = 0; _f.Flash = _f.Collapse = _f.Loss = _f.Damage = 0; _film.Titles.Tick(0); _film.Show(_f, t, 0.016, s.Set.Env); await Frames(1); Snap(); }
-        _shots[_shot].Set.Visible = false; _shot = -2; await Frames(2); if (!IsInsideTree()) return;
+        foreach (var s in _shots.Select(s => s.Set).Distinct()) { if (!IsInsideTree() || _done) return; Ensure(s); s.Visible = false; _film.Titles.Tick(0); await Frames(1); Snap(); }
+        foreach (var s in _shots) { if (!IsInsideTree() || _done) return; if (_shot >= 0) _shots[_shot].Set.Visible = false; _shot = _shots.IndexOf(s); s.Set.Visible = true; double t = (s.In + s.Out) / 2; Fill(s, t); _f.Fade = 0; _f.Flash = _f.Collapse = _f.Loss = _f.Damage = 0; _film.Titles.Tick(0); _film.Show(_f, t, 0.016, s.Set.Env); await Frames(1); Snap(); }
+        _shots[_shot].Set.Visible = false; _shot = -2; await Frames(2); if (!IsInsideTree() || _done) return;
         _ready = (Time.GetTicksMsec() - t0) / 1000.0; GD.Print($"[prologue] ready in {_ready:0.0}s"); _run = true; Waiting = false; if (Probe || Shot.I.Args.ContainsKey("mute")) AudioServer.SetBusMute(0, true); _sound.Play((float)_t);
     }
     async Task Frames(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
@@ -54,12 +54,13 @@ public partial class Prologue : Node3D
 
     public override void _Process(double delta)
     {
-        if (_done || !_run) return;
-        if (!Test && !_paused)
+        if (_done) return;
+        if (!Test && (_run || Waiting))      // while it loads, while it plays and while it is paused
         {
             SkipHold = Input.IsPhysicalKeyPressed(Key.Escape) || Input.IsJoyButtonPressed(0, JoyButton.B) ? Mathf.Min(1, SkipHold + (float)delta / 1.1f) : Mathf.Max(0, SkipHold - (float)delta * 2.5f);
             if (SkipHold >= 1) { Finish(); return; }
         }
+        if (!_run) { if (SkipHold > 0) _film.Titles.QueueRedraw(); return; }
         double d = Math.Min(delta, 0.1);
         if (_cost != null) { Cost(); return; }
         if (_sheet != null) { Sheet(); return; }
@@ -70,6 +71,7 @@ public partial class Prologue : Node3D
         }
         if (_t >= Total || (Probe && _t >= Shot.F(Shot.I.Arg("until", "999")))) { Finish(); return; }
         Draw(_t, _paused ? 0.0001 : d); Captions(); if (Probe) Note(delta);
+        if (!_paused && (_t < 12 || _t > 74)) Read(_t is < 12 or > 121 ? 3 : 1);   // where the picture is still, or light
     }
 
     double _ready; double[]? _cost; int _costAt, _costMode, _costWait; double _costSum; readonly System.Text.StringBuilder _costLog = new(); static readonly string[] CostModes = { "all", "-ssao", "-volfog", "-ssr", "-glow", "-dof", "-msaa", "-shadow", "-cards", "scale.77" };
@@ -146,18 +148,50 @@ public partial class Prologue : Node3D
         }
         GetViewport().SetInputAsHandled();
     }
+    // ---- the ship is read from the disk while the film plays, so that it stands soon after the last picture ----
+    static readonly string[] Shelves = { "res://assets/models/ark", "res://assets/models/props", "res://assets/models/ext", "res://assets/textures", "res://assets/textures/space" };
+    static readonly Queue<string> _toRead = new(); static readonly List<string> _reading = new(); static bool _listed;
+    static void List()
+    {
+        if (_listed) return; _listed = true;
+        foreach (var d in Shelves) if (DirAccess.DirExistsAbsolute(d)) foreach (var f in DirAccess.GetFilesAt(d).Select(f => f.EndsWith(".import") ? f[..^7] : f).Distinct()) if (f.EndsWith(".glb") || f.EndsWith(".png") || f.EndsWith(".jpg")) _toRead.Enqueue(d + "/" + f);
+    }
+    /// <summary>Takes in what has been read and asks for more, "hands" files at a time. True when there is nothing left to read.</summary>
+    static bool Read(int hands)
+    {
+        List(); for (int i = _reading.Count - 1; i >= 0; i--)
+        {
+            var p = _reading[i]; var st = ResourceLoader.LoadThreadedGetStatus(p); if (st == ResourceLoader.ThreadLoadStatus.InProgress) continue; _reading.RemoveAt(i);
+            if (st == ResourceLoader.ThreadLoadStatus.Loaded) { var got = ResourceLoader.LoadThreadedGet(p); Keep.Load<Resource>(p); GC.KeepAlive(got); break; }   // one a frame
+        }
+        while (_reading.Count < hands && _toRead.Count > 0) { var p = _toRead.Dequeue(); if (ResourceLoader.LoadThreadedRequest(p) == Error.Ok) _reading.Add(p); }
+        return _toRead.Count == 0 && _reading.Count == 0;
+    }
+    bool _leaving;
+    /// <summary>The film is over or skipped: if the ship is not read yet, the cursor blinks in the dark until it is.</summary>
+    async void Leave()
+    {
+        _leaving = true; Waiting = true; while (IsInsideTree() && !Read(6)) { _film.Titles.Tick(0); await Frames(1); }
+        if (!IsInsideTree()) return; Waiting = false; Director.I.AfterPrologue();
+    }
+
+    /// <summary>For tests: go to a moment of the film, sound and all.</summary>
+    internal void Jump(double t) { _t = t; if (_sound.Playing) _sound.Seek((float)t); }
     void Pause() { _paused = !_paused; PausedNow = _paused; _sound.StreamPaused = _paused; }
 
     void Finish()
     {
-        if (_done) return; _done = true; _sound.Stop(); Hud.I.Caption("", ""); Hud.I.Clean = false; Hud.I.Bars(0); Hud.I.FadeNow(1); Game.I.HoldClock = false; SkipHold = 0; PausedNow = false; Input.MouseMode = Input.MouseModeEnum.Captured;
+        if (_done) return; _done = true; Waiting = false; _sound.Stop(); Hud.I.Caption("", ""); Hud.I.Clean = false; Hud.I.Bars(0); _f.Fade = 0; _f.Loss = _f.Damage = _f.Collapse = _f.Flash = 0; if (_shot >= 0) _shots[_shot].Set.Visible = false; _film.Show(_f, _t, 1, _shots[0].Set.Env ?? new Godot.Environment()); Game.I.HoldClock = false; SkipHold = 0; PausedNow = false; Input.MouseMode = Input.MouseModeEnum.Captured;
         if (Probe) SaveNote();
         if (Test || Probe) { GetTree().Quit(); return; }
         if (Shot.I.Args.ContainsKey("after")) GetTree().Root.AddChild(new ProAfter());
-        Director.I.AfterPrologue();
+        Leave();
     }
-    public override void _EnterTree() => Now = this;
-    public override void _ExitTree() { if (Now == this) Now = null; Game.I.HoldClock = false; Hud.I.Clean = false; PKit.Reset(); ProPeople.Reset(); }
+    public override void _EnterTree()
+    {
+        Now = this; if (Shot.I.Arg("film") != "" && ProWatch.I == null) GetTree().Root.CallDeferred(Node.MethodName.AddChild, new ProWatch()); if (Shot.I.Arg("skips") != "" && ProSkips.I == null) GetTree().Root.CallDeferred(Node.MethodName.AddChild, new ProSkips());
+    }
+    public override void _ExitTree() { if (Now == this) Now = null; Game.I.HoldClock = false; Hud.I.Clean = false; Waiting = false; PKit.Reset(); ProPeople.Reset(); }
 }
 
 /// <summary>"--at 131 --mute 1 --after name" checks the hand-over: it waits for the next scene, then photographs it and writes down where the player ended up.</summary>
@@ -171,4 +205,66 @@ internal sealed partial class ProAfter : Node
         var dir = ProjectSettings.GlobalizePath("res://captures"); var name = Shot.I.Arg("after", "after"); GetViewport().GetTexture().GetImage().SaveJpg($"{dir}/{name}.jpg", 0.9f);
         File.WriteAllText($"{dir}/{name}.log", $"scene {now}, stage {Game.I.Stage}, {_t:0.0} s after the film ended, {Engine.GetFramesPerSecond():0} fps, clean {Hud.I.Clean}, video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB\n"); GetTree().Quit();
     }
+}
+
+/// <summary>What the two scripted runs of the film write down: beside the pictures, or where "--out" says.</summary>
+internal static class ProNote
+{
+    public static string Dir => Shot.I.Arg("out") is { Length: > 0 } o ? o : ProjectSettings.GlobalizePath("res://captures");
+    public static void Picture(Node n, string name) => n.GetViewport().GetTexture()?.GetImage()?.SaveJpg($"{Dir}/{name}.jpg", 0.9f);
+    /// <summary>How bright the screen is, 0 to 1, from a small copy of it.</summary>
+    public static float Light(Node n) { if (n.GetViewport().GetTexture()?.GetImage() is not { } i || i.IsEmpty()) return 1; i.Resize(48, 27, Image.Interpolation.Bilinear); float s = 0; for (int y = 0; y < 27; y++) for (int x = 0; x < 48; x++) s += i.GetPixel(x, y).Luminance; return s / (48 * 27); }
+}
+
+/// <summary>"--film NAME" watches one whole run at its own pace, from Begin to the pod: loading, the slowest second, and how long the screen stays dark at the hand-over.</summary>
+internal sealed partial class ProWatch : Node
+{
+    public static ProWatch? I; readonly System.Text.StringBuilder _b = new(); double _open, _roll = -1, _first = -1, _over = -1, _ship = -1, _seen = -1, _sec, _worst, _worstAt, _low = 1e9, _lowAt, _tick; int _n; bool _shot; string Name_ => Shot.I.Arg("film");
+    static double Clock => Time.GetTicksUsec() / 1e6; void Log(string s) { _b.AppendLine($"{Clock,7:0.0} s  {s}"); File.WriteAllText($"{ProNote.Dir}/film_{Name_}.log", _b.ToString()); }
+    // where a long frame spends its time: between the last physics step, the last script and the picture
+    double _mark = -1; string _what = ""; int[] _pipes = new int[5];
+    void Mark(string now) { double t = Clock; if (_over >= 0 && _mark >= 0 && t - _mark > 0.12) { var p = Pipes(); Log($"      {t - _mark:0.00} s between {_what} and {now}; pipelines made: mesh {p[1] - _pipes[1]}, surface {p[2] - _pipes[2]}, draw {p[3] - _pipes[3]}, special {p[4] - _pipes[4]}; {Shot.Doing}"); } _pipes = Pipes(); _mark = Clock; _what = now; }
+    static int[] Pipes() => Enumerable.Range(6, 5).Select(i => (int)RenderingServer.GetRenderingInfo((RenderingServer.RenderingInfo)i)).ToArray();
+    public override void _PhysicsProcess(double delta) => Mark("the scripts of a physics step");
+    void Marks() { RenderingServer.Singleton.Connect(RenderingServer.SignalName.FramePreDraw, Callable.From(() => Mark("the start of drawing"))); RenderingServer.Singleton.Connect(RenderingServer.SignalName.FramePostDraw, Callable.From(() => Mark("the end of drawing"))); }
+    readonly List<(double t, string s)> _doing = new(); volatile bool _stop;
+    void Spy() { var t = new System.Threading.Thread(() => { string was = ""; while (!_stop) { var d = Shot.Doing; if (d != was) { was = d; lock (_doing) _doing.Add((Clock, d)); } System.Threading.Thread.Sleep(15); } }) { IsBackground = true }; t.Start(); }
+    void Told(double from) { lock (_doing) { var l = _doing.Where(x => x.t >= from - 0.05).ToList(); var sum = new Dictionary<string, double>(); for (int i = 0; i < l.Count; i++) { double d = (i + 1 < l.Count ? l[i + 1].t : Clock) - l[i].t; sum[l[i].s] = sum.GetValueOrDefault(l[i].s) + d; } foreach (var (k, v) in sum.OrderByDescending(x => x.Value).Take(14)) Log($"      {v,5:0.0} s  {k}"); } }
+    public override void _Ready() { I = this; ProcessMode = ProcessModeEnum.Always; ProcessPriority = 900; _open = Clock; Spy(); Marks(); Log("the film's scene is open, the screen is black"); }
+    public override void _Process(double delta)
+    {
+        Mark("the last script of a frame"); double t = Clock; if (_over < 0 && Prologue.Now is { } p)
+        {
+            if (!p.Rolling) return; if (_roll < 0) { _roll = t; Log($"the film rolls, {t - _open:0.0} s after its scene opened"); return; }
+            if (_first < 0 && p.T > Prologue.Black && ProNote.Light(this) > 0.004f) { _first = t; Log($"first picture, {t - _open:0.0} s after the scene opened, at {p.T:0.0} s of the film"); return; }
+            _n++; _sec += delta; if (delta > _worst) { _worst = delta; _worstAt = p.T; } if (_sec >= 1) { double f = _n / _sec; if (f < _low) { _low = f; _lowAt = p.T; } _n = 0; _sec = 0; }
+            if (p.T > Prologue.Total - 0.1) { _over = t; Log($"the film is over after {t - _roll:0.0} s. Slowest second {_low:0} frames, at {_lowAt:0} s. Longest single frame {_worst * 1000:0} ms, at {_worstAt:0.0} s"); } return;
+        }
+        if (_over < 0) return; if (_ship < 0) { if (ArkScene.I != null && Ark.I is { Here: not "" } && !Director.I.Busy) { _ship = t; Log($"the ship stands, {t - _over:0.0} s after the film, stage {Game.I.Stage}, at {Ark.I!.Here}"); } return; }
+        _tick += delta; if (_seen < 0) { if (_tick < 0.1) return; _tick = 0; if (ProNote.Light(this) > 0.006f) { _seen = t; Log($"something can be seen, {t - _over:0.0} s after the film"); Told(_over); _stop = true; ProNote.Picture(this, $"film_{Name_}_wake"); } else if (t - _ship > 25) { Log("PROBLEM: dark for 25 s"); GetTree().Quit(); } return; }
+        if (!_shot && t - _seen > 4) { _shot = true; ProNote.Picture(this, $"film_{Name_}_pod"); } if (t - _seen > 9) { Log($"nine seconds later: {Engine.GetFramesPerSecond():0} frames a second, stage {Game.I.Stage}, video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB. FILM DONE"); SetProcess(false); GetTree().Quit(); }
+    }
+    public override void _ExitTree() => I = null;
+}
+
+/// <summary>"--skips load,2,30,125" holds Escape at each of those moments and sees whether the pod is there afterwards.</summary>
+internal sealed partial class ProSkips : Node
+{
+    public static ProSkips? I; readonly System.Text.StringBuilder _b = new(); void Log(string s) { _b.AppendLine($"{Time.GetTicksMsec() / 1000.0,7:0.0} s  {s}"); File.WriteAllText($"{ProNote.Dir}/skips.log", _b.ToString()); }
+    static void Key(bool down) => Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Godot.Key.Escape, Keycode = Godot.Key.Escape, Pressed = down });
+    async Task<bool> Until(Func<bool> f, double max) { var t = Time.GetTicksMsec(); while (!f()) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if ((Time.GetTicksMsec() - t) / 1000.0 > max) return false; } return true; }
+    async Task Wait(double s) { var t = Time.GetTicksMsec(); await Until(() => (Time.GetTicksMsec() - t) / 1000.0 >= s, s + 5); }
+    public override async void _Ready()
+    {
+        I = this; ProcessMode = ProcessModeEnum.Always; int good = 0; var list = Shot.I.Arg("skips").Split(',');
+        for (int i = 0; i < list.Length; i++)
+        {
+            var at = list[i]; if (i > 0) { Game.I.NewGame(); Director.I.Goto("res://scenes/prologue.tscn", 0.2f, 0f); await Until(() => Prologue.Now != null, 20); }
+            if (at == "load") await Until(() => Prologue.Waiting, 20); else { if (!await Until(() => Prologue.Now is { Rolling: true }, 40)) { Log($"{at}: PROBLEM, the film did not start"); break; } await Wait(0.3); if (at != "paused") Prologue.Now!.Jump(Shot.F(at)); await Wait(0.4); if (at == "paused") { Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Godot.Key.Space, Keycode = Godot.Key.Space, Pressed = true }); await Wait(0.1); Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Godot.Key.Space, Keycode = Godot.Key.Space, Pressed = false }); await Wait(0.3); } }
+            var film = Prologue.Now; var t = Time.GetTicksMsec(); Key(true); bool left = await Until(() => Prologue.Now != film || Director.I.Busy, 6); double hold = (Time.GetTicksMsec() - t) / 1000.0; Key(false); t = Time.GetTicksMsec();
+            bool ship = await Until(() => ArkScene.I != null && Ark.I is { Here: not "" } && !Director.I.Busy, 40); double ark = (Time.GetTicksMsec() - t) / 1000.0; bool ok = left && ship && Game.I.Stage == Ascension.Core.Stage.Waking; if (ok) good++; Log($"{at}: held {hold:0.0} s, the ship stands {ark:0.0} s later, stage {Game.I.Stage}" + (ok ? " ok" : " PROBLEM")); await Wait(1.0);
+        }
+        Log($"SKIPS DONE, {good} of {list.Length}"); GetTree().Quit();
+    }
+    public override void _ExitTree() => I = null;
 }

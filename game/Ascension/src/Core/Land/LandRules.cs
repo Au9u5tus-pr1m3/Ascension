@@ -46,7 +46,8 @@ public sealed class LandRun
     public double Time { get; private set; } public float Body { get; private set; } = 1; public LandStage Stage { get; private set; } public LandEnd? End { get; private set; }
     public readonly List<(Find Find, bool Extra)> Carried = new(), Safe = new(); public readonly List<Strike> Strikes = new(); public readonly Queue<LandNote> Notes = new(); public readonly HashSet<Hazard> Met = new(); public double Knowledge; public readonly List<string> Read = new(); readonly HashSet<Find> _known = new();
     /// <summary>0 to 1: how far it has gone. At 1 the lander has to leave.</summary>
-    public float Danger => (float)Math.Min(1, Time / _long); readonly double _long; public double Left => Math.Max(0, _long - Time);
+    public float Danger => (float)Math.Min(1, Time / _long); readonly double _long; /// <summary>Seconds from the first step to the moment the lander has to leave.</summary>
+    public double Long => _long; public double Left => Math.Max(0, _long - Time);
     /// <summary>What the sky and the sea do, all 0 to 1 unless said.</summary>
     public float Storm, Wind = 0.3f, Rain, Dark, Murk, Chill; /* -1 to 1 */ public float Tide = -0.35f; public float Jet { get; private set; } = 1; float _jetWait; double _hurtSaid = -99; int _bodyStage;
 
