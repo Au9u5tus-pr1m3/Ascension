@@ -1,0 +1,22 @@
+{
+  "Fleet": 24,
+  "PassDays": [9, 12, 8, 11],
+  "PassFuel": [2, 3, 1, 2],
+  "RoundTripFuel": 6,
+  "Reserve": 10,
+  "FlightDays": 15,
+  "ReportDays": 12,
+  "LabDays": 7,
+  "SignalDays": 13,
+  "IntegrationDays": 90,
+  "RebuildCost": 4,
+  "DangerLimit": 100,
+  "Handover": 0.60,
+  "Tries": 3,
+  "LostCarefulMax": 0,
+  "Worlds": [
+    { "Gate": 4, "Name": "TRAPPIST-1 e", "Climate": 0, "Society": 0 },
+    { "Gate": 5, "Name": "Kepler-186 f", "Climate": 1, "Society": 2 },
+    { "Gate": 6, "Name": "TOI-700 d", "Climate": 2, "Society": 1 }
+  ]
+}

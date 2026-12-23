@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://Orbit.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://maps/surface.jpg" id="2_land"]
+[ext_resource type="Texture2D" path="res://maps/clouds.jpg" id="3_sky"]
+
+[ext_resource type="Texture2D" path="res://maps/height.png" id="4_land_height"]
+[ext_resource type="Texture2D" path="res://maps/bath.png" id="5_depth"]
+[ext_resource type="Script" path="res://Orbit.gd" id="6_view"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_earth"]
+shader = ExtResource("1_shader")
+shader_parameter/surface = ExtResource("2_land")
+shader_parameter/clouds = ExtResource("3_sky")
+
+shader_parameter/elevation = ExtResource("4_land_height")
+shader_parameter/bathymetry = ExtResource("5_depth")
+
+[node name="Earth" type="ColorRect"]
+material = SubResource("ShaderMaterial_earth")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("6_view")

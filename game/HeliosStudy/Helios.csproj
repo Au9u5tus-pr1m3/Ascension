@@ -1,0 +1,11 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <!-- Keep the previous character study available as source, out of the game assembly. -->
+  <ItemGroup>
+    <Compile Remove="AsterReview.cs;Locomotion.cs;Noah.cs;RigStability.cs;Shoulder.cs;SleeveChecks.cs" />
+  </ItemGroup>
+</Project>

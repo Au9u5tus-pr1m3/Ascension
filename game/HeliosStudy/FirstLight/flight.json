@@ -1,0 +1,9 @@
+{
+  "Epoch": 202060, "Anchor": 2.136, "AnchorYear": 2052, "YearsPerRadian": 36000000,
+  "Days": 365.25, "Sun": 47, "Cruise": 632.41077084, "Offset": 200,
+  "FirstClosure": 3, "WindowDays": 6, "InitialBearing": 216,
+  "Early": 0.25, "Urgent": 0.05, "ThrottleDays": 0.18,
+  "HomeDaysPerSecond": 0.8, "TransitDaysPerSecond": 0.65, "SurveyDaysPerSecond": 4,
+  "ConfirmSeconds": 0.8, "CrossingSeconds": 5.2,
+  "Seed": 2052
+}

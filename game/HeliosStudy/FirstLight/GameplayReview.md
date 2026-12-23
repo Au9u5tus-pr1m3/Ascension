@@ -1,0 +1,36 @@
+# Ascension gameplay review
+
+This review covers the playable HeliosStudy preview launched by **Play Ascension - First Light** and **Play Ascension - Star Chart**. It compares that build with the game design. It leaves the formal phase approvals, story documents and campaign saves alone.
+
+## Try one expedition
+
+1. In Star Chart, select Gate 05 with **D**. **L** listens from Neptune. Align the gold ticks with **A / D**, then press **Space** to identify the system. Free flight also permits a blind departure. Return to the gate controls, press **Space** to plot, then hold **Space** at the launch window.
+2. While Atlas flies at 1% of light speed, press **Tab** to work. Use **W / S** and **Space**. Try scrap recovery, fabrication, then the repair crawler. You can also press **G**, choose a workstation and press **E** to walk there. Press **E** again to use it. The map, work orders and cabin route all leave the ship moving. **F** changes the clock rate, **P** pauses it, and **Z** offers optional sleep in free flight. If Atlas reaches the gate while you are working, **K** takes you to the helm. **Space** confirms the crossing.
+3. In orbit use **1–8** or **Q / E** to switch panels. **W / S** chooses a row, **Space** confirms and **A / D** cycles teams, Cradles or transmissions. **K** shows other worlds. On a controller use the bumpers, D-pad and A. During flight press the right stick for work.
+4. On **Scans**, Atmosphere looks for chemistry and weather. Heat, Radio and Night side look for different signs of technology. Each pass costs time and fuel. An omitted pass stays unknown. A quiet frequency band alone tells you very little.
+5. Try **Signals** on Gate 05 after a Radio pass. At Gate 06 try Radio first, then Night side. Look for grouped fires and send a vibration probe. Compare detection after sampling from orbit and after a close approach. Pick words from the report to interpret the message.
+6. On **Sites**, select a numbered marker and launch. On **Teams**, wait for the first report. **Push on** collects material and any living sample. **Hold** waits for a new report. **Pull out** brings finished collections aboard. Keep an eye on the projected stress. At the structural limit another push destroys the craft and its cargo. You can scan another world or deploy more teams in parallel.
+7. Use **Cradles** to test the returned cargo. In this preview's sorting puzzle, isolate a trace with any peak of 6 or higher. Clearing an unsafe sample seals the selected bay and loses its contents. The other bay keeps working. **Fleet** has fuel runs, asteroid recovery and replacement craft.
+8. **R**, then **Space**, recalls the fleet and banks completed work. Open **Tab** to review quarantined samples, browse Grove records and spend knowledge on Deep integration. New runs in the same session keep these results. The preview persists only the existing visit log across restarts.
+
+**First Light** teaches these steps differently. Gate 04 has one planet, no intelligent species, one protected landing and no sleep. The clock waits for your choices, then visibly advances to the safe recall once you clear the sample. At Neptune, stand up and follow the Research route to link it to the Grove. The rest of the panels unlock in free play.
+
+## Findings against the design
+
+| Source | Previous issue | Current behavior and limits |
+| --- | --- | --- |
+| [RUN-01, 03, 20–21, 30–31](../../../docs/mechanics/run.md) and [GAT-11–12](../../../docs/mechanics/gates.md) | Only the tutorial called Survey. Later destinations offered a timer and a return button. | Every crossing now opens an orbital survey. Returning early recovers finished work. The first lesson cannot lose its fleet. Free play still uses automatic withdrawal on expiry. Refusing recall and commissioning a replacement fleet remain campaign work. |
+| [SUR-01–05](../../../docs/mechanics/survey.md) and [ARR-02–22](../../../docs/mechanics/arrival_and_type_ii.md) | A fixed sequence always produced the same four findings. | Individual passes, visual layers on the globe, world selection, fuel and elapsed time. Real catalogue names and available radius and temperature values inform the preview. Environments, civilizations and detections are fictional. The destination selector is a list with one 3D globe at a time. Full generated orbital systems, dead ends and Type II escapes are outstanding. |
+| [SUR-10–23, 30–41](../../../docs/mechanics/survey.md) | A single timed landing set a flag. There was no cargo decision. | A 24-craft pool, three sites per landable world, concurrent reports, risk, two independent Cradles, recovery, fuel warnings and support orders. Hazards are deterministic. A larger pool of authored incidents and simulated support fleet routes remains open. |
+| [UND-01–04, 10–12, 20–39](../../../docs/mechanics/understand_and_contact.md) | No distinction between evidence of life and evidence of intelligence. | Artificial carriers, heat grids, lights, fires, detection, passive listening, close probes, keyword trials and automated translation after 60%. This uses a small vocabulary and report set. Generated speech, cultural reactions, diplomacy, infiltration and war remain open. |
+| [TIM-01–14, SLP-01–05](../../../docs/mechanics/time_and_sleep.md), [ARK-53](../../../docs/mechanics/ark.md) and [UI-01–03, 20–23](../../../docs/ui_ux.md) | Flight covered station feedback, the route map froze travel and arrival displaced the player. | The operations panel and walk-up machines share state. The flight clock runs behind both. Arrival holds at the threshold, and sleep ends at a warning, research completion or braking. Workshop animations still take active seconds. Home planning and protected decisions hold time. Far-side sleep, gravitational time dilation and a ranked alert inbox remain open. |
+| [HOM-01–14](../../../docs/mechanics/home_research_brain.md) and [LIS-01–40](../../../docs/mechanics/listen.md) | Nothing usable came back from a free survey. | Cleared records, quarantine, materials, fuel and knowledge stay available for the session. The science project speeds up Listen. The full research tree, persistent campaign, evolving Grove areas and richer spectrum matching remain open. |
+
+## Tuning and verification
+
+[Fieldwork rules](fieldwork.json) set pass costs, job durations, stress limit, translation threshold and the three starter scenarios. The preview uses Gate 05 for a radio civilization and Gate 06 for a pre-radio society to make both paths easy to exercise. These placements and the lab puzzle are implementation choices. [Flight rules](flight.json) set the mission clock, including four survey days per real second at 1×.
+
+The local Godot checks are **--check** for navigation, station and hazard rules, **--lesson-test** for the guided run, **--cosmos-test** for the cruise clock and sleep, **--survey-test** for parallel teams, intelligence, recovery and working through arrival, and **--nav-test** for gate replacement. The survey test bypasses the long approach for its initial scenarios. The lesson and cosmos checks fly it.
+
+[Working in transit](../Views/181-operations.png) · [Radio](../Views/182-carrier.png) · [Descent](../Views/184-descent.png) · [Night survey](../Views/185-hearths.png) · [Cradle](../Views/180-lab.png) · [Arrival hold](../Views/189-hold.png)
+

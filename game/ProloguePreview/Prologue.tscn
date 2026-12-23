@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Orbit.tscn" id="1"]
+[ext_resource type="Script" path="res://Prologue.gd" id="2"]
+[ext_resource type="Shader" path="res://film/Footage.gdshader" id="3"]
+[ext_resource type="Shader" path="res://film/Mark.gdshader" id="5"]
+[ext_resource type="Texture2D" path="res://film/95.png" id="6"]
+
+[ext_resource type="Shader" path="res://film/Signal.gdshader" id="7"]
+
+[sub_resource type="ShaderMaterial" id="signal"]
+shader = ExtResource("7")
+
+[sub_resource type="ShaderMaterial" id="film"]
+shader = ExtResource("3")
+
+[sub_resource type="ShaderMaterial" id="mark"]
+shader = ExtResource("5")
+
+[node name="Prologue" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2")
+
+[node name="Earth" parent="." instance=ExtResource("1")]
+show_behind_parent = true
+
+[node name="Shot" type="ColorRect" parent="."]
+material = SubResource("film")
+show_behind_parent = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Mark" type="TextureRect" parent="."]
+material = SubResource("mark")
+offset_left = 1528.0
+offset_top = 302.0
+offset_right = 1884.0
+offset_bottom = 658.0
+texture = ExtResource("6")
+expand_mode = 1
+texture_filter = 4
+
+[node name="Sound" type="AudioStreamPlayer" parent="."]
+
+[node name="Signal" type="ColorRect" parent="."]
+visible = false
+material = SubResource("signal")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
