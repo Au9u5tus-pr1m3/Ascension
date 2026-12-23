@@ -1,0 +1,387 @@
+[
+  { "id": "breathing_sand", "worlds": [0], "terrains": ["tidal_flat", "black_coast", "river_mouth"],
+    "text": "The sand under the landing legs is rising and falling, once every few minutes. The crew have checked the pumps. It isn't the pumps.",
+    "choices": [
+      { "label": "Take a core, gently", "note": "heat scan helps", "helps": "scan:Heat", "out": [
+        { "if": "scan:Heat", "p": 0.88, "text": "They drilled where it was coolest. It didn't notice.", "fx": ["find"] },
+        { "p": 0.6, "text": "They have a core. It is warm and it smells of iron.", "fx": ["find"] },
+        { "text": "It rolled over. One leg is bent.", "fx": ["hurt:Animals"] } ] },
+      { "label": "Move the craft", "note": "twelve days", "safe": true, "out": [ { "text": "They have set down on rock. The sand has stopped moving.", "fx": ["days:12"] } ] },
+      { "label": "Listen to it", "note": "sixteen days", "out": [ { "text": "It has a rhythm, and it slows at night. They have started to work around it.", "fx": ["days:16", "reveal:Animals", "know:3", "flag:heard_it", "risk:-0.02"] } ] } ] },
+  { "id": "breathing_sand_2", "follow": true, "worlds": [0], "needs": "flag:heard_it",
+    "text": "The sand has changed its rhythm. It is now keeping time with the craft's own pumps.",
+    "choices": [
+      { "label": "Slow the pumps", "note": "it may follow", "out": [
+        { "p": 0.85, "text": "It slowed as well. Then it left something on the sand, and sank.", "fx": ["useful", "know:4"] },
+        { "text": "It slowed as well, and settled its weight. The hull complained.", "fx": ["hurt:Animals"] } ] },
+      { "label": "Stop the pumps", "note": "eight days, cold crew", "safe": true, "out": [ { "text": "It lost interest inside a day. So, nearly, did the crew.", "fx": ["days:8"] } ] },
+      { "label": "Lift, with what they have", "note": "ends the landing", "out": [ { "text": "They are coming up. The sand rose a little way after them.", "fx": ["home"] } ] } ] },
+
+  { "id": "turned_reeds", "worlds": [0], "terrains": ["reed_marsh", "high_moor", "drifting_mat"],
+    "text": "Every frond within a hundred metres has bent towards the craft. There is no wind.",
+    "choices": [
+      { "label": "Put the lamps out", "note": "night scan helps", "helps": "scan:Night", "out": [
+        { "if": "scan:Night", "text": "It was the light. They straightened, and one came away in the grab without a fight.", "fx": ["find", "risk:-0.02"] },
+        { "p": 0.65, "text": "They straightened, slowly. The crew took a cutting in the dark.", "fx": ["find"] },
+        { "text": "It made no difference. They are still leaning in.", "fx": ["days:6"] } ] },
+      { "label": "Cut one", "note": "thick stems, full of something", "out": [
+        { "p": 0.62, "text": "It bled a little and closed. They have the piece.", "fx": ["find", "flag:cut_reed"] },
+        { "text": "The cut end sprayed. It has eaten through a seal.", "fx": ["hurt:Toxins", "flag:cut_reed"] } ] },
+      { "label": "Back away", "note": "six days", "safe": true, "out": [ { "text": "They have moved to open ground. The fronds have turned to look.", "fx": ["days:6"] } ] } ] },
+  { "id": "turned_reeds_2", "follow": true, "worlds": [0], "needs": "flag:cut_reed",
+    "text": "The gap they cut has closed overnight. The new growth is in the shape of the craft's landing leg, down to the bolts.",
+    "choices": [
+      { "label": "Take the copy", "note": "it grew in one night", "out": [
+        { "p": 0.68, "text": "It came up whole, roots and bolts and all.", "fx": ["useful:Frond", "know:3"] },
+        { "text": "It came up whole. It is still growing in the case.", "fx": ["danger:Frond"] } ] },
+      { "label": "Burn a ring and work on", "note": "fuel", "safe": true, "out": [ { "text": "The ring is holding. Nothing has crossed it.", "fx": ["fuel:-1.5", "risk:-0.02"] } ] },
+      { "label": "Leave a different part", "note": "see what it makes", "out": [
+        { "p": 0.8, "text": "They left a broken pump. By morning there were two broken pumps.", "fx": ["know:7", "days:8"] },
+        { "text": "They left a broken pump. It copied the leg again, under the craft.", "fx": ["hurt:Vents", "know:3"] } ] } ] },
+
+  { "id": "early_tide", "worlds": [0], "terrains": ["tidal_flat", "reef_shelf", "river_mouth", "sea_cave"], "hazard": "Tide",
+    "text": "The tide has turned days early, and it is coming in faster than the crawlers can run. The gear is still out on the flat.",
+    "choices": [
+      { "label": "Leave the gear", "note": "costs materials", "safe": true, "out": [ { "text": "Everyone is in. The gear is a reef now.", "fx": ["mat:-5"] } ] },
+      { "label": "Fetch the gear", "note": "radio pass helps", "helps": "scan:Radio", "out": [
+        { "if": "known:Tide", "p": 0.94, "text": "They knew the channel it would take. They were in with an hour to spare.", "fx": ["risk:-0.01"] },
+        { "p": 0.62, "text": "In, soaked, with all of it.", "fx": [] },
+        { "text": "The sea got there first. She floated, and struck.", "fx": ["hurt:Tide", "lose:1"] } ] },
+      { "label": "Seal her and let it come", "note": "armour helps", "helps": "fit:Armoured", "out": [
+        { "if": "fit:Armoured", "p": 0.95, "text": "It went over the top of them and out again. It left things behind.", "fx": ["find", "know:2"] },
+        { "p": 0.5, "text": "She held. There is something new stuck to every window.", "fx": ["find"] },
+        { "text": "She held for most of it.", "fx": ["hurt:Tide"] } ] } ] },
+
+  { "id": "long_shadow", "worlds": [0], "terrains": ["warm_shallows", "reef_shelf", "tidal_flat", "drifting_mat", "river_mouth"],
+    "text": "A shape longer than the craft has stopped beside it. It is holding quite still, the way a thing does when it is listening.",
+    "choices": [
+      { "label": "Switch everything off", "note": "it may lose interest", "out": [
+        { "p": 0.86, "text": "It waited an hour, and then the light came back in at the windows.", "fx": ["know:2"] },
+        { "text": "It leaned on them, to be sure.", "fx": ["hurt:Animals"] } ] },
+      { "label": "Sound one low note", "note": "night scan helps", "helps": "scan:Night", "out": [
+        { "if": "scan:Night", "p": 0.85, "text": "It answered. The hull rang for a full minute.", "fx": ["know:5", "flag:called_it"] },
+        { "p": 0.6, "text": "It answered. Every loose thing aboard moved to one side.", "fx": ["know:5", "flag:called_it"] },
+        { "text": "It answered by moving closer, all at once.", "fx": ["hurt:Animals"] } ] },
+      { "label": "Lift now", "note": "ends the landing", "safe": true, "out": [ { "text": "They are coming up. It watched them the whole way.", "fx": ["home"] } ] } ] },
+  { "id": "long_shadow_2", "follow": true, "worlds": [0], "needs": "flag:called_it",
+    "text": "The long shape is back, and there is a smaller one beside it. The small one is touching the hull, over and over, in the same place.",
+    "choices": [
+      { "label": "Sound the note again", "note": "it worked before", "out": [
+        { "p": 0.84, "text": "They both answered. The small one has left a piece of its skin on the ladder.", "fx": ["useful", "know:4"] },
+        { "text": "Only the large one answered. It wasn't pleased.", "fx": ["hurt:Animals"] } ] },
+      { "label": "Scrape the small one", "note": "with the large one watching", "out": [
+        { "p": 0.35, "text": "Done, and nobody can quite believe it.", "fx": ["useful", "find"] },
+        { "text": "The large one put itself between them, quickly.", "fx": ["hurt:Animals", "stir:Animals"] } ] },
+      { "label": "Stay quiet", "note": "four days", "safe": true, "out": [ { "text": "They went, in the end, the small one last.", "fx": ["days:4"] } ] } ] },
+
+  { "id": "clean_circle", "worlds": [0], "terrains": ["high_moor", "drifting_mat", "reed_marsh"],
+    "text": "There is a wide circle where nothing grows. Its edge is as clean as if it had been cut, and the ground inside is warm.",
+    "choices": [
+      { "label": "Send a probe in", "note": "keeps the crew out", "out": [
+        { "p": 0.75, "text": "It walked to the middle and stopped. It says the ground there is listening.", "fx": ["know:5", "flag:in_circle"] },
+        { "text": "It walked to the middle and kept going, down.", "fx": ["mat:-4", "know:2", "flag:in_circle"] } ] },
+      { "label": "Work along the edge", "note": "best of both", "out": [ { "p": 0.8, "text": "The edge is where everything gathers. They have a good one.", "fx": ["find"] }, { "text": "The edge moved while they were working on it. They have nothing.", "fx": ["risk:0.02", "flag:in_circle"] } ] },
+      { "label": "Stay well clear", "note": "safer", "safe": true, "out": [ { "text": "They have marked it, and gone round.", "fx": ["risk:-0.01"] } ] } ] },
+  { "id": "clean_circle_2", "follow": true, "worlds": [0], "needs": "flag:in_circle",
+    "text": "The bare circle is wider this morning. The craft is now inside it.",
+    "choices": [
+      { "label": "Move to the edge", "note": "eight days", "out": [ { "p": 0.88, "text": "They are out. The ground they left has closed over their tracks.", "fx": ["days:8"] }, { "text": "One leg would not come up. They left part of it.", "fx": ["days:8", "hurt:Vents"] } ] },
+      { "label": "Sample the bare ground", "note": "nothing else dares", "out": [
+        { "p": 0.45, "text": "It is alive, all of it, one thing, and they have a spoonful.", "fx": ["useful", "know:4"] },
+        { "p": 0.5, "text": "They have a case of it. The case is warm.", "fx": ["danger:Film"] },
+        { "text": "It closed on the scoop, and then on the arm.", "fx": ["hurt:Toxins"] } ] },
+      { "label": "Lift and come home", "note": "ends the landing", "safe": true, "out": [ { "text": "They are coming up. From above, the circle is a very good circle.", "fx": ["home", "know:2"] } ] } ] },
+
+  { "id": "knocking", "worlds": [0, 1, 2], "terrains": ["sea_cave", "black_coast", "lava_tube", "blue_crevasse", "broken_ice", "pressure_ridge"],
+    "text": "Something is knocking on the hull from underneath. Three knocks, then a wait. It has been doing this since they landed.",
+    "choices": [
+      { "label": "Knock back", "note": "costs nothing yet", "out": [ { "p": 0.8, "text": "It stopped for a moment, and then gave four.", "fx": ["know:3", "flag:knocked"] }, { "text": "It stopped. It hasn't started again, and nobody likes that either.", "fx": ["risk:0.02"] } ] },
+      { "label": "Look underneath", "note": "someone has to", "out": [ { "p": 0.6, "text": "A shell, on a stalk, in a current. They have it.", "fx": ["find", "know:1"] }, { "text": "The ground was thinner there than they thought.", "fx": ["hurt:Quakes"] } ] },
+      { "label": "Raise the craft a little", "note": "a little fuel", "safe": true, "out": [ { "text": "Whatever it was, it can't reach now. It is still trying.", "fx": ["fuel:-1"] } ] } ] },
+  { "id": "knocking_2", "follow": true, "worlds": [0, 1, 2], "needs": "flag:knocked",
+    "text": "The knocking has moved. It is at the outer door now, and it is polite about it.",
+    "choices": [
+      { "label": "Open the outer door", "note": "the inner one stays shut", "out": [
+        { "p": 0.62, "text": "There was a shell on the step, the size of a drum, and nobody there.", "fx": ["useful"] },
+        { "p": 0.6, "text": "There was a shell on the step. It has followed the lamp round twice.", "fx": ["danger:Shell"] },
+        { "text": "It came in a good deal faster than it knocked.", "fx": ["hurt:Animals"] } ] },
+      { "label": "Keep it shut", "note": "six days of knocking", "safe": true, "out": [ { "text": "It gave up on the third day, and left a dent as a reminder.", "fx": ["days:6"] } ] },
+      { "label": "Knock from the other side", "note": "it likes to copy", "out": [ { "p": 0.75, "text": "It went round to see. They filmed all of it.", "fx": ["know:7"] }, { "text": "It knocked on both sides at once. There are two of them.", "fx": ["risk:0.03", "know:3"] } ] } ] },
+
+  { "id": "living_rain", "worlds": [0], "hazard": "Storm",
+    "text": "It is raining, and what is falling is alive. It lands on the craft, and starts to climb.",
+    "choices": [
+      { "label": "Collect it", "note": "open hatches", "out": [ { "p": 0.72, "text": "They have a tank of it, and it has stopped trying to leave.", "fx": ["find"] }, { "text": "They have a tank of it. Some of it has them.", "fx": ["find", "risk:0.05"] } ] },
+      { "label": "Burn it off", "note": "fuel", "safe": true, "out": [ { "text": "The hull is clean. The ground round it is not.", "fx": ["fuel:-1.5"] } ] },
+      { "label": "Shut every intake and wait", "note": "long stay helps", "helps": "fit:LongStay", "out": [
+        { "if": "fit:LongStay", "text": "They sat it out in comfort, and took notes.", "fx": ["days:8", "know:4"] },
+        { "p": 0.8, "text": "It passed. The air aboard was poor by the end.", "fx": ["days:18", "know:2"] },
+        { "text": "It passed, and it had found one intake they forgot.", "fx": ["days:18", "hurt:Toxins"] } ] } ] },
+
+  { "id": "warm_stones", "worlds": [0], "terrains": ["black_coast", "high_moor", "river_mouth", "tidal_flat"],
+    "text": "They have found nine round stones in a row. All are the same weight, and all are warm.",
+    "choices": [
+      { "label": "Take one", "note": "leave the rest", "out": [ { "p": 0.7, "text": "They have one. The other eight have cooled a little.", "fx": ["useful:Seed", "flag:took_stone"] }, { "text": "They have one, and it has gone cold on the way in.", "fx": ["inert:Seed", "flag:took_stone"] } ] },
+      { "label": "Take the row", "note": "somebody put them there", "out": [ { "text": "They have all nine, and an unpleasant feeling about it.", "fx": ["useful:Seed", "find", "risk:0.05", "flag:took_stone", "stir:Animals"] } ] },
+      { "label": "Leave them", "note": "and watch", "safe": true, "out": [ { "text": "They have put a lamp nearby, and left it running.", "fx": ["know:2", "flag:left_stones"] } ] } ] },
+  { "id": "warm_stones_2", "follow": true, "worlds": [0], "needs": "flag:took_stone",
+    "text": "Something has been round the craft in the night. It has left marks on the hull, at the height of the upper hatch.",
+    "choices": [
+      { "label": "Put it back", "note": "lose one find", "safe": true, "out": [ { "text": "It was gone from the row by morning. So were the others.", "fx": ["lose:1", "calm:Animals", "know:3"] } ] },
+      { "label": "Seal up and carry on", "note": "armour helps", "helps": "fit:Armoured", "out": [ { "if": "fit:Armoured", "p": 0.92, "text": "It tried every hatch, twice. It has gone.", "fx": [] }, { "p": 0.58, "text": "It went round them until dawn, and then it went.", "fx": [] }, { "text": "It found the hatch it wanted.", "fx": ["hurt:Animals"] } ] },
+      { "label": "Lift now", "note": "ends the landing", "out": [ { "text": "They are up. It was standing where the craft had been.", "fx": ["home"] } ] } ] },
+  { "id": "warm_stones_3", "follow": true, "worlds": [0], "needs": "flag:left_stones",
+    "text": "One of the warm stones has opened. What was in it has gone, and left a trail.",
+    "choices": [
+      { "label": "Follow the trail", "note": "ten days", "out": [ { "p": 0.72, "text": "It led them to a crack full of the same thing, much smaller, and not shy.", "fx": ["days:10", "useful"] }, { "text": "It led them in a circle, back to the craft.", "fx": ["days:10", "know:3"] } ] },
+      { "label": "Take the empty shell", "note": "a clean record", "safe": true, "out": [ { "text": "It is thinner than paper, and it has a door in it.", "fx": ["inert:Seed", "know:5"] } ] } ] },
+
+  { "id": "glow_answer", "worlds": [0], "terrains": ["warm_shallows", "reef_shelf", "drifting_mat", "sea_cave"],
+    "text": "At night the water under the craft glows in rings. When the crew flash a lamp, the rings flash back.",
+    "choices": [
+      { "label": "Keep flashing", "note": "ten days", "out": [ { "text": "It has learnt the lamp. It is quicker than they are, now.", "fx": ["days:10", "know:4", "flag:taught_rings"] } ] },
+      { "label": "Take some of it", "note": "while it is looking", "out": [ { "p": 0.8, "text": "They have a tank of light. It has gone rather quiet.", "fx": ["find"] }, { "text": "It went dark the moment the scoop touched it.", "fx": [] } ] },
+      { "label": "Go dark", "note": "safer", "safe": true, "out": [ { "text": "The rings waited for a while, and then spread out and faded.", "fx": ["risk:-0.01"] } ] } ] },
+  { "id": "glow_answer_2", "follow": true, "worlds": [0], "needs": "flag:taught_rings",
+    "text": "The rings have stopped copying the lamp. They are flashing first now, and then waiting.",
+    "choices": [
+      { "label": "Answer it", "note": "the crew are keen", "out": [ { "p": 0.8, "text": "It rose to the ladder and let go of a piece of itself. They have thanked it with the lamp.", "fx": ["useful:Lantern", "know:5"] }, { "text": "It rose, all of it, and there was a great deal more of it than they had thought.", "fx": ["hurt:Animals", "know:4"] } ] },
+      { "label": "Stop, and work in the dark", "note": "slower and safer", "safe": true, "out": [ { "text": "It flashed for two nights more. Nobody enjoyed ignoring it.", "fx": ["days:6", "risk:-0.02"] } ] } ] },
+
+  { "id": "sinking_mat", "worlds": [0], "terrains": ["drifting_mat"],
+    "text": "The mat they landed on has begun to go down at one edge. It may be the weight of the craft. It may be doing it on purpose.",
+    "choices": [
+      { "label": "Dump the heavy gear", "note": "costs materials", "safe": true, "out": [ { "text": "The edge came back up. The gear is still going down.", "fx": ["mat:-6"] } ] },
+      { "label": "Shift her to the middle", "note": "eight days", "out": [ { "p": 0.8, "text": "Better. The middle is thicker, and there is more living in it.", "fx": ["days:8", "find"] }, { "text": "The middle was softer.", "fx": ["days:8", "hurt:Tide"] } ] },
+      { "label": "See where it goes", "note": "and what comes up", "out": [ { "p": 0.5, "text": "It dipped, and drank, and came back up with passengers.", "fx": ["find", "know:4"] }, { "text": "It went down further than anyone had hoped.", "fx": ["hurt:Tide", "lose:1"] } ] } ] },
+
+  { "id": "sudden_quiet", "worlds": [0], "terrains": ["reed_marsh", "tidal_flat", "high_moor", "warm_shallows", "river_mouth"],
+    "text": "Everything on the shore has gone quiet, all at once. The sensors are fine.",
+    "choices": [
+      { "label": "Button up", "note": "six days", "safe": true, "out": [ { "text": "It passed close by. They never saw it, and they felt it go.", "fx": ["days:6", "reveal"] } ] },
+      { "label": "Use the quiet", "note": "everything is hiding", "out": [ { "p": 0.66, "text": "The easiest hour they have had. Everything was holding still.", "fx": ["find"] }, { "text": "They found out what everything was hiding from.", "fx": ["hurt:Animals"] } ] },
+      { "label": "Lift now", "note": "ends the landing", "out": [ { "text": "They are coming up. The noise started again beneath them.", "fx": ["home"] } ] } ] },
+
+  { "id": "line_of_pools", "worlds": [0], "terrains": ["tidal_flat", "high_moor", "river_mouth", "reed_marsh", "black_coast"],
+    "text": "There is a line of round pools across the site, evenly spaced, each as wide as the craft. The water in the nearest one is still rocking.",
+    "choices": [
+      { "label": "Follow the line", "note": "twelve days", "out": [ { "p": 0.62, "text": "It ends at a shape like a hill, asleep. Things live on the hill. They have one.", "fx": ["days:12", "useful", "reveal:Animals"] }, { "text": "It ends at a hill, and the hill got up.", "fx": ["days:12", "hurt:Animals", "reveal:Animals"] } ] },
+      { "label": "Sample the pools", "note": "things collect in them", "out": [ { "p": 0.78, "text": "Each pool has filled with something different. They took the best one.", "fx": ["find"] }, { "text": "Mud, mostly.", "fx": ["days:4"] } ] },
+      { "label": "Move out of the line", "note": "four days", "safe": true, "out": [ { "text": "They have moved. There was a new pool in the morning, where they had been.", "fx": ["days:4", "risk:-0.02", "reveal:Animals"] } ] } ] },
+
+  { "id": "under_ice", "worlds": [1],
+    "text": "Something under the ice is keeping pace with the crawlers. When they stop, it stops.",
+    "choices": [
+      { "label": "Drill down to it", "note": "radio pass helps", "helps": "scan:Radio", "out": [ { "if": "scan:Radio", "p": 0.8, "text": "They knew how thick the ice was, and they were polite. It gave them a thread.", "fx": ["useful:Thread"] }, { "p": 0.5, "text": "It came to the drill, and wound itself on.", "fx": ["find"] }, { "text": "It came to the drill. The ice came with it.", "fx": ["hurt:ThinIce"] } ] },
+      { "label": "Lead it away", "note": "twelve days", "safe": true, "out": [ { "text": "It followed a crawler for a long way, and seemed sorry when they stopped.", "fx": ["days:12", "risk:-0.03", "flag:led_it"] } ] },
+      { "label": "Carry on", "note": "it hasn't done anything", "out": [ { "p": 0.75, "text": "They have grown used to it.", "fx": ["know:1"] }, { "text": "It has started tapping.", "fx": ["risk:0.04", "stir:ThinIce"] } ] } ] },
+  { "id": "under_ice_2", "follow": true, "worlds": [1], "needs": "flag:led_it",
+    "text": "It has found its way back, and it isn't alone. The ice has gone pale in a ring round the craft, where they are pressing.",
+    "choices": [
+      { "label": "Lower a light", "note": "give them something", "out": [ { "p": 0.74, "text": "They went to the light, all of them, and one stayed on it when it came up.", "fx": ["useful:Lantern", "know:3"] }, { "text": "They wanted the light very much.", "fx": ["hurt:ThinIce"] } ] },
+      { "label": "Lift, land a little way off", "note": "fuel", "safe": true, "out": [ { "text": "The ring broke through an hour after they left it.", "fx": ["fuel:-2", "know:2"] } ] },
+      { "label": "Lift and come home", "note": "ends the landing", "out": [ { "text": "They are up. There are a good many of them down there.", "fx": ["home"] } ] } ] },
+
+  { "id": "singing_ice", "worlds": [1], "terrains": ["pressure_ridge", "polar_shadow", "blue_crevasse", "broken_ice"],
+    "text": "The ice is singing. It is one note, very low, and over the last hour it has been going up.",
+    "choices": [
+      { "label": "Stay and record it", "note": "heat scan helps", "helps": "scan:Heat", "out": [ { "if": "scan:Heat", "p": 0.92, "text": "They knew which line would break, and stood behind it. It was worth hearing.", "fx": ["know:7"] }, { "p": 0.62, "text": "It held, at the top of its voice, and then let itself down again.", "fx": ["know:6"] }, { "text": "It finished the note.", "fx": ["hurt:Quakes", "know:3"] } ] },
+      { "label": "Move to older ice", "note": "two weeks", "safe": true, "out": [ { "text": "The old ice has nothing to say. They are pleased about that.", "fx": ["days:14", "risk:-0.02"] } ] },
+      { "label": "Break it on purpose", "note": "costs materials", "out": [ { "p": 0.72, "text": "It went where they wanted, and opened a clean face. There is something in it.", "fx": ["mat:-4", "find", "calm:Quakes"] }, { "text": "It went where they wanted, and then a little further.", "fx": ["mat:-4", "hurt:Quakes"] } ] } ] },
+
+  { "id": "shape_in_ice", "worlds": [1], "terrains": ["blue_crevasse", "polar_shadow", "pressure_ridge"],
+    "text": "There is a shape in the ice wall, twice the height of the craft. It has been there a very long time. One part of it isn't frozen.",
+    "choices": [
+      { "label": "Cut out the warm part", "note": "quick, and rude", "out": [ { "p": 0.55, "text": "It is the size of a fist, and it is still working.", "fx": ["useful", "flag:cut_shape"] }, { "text": "They have it. It has taken an interest in the case.", "fx": ["danger:Crystal", "flag:cut_shape"] } ] },
+      { "label": "Melt a way in", "note": "deep sampler helps", "helps": "fit:DeepSampler", "out": [ { "if": "fit:DeepSampler", "text": "They went in with the long arm and took what lives in the warm part, and left the shape alone.", "fx": ["days:12", "useful", "know:4"] }, { "p": 0.6, "text": "It took them ten days, and they were careful.", "fx": ["days:20", "useful"] }, { "text": "The melt ran back under the craft and froze there.", "fx": ["days:20", "hurt:Cold"] } ] },
+      { "label": "Record it and leave", "note": "a good record", "safe": true, "out": [ { "text": "They have every angle of it. It is not like anything in the archive.", "fx": ["know:7"] } ] } ] },
+  { "id": "shape_in_ice_2", "follow": true, "worlds": [1], "needs": "flag:cut_shape",
+    "text": "The hole they cut in the ice wall has healed over. It healed from the inside.",
+    "choices": [
+      { "label": "Leave it alone", "note": "wise", "safe": true, "out": [ { "text": "They have put the lamps on it, and turned their chairs round.", "fx": ["risk:0.01", "know:2"] } ] },
+      { "label": "Give the piece back", "note": "lose one find", "out": [ { "text": "The wall took it. In the morning there was something else on the ice, in return.", "fx": ["lose:1", "useful", "know:4"] } ] },
+      { "label": "Cut it again", "note": "it is thinner here now", "out": [ { "p": 0.4, "text": "A second piece, and the wall is quiet.", "fx": ["useful"] }, { "text": "The wall was not quiet.", "fx": ["hurt:Quakes", "stir:Quakes"] } ] } ] },
+
+  { "id": "plume_due", "worlds": [1, 2], "terrains": ["plume_field", "vent_field"], "hazard": "Vents",
+    "text": "The big vent is due again. The last one threw stones the size of the craft. The best sample in the field is at the mouth of it.",
+    "choices": [
+      { "label": "Go in between", "note": "heat scan helps", "helps": "scan:Heat", "out": [ { "if": "known:Vents", "p": 0.9, "text": "They had it timed to the minute. In, out, and a very good sample.", "fx": ["useful"] }, { "p": 0.55, "text": "It was late. They were lucky, and they know it.", "fx": ["useful"] }, { "text": "It was early.", "fx": ["hurt:Vents"] } ] },
+      { "label": "Catch what falls", "note": "armour helps", "helps": "fit:Armoured", "out": [ { "if": "fit:Armoured", "text": "It rained stones and small living things for an hour. The hull rang like a bell.", "fx": ["find", "know:2"] }, { "p": 0.65, "text": "Something soft landed among the stones.", "fx": ["find"] }, { "text": "Something hard landed among the crew.", "fx": ["hurt:Vents"] } ] },
+      { "label": "Stand well back", "note": "safe", "safe": true, "out": [ { "text": "It was worth watching, from a distance.", "fx": ["know:2"] } ] } ] },
+
+  { "id": "walking_pool", "worlds": [1], "terrains": ["brine_pool", "broken_ice"],
+    "text": "The brine pool is leaving. All of it is moving together, about a metre an hour, uphill.",
+    "choices": [
+      { "label": "Follow it", "note": "sixteen days", "out": [ { "p": 0.85, "text": "It was going to meet another pool. They took a cup from where the two joined.", "fx": ["days:16", "useful:Thread"] }, { "text": "It went somewhere they couldn't.", "fx": ["days:16", "know:4"] } ] },
+      { "label": "Dam it", "note": "costs materials", "out": [ { "p": 0.55, "text": "It stopped, and rose, and thought about it. They filled a tank.", "fx": ["mat:-5", "useful"] }, { "text": "It went through the dam, and through a landing leg.", "fx": ["mat:-5", "hurt:Toxins"] } ] },
+      { "label": "Fill a tank and let it go", "note": "quick", "safe": true, "out": [ { "p": 0.5, "text": "There was something in the tank after all.", "fx": ["find"] }, { "text": "Brine. Only brine. The rest of it has gone over the hill.", "fx": ["know:2"] } ] } ] },
+
+  { "id": "blue_light", "worlds": [1], "terrains": ["blue_crevasse", "polar_shadow", "broken_ice"],
+    "text": "There is a blue light at the bottom of the crevasse. It is bright enough to cast shadows, and one of the shadows is moving.",
+    "choices": [
+      { "label": "Lower the sampler", "note": "deep sampler helps", "helps": "fit:DeepSampler", "out": [ { "if": "fit:DeepSampler", "text": "It let the arm come right up to it. They have a small one.", "fx": ["useful:Lantern"] }, { "p": 0.5, "text": "The line was just long enough.", "fx": ["useful:Lantern"] }, { "text": "The line was not long enough, and now it is shorter.", "fx": ["mat:-3"] } ] },
+      { "label": "Drop a lamp in", "note": "see what it does", "out": [ { "text": "The blue light went out. The lamp did not. They can see it moving about.", "fx": ["know:3", "flag:dropped_lamp"] } ] },
+      { "label": "Stay on top", "note": "safe", "safe": true, "out": [ { "text": "It went out at dawn, like everything else.", "fx": ["know:1"] } ] } ] },
+  { "id": "blue_light_2", "follow": true, "worlds": [1], "needs": "flag:dropped_lamp",
+    "text": "The lamp they dropped has come back up. It is on the ice beside the craft, and it is still lit.",
+    "choices": [
+      { "label": "Bring it aboard", "note": "it isn't empty", "out": [ { "p": 0.7, "text": "There is something living in the glass. It has made itself comfortable.", "fx": ["useful:Lantern"] }, { "text": "There is something living in the glass. It would like to be living elsewhere.", "fx": ["danger:Lantern"] } ] },
+      { "label": "Drop it in again", "note": "eight days", "out": [ { "p": 0.8, "text": "It came back polished.", "fx": ["days:8", "know:6"] }, { "text": "It has kept it this time.", "fx": ["days:8", "mat:-1", "know:2"] } ] },
+      { "label": "Leave it where it is", "note": "safe", "safe": true, "out": [ { "text": "It was gone by morning. So was one of their boxes.", "fx": ["mat:-2"] } ] } ] },
+
+  { "id": "frozen_leg", "worlds": [1], "hazard": "Cold",
+    "text": "One landing leg has frozen into the ice, and the ice around it is growing. It is growing in straight lines.",
+    "choices": [
+      { "label": "Burn it free", "note": "fuel", "safe": true, "out": [ { "text": "Free. The lines have melted, and nobody got a picture.", "fx": ["fuel:-2"] } ] },
+      { "label": "Let it grow", "note": "long stay helps", "helps": "fit:LongStay", "out": [ { "if": "fit:LongStay", "p": 0.9, "text": "They kept warm and watched. It built a lattice and moved in.", "fx": ["days:14", "useful:Crystal"] }, { "p": 0.5, "text": "It built a lattice, and something moved into it.", "fx": ["days:14", "useful:Crystal"] }, { "text": "It built a lattice, and the leg is part of it now.", "fx": ["days:14", "hurt:Cold"] } ] },
+      { "label": "Chip it off", "note": "six days", "out": [ { "p": 0.75, "text": "Slow work. One of the chips hums.", "fx": ["days:6", "find"] }, { "text": "Slow work, and one careless blow.", "fx": ["days:6", "hurt:Cold"] } ] } ] },
+
+  { "id": "glass_wind", "worlds": [2], "hazard": "Storm",
+    "text": "The wind has turned, and it is carrying glass.",
+    "choices": [
+      { "label": "Turn her nose into it", "note": "armour helps", "helps": "fit:Armoured", "out": [ { "if": "fit:Armoured", "text": "It polished her. She has never looked better.", "fx": ["know:1"] }, { "p": 0.66, "text": "She is a different colour on one side.", "fx": [] }, { "text": "It found the seams.", "fx": ["hurt:Storm"] } ] },
+      { "label": "Dig in", "note": "eighteen days", "safe": true, "out": [ { "text": "They sat in a hole and listened to it. The hole is a window now.", "fx": ["days:18", "know:1"] } ] },
+      { "label": "Leave the samplers out", "note": "it carries more than glass", "out": [ { "p": 0.55, "text": "Among the glass there is something that isn't glass.", "fx": ["find"] }, { "text": "The samplers are glass too, now.", "fx": ["mat:-4", "hurt:Storm"] } ] } ] },
+
+  { "id": "shadow_line", "worlds": [2], "terrains": ["twilight_ridge", "ash_plain", "salt_pan", "lava_tube", "acid_shore"],
+    "text": "On the shaded side of every rock there is a thin black film. When the shade moves, the film moves with it.",
+    "choices": [
+      { "label": "Make some shade", "note": "it will come to them", "out": [ { "p": 0.85, "text": "They put up a sheet. It came to the sheet, and they folded the sheet.", "fx": ["useful:Film", "flag:made_shade"] }, { "text": "It came to the shade of the craft and settled there.", "fx": ["flag:made_shade", "risk:0.02"] } ] },
+      { "label": "Scrape some off", "note": "heat scan helps", "helps": "scan:Heat", "out": [ { "if": "scan:Heat", "p": 0.8, "text": "They took it from the coolest rock, where it was slow.", "fx": ["find"] }, { "p": 0.55, "text": "A dark smear in a dark jar. It is moving.", "fx": ["find"] }, { "text": "It dried to nothing on the blade.", "fx": ["inert:Film"] } ] },
+      { "label": "Leave it be", "note": "safe", "safe": true, "out": [ { "text": "They are working in full sun, and drinking a great deal of coolant.", "fx": ["know:1"] } ] } ] },
+  { "id": "shadow_line_2", "follow": true, "worlds": [2], "needs": "flag:made_shade",
+    "text": "The craft's own shadow has gone solid. It has reached the door.",
+    "choices": [
+      { "label": "Turn the lamps on it", "note": "a little fuel", "safe": true, "out": [ { "text": "It drew back, and waited at the edge of the light.", "fx": ["fuel:-1"] } ] },
+      { "label": "Take what will fit", "note": "there is plenty", "out": [ { "p": 0.6, "text": "It poured itself into the case, and the lid went on.", "fx": ["useful:Film"] }, { "text": "It poured itself into the case, and then looked for a bigger one.", "fx": ["danger:Film"] } ] },
+      { "label": "Lift, and leave it the shade", "note": "ends the landing", "out": [ { "text": "They are up. The shadow followed them as far as it could.", "fx": ["home", "know:3"] } ] } ] },
+
+  { "id": "breathing_tube", "worlds": [2], "terrains": ["lava_tube"],
+    "text": "The tube breathes out on a clock, and it is due. What comes out is hot enough to soften the hull.",
+    "choices": [
+      { "label": "Go in now, come out fast", "note": "heat scan helps", "helps": "scan:Heat", "out": [ { "if": "scan:Heat", "p": 0.86, "text": "They knew how long they had. They used all of it.", "fx": ["find", "find"] }, { "p": 0.5, "text": "In and out, with the paint blistering.", "fx": ["find"] }, { "text": "In. Out took longer.", "fx": ["hurt:Vents"] } ] },
+      { "label": "Wait for the breath", "note": "ten days", "safe": true, "out": [ { "p": 0.85, "text": "It breathed. Then they walked in at their leisure.", "fx": ["days:10", "find"] }, { "text": "It breathed twice. They weren't ready for twice.", "fx": ["days:10", "risk:0.02"] } ] },
+      { "label": "Work the mouth only", "note": "less to find", "out": [ { "p": 0.45, "text": "A few things had been blown out onto the step.", "fx": ["find"] }, { "text": "Ash and warm air.", "fx": [] } ] } ] },
+
+  { "id": "clicking_salt", "worlds": [2], "terrains": ["salt_pan", "glass_desert"],
+    "text": "The salt has started to click. It is clicking all over the pan, and all of it is in time.",
+    "choices": [
+      { "label": "Dig where it is loudest", "note": "eight days", "out": [ { "p": 0.6, "text": "A lump of crystal with a hollow in it, and the hollow is occupied.", "fx": ["days:8", "find"] }, { "text": "The loudest part was the thinnest part.", "fx": ["days:8", "hurt:Quakes"] } ] },
+      { "label": "Tap the same time back", "note": "costs nothing", "out": [ { "text": "It missed a beat. Then it carried on.", "fx": ["know:3", "flag:tapped"] } ] },
+      { "label": "Move off the pan", "note": "six days", "safe": true, "out": [ { "text": "They can still hear it from the edge.", "fx": ["days:6", "risk:-0.01"] } ] } ] },
+  { "id": "clicking_salt_2", "follow": true, "worlds": [2], "needs": "flag:tapped",
+    "text": "The clicking has a second part now. It fits in the gaps that the crew left.",
+    "choices": [
+      { "label": "Play it out", "note": "twelve days", "out": [ { "p": 0.84, "text": "At the end of it the salt cracked open in a neat line, and they took what was there.", "fx": ["days:12", "useful", "know:5"] }, { "text": "At the end of it the salt cracked open in a neat line, under the craft.", "fx": ["days:12", "hurt:Quakes", "know:4"] } ] },
+      { "label": "Record it and stop", "note": "a good record", "safe": true, "out": [ { "text": "It went on without them until dark.", "fx": ["know:6"] } ] } ] },
+
+  { "id": "risen_lake", "worlds": [2], "terrains": ["acid_shore"], "hazard": "Toxins",
+    "text": "The lake has come up two metres without a sound. The craft is standing in it, and the lake dissolves most things.",
+    "choices": [
+      { "label": "Lift, and land again", "note": "fuel", "safe": true, "out": [ { "text": "They are dry. The landing legs are thinner than they were.", "fx": ["fuel:-2"] } ] },
+      { "label": "Take what it brought", "note": "armour helps", "helps": "fit:Armoured", "out": [ { "if": "fit:Armoured", "p": 0.88, "text": "The plating lost a layer. The case is full.", "fx": ["useful"] }, { "p": 0.5, "text": "They were quick, and the lake was slow.", "fx": ["find"] }, { "text": "The lake was not slow.", "fx": ["hurt:Toxins"] } ] },
+      { "label": "Neutralise it", "note": "costs materials", "out": [ { "p": 0.8, "text": "A ring of the lake has gone flat and safe. Things have washed into the ring.", "fx": ["mat:-5", "find", "calm:Toxins"] }, { "text": "It took the powder, and asked for more.", "fx": ["mat:-5"] } ] } ] },
+
+  { "id": "bead_spiral", "worlds": [2], "terrains": ["ash_plain", "glass_desert", "twilight_ridge", "salt_pan"],
+    "text": "Under the ash there are thousands of small hard beads, laid out in a spiral. The wind has never disturbed it.",
+    "choices": [
+      { "label": "Take a scoop from the rim", "note": "quick", "out": [ { "p": 0.6, "text": "A good scoop. A few of them have turned round to face the same way.", "fx": ["useful:Seed"] }, { "text": "A good scoop, and all of them dead.", "fx": ["inert:Seed"] } ] },
+      { "label": "Follow it to the middle", "note": "two weeks", "out": [ { "p": 0.7, "text": "The one in the middle is as big as a door. They took its neighbour.", "fx": ["days:14", "useful:Seed", "know:4"] }, { "text": "The middle is hollow. They know that now.", "fx": ["days:14", "hurt:Quakes"] } ] },
+      { "label": "Water one, and wait", "note": "eight days", "safe": true, "out": [ { "text": "Nothing yet. They have marked the place.", "fx": ["days:8", "flag:watered"] } ] } ] },
+  { "id": "bead_spiral_2", "follow": true, "worlds": [2], "needs": "flag:watered",
+    "text": "The bead they watered has put up a stalk. It is as tall as the craft, and it grew in an hour.",
+    "choices": [
+      { "label": "Dig it up whole", "note": "six days", "out": [ { "p": 0.85, "text": "It folded itself down into the box, as if it had been in one before.", "fx": ["days:6", "useful:Seed", "know:3"] }, { "text": "The root went further than the shovel did.", "fx": ["days:6", "hurt:Quakes"] } ] },
+      { "label": "Watch it", "note": "a good record", "safe": true, "out": [ { "text": "It flowered at noon, dropped a hundred beads and was dust by evening.", "fx": ["know:8", "inert:Seed"] } ] },
+      { "label": "Water the rest", "note": "somebody had to ask", "out": [ { "p": 0.45, "text": "The whole spiral stood up. They have their pick.", "fx": ["useful:Seed", "find", "know:5"] }, { "text": "The whole spiral stood up, under the craft.", "fx": ["hurt:Animals", "know:5"] } ] } ] },
+
+  { "id": "lace_lid", "worlds": [2], "terrains": ["vent_field", "lava_tube"],
+    "text": "There is black lace over the vent, fine as thread. It is alive, and it is the only thing holding the vent shut.",
+    "choices": [
+      { "label": "Take one corner", "note": "leave the rest", "out": [ { "p": 0.76, "text": "A corner, neatly cut. It is already knitting the gap.", "fx": ["useful:Thread"] }, { "text": "It was a corner that mattered.", "fx": ["hurt:Vents"] } ] },
+      { "label": "Take all of it and run", "note": "greedy", "out": [ { "p": 0.42, "text": "All of it, and they were in the air when the vent went.", "fx": ["useful:Thread", "useful", "home"] }, { "text": "All of it, for about a second.", "fx": ["hurt:Vents", "stir:Vents"] } ] },
+      { "label": "Leave it doing its job", "note": "safe", "safe": true, "out": [ { "text": "They have thanked it, and moved the craft.", "fx": ["risk:-0.03", "know:2"] } ] } ] },
+
+  { "id": "small_follower", "worlds": [0, 2],
+    "text": "Something small has been following the heat of the engines. It has been under the craft since they landed, and it has not once been in the way.",
+    "choices": [
+      { "label": "Let it aboard", "note": "it seems keen", "out": [ { "p": 0.66, "text": "It walked up the ramp and into a case, and waited for the lid.", "fx": ["useful"] }, { "text": "It walked up the ramp and into the wiring.", "fx": ["danger", "risk:0.02"] } ] },
+      { "label": "Leave the engines warm", "note": "a little fuel", "out": [ { "text": "It has gone off somewhere. It went in a hurry, and it looked pleased.", "fx": ["fuel:-1", "flag:kept_warm", "know:2"] } ] },
+      { "label": "Let the engines go cold", "note": "six days", "safe": true, "out": [ { "text": "It left on the second day, without a fuss.", "fx": ["days:6"] } ] } ] },
+  { "id": "small_follower_2", "follow": true, "worlds": [0, 2], "needs": "flag:kept_warm",
+    "text": "The small thing has come back to the warm engines. It has brought everyone it knows.",
+    "choices": [
+      { "label": "Take a pair", "note": "they won't be missed", "out": [ { "p": 0.8, "text": "Two of them, very calm. The rest have closed up the gap.", "fx": ["useful", "know:3"] }, { "text": "Two of them. The rest have stopped being calm.", "fx": ["useful", "hurt:Animals"] } ] },
+      { "label": "Lift, slowly", "note": "ends the landing", "out": [ { "text": "They rose a metre at a time, and nobody underneath was hurt.", "fx": ["home", "know:4"] } ] },
+      { "label": "Share the warmth", "note": "fuel", "safe": true, "out": [ { "text": "They have kept one engine running. The predators keep away from it.", "fx": ["fuel:-2", "calm:Animals", "risk:-0.02"] } ] } ] },
+
+  { "id": "one_more_ridge", "worlds": [0, 1, 2],
+    "text": "Half the crew want to go one ridge further. The other half have packed. They would like you to settle it.",
+    "choices": [
+      { "label": "One ridge further", "note": "further from the craft", "out": [ { "p": 0.7, "text": "It was worth the ridge.", "fx": ["find", "risk:0.03"] }, { "text": "It was a ridge. Behind it there was another.", "fx": ["risk:0.04"] } ] },
+      { "label": "Finish where they are", "note": "six days", "safe": true, "out": [ { "p": 0.55, "text": "Tidy work, and one thing they had walked past twice.", "fx": ["days:6", "find"] }, { "text": "Tidy work. Nothing new.", "fx": ["days:6", "risk:-0.01"] } ] },
+      { "label": "Bring them home", "note": "ends the landing", "out": [ { "text": "They are coming up. Half of them are not speaking to you.", "fx": ["home"] } ] } ] },
+
+  { "id": "stopped_crawler", "worlds": [0, 1, 2],
+    "text": "One crawler has stopped answering. It is a long way out, and its lamp is still on.",
+    "choices": [
+      { "label": "Go and fetch it", "note": "eight days", "out": [ { "p": 0.74, "text": "It had stopped because it had found something. It was guarding it.", "fx": ["days:8", "find"] }, { "text": "It was on the far side of ground nobody should cross twice.", "fx": ["days:8", "risk:0.05"] } ] },
+      { "label": "Call it and wait", "note": "sixteen days", "safe": true, "out": [ { "p": 0.6, "text": "It came in on its own, late, carrying something.", "fx": ["days:16", "find"] }, { "text": "It came in on its own, late, and won't say where it was.", "fx": ["days:16"] } ] },
+      { "label": "Leave it", "note": "costs materials", "out": [ { "text": "They can still see the lamp. Somebody keeps looking.", "fx": ["mat:-6"] } ] } ] },
+
+  { "id": "one_case_left", "worlds": [0, 1, 2], "needs": "finds>1",
+    "text": "There is room for one more case. They have a heavy thing that hasn't moved, and a light thing that won't stop.",
+    "choices": [
+      { "label": "The heavy one", "note": "it may only be stone", "out": [ { "p": 0.5, "text": "It is warm in the middle.", "fx": ["useful"] }, { "text": "It is stone. It is very good stone.", "fx": ["inert", "know:3"] } ] },
+      { "label": "The light one", "note": "it is certainly alive", "out": [ { "p": 0.58, "text": "It has settled, now that it has a case of its own.", "fx": ["useful"] }, { "text": "It has found every corner of the case.", "fx": ["danger"] } ] },
+      { "label": "Leave the space empty", "note": "a lighter craft", "safe": true, "out": [ { "text": "She will lift more easily for it.", "fx": ["risk:-0.02"] } ] } ] },
+
+  { "id": "outgrown", "worlds": [0, 2], "needs": "finds>0",
+    "text": "The first sample has outgrown its case. It was the size of a coin yesterday.",
+    "choices": [
+      { "label": "Give it a bigger case", "note": "costs materials", "out": [ { "p": 0.75, "text": "It filled the new one exactly, and stopped.", "fx": ["mat:-3", "useful"] }, { "text": "It filled the new one, and the locker, and part of a corridor.", "fx": ["mat:-3", "hurt:Toxins"] } ] },
+      { "label": "Freeze it", "note": "it won't be alive", "safe": true, "out": [ { "text": "It has stopped. It is a very good record of something that was growing.", "fx": ["lose:1", "inert", "know:4"] } ] },
+      { "label": "Put it back outside", "note": "lose one find", "out": [ { "text": "It was the size of the craft by evening. They have moved the craft.", "fx": ["lose:1", "days:4", "know:5"] } ] } ] },
+
+  { "id": "weeping_seal", "worlds": [0, 1, 2], "needs": "rounds>1",
+    "text": "A seal has started to weep. It will hold for a while. They would like to know how long a while you had in mind.",
+    "choices": [
+      { "label": "Mend it now", "note": "ten days, materials", "safe": true, "out": [ { "text": "Mended, and they have done the one beside it as well.", "fx": ["days:10", "mat:-3", "risk:-0.02"] } ] },
+      { "label": "Work until it goes", "note": "long stay helps", "helps": "fit:LongStay", "out": [ { "if": "fit:LongStay", "p": 0.9, "text": "They carry spares for exactly this. It went, and they swapped it.", "fx": ["find"] }, { "p": 0.6, "text": "It is still holding. They are being rather quiet about it.", "fx": ["find"] }, { "text": "It went.", "fx": ["hurt:Toxins"] } ] },
+      { "label": "Bring them up", "note": "ends the landing", "out": [ { "text": "They are coming up, with a finger on it.", "fx": ["home"] } ] } ] },
+
+  { "id": "slow_echo", "worlds": [0, 1, 2],
+    "text": "The craft has picked up its own landing call, sent back to it nine hours late. Something out here is a very good mirror for radio.",
+    "choices": [
+      { "label": "Find the mirror", "note": "radio pass helps", "helps": "scan:Radio", "out": [ { "if": "scan:Radio", "text": "A seam of metal under the site, folded like a dish. It shows them everything below it.", "fx": ["days:8", "reveal", "reveal", "know:5"] }, { "p": 0.6, "text": "A seam of metal, folded like a dish. They have learnt a good deal by shouting at it.", "fx": ["days:14", "reveal", "know:4"] }, { "text": "They didn't find it. They found where it isn't.", "fx": ["days:14"] } ] },
+      { "label": "Leave it", "note": "costs nothing", "safe": true, "out": [ { "text": "It is still repeating them. They have started to be polite on the radio.", "fx": ["know:1"] } ] } ] },
+
+  { "id": "good_ground", "worlds": [0, 1, 2], "needs": "rounds>1",
+    "text": "A gust has blown the top off a bank beside the craft. There is far more here than the scans allowed for, and it is all in the open for a day or so.",
+    "choices": [
+      { "label": "Take what they can carry", "note": "no time for care", "out": [ { "p": 0.7, "text": "Armfuls of it. Sorting it will be your problem.", "fx": ["find", "find"] }, { "text": "Armfuls of it, and one of the arms is not coming back.", "fx": ["find", "hurt:Quakes"] } ] },
+      { "label": "Take one, properly", "note": "clean work", "safe": true, "out": [ { "text": "One, clean, and packed as if it were going to a museum.", "fx": ["find"] } ] },
+      { "label": "Cover it and dig later", "note": "there will be more", "out": [ { "text": "They have covered it with a sheet, and put stones on the sheet.", "fx": ["rich:2", "days:6"] } ] } ] },
+
+  { "id": "hv_storm", "who": "harvester",
+    "text": "The giant has put a storm across the Harvester's path. It is wider than the living world.",
+    "choices": [
+      { "label": "Go round", "note": "five weeks", "safe": true, "out": [ { "text": "The long way round, and full tanks at the end of it.", "fx": ["days:36"] } ] },
+      { "label": "Skim high", "note": "smaller load", "out": [ { "text": "She skimmed the top of it and came away with a little over half.", "fx": ["load:0.6"] } ] },
+      { "label": "Go through", "note": "a scan of the giant helps", "helps": "giant:Atmosphere", "out": [ { "if": "giant:Atmosphere", "p": 0.88, "text": "She knew where the eye was. The gas is thickest there.", "fx": ["load:1.35"] }, { "p": 0.55, "text": "Straight through, and heavier than she went in.", "fx": ["load:1.35"] }, { "text": "It turned her over twice. She is limping, and nearly empty.", "fx": ["load:0.2", "days:24"] } ] } ] },
+  { "id": "hv_scoop", "who": "harvester",
+    "text": "The Harvester's scoop has struck something solid. There isn't supposed to be anything solid down there.",
+    "choices": [
+      { "label": "Bring it in", "note": "twenty days", "out": [ { "p": 0.65, "text": "A raft of frozen soot, with patterns in it. The minds are very excited about it.", "fx": ["days:20", "know:9"] }, { "text": "It went to pieces in the scoop, and so did part of the scoop.", "fx": ["days:20", "load:0.7", "know:3"] } ] },
+      { "label": "Shake it loose", "note": "safe", "safe": true, "out": [ { "text": "It fell for a long time. She has gone back to work.", "fx": ["load:0.9"] } ] } ] },
+  { "id": "fg_tumbling", "who": "forge",
+    "text": "The richest rock in the belt is tumbling. The Forge can match its spin, if it burns for it.",
+    "choices": [
+      { "label": "Match it", "note": "costs fuel", "out": [ { "p": 0.8, "text": "They spun up together, and it came apart like bread.", "fx": ["fuel:-2.5", "load:1.7"] }, { "text": "It threw her off. She has bruises, and a handful of gravel.", "fx": ["fuel:-2.5", "load:0.5"] } ] },
+      { "label": "Take the slow one", "note": "a fair load", "safe": true, "out": [ { "text": "A dull rock and a full hold.", "fx": [] } ] } ] },
+  { "id": "fg_dark_rock", "who": "forge",
+    "text": "The Forge has found a dark rock with old ice in it. There is sugar in the ice.",
+    "choices": [
+      { "label": "Mine the ice", "note": "half the metal", "out": [ { "text": "Half a load of metal, and a jar that has made the minds argue.", "fx": ["load:0.5", "know:9"] } ] },
+      { "label": "Mine the metal", "note": "a full load", "safe": true, "out": [ { "text": "Metal. The ice has been left for whoever comes next.", "fx": ["load:1.1"] } ] } ] }
+]

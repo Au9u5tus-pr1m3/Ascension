@@ -1,0 +1,29 @@
+using Godot;
+
+namespace Ascension;
+
+/// <summary>
+/// The soft lamp in Noah's chest plate. It is why machinery near him is readable while the rest of the
+/// ship stays dark. Follows the eye a little late, so shadows slide as he turns.
+/// </summary>
+public partial class BodyLamp : Node3D
+{
+    public float Level = 1f;
+    SpotLight3D _key = null!; OmniLight3D _near = null!; Quaternion _q = Quaternion.Identity;
+
+    public override void _Ready()
+    {
+        TopLevel = true;
+        _key = new SpotLight3D { SpotRange = 9f, SpotAngle = 74, SpotAngleAttenuation = 0.5f, SpotAttenuation = 0.9f, LightColor = new Color("#ffeeda"), LightEnergy = 1.5f, ShadowEnabled = true, LightSize = 0.12f, ShadowBias = 0.03f, ShadowNormalBias = 0.8f, LightSpecular = 0.7f, LightVolumetricFogEnergy = 0f };
+        _near = new OmniLight3D { OmniRange = 3.2f, OmniAttenuation = 1.3f, LightColor = new Color("#ffe6cc"), LightEnergy = 0.18f, LightSpecular = 0.2f, LightVolumetricFogEnergy = 0f };
+        AddChild(_key); AddChild(_near);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (GetParent() is not Node3D eye) return;
+        var want = eye.GlobalBasis.Orthonormalized().GetRotationQuaternion(); _q = _q == Quaternion.Identity ? want : _q.Slerp(want, 1 - Mathf.Exp(-(float)delta * 7f));
+        var b = new Basis(_q); GlobalTransform = new Transform3D(b, eye.GlobalPosition + b * new Vector3(0.22f, 0.34f, 0.12f));
+        _key.LightEnergy = 1.5f * Level; _near.LightEnergy = 0.18f * Level;
+    }
+}

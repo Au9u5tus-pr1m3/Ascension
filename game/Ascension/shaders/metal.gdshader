@@ -1,0 +1,100 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx, cull_back;
+// Vertex colour: r = baked shade in corners, g = wear (1 on bevels), b = random per part.
+uniform vec3 base : source_color = vec3(0.3);
+uniform float metal = 0.0;
+uniform float rough = 0.5;
+uniform float scratch = 0.5;
+uniform float grime = 0.5;
+uniform float wear = 1.0;
+uniform vec3 wear_color : source_color = vec3(0.5);
+uniform float wear_metal = 1.0;
+uniform float wear_rough = 0.3;
+uniform float scale = 1.0;
+uniform float bump = 0.6;
+uniform int pattern = 0;
+uniform float pattern_scale = 1.0;
+uniform float pattern_strength = 0.0;
+uniform float vary = 0.12;
+uniform float clear = 0.0;
+uniform sampler2D tex_masks : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_scratch_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_pattern_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+instance uniform float heat : hint_range(0.0, 4.0) = 0.0;
+instance uniform float frost : hint_range(0.0, 1.0) = 0.0;
+varying vec3 lp;
+varying vec3 ln;
+
+void vertex() { lp = VERTEX; ln = NORMAL; }
+
+vec4 tri(sampler2D t, vec3 p, vec3 w) { return texture(t, p.zy) * w.x + texture(t, p.xz + 0.37) * w.y + texture(t, p.xy + 0.71) * w.z; }
+vec3 tri_n(sampler2D t, vec3 p, vec3 w) {
+	vec2 a = texture(t, p.zy).xy * 2.0 - 1.0;
+	vec2 b = texture(t, p.xz + 0.37).xy * 2.0 - 1.0;
+	vec2 c = texture(t, p.xy + 0.71).xy * 2.0 - 1.0;
+	return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z;
+}
+
+void fragment() {
+	vec3 n = normalize(ln);
+	vec3 w = pow(abs(n), vec3(5.0)); w /= (w.x + w.y + w.z);
+	vec3 off = vec3(COLOR.b * 7.3, COLOR.b * 3.1, COLOR.b * 5.7);
+	vec3 p = lp * scale + off;
+	vec4 big = tri(tex_masks, p * 0.33, w);
+	vec4 fine = tri(tex_masks, p * 1.35, w);
+	vec3 g = tri_n(tex_scratch_n, p * 1.35, w) * bump * (0.10 + 0.20 * scratch);
+
+	float streak = 0.5;
+	if (pattern == 1) {
+		vec4 s = texture(tex_masks, vec2(dot(p, w.yzx) * 0.12, dot(p, w.zxy) * 5.0) * pattern_scale);
+		streak = s.a;
+		g += (s.a - 0.5) * pattern_strength * 0.22 * w.zxy;
+	} else if (pattern == 2 || pattern == 3 || pattern == 5 || pattern == 6) {
+		g += tri_n(tex_pattern_n, lp * pattern_scale + off, w) * pattern_strength;
+	} else if (pattern == 4) {
+		float s = lp.z * pattern_scale * 6.2831853;
+		float up = smoothstep(0.8, 0.95, n.y);
+		g.z += cos(s) * 0.55 * pattern_strength * up;
+		streak = 0.5 + 0.5 * sin(s) * up;
+	} else if (pattern == 7) {
+		float s = UV.x * pattern_scale * 6.2831853;
+		vec4 str = texture(tex_masks, vec2(UV.x * 3.0, UV.y * 0.25));
+		vec3 t = normalize(cross(n, vec3(0.31, 0.77, 0.55)));
+		g += t * (cos(s) * 0.45 + (str.a - 0.5) * 0.7) * pattern_strength;
+		streak = 0.5 + 0.35 * sin(s) + (str.a - 0.5) * 0.6;
+	}
+
+	float edge = COLOR.g * smoothstep(0.26, 0.56, big.r * 0.55 + fine.r * 0.55);
+	float chip = smoothstep(0.70, 0.75, fine.r * 0.55 + fine.b * 0.28 + big.b * 0.22);
+	float sc = smoothstep(0.35, 0.85, fine.g) * scratch;
+	float wr = clamp((edge + chip * 0.45) * wear + sc * 0.42 * max(wear, 0.4), 0.0, 1.0);
+
+	vec3 col = base * (1.0 + (COLOR.b - 0.5) * 2.0 * vary + (big.r - 0.5) * 0.16 + (fine.r - 0.5) * 0.10);
+	if (pattern == 1 || pattern == 7) col *= 0.82 + 0.36 * streak;
+	if (pattern == 4) col *= 0.55 + 0.6 * streak;
+	col = mix(col, wear_color, wr);
+	float m = mix(metal, wear_metal, wr);
+	float r = mix(rough + (big.r - 0.5) * 0.18 + (fine.b - 0.5) * 0.12 + (streak - 0.5) * 0.10, wear_rough, wr);
+
+	float dirt = clamp((1.0 - COLOR.r) * 1.15 + (0.36 - big.r) * 0.30 + (0.4 - fine.r) * 0.12, 0.0, 1.0) * grime * (1.0 - wr * 0.6);
+	col = mix(col, col * vec3(0.30, 0.245, 0.19), dirt);
+	r = mix(r, 0.88, dirt * 0.65);
+	m *= 1.0 - dirt * 0.45;
+
+	if (frost > 0.0) {
+		float fr = smoothstep(1.0 - frost, 1.0 - frost + 0.35, fine.r * 0.6 + big.r * 0.4 + COLOR.g * 0.25 + (1.0 - COLOR.r) * 0.2);
+		col = mix(col, vec3(0.78, 0.84, 0.88), fr * 0.85); r = mix(r, 0.75, fr); m *= 1.0 - fr;
+		g += (fine.rgb - 0.5) * fr * 0.8;
+	}
+
+	vec3 nl = normalize(n + g);
+	NORMAL = normalize((VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * nl, 0.0)).xyz);
+	ALBEDO = col;
+	METALLIC = clamp(m, 0.0, 1.0);
+	ROUGHNESS = clamp(r, 0.06, 1.0);
+	SPECULAR = 0.5;
+	AO = mix(1.0, COLOR.r, 0.95);
+	AO_LIGHT_AFFECT = 0.45;
+	if (clear > 0.0) { CLEARCOAT = clear; CLEARCOAT_ROUGHNESS = 0.12 + 0.2 * big.r; }
+	EMISSION = vec3(1.0, 0.28, 0.06) * heat * (0.4 + 0.6 * COLOR.g + 0.4 * fine.r);
+}

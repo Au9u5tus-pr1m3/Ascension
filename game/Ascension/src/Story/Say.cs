@@ -1,0 +1,96 @@
+using System.Text.Json;
+using Godot;
+
+namespace Ascension;
+
+/// <summary>
+/// Autoload. Speaks lines from data/lines.json as captions, with a voice file if one exists at
+/// assets/voice/{id}.ogg, .mp3 or .wav. Lines queue, so nobody talks over anybody.
+/// </summary>
+public partial class Say : Node
+{
+    public static Say I { get; private set; } = null!;
+    public sealed record LineDef(string Id, string Who, string Text, string Note = "", double Gap = 0.35);
+    readonly Dictionary<string, LineDef> _lines = new();
+    readonly Queue<(LineDef line, TaskCompletionSource done)> _queue = new();
+    AudioStreamPlayer _voice = null!;
+    bool _busy; int _epoch;
+    /// <summary>Speeds captions up in automated playthroughs.</summary>
+    public static double Haste { get; set; } = 1.0;
+
+    public bool Busy => _busy || _queue.Count > 0;
+    public bool Has(string id) => _lines.ContainsKey(id);
+
+    public override void _EnterTree()
+    {
+        I = this; ProcessMode = ProcessModeEnum.Always;
+        _voice = new AudioStreamPlayer { Bus = "Voice" }; AddChild(_voice);
+        foreach (var file in new[] { "lines.json", "lines_survey.json", "lines_jobs.json", "lines_ship.json" }) LoadFile("res://data/" + file);
+    }
+
+    void LoadFile(string path)
+    {
+        if (!Godot.FileAccess.FileExists(path)) return;
+        try
+        {
+            using var doc = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(path));
+            foreach (var e in doc.RootElement.EnumerateArray())
+            {
+                string S(string k) => e.TryGetProperty(k, out var v) ? v.GetString() ?? "" : "";
+                var gap = e.TryGetProperty("gap", out var g) ? g.GetDouble() : 0.35;
+                _lines[S("id")] = new LineDef(S("id"), S("who"), S("text"), S("note"), gap);
+            }
+        }
+        catch (Exception ex) { GD.PushError($"{path}: {ex.Message}"); }
+    }
+
+    /// <summary>Say a line and wait for it to finish.</summary>
+    public Task Line(string id)
+    {
+        if (!_lines.TryGetValue(id, out var l)) { GD.PushWarning($"[say] no line '{id}'"); return Task.CompletedTask; }
+        var tcs = new TaskCompletionSource(); _queue.Enqueue((l, tcs)); if (!_busy) _ = Run(); return tcs.Task;
+    }
+
+    /// <summary>Queue several lines and wait for the last.</summary>
+    public async Task Lines(params string[] ids) { Task last = Task.CompletedTask; foreach (var id in ids) last = Line(id); await last; }
+
+    /// <summary>Queue lines without waiting.</summary>
+    public void Queue(params string[] ids) { foreach (var id in ids) _ = Line(id); }
+
+    /// <summary>Say the first line of a set not heard yet; start the set again when it is used up.</summary>
+    public void OneOf(params string[] ids)
+    {
+        var fresh = ids.Where(i => !Game.I.S.Heard.Contains(i)).ToArray();
+        if (fresh.Length == 0) { foreach (var i in ids) Game.I.S.Heard.Remove(i); fresh = ids; }
+        var pick = fresh[Random.Shared.Next(fresh.Length)]; Game.I.S.Heard.Add(pick); Queue(pick);
+    }
+
+    /// <summary>A line made at run time (for example with a name in it). Shown, never voiced.</summary>
+    public Task Raw(string who, string text) { var tcs = new TaskCompletionSource(); _queue.Enqueue((new LineDef("raw", who, text), tcs)); if (!_busy) _ = Run(); return tcs.Task; }
+
+    public void Clear()
+    {
+        _epoch++; while (_queue.TryDequeue(out var q)) q.done.TrySetResult();
+        _voice.Stop(); Hud.I.Caption("", ""); _busy = false;
+    }
+
+    async Task Run()
+    {
+        _busy = true; int epoch = _epoch;
+        while (_queue.TryDequeue(out var item))
+        {
+            var (l, done) = item; Game.I.S.Heard.Add(l.Id);
+            double seconds = 1.1 + l.Text.Length * 0.052;
+            foreach (var ext in new[] { ".ogg", ".mp3", ".wav" })
+                if (ResourceLoader.Exists($"res://assets/voice/{l.Id}{ext}") && GD.Load<AudioStream>($"res://assets/voice/{l.Id}{ext}") is { } a) { _voice.Stream = a; _voice.Play(); seconds = a.GetLength() + 0.15; break; }
+            Hud.I.Caption(l.Who, l.Text);
+            await ToSignal(GetTree().CreateTimer(seconds / Haste, true, false, true), SceneTreeTimer.SignalName.Timeout);
+            if (epoch != _epoch) { done.TrySetResult(); return; }
+            Hud.I.Caption("", "");
+            await ToSignal(GetTree().CreateTimer(l.Gap / Haste, true, false, true), SceneTreeTimer.SignalName.Timeout);
+            done.TrySetResult();
+            if (epoch != _epoch) return;
+        }
+        _busy = false;
+    }
+}

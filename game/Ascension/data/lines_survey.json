@@ -1,0 +1,782 @@
+[
+ {
+  "id": "sv_open_1",
+  "who": "ATLAS",
+  "text": "There it is, Commander, and nobody has ever looked at it before. I suggest we start by looking.",
+  "note": "First time the survey opens. Bright, ready to work."
+ },
+ {
+  "id": "sv_open_2",
+  "who": "ATLAS",
+  "text": "Every ring you can see is a place we could put a craft down. At the moment, that is all I can tell you about any of them.",
+  "note": "First time the survey opens. Bright, ready to work."
+ },
+ {
+  "id": "sv_teach_scan_1",
+  "who": "ATLAS",
+  "text": "We have four ways of looking, and each one sees something the others miss. They all cost time and a little fuel, so choose the ones you need.",
+  "note": "Teaching the four passes."
+ },
+ {
+  "id": "sv_teach_site_1",
+  "who": "ATLAS",
+  "text": "That has filled in some of the rings. Pick one and I will show you what I know about it, and what I don't.",
+  "note": "After the first pass."
+ },
+ {
+  "id": "sv_teach_craft_1",
+  "who": "ATLAS",
+  "text": "The craft are fitted differently, so choose one that suits the ground. The number beside it is the chance of something going wrong.",
+  "note": "First time a site is chosen."
+ },
+ {
+  "id": "sv_teach_call_1",
+  "who": "ATLAS",
+  "text": "They are calling in, Commander. They will tell you what they have and what they can see, and then they will do exactly as you say.",
+  "note": "First call from a team. Slightly formal."
+ },
+ {
+  "id": "sv_teach_wait_1",
+  "who": "ATLAS",
+  "text": "Nothing needs you for a while. I can run the clock on until somebody does.",
+  "note": "First quiet moment with teams down."
+ },
+ {
+  "id": "sv_teach_lab_1",
+  "who": "ATLAS",
+  "text": "The first cases are aboard, Commander. They are waiting for you at the lab windows, and some of them won't wait for ever.",
+  "note": "First samples aboard."
+ },
+ {
+  "id": "sv_teach_upkeep_1",
+  "who": "ATLAS",
+  "text": "The outer planet is mostly fuel, if you don't mind the weather. A Harvester could be there and back while we work.",
+  "note": "First time fuel is worth thinking about."
+ },
+ {
+  "id": "sv_scan_air_1",
+  "who": "ATLAS",
+  "text": "The air is mapped. I can see the storms now, and which sites have something breathing.",
+  "note": "The air pass is finished."
+ },
+ {
+  "id": "sv_scan_air_2",
+  "who": "ATLAS",
+  "text": "That is the air done. If a storm is on its way to one of these sites, you will see it coming before they do.",
+  "note": "The air pass is finished."
+ },
+ {
+  "id": "sv_scan_air_3",
+  "who": "ATLAS",
+  "text": "I have read the air from top to bottom. Some of it is weather, some of it is poison, and some of it is alive.",
+  "note": "The air pass is finished."
+ },
+ {
+  "id": "sv_scan_heat_1",
+  "who": "ATLAS",
+  "text": "The heat is in. You can see where the ground is restless, and where things have gathered to keep warm.",
+  "note": "The heat pass is finished."
+ },
+ {
+  "id": "sv_scan_heat_2",
+  "who": "ATLAS",
+  "text": "That is the heat map finished. I would treat the bright patches with some respect.",
+  "note": "The heat pass is finished."
+ },
+ {
+  "id": "sv_scan_heat_3",
+  "who": "ATLAS",
+  "text": "I have the warmth of the whole face of it. There is more going on under some of those sites than I would like.",
+  "note": "The heat pass is finished."
+ },
+ {
+  "id": "sv_scan_radio_1",
+  "who": "ATLAS",
+  "text": "Nobody is calling, and nobody answered. What we do have is a very good echo of what lies under the ground.",
+  "note": "The radio pass is finished. No civilisation."
+ },
+ {
+  "id": "sv_scan_radio_2",
+  "who": "ATLAS",
+  "text": "The radio pass is finished. There are no voices down there, only depth, and now we know how much of it.",
+  "note": "The radio pass is finished. No civilisation."
+ },
+ {
+  "id": "sv_scan_radio_3",
+  "who": "ATLAS",
+  "text": "It is quiet on every band, Commander. The echoes tell me where the ice is thin and how far the sea comes in.",
+  "note": "The radio pass is finished. No civilisation."
+ },
+ {
+  "id": "sv_scan_night_1",
+  "who": "ATLAS",
+  "text": "There are no cities, and there is a great deal of light. Whatever lives here has made its own.",
+  "note": "The night side pass is finished."
+ },
+ {
+  "id": "sv_scan_night_2",
+  "who": "ATLAS",
+  "text": "I have been round the dark side of it. Some of those lights are moving, and some of what I saw was moving in front of them.",
+  "note": "The night side pass is finished."
+ },
+ {
+  "id": "sv_scan_night_3",
+  "who": "ATLAS",
+  "text": "The night side is worth the trip. You can tell a good deal about a place by what glows there.",
+  "note": "The night side pass is finished."
+ },
+ {
+  "id": "sv_scan_blur_1",
+  "who": "ATLAS",
+  "text": "Some of that came back soft, I am afraid. There is something at those sites, and I can't swear to what.",
+  "note": "Part of the pass came back blurred."
+ },
+ {
+  "id": "sv_scan_blur_2",
+  "who": "ATLAS",
+  "text": "It isn't as sharp as I should like in places. A second pass would clear it up, or a team could go and see.",
+  "note": "Part of the pass came back blurred."
+ },
+ {
+  "id": "sv_scan_blur_3",
+  "who": "ATLAS",
+  "text": "I have most of it. Where the picture is blurred, please assume that I am worried.",
+  "note": "Part of the pass came back blurred."
+ },
+ {
+  "id": "sv_arrive_living_1",
+  "who": "ATLAS",
+  "text": "Here we are again. It looks as though it has managed perfectly well without us.",
+  "note": "Back at the living world."
+ },
+ {
+  "id": "sv_arrive_living_2",
+  "who": "ATLAS",
+  "text": "Back over the living world, Commander. The weather has moved on, and so have some of the animals.",
+  "note": "Back at the living world."
+ },
+ {
+  "id": "sv_arrive_ice_1",
+  "who": "ATLAS",
+  "text": "That is ice from one end to the other, with an ocean kept underneath it. Please ask the crew to land gently.",
+  "note": "Arriving at the ice moon."
+ },
+ {
+  "id": "sv_arrive_ice_2",
+  "who": "ATLAS",
+  "text": "It looks still from here. The heat map will tell you how much I trust that.",
+  "note": "Arriving at the ice moon."
+ },
+ {
+  "id": "sv_arrive_ember_1",
+  "who": "ATLAS",
+  "text": "This one is hot enough to melt a careless craft, and there are still things living on it. I can only admire them.",
+  "note": "Arriving at the hot world."
+ },
+ {
+  "id": "sv_arrive_ember_2",
+  "who": "ATLAS",
+  "text": "It is ash and salt and bad air, Commander. I expect that whatever lives here has very few neighbours.",
+  "note": "Arriving at the hot world."
+ },
+ {
+  "id": "sv_arrive_giant_1",
+  "who": "ATLAS",
+  "text": "There is nowhere to stand on this one. There is more fuel in that top layer than the fleet will ever burn, though.",
+  "note": "Arriving at the gas giant."
+ },
+ {
+  "id": "sv_arrive_giant_2",
+  "who": "ATLAS",
+  "text": "It is all weather, the whole way down. The Harvester will have a short trip from here.",
+  "note": "Arriving at the gas giant."
+ },
+ {
+  "id": "sv_launch_1",
+  "who": "ATLAS",
+  "text": "They are away, Commander. I will tell you the moment they touch down.",
+  "note": "A landing craft drops away."
+ },
+ {
+  "id": "sv_launch_2",
+  "who": "ATLAS",
+  "text": "Craft clear of the bay and falling nicely. The crew have asked whether there will be beaches.",
+  "note": "A landing craft drops away."
+ },
+ {
+  "id": "sv_launch_3",
+  "who": "ATLAS",
+  "text": "Off they go. They have packed for everything, which means they have forgotten something.",
+  "note": "A landing craft drops away."
+ },
+ {
+  "id": "sv_launch_4",
+  "who": "ATLAS",
+  "text": "Clean release. It will be a while before we hear from them, so there is time to do something else.",
+  "note": "A landing craft drops away."
+ },
+ {
+  "id": "sv_launch_5",
+  "who": "ATLAS",
+  "text": "That is another one down the well. I do like to see them go.",
+  "note": "A landing craft drops away."
+ },
+ {
+  "id": "sv_call_1",
+  "who": "ATLAS",
+  "text": "You have a team on the line, Commander.",
+  "note": "A team calls in at the end of a round."
+ },
+ {
+  "id": "sv_call_2",
+  "who": "ATLAS",
+  "text": "They are ready to report. They sound pleased with themselves.",
+  "note": "A team calls in at the end of a round."
+ },
+ {
+  "id": "sv_call_3",
+  "who": "ATLAS",
+  "text": "The team would like a word, and then they would like an order.",
+  "note": "A team calls in at the end of a round."
+ },
+ {
+  "id": "sv_call_4",
+  "who": "ATLAS",
+  "text": "There is a call from the surface. Nobody is shouting, which I take as a good sign.",
+  "note": "A team calls in at the end of a round."
+ },
+ {
+  "id": "sv_call_5",
+  "who": "ATLAS",
+  "text": "They have finished this stretch, and they want to know whether there is another.",
+  "note": "A team calls in at the end of a round."
+ },
+ {
+  "id": "sv_call_6",
+  "who": "ATLAS",
+  "text": "Somebody down there needs a decision, and you are the one with the chair.",
+  "note": "A team calls in at the end of a round."
+ },
+ {
+  "id": "sv_event_1",
+  "who": "ATLAS",
+  "text": "This one isn't in the handbook, Commander. I did check.",
+  "note": "Something unusual has happened to a team."
+ },
+ {
+  "id": "sv_event_2",
+  "who": "ATLAS",
+  "text": "They have found something odd, and they have had the good sense to ask first.",
+  "note": "Something unusual has happened to a team."
+ },
+ {
+  "id": "sv_event_3",
+  "who": "ATLAS",
+  "text": "I think you will want to hear this before anybody touches it.",
+  "note": "Something unusual has happened to a team."
+ },
+ {
+  "id": "sv_event_4",
+  "who": "ATLAS",
+  "text": "Something has come up. In one case, I mean that literally.",
+  "note": "Something unusual has happened to a team."
+ },
+ {
+  "id": "sv_event_5",
+  "who": "ATLAS",
+  "text": "They would like your opinion, and I would rather like it as well.",
+  "note": "Something unusual has happened to a team."
+ },
+ {
+  "id": "sv_event_6",
+  "who": "ATLAS",
+  "text": "The surface is on the line. They are speaking very quietly, and I think they have a reason.",
+  "note": "Something unusual has happened to a team."
+ },
+ {
+  "id": "sv_hurt_1",
+  "who": "ATLAS",
+  "text": "They have taken a knock. Everyone is in one piece, and the craft is in slightly more than one.",
+  "note": "A craft is damaged."
+ },
+ {
+  "id": "sv_hurt_2",
+  "who": "ATLAS",
+  "text": "That was unpleasant. She will still fly, but I wouldn't ask her to take another.",
+  "note": "A craft is damaged."
+ },
+ {
+  "id": "sv_hurt_3",
+  "who": "ATLAS",
+  "text": "The craft is damaged, Commander. If you leave them there, please have a good reason.",
+  "note": "A craft is damaged."
+ },
+ {
+  "id": "sv_hurt_4",
+  "who": "ATLAS",
+  "text": "They are all right. The hull is less all right, and the crew are looking at it in silence.",
+  "note": "A craft is damaged."
+ },
+ {
+  "id": "sv_lost_1",
+  "who": "ATLAS",
+  "text": "We have lost the craft, Commander. The crew came up as signal, and they will be on the shelf for a good while.",
+  "note": "A craft is lost. Sober, brief. Nobody dies."
+ },
+ {
+  "id": "sv_lost_2",
+  "who": "ATLAS",
+  "text": "She is gone. Everyone aboard got out by radio, and left the rest of themselves behind.",
+  "note": "A craft is lost. Sober, brief. Nobody dies."
+ },
+ {
+  "id": "sv_lost_3",
+  "who": "ATLAS",
+  "text": "That craft won't be coming back. The crew are safe in the archive, and they have asked me to say that it was quick.",
+  "note": "A craft is lost. Sober, brief. Nobody dies."
+ },
+ {
+  "id": "sv_lost_4",
+  "who": "ATLAS",
+  "text": "I have the crew, and I don't have the craft. I have written down what we knew beforehand, if you want to look.",
+  "note": "A craft is lost. Sober, brief. Nobody dies."
+ },
+ {
+  "id": "sv_home_1",
+  "who": "ATLAS",
+  "text": "They are aboard, and the cases are going to the Cradles. The lab is yours when you want it.",
+  "note": "A craft is back with samples."
+ },
+ {
+  "id": "sv_home_2",
+  "who": "ATLAS",
+  "text": "Craft in the bay, and nobody is limping. There is something in the cases for you.",
+  "note": "A craft is back with samples."
+ },
+ {
+  "id": "sv_home_3",
+  "who": "ATLAS",
+  "text": "The cases are in, Commander. One of them has been humming since it came through the door.",
+  "note": "A craft is back with samples."
+ },
+ {
+  "id": "sv_home_4",
+  "who": "ATLAS",
+  "text": "They are home. They have tracked mud through the hangar, and I find I don't mind.",
+  "note": "A craft is back with samples."
+ },
+ {
+  "id": "sv_homeempty_1",
+  "who": "ATLAS",
+  "text": "They are back, with empty cases and a great many opinions.",
+  "note": "A craft is back with nothing."
+ },
+ {
+  "id": "sv_homeempty_2",
+  "who": "ATLAS",
+  "text": "They are home, and they have brought nothing with them except the smell.",
+  "note": "A craft is back with nothing."
+ },
+ {
+  "id": "sv_stay_1",
+  "who": "ATLAS",
+  "text": "Their supplies are finished, so they have started up without waiting to be asked.",
+  "note": "A team's supplies ran out and they lifted by themselves."
+ },
+ {
+  "id": "sv_stay_2",
+  "who": "ATLAS",
+  "text": "They have stayed as long as they can, Commander. They are on their way up.",
+  "note": "A team's supplies ran out and they lifted by themselves."
+ },
+ {
+  "id": "sv_wilt_1",
+  "who": "ATLAS",
+  "text": "Something in the Cradles has died while it was waiting for us. It will make a tidy record, at least.",
+  "note": "A sample died waiting."
+ },
+ {
+  "id": "sv_wilt_2",
+  "who": "ATLAS",
+  "text": "We have lost one of the samples to time, Commander. They don't keep as well as we do.",
+  "note": "A sample died waiting."
+ },
+ {
+  "id": "sv_fuel_1",
+  "who": "ATLAS",
+  "text": "Fuel is getting close to what we need for the journey home. I should think about the Harvester.",
+  "note": "Fuel is near the amount needed to get home."
+ },
+ {
+  "id": "sv_fuel_2",
+  "who": "ATLAS",
+  "text": "I am keeping back enough fuel to get us home, Commander. We are not far above it now.",
+  "note": "Fuel is near the amount needed to get home."
+ },
+ {
+  "id": "sv_fuelno_1",
+  "who": "ATLAS",
+  "text": "If we do that, we don't go home. Ask me again and I will take it that you would rather leave.",
+  "note": "An order would leave too little fuel to go home."
+ },
+ {
+  "id": "sv_fuelno_2",
+  "who": "ATLAS",
+  "text": "I can't spend that and still get you home. Say it twice, and I will turn the fleet round while I still can.",
+  "note": "An order would leave too little fuel to go home."
+ },
+ {
+  "id": "sv_fuelturn_1",
+  "who": "ATLAS",
+  "text": "Then we are leaving while there is still enough to leave with. I am calling everyone up.",
+  "note": "The player insisted. Forced return."
+ },
+ {
+  "id": "sv_fleetcall_1",
+  "who": "ATLAS",
+  "text": "One of the big ships is calling, Commander. They don't usually bother us, so it may be interesting.",
+  "note": "A Harvester or a Forge calls in with trouble."
+ },
+ {
+  "id": "sv_fleetcall_2",
+  "who": "ATLAS",
+  "text": "The fleet would like a decision. They have been very brave about it, and now they would like someone else to be.",
+  "note": "A Harvester or a Forge calls in with trouble."
+ },
+ {
+  "id": "sv_harvester_1",
+  "who": "ATLAS",
+  "text": "The Harvester is alongside and pumping. We are richer than we were this morning.",
+  "note": "The Harvester is back."
+ },
+ {
+  "id": "sv_harvester_2",
+  "who": "ATLAS",
+  "text": "Fuel is coming aboard. The Harvester crew say that the storms were beautiful, from the outside.",
+  "note": "The Harvester is back."
+ },
+ {
+  "id": "sv_forge_1",
+  "who": "ATLAS",
+  "text": "The Forge is back from the belt with a hold full of metal. I can mend things again.",
+  "note": "The Forge is back."
+ },
+ {
+  "id": "sv_forge_2",
+  "who": "ATLAS",
+  "text": "Materials are aboard, Commander. The Forge has also brought back some gravel, which I didn't ask for.",
+  "note": "The Forge is back."
+ },
+ {
+  "id": "sv_craft_1",
+  "who": "ATLAS",
+  "text": "There is a craft ready in the bay. It still smells of paint.",
+  "note": "A craft is repaired or newly fitted."
+ },
+ {
+  "id": "sv_craft_2",
+  "who": "ATLAS",
+  "text": "The hangar has finished with that craft, Commander. She is as good as she was, and in places better.",
+  "note": "A craft is repaired or newly fitted."
+ },
+ {
+  "id": "sv_early_1",
+  "who": "ATLAS",
+  "text": "The gate has started to close, Commander. There is time for one more round of landings, if we are sensible about it.",
+  "note": "A quarter of the window is left."
+ },
+ {
+  "id": "sv_early_2",
+  "who": "ATLAS",
+  "text": "I have begun packing, very quietly. A gate doesn't wait, and we have used most of our time.",
+  "note": "A quarter of the window is left."
+ },
+ {
+  "id": "sv_late_1",
+  "who": "ATLAS",
+  "text": "This is the last of our time here. Anyone still on the ground when I call will have to leave their finds behind.",
+  "note": "A twentieth of the window is left."
+ },
+ {
+  "id": "sv_late_2",
+  "who": "ATLAS",
+  "text": "Commander, it is time to bring them up. When the gate goes, it goes, and we are going to be on the right side of it.",
+  "note": "A twentieth of the window is left."
+ },
+ {
+  "id": "sv_recall_1",
+  "who": "ATLAS",
+  "text": "That is it, Commander. I am bringing everyone home, and on this one I am not asking.",
+  "note": "The forced recall. Firm. He does not ask."
+ },
+ {
+  "id": "sv_leave_1",
+  "who": "ATLAS",
+  "text": "Very good. I will call them up, and we will go when the last one is aboard.",
+  "note": "The player chose to leave."
+ },
+ {
+  "id": "sv_leave_2",
+  "who": "ATLAS",
+  "text": "Going home it is, Commander. I will count them in.",
+  "note": "The player chose to leave."
+ },
+ {
+  "id": "sv_donegood_1",
+  "who": "ATLAS",
+  "text": "Everyone is aboard, and the Cradles are humming. I don't think anyone has ever left a world with so much.",
+  "note": "The survey is over and it went well."
+ },
+ {
+  "id": "sv_donegood_2",
+  "who": "ATLAS",
+  "text": "That is everybody. We came here with an empty hold, Commander, and I would like you to hear how it sounds now.",
+  "note": "The survey is over and it went well."
+ },
+ {
+  "id": "sv_donepoor_1",
+  "who": "ATLAS",
+  "text": "Everyone is aboard. The Cradles are quiet, but we know a good deal more than we did, and there will be other gates.",
+  "note": "The survey is over and there is little to show."
+ },
+ {
+  "id": "sv_donepoor_2",
+  "who": "ATLAS",
+  "text": "That is everybody, Commander. It is a small haul. It is also the first one anybody has ever brought back.",
+  "note": "The survey is over and there is little to show."
+ },
+ {
+  "id": "sv_lab_open_1",
+  "who": "ATLAS",
+  "text": "The arms are yours, Commander. The glass is thick, and the arms are stronger than they feel.",
+  "note": "Arriving at the lab bench."
+ },
+ {
+  "id": "sv_lab_open_2",
+  "who": "ATLAS",
+  "text": "Here is what they sent up. I will keep quiet while you look, or I will try to.",
+  "note": "Arriving at the lab bench."
+ },
+ {
+  "id": "sv_lab_open_3",
+  "who": "ATLAS",
+  "text": "Take your time at the bench. I have stopped the clocks, as far as anyone can.",
+  "note": "Arriving at the lab bench."
+ },
+ {
+  "id": "sv_lab_teach_1",
+  "who": "ATLAS",
+  "text": "Some of these are alive and some only look it. A few are alive in a way that we don't want in a Cradle.",
+  "note": "First visit to the lab: the three natures."
+ },
+ {
+  "id": "sv_lab_teach_2",
+  "who": "ATLAS",
+  "text": "Warm it, light it or press it, and watch what it does. Each sample can only stand so much of that.",
+  "note": "First visit to the lab: the three natures."
+ },
+ {
+  "id": "sv_lab_teach_3",
+  "who": "ATLAS",
+  "text": "What is alive and safe goes to a Cradle. What is dead goes to the archive, and what worries you goes in the furnace.",
+  "note": "First visit to the lab: the three natures."
+ },
+ {
+  "id": "sv_lab_seed_1",
+  "who": "ATLAS",
+  "text": "A seed can sit through anything, Commander. I wouldn't read much into that.",
+  "note": "A seed or shell was warmed and did nothing."
+ },
+ {
+  "id": "sv_lab_seed_2",
+  "who": "ATLAS",
+  "text": "It has done nothing at all, and I'm told that is what they are best at. Another test might say more.",
+  "note": "A seed or shell was warmed and did nothing."
+ },
+ {
+  "id": "sv_lab_glare_1",
+  "who": "ATLAS",
+  "text": "It has its own ideas about light. I can't make much of those lines, and I doubt that you can.",
+  "note": "The light test on something that scatters or makes its own light."
+ },
+ {
+  "id": "sv_lab_glare_2",
+  "who": "ATLAS",
+  "text": "The light goes in tidy and comes out in pieces. Try something else on this one.",
+  "note": "The light test on something that scatters or makes its own light."
+ },
+ {
+  "id": "sv_lab_slip_1",
+  "who": "ATLAS",
+  "text": "There is nothing there to press. It goes wherever the arm isn't.",
+  "note": "The press test on something too small or slippery."
+ },
+ {
+  "id": "sv_lab_slip_2",
+  "who": "ATLAS",
+  "text": "The arm closed on nothing, Commander. This one needs a different question.",
+  "note": "The press test on something too small or slippery."
+ },
+ {
+  "id": "sv_lab_nerve_1",
+  "who": "ATLAS",
+  "text": "It won't stand another test. What you have seen is what you have to go on.",
+  "note": "The sample won't stand another test."
+ },
+ {
+  "id": "sv_lab_nerve_2",
+  "who": "ATLAS",
+  "text": "I would stop there, Commander. One more and there will be nothing left to be right about.",
+  "note": "The sample won't stand another test."
+ },
+ {
+  "id": "sv_lab_spoiled_1",
+  "who": "ATLAS",
+  "text": "That was a little too much for it. It is a record now, and the archive would be glad of it.",
+  "note": "A sample died at the bench."
+ },
+ {
+  "id": "sv_lab_spoiled_2",
+  "who": "ATLAS",
+  "text": "It has stopped, Commander. It isn't going to start again.",
+  "note": "A sample died at the bench."
+ },
+ {
+  "id": "sv_lab_useful_1",
+  "who": "ATLAS",
+  "text": "It has taken. Look at that, Commander, it is actually growing.",
+  "note": "A useful sample has taken in a Cradle."
+ },
+ {
+  "id": "sv_lab_useful_2",
+  "who": "ATLAS",
+  "text": "That one is alive, and it means to stay that way. I have made it comfortable.",
+  "note": "A useful sample has taken in a Cradle."
+ },
+ {
+  "id": "sv_lab_useful_3",
+  "who": "ATLAS",
+  "text": "Good. The Cradle has gone warm on that side, and I had forgotten what that looks like.",
+  "note": "A useful sample has taken in a Cradle."
+ },
+ {
+  "id": "sv_lab_useful_4",
+  "who": "ATLAS",
+  "text": "It is settling in. I have told the others to give it some room.",
+  "note": "A useful sample has taken in a Cradle."
+ },
+ {
+  "id": "sv_lab_more_1",
+  "who": "ATLAS",
+  "text": "We have one of those, and now it has company. It is doing better already.",
+  "note": "A second sample of a kind already held."
+ },
+ {
+  "id": "sv_lab_more_2",
+  "who": "ATLAS",
+  "text": "More of the same, which is exactly what it wanted.",
+  "note": "A second sample of a kind already held."
+ },
+ {
+  "id": "sv_lab_record_1",
+  "who": "ATLAS",
+  "text": "That was the right shelf for it. The minds have started arguing about it already.",
+  "note": "A dead sample sent to the archive."
+ },
+ {
+  "id": "sv_lab_record_2",
+  "who": "ATLAS",
+  "text": "It is recorded from every side. It was dead before our sun was the shape it is now.",
+  "note": "A dead sample sent to the archive."
+ },
+ {
+  "id": "sv_lab_record_3",
+  "who": "ATLAS",
+  "text": "The archive is very pleased. It has asked whether there are any more.",
+  "note": "A dead sample sent to the archive."
+ },
+ {
+  "id": "sv_lab_burnt_1",
+  "who": "ATLAS",
+  "text": "That was well judged. It was smiling at you, in its way, and I didn't care for it.",
+  "note": "A dangerous sample burnt."
+ },
+ {
+  "id": "sv_lab_burnt_2",
+  "who": "ATLAS",
+  "text": "Gone, and I am glad of it. It would have had that Cradle inside a day.",
+  "note": "A dangerous sample burnt."
+ },
+ {
+  "id": "sv_lab_burnt_3",
+  "who": "ATLAS",
+  "text": "You were right about that one, Commander. It carried on moving in there for longer than I would like.",
+  "note": "A dangerous sample burnt."
+ },
+ {
+  "id": "sv_lab_missed_1",
+  "who": "ATLAS",
+  "text": "The Cradle has sealed itself, Commander. Whatever was in there with it belongs to it now.",
+  "note": "A dangerous sample sealed a Cradle."
+ },
+ {
+  "id": "sv_lab_missed_2",
+  "who": "ATLAS",
+  "text": "That one wasn't what it looked like. I have shut the Cradle, and it is going to stay shut.",
+  "note": "A dangerous sample sealed a Cradle."
+ },
+ {
+  "id": "sv_lab_wasted_1",
+  "who": "ATLAS",
+  "text": "I think that one might have grown. We will never know, so I suggest we don't dwell on it.",
+  "note": "A living sample was burnt or archived."
+ },
+ {
+  "id": "sv_lab_wasted_2",
+  "who": "ATLAS",
+  "text": "It was alive, for what it's worth. There may be more of them where it came from.",
+  "note": "A living sample was burnt or archived."
+ },
+ {
+  "id": "sv_lab_nothing_1",
+  "who": "ATLAS",
+  "text": "Nothing is growing in there, and nothing is going to. We have lost a few days finding that out.",
+  "note": "A dead sample was put in a Cradle."
+ },
+ {
+  "id": "sv_lab_nothing_2",
+  "who": "ATLAS",
+  "text": "I have watched it for days, Commander. It is a very convincing stone.",
+  "note": "A dead sample was put in a Cradle."
+ },
+ {
+  "id": "sv_lab_shelf_1",
+  "who": "ATLAS",
+  "text": "It has eaten its label and most of a shelf. I have put out the rest, and we have lost some records.",
+  "note": "A dangerous sample was sent to the archive."
+ },
+ {
+  "id": "sv_lab_shelf_2",
+  "who": "ATLAS",
+  "text": "That one should have gone in the furnace. The archive has asked me to be firm about it.",
+  "note": "A dangerous sample was sent to the archive."
+ },
+ {
+  "id": "sv_lab_full_1",
+  "who": "ATLAS",
+  "text": "That Cradle is full, Commander. The other one may have room.",
+  "note": "That Cradle has no room."
+ },
+ {
+  "id": "sv_lab_clear_1",
+  "who": "ATLAS",
+  "text": "That is the last of them. The bench is clean, and you may have the arms back when they've cooled.",
+  "note": "The bench is empty."
+ },
+ {
+  "id": "sv_lab_clear_2",
+  "who": "ATLAS",
+  "text": "Nothing is waiting, Commander. The next cases will come up with the next craft.",
+  "note": "The bench is empty."
+ }
+]

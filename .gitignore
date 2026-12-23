@@ -4,3 +4,11 @@ obj/
 *.user
 .vs/
 game/data/raw/
+
+# Claude build
+game/Ascension/.godot/
+game/Ascension/bin/
+game/Ascension/obj/
+game/Ascension/out/
+*.blend1
+__pycache__/

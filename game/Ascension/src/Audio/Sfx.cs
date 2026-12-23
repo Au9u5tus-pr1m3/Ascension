@@ -1,0 +1,117 @@
+using Godot;
+
+namespace Ascension;
+
+/// <summary>
+/// Autoload. Plays sound by cue name. A cue is a file in assets/audio/ (ogg or wav); numbered
+/// takes (step_grate_1, step_grate_2) are picked at random. Missing sounds are skipped quietly.
+/// </summary>
+public partial class Sfx : Node
+{
+    public static Sfx I { get; private set; } = null!;
+    readonly Dictionary<string, List<AudioStream>> _cues = new();
+    readonly HashSet<string> _missing = new();
+    readonly Random _r = new();
+    AudioStreamPlayer _musicA = null!, _musicB = null!;
+    string _music = "";
+
+    public override void _EnterTree()
+    {
+        I = this; ProcessMode = ProcessModeEnum.Always;
+        _musicA = new AudioStreamPlayer { Bus = "Music", VolumeDb = -60 }; _musicB = new AudioStreamPlayer { Bus = "Music", VolumeDb = -60 };
+        AddChild(_musicA); AddChild(_musicB);
+        var dir = DirAccess.Open("res://assets/audio");
+        if (dir == null) return;
+        foreach (var raw in dir.GetFiles())
+        {
+            var f = raw.EndsWith(".import") ? raw[..^7] : raw;
+            if (!(f.EndsWith(".ogg") || f.EndsWith(".wav") || f.EndsWith(".mp3"))) continue;
+            var name = f[..f.LastIndexOf('.')];
+            Register(name, f);
+            int u = name.LastIndexOf('_');
+            if (u > 0 && int.TryParse(name[(u + 1)..], out _)) Register(name[..u], f);
+        }
+    }
+
+    readonly Dictionary<string, List<string>> _files = new();
+    void Register(string cue, string file)
+    {
+        if (!_files.TryGetValue(cue, out var l)) _files[cue] = l = new();
+        if (!l.Contains(file)) l.Add(file);
+    }
+
+    public AudioStream? Find(string cue)
+    {
+        if (!_cues.TryGetValue(cue, out var list))
+        {
+            list = new();
+            if (_files.TryGetValue(cue, out var files))
+                foreach (var f in files) if (GD.Load<AudioStream>($"res://assets/audio/{f}") is { } s) list.Add(s);
+            _cues[cue] = list;
+        }
+        if (list.Count == 0) { if (_missing.Add(cue)) GD.Print($"[sfx] no sound for '{cue}'"); return null; }
+        return list[_r.Next(list.Count)];
+    }
+
+    /// <summary>Play once, not placed in the world.</summary>
+    public AudioStreamPlayer? Play(string cue, float db = 0, float pitch = 1f, string bus = "Fx")
+    {
+        if (Find(cue) is not { } s) return null;
+        var p = new AudioStreamPlayer { Stream = s, VolumeDb = db, PitchScale = pitch, Bus = bus };
+        AddChild(p); p.Finished += p.QueueFree; p.Play();
+        return p;
+    }
+
+    /// <summary>Play once at a place in the ship.</summary>
+    public AudioStreamPlayer3D? At(string cue, Node3D where, float db = 0, float pitch = 1f, float range = 14f)
+    {
+        if (!where.IsInsideTree() || Find(cue) is not { } s) return null;
+        var p = Make3D(s, db, pitch, range); where.AddChild(p); p.Finished += p.QueueFree; p.Play();
+        return p;
+    }
+
+    /// <summary>A looping sound attached to something. Stop it by freeing the player.</summary>
+    public AudioStreamPlayer3D? Loop(string cue, Node3D where, float db = 0, float range = 14f, float pitch = 1f)
+    {
+        if (Find(cue) is not { } s) return null;
+        SetLoop(s);
+        var p = Make3D(s, db, pitch, range); p.Bus = "Ship"; where.AddChild(p);
+        p.Ready += () => p.Play((float)(_r.NextDouble() * Math.Max(0.01, s.GetLength())));
+        if (p.IsInsideTree() && !p.Playing) p.Play((float)(_r.NextDouble() * Math.Max(0.01, s.GetLength())));
+        return p;
+    }
+
+    /// <summary>A looping sound that is everywhere (engine rumble, room tone).</summary>
+    public AudioStreamPlayer? Bed(string cue, float db = 0, string bus = "Ship")
+    {
+        if (Find(cue) is not { } s) return null;
+        SetLoop(s);
+        var p = new AudioStreamPlayer { Stream = s, VolumeDb = db, Bus = bus }; AddChild(p); p.Play();
+        return p;
+    }
+
+    static AudioStreamPlayer3D Make3D(AudioStream s, float db, float pitch, float range) => new()
+    { Stream = s, VolumeDb = db, PitchScale = pitch, MaxDistance = range, UnitSize = range * 0.22f, Bus = "Fx", AttenuationFilterCutoffHz = 9000, AttenuationFilterDb = -18 };
+
+    static void SetLoop(AudioStream s)
+    {
+        if (s is AudioStreamOggVorbis o) o.Loop = true;
+        else if (s is AudioStreamMP3 m) m.Loop = true;
+        else if (s is AudioStreamWav w) { w.LoopMode = AudioStreamWav.LoopModeEnum.Forward; w.LoopEnd = (int)(w.GetLength() * w.MixRate); }
+    }
+
+    /// <summary>Cross-fade the music. An empty name fades to silence.</summary>
+    public void Music(string cue, float seconds = 3f, float db = 0f, bool loop = false)
+    {
+        if (cue == _music) return;
+        _music = cue;
+        (_musicA, _musicB) = (_musicB, _musicA);
+        var t = CreateTween().SetParallel();
+        t.TweenProperty(_musicB, "volume_db", -60f, seconds).SetEase(Tween.EaseType.In);
+        var old = _musicB; t.Chain().TweenCallback(Callable.From(old.Stop));
+        if (cue == "" || Find(cue) is not { } s) return;
+        if (loop) SetLoop(s);
+        _musicA.Stream = s; _musicA.VolumeDb = -40; _musicA.Play();
+        CreateTween().TweenProperty(_musicA, "volume_db", db, seconds).SetEase(Tween.EaseType.Out);
+    }
+}

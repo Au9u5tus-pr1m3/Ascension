@@ -1,0 +1,16 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
+uniform sampler2D noise : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float clock = 0.0; uniform vec3 deep : source_color = vec3(0.020, 0.026, 0.026); uniform vec3 shallow : source_color = vec3(0.10, 0.085, 0.06); uniform vec3 foam_c : source_color = vec3(0.52, 0.47, 0.40); uniform float amp = 0.5; uniform float len = 11.0; uniform float foam = 0.5; uniform vec2 dirw = vec2(0.35, 1.0); uniform vec3 spill = vec3(0.0, 0.0, -999.0); uniform float spill_r = 7.0; uniform float oil = 0.0; uniform float rough = 0.10; uniform float chop = 1.0;
+varying vec3 wp; varying float crest;
+vec3 wave(vec2 p, vec2 d, float L, float A, float t, inout vec3 tx, inout vec3 tz) { d = normalize(d); float k = TAU / L, w = sqrt(9.8 * k); float ph = k * dot(d, p) - w * t; float Q = 0.75 / (k * A * 5.0 + 0.0001); Q = min(Q, 1.0 / (k * A * 5.0 + 0.001)); float s = sin(ph), c = cos(ph); float wa = k * A; tx += vec3(-Q * d.x * d.x * wa * s, d.x * wa * c, -Q * d.x * d.y * wa * s); tz += vec3(-Q * d.x * d.y * wa * s, d.y * wa * c, -Q * d.y * d.y * wa * s); return vec3(Q * A * d.x * c, A * s, Q * A * d.y * c); }
+void vertex() {
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 tx = vec3(1.0, 0.0, 0.0), tz = vec3(0.0, 0.0, 1.0), o = vec3(0.0); vec2 p = w.xz; o += wave(p, dirw, len, amp, clock, tx, tz); o += wave(p, dirw + vec2(0.55, -0.1), len * 0.61, amp * 0.55, clock * 1.05, tx, tz); o += wave(p, dirw + vec2(-0.75, 0.1), len * 0.37, amp * 0.34, clock, tx, tz); o += wave(p, dirw + vec2(0.2, -0.6), len * 0.21, amp * 0.18, clock, tx, tz); o += wave(p, dirw + vec2(-0.3, 0.5), len * 0.12, amp * 0.09, clock, tx, tz);
+	wp = w + o; crest = o.y / max(amp, 0.001); VERTEX = (inverse(MODEL_MATRIX) * vec4(wp, 1.0)).xyz; NORMAL = normalize(cross(tz, tx));
+}
+void fragment() {
+	vec2 p = wp.xz; vec4 a = texture(noise, p * 0.045 + vec2(clock * 0.012, clock * 0.02)), b = texture(noise, p * 0.16 - vec2(clock * 0.03, clock * 0.015)), c = texture(noise, p * 0.62 + vec2(-clock * 0.05, clock * 0.07)); vec2 g = vec2(texture(noise, p * 0.62 + vec2(-clock * 0.05 + 0.008, clock * 0.07)).r - c.r, texture(noise, p * 0.62 + vec2(-clock * 0.05, clock * 0.07 + 0.008)).r - c.r) * 7.0 + vec2(texture(noise, p * 0.16 - vec2(clock * 0.03 - 0.006, clock * 0.015)).r - b.r, texture(noise, p * 0.16 - vec2(clock * 0.03, clock * 0.015 - 0.006)).r - b.r) * 9.0; g *= chop;
+	float sd = distance(p, spill.xz), sp = exp(-sd * sd / (spill_r * spill_r)); float f = smoothstep(0.62 - 0.30 * foam, 1.0, crest * 0.42 + 0.30 + a.r * 0.45) * smoothstep(0.30, 0.75, b.g * 0.7 + c.g * 0.45) * foam; f = max(f, sp * smoothstep(0.25, 0.8, c.b * 0.6 + b.g * 0.55 + sp * 0.35)); f = clamp(f, 0.0, 1.0);
+	vec3 col = mix(deep, shallow, clamp(0.25 + 0.5 * crest * 0.5 + sp * 0.8, 0.0, 1.0)); float slick = oil * smoothstep(0.35, 0.65, a.r + 0.3 * b.r - 0.15); col = mix(col, vec3(0.004, 0.0035, 0.003), slick); vec3 nl = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); nl = normalize(nl + vec3(g.x, 0.0, g.y) * (1.0 - 0.75 * slick));
+	NORMAL = normalize((VIEW_MATRIX * vec4(nl, 0.0)).xyz); ALBEDO = mix(col, foam_c * (0.7 + 0.4 * c.a), f); ROUGHNESS = mix(rough + 0.10 * b.b, 0.85, f); SPECULAR = 0.55; METALLIC = 0.0; BACKLIGHT = shallow * 0.4;
+}

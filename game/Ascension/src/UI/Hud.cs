@@ -1,0 +1,124 @@
+using Godot;
+
+namespace Ascension;
+
+/// <summary>
+/// Autoload. The thin layer over the view: prompt, objective, captions, clock, fades, film bars.
+/// Everything is small and keeps out of the middle of the picture.
+/// </summary>
+public partial class Hud : CanvasLayer
+{
+    public static Hud I { get; private set; } = null!;
+    public static readonly Color Amber = new("#ffb765"), Pale = new("#d9d2c6"), Dim = new("#8f877b"), Alert = new("#ff6a3a");
+    public static Font Sans = null!, SansBold = null!, Mono = null!;
+
+    Control _root = null!;
+    ColorRect _fade = null!, _barTop = null!, _barBottom = null!;
+    Label _dot = null!, _promptKey = null!, _promptText = null!, _objective = null!, _objectiveSub = null!, _speaker = null!, _caption = null!, _toast = null!, _clock = null!, _clockSub = null!;
+    HBoxContainer _prompt = null!;
+    VBoxContainer _objBox = null!, _clockBox = null!;
+    float _bars, _barsTo, _toastTime;
+
+    /// <summary>Hides everything except fades and captions.</summary>
+    public bool Clean { get; set; }
+    public bool ShowClock { get; set; }
+    public bool ShowDot { get; set; } = true;
+
+    public override void _EnterTree()
+    {
+        I = this; Layer = 50; ProcessMode = ProcessModeEnum.Always;
+        Sans = GD.Load<Font>("res://assets/fonts/Barlow-Medium.ttf");
+        SansBold = GD.Load<Font>("res://assets/fonts/BarlowSemiCondensed-SemiBold.ttf");
+        Mono = GD.Load<Font>("res://assets/fonts/IBMPlexMono-Medium.ttf");
+        _root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore }; _root.SetAnchorsPreset(Control.LayoutPreset.FullRect); AddChild(_root);
+
+        _barTop = Rect(Colors.Black); _barBottom = Rect(Colors.Black);
+        _dot = Text("·", Sans, 30, Pale with { A = 0.55f }); Place(_dot, 0.5f, 0.5f, -10, -24, 20, 40, HorizontalAlignment.Center);
+
+        _prompt = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore }; _prompt.AddThemeConstantOverride("separation", 10); _root.AddChild(_prompt);
+        _prompt.SetAnchorsPreset(Control.LayoutPreset.Center); _prompt.Position = new Vector2(28, 26);
+        _promptKey = Text("E", SansBold, 20, new Color("#1a120a"), _prompt);
+        var key = new StyleBoxFlat { BgColor = Amber, ContentMarginLeft = 9, ContentMarginRight = 9, ContentMarginTop = 1, ContentMarginBottom = 2 }; key.SetCornerRadiusAll(4);
+        _promptKey.AddThemeStyleboxOverride("normal", key);
+        _promptText = Text("", Sans, 21, Pale, _prompt); _prompt.Visible = false;
+
+        _objBox = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore }; _root.AddChild(_objBox); _objBox.Position = new Vector2(56, 48);
+        _objective = Text("", SansBold, 24, Pale, _objBox); _objectiveSub = Text("", Sans, 18, Dim, _objBox); _objBox.Modulate = Colors.Transparent;
+
+        _clockBox = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore }; _root.AddChild(_clockBox);
+        _clockBox.SetAnchorsPreset(Control.LayoutPreset.TopRight); _clockBox.GrowHorizontal = Control.GrowDirection.Begin; _clockBox.Position = new Vector2(-56, 48);
+        _clock = Text("", Mono, 18, Pale, _clockBox); _clockSub = Text("", Mono, 15, Dim, _clockBox);
+        _clock.HorizontalAlignment = _clockSub.HorizontalAlignment = HorizontalAlignment.Right;
+
+        _speaker = Text("", SansBold, 17, Amber); Place(_speaker, 0.5f, 1f, -560, -176, 1120, 26, HorizontalAlignment.Center);
+        _caption = Text("", Sans, 27, new Color("#f2ece2")); Place(_caption, 0.5f, 1f, -560, -150, 1120, 100, HorizontalAlignment.Center);
+        _caption.AutowrapMode = TextServer.AutowrapMode.WordSmart; _caption.VerticalAlignment = VerticalAlignment.Top;
+        _toast = Text("", Sans, 20, Amber); Place(_toast, 0.5f, 0f, -400, 96, 800, 30, HorizontalAlignment.Center);
+
+        _fade = Rect(Colors.Black); _fade.SetAnchorsPreset(Control.LayoutPreset.FullRect); _fade.Modulate = Colors.Transparent;
+    }
+
+    ColorRect Rect(Color c) { var r = new ColorRect { Color = c, MouseFilter = Control.MouseFilterEnum.Ignore }; _root.AddChild(r); return r; }
+
+    public static Label Text(string s, Font f, int size, Color c, Node? parent = null)
+    {
+        var l = new Label { Text = s, MouseFilter = Control.MouseFilterEnum.Ignore };
+        l.AddThemeFontOverride("font", f); l.AddThemeFontSizeOverride("font_size", size); l.AddThemeColorOverride("font_color", c);
+        l.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.75f)); l.AddThemeConstantOverride("shadow_offset_y", 1); l.AddThemeConstantOverride("shadow_outline_size", 5);
+        (parent ?? I._root).AddChild(l); return l;
+    }
+
+    static void Place(Control c, float ax, float ay, float x, float y, float w, float h, HorizontalAlignment al)
+    {
+        c.AnchorLeft = c.AnchorRight = ax; c.AnchorTop = c.AnchorBottom = ay;
+        c.OffsetLeft = x; c.OffsetTop = y; c.OffsetRight = x + w; c.OffsetBottom = y + h;
+        if (c is Label l) l.HorizontalAlignment = al;
+    }
+
+    // ---- prompts and text ----
+    public void Prompt(string key, string text) { _promptKey.Text = key; _promptText.Text = text; _prompt.Visible = !Clean && text != ""; }
+    public void NoPrompt() => _prompt.Visible = false;
+
+    public void Objective(string text, string sub = "")
+    {
+        if (_objective.Text == text && _objectiveSub.Text == sub) return;
+        var t = CreateTween();
+        t.TweenProperty(_objBox, "modulate:a", 0f, 0.25);
+        t.TweenCallback(Callable.From(() => { _objective.Text = text; _objectiveSub.Text = sub; _objectiveSub.Visible = sub != ""; if (text != "") Sfx.I.Play("ui_objective", -10, 1f, "Ui"); }));
+        if (text != "") t.TweenProperty(_objBox, "modulate:a", 1f, 0.5);
+    }
+
+    public void Caption(string speaker, string text)
+    {
+        _speaker.Text = speaker; _caption.Text = text;
+        _speaker.AddThemeColorOverride("font_color", speaker switch { "NOAH" => new Color("#9fc4d8"), _ => Amber });
+    }
+
+    public void Toast(string text, float seconds = 3.5f) { _toast.Text = text; _toastTime = seconds; }
+
+    public void ClockText(string main, string sub) { _clock.Text = main; _clockSub.Text = sub; }
+
+    /// <summary>Film bars for cinematics: 0 none, 1 wide-screen.</summary>
+    public void Bars(float amount) => _barsTo = amount;
+
+    public async Task Fade(float to, float seconds, Color? color = null)
+    {
+        if (color is { } c) _fade.Color = c;
+        var t = CreateTween(); t.TweenProperty(_fade, "modulate:a", to, Math.Max(0.01, seconds)).SetTrans(Tween.TransitionType.Sine);
+        await ToSignal(t, Tween.SignalName.Finished);
+    }
+    public void FadeNow(float a, Color? color = null) { if (color is { } c) _fade.Color = c; _fade.Modulate = new Color(1, 1, 1, a); }
+
+    public override void _Process(double delta)
+    {
+        float d = (float)delta;
+        _bars = Mathf.MoveToward(_bars, _barsTo, d * 0.8f);
+        var size = GetViewport().GetVisibleRect().Size;
+        float h = Mathf.SmoothStep(0, 1, _bars) * Mathf.Max(0, (size.Y - size.X / 2.39f) * 0.5f);
+        _barTop.Position = Vector2.Zero; _barTop.Size = new Vector2(size.X, h);
+        _barBottom.Position = new Vector2(0, size.Y - h); _barBottom.Size = new Vector2(size.X, h);
+        _toastTime -= d; _toast.Modulate = new Color(1, 1, 1, Mathf.Clamp(_toastTime, 0, 1));
+        _dot.Visible = ShowDot && !Clean; _objBox.Visible = !Clean; _clockBox.Visible = ShowClock && !Clean;
+        if (Clean) _prompt.Visible = false;
+    }
+}

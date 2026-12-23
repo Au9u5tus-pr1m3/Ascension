@@ -1,0 +1,11 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/prologue/tri.gdshaderinc"
+// Dried sea bed: curled mud plates near the camera, dust and salt further out.
+uniform sampler2D cracks : filter_linear_mipmap_anisotropic, repeat_enable; uniform vec3 base : source_color = vec3(0.34, 0.215, 0.13); uniform vec3 salt : source_color = vec3(0.62, 0.52, 0.41); uniform float scale = 0.16; uniform float salty = 0.4; uniform float depth = 1.0; uniform float plain = 0.0;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
+void fragment() {
+	vec3 n = normalize(wn); vec2 p = wp.xz * scale; vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz); float w = fwidth(p.x) + fwidth(p.y); float far = smoothstep(0.004, 0.05, w); vec4 k = texture(cracks, p); vec2 pp = p - v.xz / max(v.y, 0.25) * (1.0 - smoothstep(0.0, 0.22, k.r)) * 0.010 * depth; k = texture(cracks, pp); vec4 k2 = texture(cracks, pp * 0.27 + 0.4); float e = 0.0022; vec2 g = vec2(texture(cracks, pp + vec2(e, 0.0)).r - k.r, texture(cracks, pp + vec2(0.0, e)).r - k.r); vec2 g2 = vec2(texture(cracks, pp + vec2(e, 0.0)).g - k.g, texture(cracks, pp + vec2(0.0, e)).g - k.g);
+	float gap = 1.0 - smoothstep(0.02, 0.15, k.r); float gap2 = (1.0 - smoothstep(0.02, 0.13, k.g)) * 0.6; vec4 a = texture(noise, wp.xz * 0.012), b = texture(noise, wp.xz * 0.09), f = texture(noise, wp.xz * 1.7); gap *= 1.0 - plain; gap2 *= 1.0 - plain; vec3 c = base * (0.72 + 0.5 * k.b) * (0.7 + 0.6 * a.r) * (0.85 + 0.3 * f.a); c = mix(c, salt * (0.8 + 0.4 * b.r), smoothstep(0.55, 0.80, a.b * 0.6 + b.r * 0.5) * salty); float rim = smoothstep(0.10, 0.22, k.r) * (1.0 - smoothstep(0.22, 0.55, k.r)); c *= 1.0 + 0.28 * rim * (1.0 - far); c *= 1.0 - 0.92 * gap * (1.0 - far * 0.7); c *= 1.0 - 0.6 * gap2 * (1.0 - far);
+	vec3 nn = normalize(n + vec3(-g.x, 0.0, -g.y) * 3.2 * (1.0 - far) * (1.0 - plain) + vec3(-g2.x, 0.0, -g2.y) * 1.2 * (1.0 - far) * (1.0 - plain) + (vec3(texture(noise, wp.xz * 1.7 + 0.01).r, 0.0, texture(noise, wp.xz * 1.7 + vec2(0.0, 0.01)).r) - vec3(f.r, 0.0, f.r)) * 1.6); NORMAL = normalize((VIEW_MATRIX * vec4(nn, 0.0)).xyz); ALBEDO = c; ROUGHNESS = 0.92; SPECULAR = 0.2; AO = 1.0 - gap * 0.8;
+}

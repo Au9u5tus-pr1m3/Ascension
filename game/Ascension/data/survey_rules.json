@@ -1,0 +1,573 @@
+{
+ "config": {
+  "daysPerSecond": 0.5,
+  "maxTeams": 4,
+  "maxCraft": 8,
+  "round": 50,
+  "descend": 11,
+  "climb": 11,
+  "awayClimb": 16,
+  "hold": 18,
+  "turnaround": 52,
+  "answerDays": 46,
+  "eventChance": 0.31,
+  "warnAt": [ 0.25, 0.05 ],
+  "fuelMargin": 10,
+  "sensorSaving": 0.62,
+  "sharpBase": 0.62,
+  "sharpGyro": 0.36,
+  "sharpSensors": 0.08,
+  "sharpAgain": 0.34,
+  "knownHelps": 0.72,
+  "hurtFactor": 1.6,
+  "hurtLoss": 0.5,
+  "roundGrowth": 0.16,
+  "findBase": 0.62,
+  "deepWithout": 0.35,
+  "slots": 3,
+  "wiltWarn": 40,
+  "harvestDays": 124,
+  "harvestNear": 44,
+  "harvestFuel": 13,
+  "harvestCost": 1.5,
+  "forgeDays": 124,
+  "forgeMaterials": 26,
+  "forgeCost": 1.5,
+  "repairMaterials": 9,
+  "repairDays": 24,
+  "buildMaterials": 24,
+  "buildDays": 55,
+  "testDays": 2,
+  "cultureDays": 6,
+  "archiveDays": 3,
+  "failedCultureDays": 12,
+  "extraTestAt": 0.6,
+  "extraNerveAt": 0.35
+ },
+ "scans": {
+  "Atmosphere": { "days": 17, "fuel": 1.6, "name": "Air", "layer": "atmosphere", "never": "air never scanned", "blur": "something in the air", "gives": "storms, poison, dust, signs of life" },
+  "Heat": { "days": 17, "fuel": 1.6, "name": "Heat", "layer": "heat", "never": "heat never scanned", "blur": "something in the heat", "gives": "vents, quakes, cold, how much is there" },
+  "Radio": { "days": 20, "fuel": 1.9, "name": "Radio", "layer": "radio", "never": "no radio pass", "blur": "something in the echo", "gives": "tides, thin ice, how deep it lies" },
+  "Night": { "days": 14, "fuel": 1.3, "name": "Night side", "layer": "night", "never": "night side unseen", "blur": "something in the dark", "gives": "large animals, what kind of life" }
+ },
+ "passages": [
+  { "a": 0, "b": 1, "days": 9, "fuel": 1.8 },
+  { "a": 0, "b": 2, "days": 30, "fuel": 4.6 },
+  { "a": 0, "b": 3, "days": 44, "fuel": 6 },
+  { "a": 1, "b": 2, "days": 31, "fuel": 4.6 },
+  { "a": 1, "b": 3, "days": 44, "fuel": 6 },
+  { "a": 2, "b": 3, "days": 52, "fuel": 6.5 }
+ ],
+ "fits": {
+  "Standard": { "name": "Standard", "stay": 220, "pace": 1.0, "find": 1.0, "fuel": 6.0, "note": "carries a little of everything", "cases": 3 },
+  "Armoured": { "name": "Armoured", "stay": 220, "pace": 1.05, "find": 0.86, "fuel": 7.2, "note": "shrugs off blows, sinks in ice", "cases": 2 },
+  "DeepSampler": { "name": "Deep sampler", "stay": 285, "pace": 1.35, "find": 1.16, "fuel": 6.8, "note": "reaches what lies deep, slowly", "cases": 3 },
+  "LongStay": { "name": "Long stay", "stay": 440, "pace": 1.0, "find": 1.0, "fuel": 6.4, "note": "can wait out weather", "cases": 4 }
+ },
+ "hazards": {
+  "Storm": {
+   "scan": "Atmosphere",
+   "base": 0.05,
+   "period": [ 86, 176 ],
+   "growth": 0.0,
+   "lift": 0.8,
+   "lost": 0.22,
+   "name": "storm",
+   "rise": "storm building",
+   "fall": "storm passing",
+   "calm": "storm far off",
+   "fit": { "Armoured": 0.5, "DeepSampler": 1.1, "LongStay": 0.85 },
+   "hurt": "The wind picked her up and put her down again. One side is crushed in.",
+   "gone": "The storm came down on top of them. The crew came up as signal. The craft did not."
+  },
+  "Tide": {
+   "scan": "Radio",
+   "base": 0.055,
+   "period": [ 56, 112 ],
+   "growth": 0.0,
+   "lift": 0.0,
+   "lost": 0.25,
+   "name": "tide",
+   "rise": "tide coming in",
+   "fall": "tide going out",
+   "calm": "low water",
+   "fit": { "Armoured": 0.65, "DeepSampler": 1.2 },
+   "hurt": "The sea came in round both sides of them. She floated, and struck.",
+   "gone": "The tide took her off the rocks and rolled her. The crew came up as signal."
+  },
+  "ThinIce": {
+   "scan": "Radio",
+   "base": 0.05,
+   "growth": 0.3,
+   "lift": 0.0,
+   "lost": 0.36,
+   "name": "thin ice",
+   "steady": "thin ice",
+   "fit": { "Armoured": 1.4, "DeepSampler": 1.3, "LongStay": 0.9 },
+   "hurt": "One leg went through. They have her level again, and the leg is bent.",
+   "gone": "The ice opened under all four legs at once. The crew came up as signal."
+  },
+  "Vents": {
+   "scan": "Heat",
+   "base": 0.05,
+   "period": [ 40, 84 ],
+   "growth": 0.1,
+   "lift": 0.0,
+   "lost": 0.25,
+   "name": "gas vents",
+   "rise": "vents filling",
+   "fall": "vents settling",
+   "calm": "vents quiet",
+   "fit": { "Armoured": 0.55, "DeepSampler": 1.2 },
+   "hurt": "A vent opened beside the craft and threw stones through the outer skin.",
+   "gone": "The ground under the craft was the lid of a vent. The crew came up as signal."
+  },
+  "Toxins": {
+   "scan": "Atmosphere",
+   "base": 0.028,
+   "growth": 0.5,
+   "lift": 0.0,
+   "lost": 0.1,
+   "name": "corrosive air",
+   "steady": "air eating the seals",
+   "fit": { "Armoured": 0.8, "LongStay": 0.5 },
+   "hurt": "The air has eaten through a seal. They have patched it with the wrong thing.",
+   "gone": "The seals went, one after another. The crew came up as signal."
+  },
+  "Quakes": {
+   "scan": "Heat",
+   "base": 0.045,
+   "period": [ 120, 230 ],
+   "growth": 0.05,
+   "lift": 0.0,
+   "lost": 0.3,
+   "name": "quakes",
+   "rise": "ground tightening",
+   "fall": "ground settling",
+   "calm": "ground still",
+   "fit": { "Armoured": 0.55, "DeepSampler": 1.2 },
+   "hurt": "The ground dropped a metre and came back. The craft took it badly.",
+   "gone": "The slope let go, and the craft went with it. The crew came up as signal."
+  },
+  "Animals": {
+   "scan": "Night",
+   "base": 0.05,
+   "period": [ 64, 140 ],
+   "growth": 0.08,
+   "lift": 0.0,
+   "lost": 0.22,
+   "name": "large animals",
+   "rise": "something big coming",
+   "fall": "something big leaving",
+   "calm": "nothing big nearby",
+   "fit": { "Armoured": 0.4 },
+   "hurt": "Something leaned on the craft for an hour. She was not built to be leaned on.",
+   "gone": "Something came up under the craft and closed on it. The crew came up as signal."
+  },
+  "Dust": {
+   "scan": "Atmosphere",
+   "base": 0.026,
+   "growth": 0.4,
+   "lift": 0.7,
+   "lost": 0.15,
+   "name": "dust",
+   "steady": "dust in the jets",
+   "fit": { "Armoured": 0.7, "LongStay": 0.55 },
+   "hurt": "Dust has packed one of the jets. She will fly, and she will fly crooked.",
+   "gone": "Two jets choked as she lifted. The crew came up as signal."
+  },
+  "Cold": {
+   "scan": "Heat",
+   "base": 0.03,
+   "growth": 0.45,
+   "lift": 0.0,
+   "lost": 0.15,
+   "name": "deep cold",
+   "steady": "cold in the joints",
+   "fit": { "LongStay": 0.4 },
+   "hurt": "The cold has cracked a leg joint. They are being gentle with the other three.",
+   "gone": "Everything that bends has stopped bending. The crew came up as signal."
+  }
+ },
+ "terrains": [
+  {
+   "id": "tidal_flat",
+   "name": "Tidal flat",
+   "world": 0,
+   "lat": [ -30, 34 ],
+   "hazards": { "Tide": 1.0, "Animals": 0.5, "Storm": 0.5, "Toxins": 0.2 },
+   "forms": [ "Film", "Shell", "Thread" ]
+  },
+  {
+   "id": "reef_shelf",
+   "name": "Reef shelf",
+   "world": 0,
+   "lat": [ -26, 26 ],
+   "hazards": { "Tide": 0.7, "Animals": 0.8, "Storm": 0.5 },
+   "forms": [ "Shell", "Swimmer", "Lantern" ]
+  },
+  {
+   "id": "black_coast",
+   "name": "Black coast",
+   "world": 0,
+   "lat": [ -42, 40 ],
+   "hazards": { "Storm": 0.9, "Tide": 0.6, "Quakes": 0.6 },
+   "forms": [ "Shell", "Seed", "Spore" ]
+  },
+  {
+   "id": "reed_marsh",
+   "name": "Reed marsh",
+   "world": 0,
+   "lat": [ -20, 30 ],
+   "hazards": { "Toxins": 0.9, "Animals": 0.7, "Vents": 0.4, "Storm": 0.3 },
+   "forms": [ "Frond", "Spore", "Swimmer" ]
+  },
+  {
+   "id": "river_mouth",
+   "name": "River mouth",
+   "world": 0,
+   "lat": [ -30, 36 ],
+   "hazards": { "Tide": 0.7, "Animals": 0.6, "Toxins": 0.4, "Storm": 0.4 },
+   "forms": [ "Seed", "Thread", "Film" ]
+  },
+  {
+   "id": "warm_shallows",
+   "name": "Warm shallows",
+   "world": 0,
+   "lat": [ -22, 22 ],
+   "hazards": { "Animals": 1.0, "Toxins": 0.4, "Tide": 0.5 },
+   "forms": [ "Swimmer", "Lantern", "Film" ]
+  },
+  {
+   "id": "high_moor",
+   "name": "High moor",
+   "world": 0,
+   "lat": [ 20, 44 ],
+   "hazards": { "Storm": 0.9, "Cold": 0.7, "Dust": 0.3, "Animals": 0.3 },
+   "forms": [ "Frond", "Spore", "Seed" ]
+  },
+  {
+   "id": "drifting_mat",
+   "name": "Drifting mat",
+   "world": 0,
+   "lat": [ -34, 20 ],
+   "hazards": { "Storm": 0.8, "Animals": 0.8, "Toxins": 0.5 },
+   "forms": [ "Frond", "Lantern", "Thread" ]
+  },
+  {
+   "id": "sea_cave",
+   "name": "Sea cave",
+   "world": 0,
+   "lat": [ -40, 40 ],
+   "hazards": { "Tide": 1.0, "Quakes": 0.6, "Animals": 0.5 },
+   "forms": [ "Lantern", "Shell", "Film" ]
+  },
+  {
+   "id": "pressure_ridge",
+   "name": "Pressure ridge",
+   "world": 1,
+   "lat": [ -36, 36 ],
+   "hazards": { "ThinIce": 0.7, "Quakes": 1.0, "Cold": 0.7 },
+   "forms": [ "Crystal", "Thread" ]
+  },
+  {
+   "id": "blue_crevasse",
+   "name": "Blue crevasse",
+   "world": 1,
+   "lat": [ -40, 40 ],
+   "hazards": { "ThinIce": 0.8, "Cold": 0.9, "Quakes": 0.5 },
+   "forms": [ "Crystal", "Lantern" ]
+  },
+  {
+   "id": "brine_pool",
+   "name": "Brine pool",
+   "world": 1,
+   "lat": [ -24, 24 ],
+   "hazards": { "ThinIce": 1.0, "Vents": 0.6, "Toxins": 0.5 },
+   "forms": [ "Thread", "Swimmer" ]
+  },
+  {
+   "id": "plume_field",
+   "name": "Plume field",
+   "world": 1,
+   "lat": [ -44, -18 ],
+   "hazards": { "Vents": 1.0, "Cold": 0.6, "Dust": 0.6, "Quakes": 0.4 },
+   "forms": [ "Crystal", "Spore" ]
+  },
+  {
+   "id": "polar_shadow",
+   "name": "Polar shadow",
+   "world": 1,
+   "lat": [ 32, 46 ],
+   "hazards": { "Cold": 1.0, "ThinIce": 0.5, "Quakes": 0.3 },
+   "forms": [ "Crystal", "Lantern" ]
+  },
+  {
+   "id": "broken_ice",
+   "name": "Broken ice",
+   "world": 1,
+   "lat": [ -30, 30 ],
+   "hazards": { "ThinIce": 0.9, "Quakes": 0.6, "Animals": 0.7 },
+   "forms": [ "Thread", "Lantern", "Swimmer" ]
+  },
+  {
+   "id": "salt_pan",
+   "name": "Salt pan",
+   "world": 2,
+   "lat": [ -26, 26 ],
+   "hazards": { "Dust": 0.9, "Toxins": 0.5, "Storm": 0.5 },
+   "forms": [ "Crystal", "Seed", "Spore" ]
+  },
+  {
+   "id": "ash_plain",
+   "name": "Ash plain",
+   "world": 2,
+   "lat": [ -38, 38 ],
+   "hazards": { "Dust": 1.0, "Quakes": 0.5, "Storm": 0.6 },
+   "forms": [ "Seed", "Spore", "Film" ]
+  },
+  {
+   "id": "lava_tube",
+   "name": "Lava tube",
+   "world": 2,
+   "lat": [ -30, 30 ],
+   "hazards": { "Quakes": 0.9, "Vents": 0.8, "Toxins": 0.5 },
+   "forms": [ "Film", "Thread", "Crystal" ]
+  },
+  {
+   "id": "acid_shore",
+   "name": "Acid shore",
+   "world": 2,
+   "lat": [ -30, 30 ],
+   "hazards": { "Toxins": 1.0, "Vents": 0.5, "Storm": 0.5 },
+   "forms": [ "Film", "Shell" ]
+  },
+  {
+   "id": "twilight_ridge",
+   "name": "Twilight ridge",
+   "world": 2,
+   "lat": [ -42, 42 ],
+   "hazards": { "Storm": 0.8, "Dust": 0.6, "Quakes": 0.6 },
+   "forms": [ "Seed", "Film", "Crystal" ]
+  },
+  {
+   "id": "vent_field",
+   "name": "Vent field",
+   "world": 2,
+   "lat": [ -24, 24 ],
+   "hazards": { "Vents": 1.0, "Toxins": 0.8, "Quakes": 0.5 },
+   "forms": [ "Thread", "Film" ]
+  },
+  {
+   "id": "glass_desert",
+   "name": "Glass desert",
+   "world": 2,
+   "lat": [ -20, 40 ],
+   "hazards": { "Dust": 0.8, "Storm": 0.8, "Quakes": 0.3 },
+   "forms": [ "Crystal", "Spore", "Seed" ]
+  }
+ ],
+ "siteCounts": [ 7, 5, 6, 0 ],
+ "kinds": [
+  { "id": "tide_skin", "name": "Tide skin", "form": "Film", "world": 0, "grows": "A low skin over wet stone. It folds where it is touched." },
+  { "id": "count_shell", "name": "Counting shell", "form": "Shell", "world": 0, "grows": "Clusters that open together, on a slow count of their own." },
+  { "id": "night_bell", "name": "Night bell", "form": "Lantern", "world": 0, "grows": "Hanging bells that light when the lamps go down." },
+  { "id": "lean_frond", "name": "Leaning frond", "form": "Frond", "world": 0, "grows": "Tall fronds that lean towards whoever is in the room." },
+  { "id": "glass_swimmer", "name": "Glass swimmer", "form": "Swimmer", "world": 0, "grows": "Clear swimmers, seen only by the shadows they cast." },
+  { "id": "moor_smoke", "name": "Moor smoke", "form": "Spore", "world": 0, "grows": "A drifting smoke that settles, and roots where it settles." },
+  { "id": "ice_choir", "name": "Ice choir", "form": "Crystal", "world": 1, "grows": "Pale crystal with something living in the seams. It hums." },
+  { "id": "brine_thread", "name": "Brine thread", "form": "Thread", "world": 1, "grows": "White threads that tie themselves in knots and undo them." },
+  { "id": "cold_lamp", "name": "Cold lamp", "form": "Lantern", "world": 1, "grows": "Small lamps that burn best in the coldest corner." },
+  { "id": "ash_seed", "name": "Ash seed", "form": "Seed", "world": 2, "grows": "Seeds that wait an age for water and then hurry." },
+  { "id": "vent_lace", "name": "Vent lace", "form": "Thread", "world": 2, "grows": "Black lace that knits itself towards anything warm." },
+  { "id": "shade_film", "name": "Shade film", "form": "Film", "world": 2, "grows": "A dark film that lives in shadows, and moves when they do." }
+ ],
+ "forms": {
+  "Spore": {
+   "name": "spore",
+   "nerve": 2,
+   "wilts": 330,
+   "opaque": [ "Press" ],
+   "tells": { "Light": 0.6, "Warm": 0.4 }
+  },
+  "Film": {
+   "name": "film",
+   "nerve": 2,
+   "wilts": 280,
+   "opaque": [],
+   "tells": { "Press": 0.5, "Warm": 0.3, "Light": 0.2 }
+  },
+  "Shell": {
+   "name": "shell",
+   "nerve": 3,
+   "wilts": 0,
+   "opaque": [ "Warm" ],
+   "tells": { "Press": 0.6, "Light": 0.4 }
+  },
+  "Seed": {
+   "name": "seed",
+   "nerve": 3,
+   "wilts": 0,
+   "opaque": [ "Warm" ],
+   "tells": { "Light": 0.7, "Press": 0.3 }
+  },
+  "Swimmer": {
+   "name": "swimmer",
+   "nerve": 2,
+   "wilts": 210,
+   "opaque": [ "Press" ],
+   "tells": { "Warm": 0.7, "Light": 0.3 }
+  },
+  "Frond": {
+   "name": "frond",
+   "nerve": 2,
+   "wilts": 250,
+   "opaque": [],
+   "tells": { "Light": 0.5, "Warm": 0.3, "Press": 0.2 }
+  },
+  "Crystal": {
+   "name": "crystal",
+   "nerve": 3,
+   "wilts": 0,
+   "opaque": [ "Light" ],
+   "tells": { "Press": 0.6, "Warm": 0.4 }
+  },
+  "Thread": {
+   "name": "thread",
+   "nerve": 2,
+   "wilts": 300,
+   "opaque": [],
+   "tells": { "Warm": 0.5, "Press": 0.4, "Light": 0.1 }
+  },
+  "Lantern": {
+   "name": "lantern",
+   "nerve": 2,
+   "wilts": 230,
+   "opaque": [ "Light" ],
+   "tells": { "Warm": 0.5, "Press": 0.5 }
+  }
+ },
+ "truths": {
+  "Rich": {
+   "name": "a living bank",
+   "weight": 3,
+   "alive": true,
+   "finds": [ 4, 6 ],
+   "mix": [ 0.5, 0.36, 0.14 ],
+   "sign": "steady glow",
+   "learnt": "Everything here lives on everything else. It is thick with it."
+  },
+  "Nursery": {
+   "name": "a nursery",
+   "weight": 2,
+   "alive": true,
+   "finds": [ 3, 5 ],
+   "mix": [ 0.48, 0.31, 0.21 ],
+   "brings": "Animals",
+   "sign": "many small lights, close together",
+   "learnt": "Everything here is young. Something large keeps coming back to it."
+  },
+  "Garden": {
+   "name": "a poison garden",
+   "weight": 2,
+   "alive": true,
+   "finds": [ 3, 5 ],
+   "mix": [ 0.28, 0.26, 0.46 ],
+   "sign": "very bright, all one colour",
+   "learnt": "The brightest things here are the ones nothing eats."
+  },
+  "Dormant": {
+   "name": "a sleeping bed",
+   "weight": 2,
+   "alive": true,
+   "finds": [ 3, 5 ],
+   "mix": [ 0.4, 0.54, 0.06 ],
+   "sign": "dark, with one slow pulse",
+   "learnt": "Most of what looks dead here is only waiting."
+  },
+  "Hunting": {
+   "name": "a hunting ground",
+   "weight": 2,
+   "alive": true,
+   "finds": [ 3, 5 ],
+   "mix": [ 0.34, 0.36, 0.3 ],
+   "brings": "Animals",
+   "sign": "lights that scatter and return",
+   "learnt": "Something feeds here, and the rest have learnt to be quick."
+  },
+  "Graveyard": {
+   "name": "a graveyard",
+   "weight": 2,
+   "alive": false,
+   "finds": [ 3, 5 ],
+   "mix": [ 0.09, 0.86, 0.05 ],
+   "sign": "no glow at all",
+   "learnt": "This was alive once, all of it. It is a record now."
+  },
+  "Mimic": {
+   "name": "a false garden",
+   "weight": 1,
+   "alive": false,
+   "finds": [ 3, 5 ],
+   "mix": [ 0.12, 0.82, 0.06 ],
+   "sign": "a glow that never changes",
+   "learnt": "It grows and it was never alive. The minerals here only behave that way."
+  },
+  "Empty": {
+   "name": "bare ground",
+   "weight": 1,
+   "alive": false,
+   "finds": [ 2, 3 ],
+   "mix": [ 0.04, 0.93, 0.03 ],
+   "sign": "no glow at all",
+   "learnt": "There is nothing here. It is very good at looking otherwise."
+  }
+ },
+ "glimpses": {
+  "Spore": {
+   "plain": [ "Fine dust hangs in still air. None of it is settling.", "A soft cap of powder on one rock, and on no other.", "Smoke, low to the ground, with no fire under it." ],
+   "inert": [ "Drifts of grey powder, undisturbed for a very long time." ],
+   "danger": [ "Powder that lifts as they come near, and follows them a little way." ]
+  },
+  "Film": {
+   "plain": [ "A skin over the rock, wet where everything round it is dry.", "A patch of colour with one very straight edge.", "Something thin, creased like cloth, with water held in the creases." ],
+   "inert": [ "A dry skin on the rock, cracked into plates." ],
+   "danger": [ "A skin on the rock. It is larger than it was when they landed." ]
+  },
+  "Shell": {
+   "plain": [ "A row of closed shells, all facing the same way.", "One heavy shell, wedged where no wave could have put it.", "A cluster of shells. As the lamp passes, they shut." ],
+   "inert": [ "Shells in the wall, old ones under older ones, and all of them dry." ],
+   "danger": [ "One shell lying open, very clean, with other shells broken round it." ]
+  },
+  "Seed": {
+   "plain": [ "Hard beads, packed into every crack.", "A pod the size of a helmet, split, and not yet empty.", "Small dark grains, sorted by size. Nothing here has hands." ],
+   "inert": [ "Husks, a drift of them, knee deep and weightless." ],
+   "danger": [ "Beads, sharp at one end. Several are stuck in the crawler's feet." ]
+  },
+  "Swimmer": {
+   "plain": [ "Quick shadows in the water, and nothing above to cast them.", "Something clear, turning in the current, visible only at its edges.", "Ripples, coming towards the craft from five directions." ],
+   "inert": [ "Clear shapes on the bottom, lying where they fell." ],
+   "danger": [ "Swimmers, all pointing at the craft. They have stopped feeding." ]
+  },
+  "Frond": {
+   "plain": [ "Tall fronds, all leaning one way, across the wind.", "One frond taller than the rest, closing as the lamps reach it.", "A bank of fronds that rustles just after the crew stop moving." ],
+   "inert": [ "Standing fronds, bleached, that go to dust when the lamp warms them." ],
+   "danger": [ "Fronds with small things caught in them. Some are still moving." ]
+  },
+  "Crystal": {
+   "plain": [ "A seam of crystal, warm along one side.", "Crystals growing in a spiral. Nothing else here grows in a spiral.", "A crystal with a slow shiver in it, too deep to reach by hand." ],
+   "inert": [ "Clean crystal, cold right through." ],
+   "danger": [ "Crystal with a dark core, and a ring of cracked rock round it." ]
+  },
+  "Thread": {
+   "plain": [ "Pale threads in the ground, knotted. Now unknotted.", "One long thread across the open, leading under a stone.", "A net of threads over a crack, drawn tight." ],
+   "inert": [ "Brittle threads, blown into a corner." ],
+   "danger": [ "Threads on the landing leg. Nobody saw them arrive." ]
+  },
+  "Lantern": {
+   "plain": [ "Lights below them, hanging in rows.", "One dim lamp-shaped thing, going on and off as though it were thinking.", "A soft glow behind the rock. It dims when they talk." ],
+   "inert": [ "Empty bells, hung in rows, with no light in any of them." ],
+   "danger": [ "A light that keeps the same distance, however fast they go." ]
+  }
+ }
+}

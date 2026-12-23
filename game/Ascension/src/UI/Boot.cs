@@ -1,0 +1,13 @@
+using Godot;
+
+namespace Ascension;
+
+/// <summary>First scene. Goes to the title, or straight to a test scene when asked.</summary>
+public partial class Boot : Node
+{
+    public override void _Ready()
+    {
+        var s = Shot.I.Arg("scene");
+        Director.I.Goto(s != "" ? "res://" + s : "res://scenes/title.tscn", 0f, 1.5f);
+    }
+}

@@ -1,0 +1,5 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx, blend_mix, depth_draw_opaque;
+uniform float flash = 0.0; uniform float clock = 0.0; uniform vec3 coat_a : source_color = vec3(0.45, 0.16, 0.75); uniform vec3 coat_b : source_color = vec3(0.95, 0.42, 0.10); uniform sampler2D noise : filter_linear_mipmap, repeat_enable; varying vec3 lp;
+void vertex() { lp = VERTEX; }
+void fragment() { float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0); vec2 q = NORMAL.xy; float w1 = exp(-dot((q - vec2(0.24, 0.34)) * vec2(5.0, 9.0), (q - vec2(0.24, 0.34)) * vec2(5.0, 9.0))), w2 = exp(-dot((q + vec2(0.20, 0.24)) * vec2(8.0, 14.0), (q + vec2(0.20, 0.24)) * vec2(8.0, 14.0))), w3 = exp(-dot((q - vec2(-0.30, 0.10)) * 11.0, (q - vec2(-0.30, 0.10)) * 11.0)); vec3 c = vec3(0.85, 0.92, 1.0) * w1 * (0.22 + 6.0 * flash) + coat_a * w2 * (0.35 + 3.0 * flash) + coat_b * w3 * (0.25 + 2.5 * flash) + coat_a * pow(1.0 - nv, 2.0) * (0.10 + 0.8 * flash); ALBEDO = vec3(0.004, 0.003, 0.006); EMISSION = c; ROUGHNESS = 0.04; SPECULAR = 0.9; ALPHA = clamp(0.55 + 0.45 * pow(1.0 - nv, 2.0) + w1 + w2, 0.0, 1.0); }
