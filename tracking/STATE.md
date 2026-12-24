@@ -65,14 +65,15 @@ Also: hold Space to end a job (one press used to throw the gyroscope away at 10%
 **By a person: Praj himself.** The third build, 24 Dec, 00:51 to 01:37: from the title to the pod, the walk, the crown, the chair, the launch, all three jobs, one sleep, the gate, eleven minutes on the coast of the living world, eight samples brought up, the lab, and on to the ember world. The fourth build, 24 Dec, 16:56 to 17:10, a new expedition with a controller: film, pod, bridge, crown, plot, launch, into the cruise, where the jobs did not work with it. Both closed normally. He has not been home yet, so the crossing back and the Grove have only been played by scripts. **Nobody has played the fifth build yet.**
 
 **By scripts:**
-- **The fifth build, as exported, on Praj's PC, 24 Dec, 19:55 to 20:12,** by a script that sends what a controller sends:
+- **The fifth build, as exported, on Praj's PC, 24 Dec, 19:55 to 20:22,** by a script that sends what a controller sends:
+  - from the title through the whole film to the pod;
   - from waking to the end of the expedition with a picture every 14 seconds: played through, stuck nowhere, no fault, all five jobs done well;
   - down to the coast and back to the hangar: boarded, strapped in, ramp, two things read and taken, home;
   - a copy of Praj's own save opens under Continue on day 40, does the last job before bed and goes on to the way home;
   - a fresh folder with nothing but the shipped caches: the film's first picture 3.7 s after its scene opens.
 - The same code from the project folder on his PC, with pictures: all six jobs; title, map, menu, controls, settings, chair, radio, telescope, bench and bed; the survey in the whole ship from the chair to the way home, with the drone and the crawler led through their own eyes; the coast. And the whole expedition with mouse and keys once more, so that nothing was lost there: 986 m, stuck nowhere, no fault.
-- In the cloud workspace, without a picture: all of that again, the tests of the survey table and the bench with mouse and with controller, and somebody with a controller who presses anything at any time (11 stages, 22 runs of two and a half minutes of play, all well).
-- Not tried: a real controller in this build, and how strongly it shakes.
+- In the cloud workspace, without a picture: all of that again, the tests of the survey table and the bench with mouse and with controller, and somebody with a controller who presses anything at any time (11 stages, 22 runs of two and a half minutes of play and five of eight, all well).
+- Not tried: a real controller in this build, and how strongly it shakes. The start file was not started by itself: only the folder's name in it is new.
 - **The fourth build, as exported, on Praj's PC, 24 Dec, 04:55 to 05:14:**
   - from waking to the end of the expedition, by keys and mouse from a script, a picture every 14 seconds: played through, 958 m, stuck nowhere, no fault;
   - from the title through the whole film to the pod;
