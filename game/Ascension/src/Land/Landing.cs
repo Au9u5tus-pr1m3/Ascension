@@ -24,8 +24,8 @@ public partial class Landing : Node3D
     LandData D => _d ??= LandData.Parse(Godot.FileAccess.GetFileAsString("res://data/land.json")); SurveyData Kinds => _sd ??= SurveyData.Parse(Godot.FileAccess.GetFileAsString("res://data/survey_rules.json"), Godot.FileAccess.GetFileAsString("res://data/survey_events.json"));
     static bool Ship => ArkScene.I != null && Hangar.I != null; void Log(string s) { if (Shot.I != null) Shot.I.Log("[landing] " + s); else GD.Print("[landing] " + s); }
 
-    /// <summary>The craft hangs in the middle of the launch bay, over the cradles, with its nose to the door.</summary>
-    static Transform3D Bay => Ship ? Hangar.I!.GlobalTransform * new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(-90)), new Vector3(9.4f, -0.75f, 8)) : new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(-90)), new Vector3(0, 0, 0));
+    /// <summary>The craft stands on the rails in the middle of the launch bay, well back, with its nose to the door.</summary>
+    static Transform3D Bay => Ship ? Hangar.I!.GlobalTransform * new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(-90)), new Vector3(6.6f, -2.72f, 8)) : new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(-90)), new Vector3(0, 0, 0));
 
     public async Task<LandingResult> Go(SiteState site, How how)
     {
@@ -42,6 +42,7 @@ public partial class Landing : Node3D
             if (NoRide) { await Ready_(); await ToGround(); Craft.GlobalTransform = Pad; Craft.Solid = true; n.Place(Craft.Door, 180); await Hud.I.Fade(0, 0.5f); }
             else
             {
+                if (Ship) { Ark.I!.Hold = "hangar"; Hangar.I!.Ride = true; Exterior.I?.ShowFor(true); Outside_(true); }
                 n.Place(Craft.GlobalTransform * new Vector3(0, LandCraft.Floor + 0.02f, 1.6f), Mathf.RadToDeg(Mathf.Atan2(Craft.GlobalBasis.Z.X, Craft.GlobalBasis.Z.Z))); n.CanMove = n.CanLook = true; await Frames(4); await Hud.I.Fade(0, 1.0f); LandTalk.Once("ld_board");
                 // he walks to his seat himself
                 var seat = new TaskCompletionSource(); Craft.Seat.Label = "Strap in"; Craft.Seat.Used = () => seat.TrySetResult(); Craft.Seat.Enabled = true; LandSign.Goal("Take your seat"); n.CanUse = true; if (Auto) { await Walk(Craft.GlobalTransform * new Vector3(0, 0, -0.75f), 4); await Ride.Wait(0.5f); seat.TrySetResult(); } await seat.Task; Craft.Seat.Enabled = false; LandSign.Goal(""); LandTalk.Now("ld_strap"); if (Ship) Sfx.I.Music("", 9); await Ride.Sit(); await Ride.Down(Bay, up, seen, Ship); Game.I.S.Heard.Add("land_ride"); Craft.Solid = true; await Ride.Stand();
@@ -54,7 +55,7 @@ public partial class Landing : Node3D
         }
         finally
         {
-            _away = false; Hum(true); if (IsInsideTree())
+            _away = false; Hum(true); if (Hangar.I is { } bay) bay.Ride = false; if (Ark.I is { } ark) ark.Hold = ""; if (IsInsideTree())
             {
                 ToShipNow(); Wake_(_early); ArkScene.I?.SetProcess(true); Ride?.Release(); n.Eye.Environment = env; n.Behind = behind; n.Place(stood, Mathf.RadToDeg(look.X), Mathf.RadToDeg(look.Y)); n.CanMove = n.CanLook = n.CanUse = true; Game.I.HoldClock = hold; foreach (var c in GetChildren()) c.QueueFree(); Visit = null; if (Ship) Sfx.I.Music("mus_survey", 8, -9, true); Log("home");
             }

@@ -14,7 +14,7 @@ class Facet:
 TOP, FLANK, LOWER, BELLY, INNER = Facet('A', 'B'), Facet('B', 'C'), Facet('C', 'D'), Facet('D', 'E'), Facet('E', 'A'); K = 'ABCDE'
 # where one colour ends and the next begins: z on the edges A, B, C, D
 CUT = [(-52, -52, -52, -52), (-8, -26, -34, -34), (40, 52, 60, 60), (45, 57, 65, 65), (51, 63, 71, 71), (60, 72, 80, 80), (128, 134, 138, 138), (160, 152, 146, 146), (170, 162, 156, 156), (176, 168, 162, 162), (184, 176, 170, 170), (192, 184, 178, 178), (248, 248, 248, 248)]
-def piece_of(m, F, e0, e1, c0, c1, z0, z1, wide, long, mats, part, h=(.08, .24), gap=.065, holes=.02, windows=0.0, greeb=.0, block=None, b=.075, u0=0, u1=1):
+def piece_of(m, F, e0, e1, c0, c1, z0, z1, wide, long, mats, part, h=(.08, .24), gap=.065, holes=.02, windows=0.0, greeb=.0, block=None, b=.075, u0=0, u1=1, gate=None):
     """Cover part of a face with staggered armour. e0, e1 index the edges in CUT; c0, c1 are the colour cuts either side. Only plates between z0 and z1 are made."""
     g = m.rng; za, zb = (CUT[c0][e0], CUT[c0][e1]), (CUT[c1][e0], CUT[c1][e1]); mid = (sum(za) + sum(zb)) / 4; W = F.width(np.clip(mid, -52, 248)) * (u1 - u0); nu = max(1, round(W / wide)); cuts = np.linspace(u0, u1, nu + 1); cuts[1:-1] += g.uniform(-.12, .12, nu - 1) / nu; Q = {k: [] for k in mats}; hh = {k: [] for k in mats}; holesP, win = [], []; names = list(mats); pr = np.array([mats[k] for k in names]); pr = pr / pr.sum()
     for i in range(nu):
@@ -25,6 +25,7 @@ def piece_of(m, F, e0, e1, c0, c1, z0, z1, wide, long, mats, part, h=(.08, .24),
             zz = lambda u, t: (za[0] + (za[1] - za[0]) * u) * (1 - t) + (zb[0] + (zb[1] - zb[0]) * u) * t; zc = zz(um, (q[j] + q[j + 1]) / 2)
             if not z0 <= zc < z1: continue
             if block is not None and block(um, zc): continue
+            if gate is not None and gated(gate, ua, ub, zz(um, q[j]), zz(um, q[j + 1])): continue
             du, dq = gap / max(W, 1) / 2, gap / L / 2; uu = np.array([ua + du, ua + du, ub - du, ub - du]); tt = np.array([q[j] + dq, q[j + 1] - dq, q[j + 1] - dq, q[j] + dq]); P = F.at(uu, np.array([zz(a, t) for a, t in zip(uu, tt)])); r = g.random()
             if r < holes: holesP.append((P, F.normal(um, zc))); continue
             k = names[g.choice(len(names), p=pr)]; Q[k].append(P); hh[k].append(g.uniform(*h)); r = g.random()
@@ -43,10 +44,16 @@ def piece_of(m, F, e0, e1, c0, c1, z0, z1, wide, long, mats, part, h=(.08, .24),
     if greeb > 0 and min(z1, max(zb)) > max(z0, min(za)):
         k = int(greeb * W * max(0, min(z1, max(zb)) - max(z0, min(za)))); uu, zq = g.uniform(u0 + .04, u1 - .04, k), g.uniform(max(z0, min(za)), min(z1, max(zb)), k); lo, hi = za[0] + (za[1] - za[0]) * uu, zb[0] + (zb[1] - zb[0]) * uu; ok = (zq > lo + .6) & (zq < hi - .6)
         if block is not None: ok &= ~np.array([bool(block(a, z)) for a, z in zip(uu, zq)], bool)
+        if gate is not None: ok &= ~((uu > gate[1][0] - .03) & (uu < gate[1][1] + .03) & (zq > gate[1][2] - 1) & (zq < gate[1][3] + 1))
         dress_up(m, F.at(uu[ok], zq[ok]) + F.normal(uu[ok], zq[ok]) * .2, F.normal(uu[ok], zq[ok]), EZ, ['hatch', 'vent', 'box', 'dome', 'step', 'duct', 'hatch', 'fins'] + (['mast', 'dish'] if F is TOP else ['step', 'pipes']), (.6, 1.4), part)
-def skin(m, F, z0, z1, part, mat='dark', dz=4.0, sink=.12):
+# the launch bay (ext_bay.py), as (face: hole, housing): each is u from, u to, z from, z to on that face
+BAY = {'FLANK': ((.46, 1.0, 64.6, 79.4), (.03, 1.0, 58.2, 85.8)), 'LOWER': ((0.0, .31, 64.6, 79.4), (0.0, .56, 58.2, 85.8))}
+def gated(g, ua, ub, za, zb): h, c = g; za, zb = min(za, zb), max(za, zb); return (ub > h[0] and ua < h[1] and zb > h[2] and za < h[3]) or (ua >= c[0] and ub <= c[1] and za >= c[2] and zb <= c[3])
+def skin(m, F, z0, z1, part, mat='dark', dz=4.0, sink=.12, hole=None, u=(0., .5, 1.)):
     """The dark surface under the armour, so nothing is see-through."""
-    z = np.unique(np.concatenate([np.arange(z0, z1, dz), [z1], ZS[(ZS > z0) & (ZS < z1)]])); u = np.array([0., .5, 1.]); P = np.stack([F.at(np.full(len(z), a), z) - F.normal(np.full(len(z), a), z) * sink for a in u], 1); V = P.reshape(-1, 3); T = _g(len(z), 3); c = np.cross(V[T[0, 1]] - V[T[0, 0]], V[T[0, 2]] - V[T[0, 0]]); T = T if c @ F.normal(.5, (z0 + z1) / 2) > 0 else T[:, ::-1]; m.add(Piece(V, T), mat, part=part, wear=0)
+    if hole is not None and z0 < hole[3] and z1 > hole[2]:
+        a, b = max(z0, hole[2]), min(z1, hole[3]); [skin(m, F, p, q, part, mat, dz, sink) for p, q in ((z0, a), (b, z1)) if q - p > .01]; [skin(m, F, a, b, part, mat, dz, sink, None, (p, (p + q) / 2, q)) for p, q in ((0., hole[0]), (hole[1], 1.)) if q - p > .01]; return
+    z = np.unique(np.concatenate([np.arange(z0, z1, dz), [z1], ZS[(ZS > z0) & (ZS < z1)]])); u = np.array(u); P = np.stack([F.at(np.full(len(z), a), z) - F.normal(np.full(len(z), a), z) * sink for a in u], 1); V = P.reshape(-1, 3); T = _g(len(z), 3); c = np.cross(V[T[0, 1]] - V[T[0, 0]], V[T[0, 2]] - V[T[0, 0]]); T = T if c @ F.normal(.5, (z0 + z1) / 2) > 0 else T[:, ::-1]; m.add(Piece(V, T), mat, part=part, wear=0)
 def _g(m, n): i, j = np.meshgrid(np.arange(m - 1), np.arange(n - 1), indexing='ij'); i, j = i.ravel(), j.ravel(); a = i * n + j; return np.vstack([np.stack([a, a + 1, a + n + 1], 1), np.stack([a, a + n + 1, a + n], 1)])
 def ridge(m, k, z0, z1, w, mat, part, step=9.0, out=(0, 0)):
     """A trim beam along an edge, in lengths with small gaps."""
@@ -138,30 +145,33 @@ HANG = (60.5, 83.5)
 def hull_side(m, z0, z1, part, fine=False):
     """The armour of the starboard hull between two z stations."""
     P, S = dict(hull=.86, graphite=.14), dict(hull_pale=.9, hull=.1); w, l = (2.5, 4.8) if fine else (3.5, 7.4); kw = dict(part=part, z0=z0, z1=z1, h=(.07, .20) if fine else (.08, .26))
-    for F in (TOP, FLANK, LOWER, BELLY): skin(m, F, z0, z1, part)
+    for F, k in ((TOP, ''), (FLANK, 'FLANK'), (LOWER, 'LOWER'), (BELLY, '')): skin(m, F, z0, z1, part, hole=BAY[k][0] if k else None)
     MT = [P, S, P, dict(amber=1), S, S, P, S, P, dict(amber=1), S, P]
     for i, mt in enumerate(MT):
         lo, hi = min(CUT[i]), max(CUT[i + 1])
         if hi < z0 or lo > z1: continue
         rad_top = i == 6; rad = i in (5, 6)
         if not rad_top: piece_of(m, TOP, 0, 1, i, i + 1, wide=w, long=l, mats=mt, windows=.11, greeb=0 if i in (3, 9) else .013, holes=0 if i in (3, 9) else .006, **kw)
-        if not rad: piece_of(m, FLANK, 1, 2, i, i + 1, wide=w, long=l, mats=mt, windows=.24, greeb=0 if i in (3, 9) else .009, holes=0 if i in (3, 9) else .006, **kw)
-        lw = mt if i in (3, 9) else dict(hull=.8, graphite=.2); piece_of(m, LOWER, 2, 3, i, i + 1, wide=w, long=l, mats=lw, windows=.46, greeb=.02, holes=.03, u0=.10, **kw)
+        if not rad: piece_of(m, FLANK, 1, 2, i, i + 1, wide=w, long=l, mats=mt, windows=.24, greeb=0 if i in (3, 9) else .009, holes=0 if i in (3, 9) else .006, gate=BAY['FLANK'], **kw)
+        lw = mt if i in (3, 9) else dict(hull=.8, graphite=.2); piece_of(m, LOWER, 2, 3, i, i + 1, wide=w, long=l, mats=lw, windows=.46, greeb=.02, holes=.03, u0=.10, gate=BAY['LOWER'], **kw)
         piece_of(m, BELLY, 3, 3, i, i + 1, wide=4.4, long=9, mats=dict(hull=.8, graphite=.2), windows=.03, greeb=.004, holes=.03, **kw)
     ridge(m, 'A', z0, z1, .62, 'graphite', part); ridge(m, 'B', z0, z1, .40, 'hull', part); ridge(m, 'D', z0, z1, .5, 'graphite', part)
     # the belt along the widest line: a groove with ribs and lamps
-    z = np.arange(z0 + .6, z1, 1.5); C, N = edge('C', z), norm(FLANK.normal(np.ones(len(z)), z) + LOWER.normal(np.zeros(len(z)), z)); scatter(m, rbox(.5, .9, .42, .08, 1), 'graphite', C + N * .05, frame_of(N, EZ), 1., part); zz = np.arange(z0, z1 + .1, 6.); m.add(rail(edge('C', zz) + [.25, .42, 0], .34, .3, .07, 0), 'hull', part=part); m.add(rail(edge('C', zz) + [.12, -.62, 0], .34, .3, .07, 0), 'hull', part=part)
+    z = np.arange(z0 + .6, z1, 1.5); z = z[(z < 56) | (z > 88)]; C, N = edge('C', z), norm(FLANK.normal(np.ones(len(z)), z) + LOWER.normal(np.zeros(len(z)), z)); scatter(m, rbox(.5, .9, .42, .08, 1), 'graphite', C + N * .05, frame_of(N, EZ), 1., part); 
+    for a, b in ((z0, min(z1, 56.)), (max(z0, 88.), z1)):
+        if b - a > 1: zz = np.append(np.arange(a, b - .5, 6.), b); m.add(rail(edge('C', zz) + [.25, .42, 0], .34, .3, .07, 0), 'hull', part=part); m.add(rail(edge('C', zz) + [.12, -.62, 0], .34, .3, .07, 0), 'hull', part=part)
+   
     k = m.rng.random(len(z)) < .55; zc = z[k] + .75; q = edge('C', zc) + N[k] * .22; quads(m, 'glow_win', np.stack([q + [0, -.10, .42], q + [0, -.10, -.42], q + [0, .10, -.42], q + [0, .10, .42]], 1), part)
 
 def bays(m, part):
     """Hangar mouths low on the starboard flank."""
     for a, b in ((61.5, 71.0), (73.0, 82.5)):
-        for u0, u1 in ((.18, .94),):
+        for u0, u1 in ((.64, .95),):
             Q = np.stack([LOWER.at(np.array([u0, u0, u1, u1]), np.array([a, b, b, a]))]); n = LOWER.normal(.5, (a + b) / 2); c = Q[0].mean(0); fr = Q[0] + n * .3; 
             for i in range(4): m.add(rail([fr[i], fr[(i + 1) % 4]], .9, .8, .14, 0), 'hull_pale' if i % 2 else 'graphite', part=part)
-            m.add(rail([Q[0][0] + n * .62, Q[0][1] + n * .62], .3, .2, .04, 0), 'amber', part=part); back = Q[0] - n * 7; quads(m, 'dark', back[None] if np.cross(back[2] - back[0], back[3] - back[1]) @ n > 0 else back[None, ::-1], part)
+            m.add(rail([Q[0][0] + n * .62, Q[0][1] + n * .62], .3, .2, .04, 0), 'amber', part=part); back = Q[0] - n * 5; quads(m, 'dark', back[None] if np.cross(back[2] - back[0], back[3] - back[1]) @ n > 0 else back[None, ::-1], part)
             for i in range(4): j = (i + 1) % 4; w = np.array([Q[0][i], Q[0][j], back[j], back[i]]); w = w if np.cross(w[2] - w[0], w[3] - w[1]) @ (c - n * 3 - w.mean(0)) > 0 else w[::-1]; many(m, 'graphite', w[None], .1, .05, .1, part)
-            for t in np.linspace(.12, .88, 5): p = Q[0][0] + (Q[0][1] - Q[0][0]) * t - n * 3.5; quads(m, 'glow_win', np.array([[p + [0, -.1, -.6], p + [0, -.1, .6], p + [0, -.1, .6] - n * .5, p + [0, -.1, -.6] - n * .5]]), part, np.array([.95]))
+            for t in np.linspace(.12, .88, 5): p = Q[0][0] + (Q[0][1] - Q[0][0]) * t - n * 2.5; quads(m, 'glow_win', np.array([[p + [0, -.1, -.6], p + [0, -.1, .6], p + [0, -.1, .6] - n * .5, p + [0, -.1, -.6] - n * .5]]), part, np.array([.95]))
             for t in (.25, .5, .75): p = back[0] + (back[1] - back[0]) * t + (back[3] - back[0]) * .5 + n * .1; quads(m, 'glow_win', np.array(rows_of_windows(p, EZ, norm(back[3] - back[0]), n, 3, 3, .7, .3, 1, .8)), part)
 
 def make_prows():
@@ -232,8 +242,7 @@ def make_hull():
         if i in (0, 1): pass
         if a >= 110: 
             zz = (a, b); machine_wall(m, 14.6 if a < 200 else 14.4, a, b, -11, 9.2 if a < 200 else 8.0, -1, p, (), .8, rib=6.2)
-    for (a, b, p) in ((80, 109, 'hull1'), (111, 134, 'hull2'), (74, 80, 'hull1')):
-        if b - a > 8: radiator(m, FLANK, a, b, p)
+    for (a, b, p) in ((89.6, 109, 'hull1'), (111, 134, 'hull2')): radiator(m, FLANK, a, b, p)
     # louvres let into the top, in front of the stern armour
     for (a, b, p) in ((131, 156, 'hull2'),): radiator(m, TOP, a, b, p, .08, .92, .7, .8, 3)
     m.part('hangars', (36, -8, 72)); bays(m, 'hangars'); g = m.rng

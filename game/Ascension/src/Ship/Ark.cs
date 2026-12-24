@@ -59,6 +59,8 @@ public partial class Ark : Node3D
     public string Here { get; private set; } = "";
     /// <summary>Where the lamps should lead, or empty.</summary>
     public string Goal { get; set; } = "";
+    /// <summary>While this names a place he counts as being there, wherever he is: the ride to the ground goes out of the launch bay and comes back into it.</summary>
+    public string Hold { get; set; } = "";
     /// <summary>Ways that are shut for now, as pairs of places.</summary>
     public static readonly List<(string, string)> ClosedWays = new();
     public List<(string, string)> Closed => ClosedWays;
@@ -149,7 +151,7 @@ public partial class Ark : Node3D
     public override void _Process(double delta)
     {
         if (Noah.I == null || !IsInstanceValid(Noah.I)) return;
-        var here = Locate(Noah.I.GlobalPosition, Here); bool moved = here != Here; Here = here; var t = Time.GetTicksUsec(); Draw(moved); Took = (Time.GetTicksUsec() - t) / 1000.0; if (moved) Entered?.Invoke(here);
+        var here = Hold != "" ? Hold : Locate(Noah.I.GlobalPosition, Here); bool moved = here != Here; Here = here; var t = Time.GetTicksUsec(); Draw(moved); Took = (Time.GetTicksUsec() - t) / 1000.0; if (moved) Entered?.Invoke(here);
         Lead((float)delta);
     }
 
@@ -175,7 +177,7 @@ public partial class Ark : Node3D
         if (Bare) { if (!now) return; _lit.Add(Here); _lit.UnionWith(Slots[Here].Next); foreach (var k in _lit) { _seen.Add(k); _seen.UnionWith(Slots[k].Next); } foreach (var (k, m) in Places) { m.SetNear(_lit.Contains(k), _seen.Contains(k)); m.Kindle(999); } return; }
         Flood(Here);
         // a camera behind his shoulder, or at a station, may stand in the stop before
-        string eye = Here; if (!outside && GetViewport()?.GetCamera3D() is { } c && c.GlobalPosition.DistanceTo(Noah.I.GlobalPosition) < 12) Flood(eye = Locate(c.GlobalPosition, Here));
+        string eye = Here; if (!outside && Hold == "" && GetViewport()?.GetCamera3D() is { } c && c.GlobalPosition.DistanceTo(Noah.I.GlobalPosition) < 12) Flood(eye = Locate(c.GlobalPosition, Here));
         foreach (var k in _lit) { _seen.Add(k); if ((k == Here || k == eye || k == "approach" || k.StartsWith("bridge_")) && Glass.TryGetValue(k, out var l)) _seen.UnionWith(l); _seen.UnionWith(Stacks.Across(k)); } if (outside) _seen.UnionWith(FromOutside);
         if (now || !_seen.SetEquals(_was) || !_lit.SetEquals(_litWas))
         {

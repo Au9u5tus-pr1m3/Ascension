@@ -14,7 +14,7 @@ import sys, os, json, struct, ctypes as ct, subprocess, hashlib, tempfile, time,
 A = os.path.dirname(os.path.abspath(__file__)); M = os.path.join(A, '..', 'assets', 'models'); OUT = os.path.join(M, 'casters')
 # how far a twin may be from the thing itself, in metres
 FILES = {**{f'ark/{n}': .004 for n in 'airlock approach cabin cabin_passage chair core_bridge crawler_bay crown door fabrication fibre_arch fuel_tanks gallery glass_bridge grove gyroscope hangar heat_exchange hull_bridge lab_windows lab_windows_craft lab_windows_table magnetic_spine mind_archive node reactor_shield scrap_recovery seed_vault stack_walk switchgear waking_pod well_aft well_fore'.split()},
-         'props/crawler': .003, 'props/carrier': .003, 'props/descender': .006, 'ext/ark_prows': .03, 'ext/ark_trench': .03}
+         'props/crawler': .003, 'props/carrier': .003, 'props/descender': .006, 'ext/ark_prows': .03, 'ext/ark_trench': .03, 'ext/ark_bay': .012, 'ext/ark_port': .02}
 # surfaces light goes through, and those that a shader bends (the thing and its shadow must bend alike)
 CLEAR = ('glass',); BENT = ('life', 'fibre_', 'soil.life', 'pool', 'crystal', 'store')
 LEAST = 500      # smaller things keep their own shape

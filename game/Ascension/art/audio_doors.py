@@ -27,6 +27,24 @@ def grove_door_close(c):
     r = rng(c["name"]); y = seq(3.4, (0, .8, rail(r, 2.12, [(0, 0), (.3, .5), (.75, 1.3), (1.15, 1.5), (1.6, .8), (1.95, .2), (2.12, 0)], r.uniform(.5, .8), r.uniform(44, 56), grit=.07)), (1.5, .12, gas(r, .7, .5, r.uniform(420, 600), 1.3, on=.2)),
         (2.13, 1.0, clunk(r, 6.5, .0046, .016, .15, low=1.4)), (2.26, .3, clunk(r, 2.2, .0022, .005, .1, low=.5)))
     return finish(y, "deep", -13, DOOR)
+# the door of the launch bay (src/Ship/Modules/Hangar.cs: pins 1.15 s, leaves 5.2 s). He hears it through the hull and his own craft: the air in the bay is already gone
+@cue("bay_unlock", "door", -18.5, win=.4, note="The launch bay: three pins as long as a man draw back, one after another. 1.15 s. Hangar.cs.")
+def bay_unlock(c):
+    r = rng(c["name"]); p = [(0, .30, whine(r, 1.0, [(0, 2), (.30, 21), (.85, 17), (1.0, 3)], (1, 7, 13), band=(70, 700))), (.05, .40, gas(r, 1.5, 1.1, 460, 1.4, whoomp=.8, on=.03, sweep=-.8))]
+    for i, t0 in enumerate((.16, .50, .84)): p += [(t0 - .10, .34, rail(r, .14, [(0, .2), (.10, 1.2), (.14, .5)], .5, 60)), (t0, r.uniform(.85, 1), clunk(r, 9 + i * .8, .0030, .014, .30, 1.2, low=1.4))]
+    return finish(seq(3.0, *p), "deep", -11)
+@cue("bay_open", "door", -18, win=.4, note="Two leaves as thick as a wall run seven metres apart: 5.2 s, slowly away, a long roll on rails, and caught at the end. Hangar.cs.")
+def bay_open(c):
+    r = rng(c["name"]); D = 5.2; run = [(0, 0), (.5, .18), (1.3, .70), (2.6, 1.0), (3.9, .72), (4.7, .20), (D, 0)]; hinge = join(plate(3.4, 2.6, .10, r, 1500, (8, .010)), beam(74, r, 9, .8))
+    y = seq(7.4, (0, .8, clunk(r, 8, .0032, .014, .22, 1.1, low=1.2)), (.05, .85, rail(r, D, run, 1.1, 38, grit=.12)), (.05, .5, rail(r, D, [(t, v * .7) for t, v in run], .7, 47, grit=.06)), (.05, .22, whine(r, D, [(0, 1), (1.3, 15), (2.6, 19), (3.9, 14), (D, 1)], (1, 7, 11), (.6, 1, .3), (60, 620))),
+        (.35, .22, creak(r, 1.8, [(0, 9), (.8, 26), (1.8, 12)], hinge, .0020)), (3.3, .14, creak(r, 1.4, [(0, 12), (.6, 30), (1.4, 10)], hinge, .0020)), (.2, .22, gas(r, 2.4, 1.9, 380, 1.3, on=.2, sweep=-.5)), (D - .04, 1.0, clunk(r, 13, .0052, .022, .34, 1.7, low=1.7)), (D + .12, .35, clunk(r, 4, .0026, .008, .16, low=.6)))
+    return finish(y, "deep", -10)
+@cue("bay_shut", "door", -18, win=.4, note="They come together behind a craft, and the pins go in: 5.2 s and a little more. Hangar.cs.")
+def bay_shut(c):
+    r = rng(c["name"]); D = 5.2; run = [(0, 0), (.6, .22), (1.4, .72), (2.6, 1.0), (3.9, .74), (4.8, .30), (D, .10)]
+    y = seq(8.4, (0, .5, clunk(r, 6, .0032, .012, .2, low=.9)), (.02, .85, rail(r, D, run, 1.1, 38, grit=.12)), (.02, .20, whine(r, D, [(0, 1), (1.4, 15), (2.6, 18), (3.9, 14), (D, 2)], (1, 7, 11), (.6, 1, .3), (60, 620))), (D, 1.5, clunk(r, 16, .0044, .024, .42, 2.0, low=2.0, k=20)),
+        *[(D + .30 + i * .30, .8, clunk(r, 8 + i, .0026, .012, .24, 1.0, low=1.2)) for i in range(3)], (D + .9, .3, gas(r, 1.5, 1.1, 520, 1.4, on=.05, sweep=.5)))
+    return finish(y, "deep", -10)
 @cue("hatch_unlock", "door", -19.5, win=.4, note="Four bolts the size of an arm draw back, one after another, then pressure.")
 def hatch_unlock(c):
     r = rng(c["name"]); p = [(0, .22, whine(r, .5, [(0, 2), (.2, 30), (.5, 5)], (1, 8, 19), band=(160, 1900)))]

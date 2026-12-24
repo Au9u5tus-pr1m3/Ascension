@@ -33,9 +33,9 @@ public partial class LandVisit : Node3D, ILandOne
     /// <summary>The ramp is down and he is free to go. Ends when he is home or has fallen.</summary>
     public Task<LandTale> Play()
     {
-        var n = N; _g0 = n.Gravity; _w0 = n.WalkSpeed; _h0 = n.HurrySpeed; _snap0 = n.StepSnap; _floor0 = n.FloorKind; n.StepSnap = 0.45f; n.CanMove = n.CanLook = n.CanUse = true; _was = Feet; _live = true; Sight.Shown = 1; Craft.Seat.Used = () => _ = Leave(); Craft.Seat.Enabled = true; return _done.Task;
+        var n = N; _g0 = n.Gravity; _w0 = n.WalkSpeed; _h0 = n.HurrySpeed; _snap0 = n.StepSnap; _floor0 = n.FloorKind; n.StepSnap = 0.45f; n.Off = Noah.Far; n.CanMove = n.CanLook = n.CanUse = true; _was = Feet; _live = true; Sight.Shown = 1; Craft.Seat.Used = () => _ = Leave(); Craft.Seat.Enabled = true; return _done.Task;
     }
-    void Restore() { if (_g0 <= 0 || Noah.I is not { } n || !IsInstanceValid(n)) return; n.Gravity = _g0; n.WalkSpeed = _w0; n.HurrySpeed = _h0; n.StepSnap = _snap0; n.FloorKind = _floor0; n.Push = Vector3.Zero; n.Tremor = 0; n.Body.Strain = 0; n.Body.Hold(true, null); _job = null; Arms(false); }
+    void Restore() { if (_g0 <= 0 || Noah.I is not { } n || !IsInstanceValid(n)) return; n.Gravity = _g0; n.WalkSpeed = _w0; n.HurrySpeed = _h0; n.StepSnap = _snap0; n.FloorKind = _floor0; n.Off = Noah.Near; n.Push = Vector3.Zero; n.Tremor = 0; n.Body.Strain = 0; n.Body.Hold(true, null); _job = null; Arms(false); }
 
     // ------------------------------------------------ feet
     public override void _PhysicsProcess(double delta)

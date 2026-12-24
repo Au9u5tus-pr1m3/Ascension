@@ -28,7 +28,7 @@ public partial class Helm : Station
 
     readonly ArkModule _bridge; ArkModule _chair = null!; AnimatableBody3D _block = null!;
     Node3D? _seat, _armL, _armR, _dash, _lever; readonly Node3D?[] _guard = new Node3D?[2], _switch = new Node3D?[2];
-    Label3D? _read; float _rail, _turn = 180, _fold; Vector2 _look, _aimAt; float _aimPull; bool _busy, _alone; float _leverAt; readonly float[] _guardAt = new float[2], _switchAt = new float[2];
+    Label3D? _read; float _rail, _turn = 180, _fold; Vector2 _look, _aimAt; float _aimPull; bool _busy, _alone; float _leverAt; readonly float[] _guardAt = new float[2], _switchAt = new float[2]; readonly Basis[] _guard0 = { Basis.Identity, Basis.Identity }, _switch0 = { Basis.Identity, Basis.Identity };
     Vector3 _home, _front, _eye; float _out, _pressed; bool _hands;
     sealed class Ask { public int Which; public string Lift = "", Throw = ""; public bool Lifted, Busy; public TaskCompletionSource Done = new(); }
     Ask? _ask;
@@ -45,6 +45,7 @@ public partial class Helm : Station
         _chair = ArkModule.Create("chair"); AddChild(_chair);
         _seat = _chair.Part("mv_seat"); _armL = _chair.Part("mv_arm_l"); _armR = _chair.Part("mv_arm_r"); _dash = _chair.Part("mv_dash"); _lever = _chair.Part("mv_lever");
         _guard[0] = _chair.Part("mv_guard_a"); _guard[1] = _chair.Part("mv_guard_b"); _switch[0] = _chair.Part("mv_switch_a"); _switch[1] = _chair.Part("mv_switch_b");
+        for (int i = 0; i < 2; i++) { if (_guard[i] is { } g) _guard0[i] = g.Basis; if (_switch[i] is { } s) _switch0[i] = s.Basis; }
         _eye = _chair.Mark("eye")?.At.Origin ?? new(0, 1.33f, 0.1f);
         _block = new AnimatableBody3D { CollisionLayer = 1, SyncToPhysics = false }; _block.AddChild(new CollisionShape3D { Shape = new CylinderShape3D { Radius = 0.55f, Height = 1.6f }, Position = new Vector3(0, 0.8f, 0) }); _chair.AddChild(_block);
         if (_dash != null)
@@ -65,7 +66,7 @@ public partial class Helm : Station
         if (_armR != null) _armR.Rotation = new Vector3(0, Mathf.DegToRad(-108 * k), 0);
         if (_dash != null) _dash.Rotation = new Vector3(Mathf.DegToRad(-84 * k), 0, 0);
         if (_lever != null) _lever.Rotation = new Vector3(Mathf.DegToRad(-38 * _leverAt), 0, 0);
-        for (int i = 0; i < 2; i++) { if (_guard[i] is { } g) g.Rotation = new Vector3(Mathf.DegToRad(-112 * _guardAt[i]), 0, 0); if (_switch[i] is { } s) s.Rotation = new Vector3(Mathf.DegToRad(-46 * _switchAt[i]), 0, 0); }
+        for (int i = 0; i < 2; i++) { if (_guard[i] is { } g) g.Basis = _guard0[i] * new Basis(Vector3.Right, Mathf.DegToRad(-Lid * _guardAt[i])); if (_switch[i] is { } s) s.Basis = _switch0[i] * new Basis(Vector3.Right, Mathf.DegToRad(-46 * _switchAt[i])); }
         if (Active && Body is { Stance: "ride" } b) b.Carry(SeatAt);
     }
 
@@ -76,6 +77,11 @@ public partial class Helm : Station
     Transform3D FeetAt => Frame0 * new Transform3D(Basis.Identity, new Vector3(0, 0.02f, -0.92f));
     /// <summary>A camera beside the rail that sees him sit down and stand up, with the stars behind.</summary>
     Transform3D SideAt { get { var at = _bridge.GlobalTransform * (_home + new Vector3(1.75f, 1.42f, 1.95f)); var to = _bridge.GlobalTransform * (_home + new Vector3(-0.05f, 0.96f, 0)); return new Transform3D(Basis.LookingAt(to - at, Vector3.Up), at); } }
+
+    /// <summary>A wrist on the front end of an arm rest, the forearm along the leather behind it, the fingers over the round joint. side: -1 left, 1 right.</summary>
+    Transform3D Leather(float side) => Frame0 * new Transform3D(new Basis(Vector3.Up, side * 0.10f) * new Basis(Vector3.Right, -0.16f) * new Basis(Vector3.Back, side * -0.10f), new Vector3(side * 0.422f, 0.866f, -0.165f));
+    /// <summary>From one place for a hand to another, a little above both on the way, so that it does not drag over what lies between.</summary>
+    static Transform3D Over(Transform3D a, Transform3D b, float k) { var t = a.Orthonormalized().InterpolateWith(b.Orthonormalized(), k); t.Origin.Y += 0.05f * Mathf.Sin(k * Mathf.Pi); return t; }
 
     /// <summary>Between his eyes and the camera beside the rail: out past his right temple and round the side of the chair. The straight way would lead through the back of the seat.</summary>
     Transform3D Round(float o) { var a = SeatEye(); var b = SideAt; var c = _bridge.GlobalTransform * (_home + new Vector3(1.35f, 1.62f, -1.25f)); float u = 1 - o; return new Transform3D(a.Basis.Orthonormalized().Slerp(b.Basis.Orthonormalized(), o), a.Origin * (u * u) + c * (2 * u * o) + b.Origin * (o * o)); }
@@ -109,7 +115,7 @@ public partial class Helm : Station
         {
             // seen from beside the rail: he turns his back to the seat, lets himself down, and is swung round to face the stars
             _out = 1; ViewAt = SideAt; Locked = true; Open(SideAt, 50, 1.5f); Pointer.Mode = Input.MouseModeEnum.Captured; b.Take("stand", FeetAt, 1.0f); await Over(1.15f, _ => { });
-            b.Take("ride", SeatAt, 1.5f); await Over(0.75f, _ => { }); Sfx.I.Play("chair_sit"); await Over(0.95f, _ => { }); Hands(true);
+            b.Take("ride", SeatAt, 1.5f); await Over(0.55f, _ => { }); Hands(true); await Over(0.20f, _ => { }); Sfx.I.Play("chair_sit"); await Over(0.95f, _ => { });
             Sfx.I.Play("chair_turn"); const float Turn = 3.4f, In = 2.6f, There = 4.3f;      // the camera starts in while the chair is still coming round, so that he meets the stars with his own eyes
             await Over(Turn, k => { _turn = 180 * (1 - Ease(k)); _out = 1 - Soft(Part(k * Turn, In, There)); Pose(); }); Sfx.I.Play("chair_lock"); await Over(There - Turn, k => _out = 1 - Soft(Part(Turn + k * (There - Turn), In, There)));
         }
@@ -139,8 +145,8 @@ public partial class Helm : Station
         await Over(4.8f, k => { _rail = 1 - Ease(k); _fold = 1 - Ease(Part(k, 0, 0.35f)); Pose(); });
         Sfx.I.Play("chair_stop", -2); Sfx.I.Play("chair_turn", 0, 1.15f); var b = Body;
         await Over(3.0f, k => { _turn = 180 * Ease(k); if (b != null) _out = Soft(Part(k, 0.05f, 0.55f)); else _look = _look.Lerp(new Vector2(0, -0.06f), k * 0.1f); Pose(); });
-        Hands(false); Sfx.I.Play("chair_sit", -4, 1.1f);
-        if (b != null) { b.Take("stand", FeetAt, 1.5f); await Over(1.6f, _ => { }); }
+        Sfx.I.Play("chair_sit", -4, 1.1f);
+        if (b != null) { b.Take("stand", FeetAt, 1.5f); await Over(0.45f, _ => { }); Hands(false); await Over(1.15f, _ => { }); } else Hands(false);
         Noah.I.Place(_bridge.GlobalTransform * (_home + new Vector3(0, 0.02f, 0.94f)), 180, -3);
         Where = Spot.Back; _busy = false; Close();
     }
@@ -177,17 +183,29 @@ public partial class Helm : Station
     /// <summary>Hands are placed by the wrist, but what touches a thing is the palm or a fingertip. at is the thing (fingers along -Z), tip the spot on it, down how far the fingers point down,
     /// along and back how far that part of the hand lies from the wrist: towards the fingers, and below the back of the hand.</summary>
     static Transform3D Tips(Transform3D at, Vector3 tip, float down, float along, float back) { var b = at.Basis.Orthonormalized() * new Basis(Vector3.Right, -down); return new Transform3D(b, at * tip + b.Z * along + b.Y * back); }
+    /// <summary>How far a cover opens, in degrees, and where on that way its spring takes it out of his fingers.</summary>
+    const float Lid = 106, Over_ = 0.56f;
+    /// <summary>The way the panel under the switches lies: turned in to him and tilted up.</summary>
+    static readonly Basis Panel = new Basis(Vector3.Up, Mathf.DegToRad(8)) * new Basis(Vector3.Right, Mathf.DegToRad(16));
+    /// <summary>A sprung lid: past its middle it goes over by itself, strikes its stop and shivers once.</summary>
+    static float Spring(float k) => 1 - Mathf.Exp(-5.2f * k) * Mathf.Cos(k * 9.4f);
+    /// <summary>His forefinger over a switch, about to push it.</summary>
+    Transform3D Ready(int i) => Tips(_chair.At(i == 0 ? "hand_launch" : "hand_cross"), Panel * new Vector3(0, 0.020f, 0.030f), 0.46f, 0.186f, 0.012f);
     async void DoAsk(Ask a)
     {
         a.Busy = true; Hud.I.NoPrompt(); int i = a.Which;
         var hand = _chair.At(i == 0 ? "hand_launch" : "hand_cross"); LookTo(hand.Origin, 1f);
-        // finger and thumb take the near edge of the guard and go up and over with it; the forefinger pushes the switch and stays on it as it goes
-        var edge = new Vector3(0, -0.018f, 0.048f); var knob = new Vector3(0, -0.012f, 0.010f);
-        Vector3 Swung(Node3D? about, Vector3 at, float deg) { if (about == null) return at; var o = hand.AffineInverse() * about.GlobalPosition; return o + new Basis(Vector3.Right, Mathf.DegToRad(deg)) * (at - o); }
-        void Lift(float k) => Noah.I.Hand.Reach(Tips(hand, Swung(_guard[i], edge, -112 * k), 0.42f - 0.30f * k, 0.116f, 0.078f), "pinch");
+        // finger and thumb take the lip at the near edge of the cover and lift it; past the middle the spring has it. Then the forefinger pushes the switch and stays on it as it goes
+        var edge = Panel * new Vector3(0, -0.042f, 0.052f); var knob = Panel * new Vector3(0, -0.012f, 0.016f);
+        Vector3 Swung(Node3D? about, Vector3 at, float deg) { if (about == null) return at; var o = hand.AffineInverse() * about.GlobalPosition; return o + new Basis(Panel.X.Normalized(), Mathf.DegToRad(deg)) * (at - o); }
+        void Lift(float k) => Noah.I.Hand.Reach(Tips(hand, Swung(_guard[i], edge, -Lid * k), 0.42f - 0.30f * k, 0.116f, 0.078f), "pinch");
         void Push(float k) => Noah.I.Hand.Reach(Tips(hand, Swung(_switch[i], knob, -46 * k), 0.50f, 0.186f, 0.012f), "press");
         if (a.Lifted) Push(0); else Lift(0); await Over(0.45f, _ => { });
-        if (!a.Lifted) { Sfx.I.Play("switch_guard"); await Over(0.5f, k => { _guardAt[i] = Ease(k); Pose(); Lift(Ease(k)); }); a.Lifted = true; await Over(0.25f, _ => { }); a.Busy = false; return; }
+        if (!a.Lifted)
+        {
+            await Over(0.40f, k => { _guardAt[i] = Over_ * Soft(k); Pose(); Lift(_guardAt[i]); }); Sfx.I.Play("switch_guard"); a.Lifted = true; var from = Tips(hand, Swung(_guard[i], edge, -Lid * Over_), 0.42f - 0.30f * Over_, 0.116f, 0.078f);
+            await Over(0.42f, k => { _guardAt[i] = Over_ + (1 - Over_) * Spring(k); Pose(); Noah.I.Hand.Reach(Over(from, Ready(i), Soft(k)), "press"); }); a.Busy = false; return;
+        }
         Sfx.I.Play("switch_throw"); await Over(0.16f, k => { _switchAt[i] = k; Pose(); Push(k); });
         await Over(0.7f, _ => { }); Noah.I.Hand.Rest(); LookFree(); if (_ask == a) _ask = null; a.Done.TrySetResult();
     }
@@ -212,7 +230,13 @@ public partial class Helm : Station
             var s = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down")); if (s.LengthSquared() > 0.001f) _look = new Vector2(Mathf.Clamp(_look.X - s.X * d * 2.2f, -2.5f, 2.5f), Mathf.Clamp(_look.Y - s.Y * d * 1.6f, -1.05f, 1.25f));
             if (_aimPull > 0) _look = _look.Lerp(_aimAt, 1 - Mathf.Exp(-d * 5f * _aimPull));
             float o = Mathf.Clamp(_out, 0, 1); ViewAt = o <= 0 ? SeatEye() : o >= 1 ? SideAt : Round(o); ViewFov = Mathf.Lerp(66 + Wide, 50, o);
-            if (_hands && Body is { } hb) { hb.HandTo(true, Tips(_chair.At("hand_lever"), new Vector3(0, -0.004f, -0.006f), 0.20f, 0.080f, 0.034f), "lever", 0.7f); if (_ask is not { Busy: true }) hb.HandTo(false, _fold > 0.9f ? Frame0 * new Transform3D(new Basis(Vector3.Up, 0.06f), new Vector3(0.345f, 0.862f, -0.20f)) : null, "rest_on", 0.7f); }
+            if (_hands && Body is { } hb)
+            {
+                // his arms lie on the leather. The controls stand folded out beside the chair at first, the lever beside and behind his hip: reaching for it there took his arm through his own side
+                float near = Soft(Part(_fold, 0.62f, 0.98f)); hb.HandTo(true, Over(Leather(-1), Tips(_chair.At("hand_lever"), new Vector3(0, -0.004f, -0.006f), 0.20f, 0.080f, 0.034f), near), near > 0.55f ? "lever" : "rest_on", 0.62f);
+                if (_ask is { Lifted: true, Busy: false } open) hb.HandTo(false, Ready(open.Which), "press", 0.5f);      // the cover is up and he waits with a finger over the switch
+                else if (_ask is not { Busy: true }) hb.HandTo(false, Over(Leather(1), Frame0 * new Transform3D(new Basis(Vector3.Up, 0.06f), new Vector3(0.345f, 0.862f, -0.20f)), near), "rest_on", 0.62f);
+            }
         }
         bool was = Active; base._Process(delta);
         if (Active && Body is { } bo) bo.Whole = Cam.GlobalPosition.DistanceTo(bo.Head.Origin) > 0.34f;

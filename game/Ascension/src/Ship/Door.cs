@@ -53,11 +53,12 @@ public partial class Door : Node3D
     {
         PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
         if (_own && ResourceLoader.Exists("res://assets/models/ark/door.glb") && Keep.Load<PackedScene>("res://assets/models/ark/door.glb") is { } p) Build(p.Instantiate<Node3D>());
-        foreach (var g in _lines) Dress(g);
+        foreach (var g in _lines) Lined(g);
         var body = new StaticBody3D { Name = "stop", CollisionLayer = 1, CollisionMask = 0 }; _block = new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(1.70f, 2.3f, 0.12f) }, Position = new Vector3(0, 1.15f, 0) }; body.AddChild(_block); AddChild(body);
         Pose();
     }
-    static void Dress(GeometryInstance3D g)
+    /// <summary>Give the line of light in a seam, and the light it throws, their own skins. The great door of the launch bay has the same.</summary>
+    public static void Lined(GeometryInstance3D g)
     {
         _line ??= new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/door_line.gdshader") }; if (_halo == null) { _halo = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/ship/door_line.gdshader") }; _halo.SetShaderParameter(Nm.Of("soft"), 1f); } g.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         if (g is MeshInstance3D m && m.Mesh != null) for (int i = 0; i < m.Mesh.GetSurfaceCount(); i++) m.SetSurfaceOverrideMaterial(i, (m.Mesh.SurfaceGetMaterial(i)?.ResourceName ?? "").Contains("halo") ? _halo : _line);

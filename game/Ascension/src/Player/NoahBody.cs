@@ -112,7 +112,7 @@ public partial class NoahBody : Node3D
     public override void _Process(double delta)
     {
         float d = Mathf.Min((float)delta, 0.1f); _clock += d; var n = Noah.I; bool player = n != null && IsInstanceValid(n) && n.IsInsideTree(); if (_rig is not { } r || _skel == null) return; _t = Mathf.Min(1, _t + d / _dur);
-        bool arms = player && !_whole && _stance == "" && n!.AtStation; Transform3D fig; _own = Near(_own, _whole ? 0 : 1, 7, d);
+        bool arms = player && !_whole && _stance == "" && n!.AtStation; Transform3D fig; _own = Near(_own, _whole ? 0 : 1, _whole ? 18 : 7, d);
         if (arms) fig = FromTheEye(r, n!.Eye.GlobalTransform, d);
         else if (Walks(_stance))
         {

@@ -18,7 +18,7 @@ namespace Ascension;
 ///   shot NAME · film NAME seconds [per second] [width] [columns or columnsxrows: a new sheet when one is full] [x0,y0,x1,y1 of the picture, or -] [starts after so many seconds] (goes on while the list does) · reel waits for every film to end
 ///   snap SHEET [width] [columnsxrows] adds one picture to a sheet
 ///   cam x,y,z,pitch,yaw[,fov] · by x,y,z tx,ty,tz [fov] a camera that goes along with Noah, in his own frame · cam off
-///   gate looks for the gate from the chair · choose n · press works what the chair offers · sit · leave · rest · job NAME · hands · progress x · far n
+///   gate looks for the gate from the chair · choose n · switch 0|1 offers the launch or the crossing · skin 0|1 draws the hull · bay 0..1 [warn] the door of the launch bay · ride 0|1 the bay made ready for his craft · press works what the chair offers · sit · leave · rest · job NAME · hands · progress x · far n
 /// </summary>
 public partial class EyeTour : Node
 {
@@ -83,6 +83,10 @@ public partial class EyeTour : Node
             case "lamp": { var v = V(p[1]); var k = N.Lamp.GetChildren().OfType<SpotLight3D>().First(); k.SpotAngle = v[0]; k.LightSize = v[1]; k.ShadowBlur = v[2]; k.ShadowBias = v[3]; k.ShadowNormalBias = v[4]; k.SpotAngleAttenuation = v[5]; break; }
             case "choose": await Until(() => Choose.IsOpen, 20, "a choice"); await Wait(1.2); Choose.Pick((int)A(1, 1)); await Wait(0.6); break;
             case "press": H.UseNow(); await Wait(0.2); break;
+            case "switch": _ = H.Switch((int)A(1, 0), "Lift the cover", (int)A(1, 0) == 0 ? "Launch" : "Go through"); await Wait(0.2); break;
+            case "skin": Exterior.I?.ShowFor(p[1] != "0"); break;
+            case "bay": if (Hangar.I is { } hb) { hb.DoorHeld = true; hb.BayDoor = A(1, 1); hb.Warn = A(2, 0) > 0; } break;
+            case "ride": if (Hangar.I is { } hr) hr.Ride = p[1] != "0"; break;
             case "sit": H.SitNow(); break;
             case "leave": H.Leave(); break;
             case "rest": Expedition.I!.MayRest(); break;
@@ -100,7 +104,7 @@ public partial class EyeTour : Node
         double most = p.Length > 2 && p[1] is not ("here" or "stage" or "goal") ? F(p[2]) : p.Length > 3 ? F(p[3]) : 30; await Until(p[1] switch
         {
             "here" => () => Ark.I!.Here == p[2], "stage" => () => Game.I.Stage.ToString() == p[2], "goal" => () => Ark.I!.Goal == p[2], "control" => () => N.HasControl && Ark.I!.Here != "", "seated" => () => H.Seated, "settled" => () => H.Settled, "quiet" => () => !Say.I.Busy, "choice" => () => Choose.IsOpen,
-            "asleep" => () => Sleeper.I!.Asleep, "awake" => () => !Sleeper.I!.Active, "table" => () => SurveyTable.I!.Active, "woken" => () => SurveyTable.I!.Woken, "away" => () => Landing.Away, "ground" => () => Landing.I.Visit != null, "home" => () => !Landing.Away, "aimed" => () => N.Aimed != null, "job" => () => Jobs.I!.All.Values.Any(j => j.Active), "nojob" => () => Jobs.I!.All.Values.All(j => !j.Active), "ship" => () => ArkScene.I != null && Ark.I is { Here: not "" } && !Director.I.Busy, "film" => () => Prologue.Now is { Rolling: true }, "pod" => () => PodEyes.I != null, "free" => () => !H.Strapped, "prompt" => () => Asked, _ => () => true
+            "asleep" => () => Sleeper.I!.Asleep, "awake" => () => !Sleeper.I!.Active, "table" => () => SurveyTable.I!.Active, "woken" => () => SurveyTable.I!.Woken, "away" => () => Landing.Away, "ground" => () => Landing.I.Visit != null, "home" => () => !Landing.Away, "space" => () => Landing.Away && Landing.I.Visit == null && Landing.I.Last != null, "aimed" => () => N.Aimed != null, "job" => () => Jobs.I!.All.Values.Any(j => j.Active), "nojob" => () => Jobs.I!.All.Values.All(j => !j.Active), "ship" => () => ArkScene.I != null && Ark.I is { Here: not "" } && !Director.I.Busy, "film" => () => Prologue.Now is { Rolling: true }, "pod" => () => PodEyes.I != null, "free" => () => !H.Strapped, "prompt" => () => Asked, _ => () => true
         }, most, string.Join(' ', p.Skip(1)));
     }
     async Task Table(string[] p)

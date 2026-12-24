@@ -36,7 +36,7 @@ public partial class SpaceCraft : Node3D
     /// <summary>Where the craft is, in world space. k = 0 at the ship, 1 on the ground.</summary>
     Vector3 At(Flight f, float k, Vector3 ground, Vector3 up, out float height)
     {
-        var bay = new Vector3(38, -9, 74); var toGround = ground - bay; float whole = toGround.Length();
+        var bay = new Vector3(44, -1.5f, 72); var toGround = ground - bay; float whole = toGround.Length();
         // leaves gently, then keeps doubling its distance; comes in along a shallow slant
         float far = (Mathf.Exp(k * 7.6f) - 1) / (Mathf.Exp(7.6f) - 1); far = Mathf.Lerp(far, Mathf.SmoothStep(0, 1, k), Mathf.SmoothStep(0.18f, 0.6f, k));
         float r = _view.GlobeRadius; var slant = (toGround.Normalized() + up * (toGround.Normalized().Dot(-up))).Normalized();

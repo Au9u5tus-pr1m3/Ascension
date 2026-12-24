@@ -1,6 +1,7 @@
 """The hangar: a sealed gallery of thick glass above the launch bay. Descenders wait in sliding cradles, more are racked above and below,
 and a great shutter opens onto space."""
 from kit import *; from dress import *; from parts_starboard import *
+import parts_bay as B; D_border = B.D.border
 m = Mod('hangar', 16, 41); g = m.rng; r = Route(m, [(0, 0), (0, .7), (.35, 2.6), (.35, 13.4), (0, 15.3), (0, 16)]); s_ = r.z_to_s; W = F(m)
 r.keepout(1, s_(2.3), s_(13.7)); r.floor(); r.skirt(-1); r.skirt(1, 0, s_(2.4)); r.skirt(1, s_(13.6)); r.wall(-1); r.wall(1, 0, s_(2.3)); r.wall(1, s_(13.7)); r.frames(3.4, 1.4); r.overhead(n=9)
 seal(m, 16, open_=[(1, 1.0, 15.0, 2.35)]); bulkhead(m, 16)
@@ -52,15 +53,34 @@ for i in range(7):       # floor and ceiling plates
 m.add(rbox(X1 - X0 + .3, .05, 14.1, .01, 1), 'black', ((X0 + X1) / 2, YF - .3, 8)); m.add(rbox(X1 - X0 + .3, .05, 14.1, .01, 1), 'black', ((X0 + X1) / 2, YC + .3, 8)); m.add(rbox(.08, 6.5, 14.0, .01, 1), 'dark', (X0 - .02, -3.35, 8)); m.add(rbox(1.2, .06, 14.0, .01, 1), 'dark', (1.80, -.12, 8)); m.add(rbox(.08, 1.6, 14.0, .01, 1), 'dark', (X0 - .02, 4.0, 8))
 for z in (3.7, 8.0, 12.3): m.add(rail([(X0, YC - .22, z), (X1, YC - .22, z)], .26, .42, .03, 0), 'graphite'); m.add(rail([(X0, YC - .45, z), (X1, YC - .45, z)], .36, .05, .012, 0), 'steel')
 for x in (4.4, 8.4, 12.6): m.add(rail([(x, YC - .12, Z0_), (x, YC - .12, Z1_)], .30, .22, .025, 0), 'graphite')
-# the door: an octagonal mouth and one great shutter
-OY = -1.25; M = F(m, (X1, OY, 8), rot=(0, -90, 0)); M.add(skin(ring_rect(14.2, 11.6, 160, (0, .25)), flat, ring_rect(11.4, 6.5, 160, cut=1.5), .55, 6, .05), 'graphite', (0, 0, .05)); M.add(skin(ring_rect(12.3, 7.4, 160, cut=1.85), flat, ring_rect(11.35, 6.45, 160, cut=1.5), .22, 3, .035), 'pale', (0, 0, .20)); M.add(skin(ring_rect(11.42, 6.52, 160, cut=1.51), flat, ring_rect(11.1, 6.2, 160, cut=1.42), .30, 2, .03), 'steel', (0, 0, .02))
-o = ring_rect(11.85, 6.95, 160, cut=1.68)
+# the door: a mouth with cut corners and the two leaves of parts_bay.py. Their other face, the throat and the armour round it are ext_bay.py
+OY, MW, MH, MC = B.OY, B.W, B.H, B.CUT; M = F(m, (X1, OY, 8), rot=(0, -90, 0)); M.add(skin(ring_rect(14.2, 11.6, 160, (0, -.10)), flat, ring_rect(MW + .30, MH + .30, 160, cut=MC + .08), .55, 6, .05), 'graphite', (0, 0, .05)); M.add(skin(ring_rect(MW + 1.1, MH + 1.1, 160, cut=MC + .34), flat, ring_rect(MW + .25, MH + .25, 160, cut=MC + .07), .22, 3, .035), 'pale', (0, 0, .20)); M.add(skin(ring_rect(MW + .32, MH + .32, 160, cut=MC + .09), flat, ring_rect(MW, MH, 160, cut=MC), .62, 2, .03), 'steel', (0, 0, .02))
+o = ring_rect(MW + .70, MH + .70, 160, cut=MC + .20)
 for k in range(0, 160, 4): M.add(bolt(.045, .03), 'steel', (o[k][0], o[k][1], .20), R=LZ)
 for k in range(6, 160, 16): a = math.degrees(math.atan2(o[k][1] - o[k - 1][1], o[k][0] - o[k - 1][0])); M.add(rbox(.55, .10, .012, .002, 1), 'amber', (o[k][0], o[k][1], .206), rot=(0, 0, a))
-DR = F(m).mover('mv_bay_door', M(0, 0, -.40), R=M.R)
-for i in range(6): y = -3.25 + (i + .5) * 6.7 / 6; w = 11.9 if 0 < i < 5 else 10.2; DR.add(prism(octo(w, 1.10, (.10 if 0 < i < 5 else .5)), .30, .04, 3), 'graphite' if i % 2 else 'pale', (0, y, 0)); [DR.panel(2.1, .56, ((j - 2) * 2.2, y, .15), mat='graphite' if (i + j) % 3 else 'dark', t=.05, inset=.12, br=.02) for j in range(5)]
-for x in (-4.4, -1.5, 1.5, 4.4): DR.add(rail([(x, -3.1, .24), (x, 3.3, .24)], .24, .16, .025, 0), 'steel')
-DR.add(rbox(9.6, .10, .02, .004), 'amber', (0, -2.95, .165)); [DR.add(rail([(s * 6.0, -2.6, .02), (s * 6.0, 2.9, .02)], .16, .22, .02, 0), 'gun') for s in (-1, 1)]
+DP = M(0, 0, -1.10)      # the leaves stand behind the frame and run past it on both sides
+for s in (-1, 1): n_ = 'lr'[s > 0]; q = F(m).mover('mv_bay_' + n_, DP, R=M.R); B.leaf(q, s); l_ = F(m, DP, R=M.R); l_.k = 'line_bay_' + n_; m.parts[l_.k] = Part(DP, euler(M.R), 'mv_bay_' + n_); B.lines(l_, s)
+pn = F(m, DP, R=M.R); pn.k = 'mv_bay_pins'; m.parts[pn.k] = Part(DP, euler(M.R), 'mv_bay_l'); B.pins(pn)
+# the shelf over the mouth: the drive of the leaves, two lamps that turn when it is about to open, and a bar of light that says so
+M.add(prism([(-5.4, -.34), (5.4, -.34), (5.8, -.05), (5.8, .30), (5.4, .46), (-5.4, .46), (-5.8, .30), (-5.8, -.05)], .72, .05, 3), 'graphite', (0, MH / 2 + .93, .36)); [M.panel(1.5, .44, (x, MH / 2 + .95, .72), mat='gun' if i % 2 else 'graphite', t=.04, inset=.08, amber=.3 if i in (0, 5) else 0, br=.02) for i, x in enumerate(np.linspace(-4.4, 4.4, 6))]; M.add(rail([(-5.2, MH / 2 + .52, .66), (5.2, MH / 2 + .52, .66)], .16, .12, .03, 0), 'steel')
+gs = F(m, M(0, MH / 2 + .455, .60), R=M.R); gs.k = 'glow_bay_bar'; m.parts[gs.k] = Part(gs.p, euler(gs.R)); [gs.add(rbox(.62, .022, .10, .004, 1), 'glow_amber', (x, 0, 0)) for x in np.linspace(-4.7, 4.7, 11)]
+for i, s in enumerate((-1, 1)):
+    b = M.sub((s * 6.05, MH / 2 + .42, .50)); b.add(lathe([(0, -.05), (.24, -.05), (.26, 0), (.26, .10), (.19, .14), (0, .14)], 36, .012), 'graphite'); [b.add(tube([(math.cos(a) * .215, .10, math.sin(a) * .215), (math.cos(a) * .215, .40, math.sin(a) * .215), (0, .52, 0)], .013, 8, .06), 'steel') for a in np.linspace(0, tau, 4, endpoint=False)]
+    gb = F(m, b(0, .28, 0), R=b.R); gb.k = f'glow_bay_beacon_{i + 1}'; m.parts[gb.k] = Part(gb.p, euler(gb.R)); gb.add(lathe([(0, -.14), (.13, -.14), (.145, -.10), (.145, .06), (.10, .15), (0, .17)], 28, .01), 'glow_amber'); m.mark(f'beacon_{i + 1}', b(0, .30, 0), (0, 0, 0))
+# ladders and conduits either side of it
+for s in (-1, 1):
+    M.piston((s * 6.72, -3.9, .42), (s * 6.72, -.4, .42), .13); M.piston((s * 6.72, 3.4, .42), (s * 6.72, .1, .42), .13); M.add(prism(octo(.62, .9, .12), .36, .04, 3), 'gun', (s * 6.72, -.15, .34))
+
+# the wall his own craft comes home to: big plates between ribs, a line of light under the gallery, and a mark to steer by
+K = F(m, (X0 + .03, 0, 8), rot=(0, 90, 0)); xs = np.linspace(-6.0, 6.0, 7)
+for i, x in enumerate(xs):
+    for y, h in ((-4.72, 2.75), (-1.84, 2.60)): K.panel(1.62, h, (x, y, .01), mat=('graphite', 'pale', 'graphite', 'gun', 'graphite', 'pale', 'graphite')[i] if y > -3 else ('gun', 'graphite', 'graphite', 'dark', 'graphite', 'graphite', 'gun')[i], t=.09, inset=.17, amber=.14 if i in (1, 5) else 0, br=.030)
+    if i in (0, 2, 4, 6): K.vent(.86, .34, (x, -5.55, .115), n=5)
+for x in np.linspace(-7.0, 7.0, 8): K.add(rail([(x, -6.35, .12), (x, -.42, .12)], .26, .28, .035, 0), 'graphite'); K.add(rail([(x, -6.2, .28), (x, -.6, .28)], .09, .05, .012, 0), 'steel'); [K.add(bolt(.032, .022), 'steel', (x + d, y, .262), R=look((0, 0, 1))) for d in (-.085, .085) for y in (-5.9, -4.7, -3.5, -2.3, -1.1)]
+K.add(rail([(-7.0, -3.28, .16), (7.0, -3.28, .16)], .30, .30, .04, 0), 'steel'); K.add(prism(octo(14.0, .30, .06), .40, .04, 2), 'graphite', (0, -.38, .20)); [K.add(tube([(-7.0, y, .46), (7.0, y, .46)], rr, 16, 0), mt) for y, rr, mt in ((-3.62, .055, 'brass'), (-3.78, .055, 'copper'), (-3.95, .075, 'steel'))]
+gk = F(m, K(0, -.39, .405), R=K.R); gk.k = 'glow_back_bar'; m.parts[gk.k] = Part(gk.p, euler(gk.R)); [gk.add(rbox(.95, .055, .012, .004, 1), 'glow_lamp', (x, 0, 0)) for x in np.linspace(-6.2, 6.2, 11)]
+q = K.sub((0, -1.90, .30)); q.add(prism(octo(2.9, 2.3, .5), .12, .03, 3), 'dark'); q.add(D_border(octo(2.9, 2.3, .5), octo(2.62, 2.02, .44), .09, .02), 'gun', (0, 0, .04)); [q.add(band(r_, .035, .02, 90, .006), 'pale', (0, 0, .072), R=LZ) for r_ in (.82, .48)]; [q.add(rbox(w_, h_, .014, .004, 1), 'pale', (x, y, .070)) for w_, h_, x, y in ((.55, .035, -.92, 0), (.55, .035, .92, 0), (.035, .30, 0, .76), (.035, .30, 0, -.76))]
+gm = F(m, q.p, R=q.R); gm.k = 'glow_back_mark'; m.parts[gm.k] = Part(gm.p, euler(gm.R)); [gm.add(rbox(.07, 1.7, .03, .008, 1), 'glow_amber', (s * 1.18, 0, .085)) for s in (-1, 1)]; gm.add(lathe([(0, 0), (.085, 0), (.085, .02), (0, .025)], 30, .004), 'glow_amber', (0, 0, .066), R=LZ); [aim(m, f'spot_back_{i + 1}', (7.9, 3.9, z), (2.3, -2.4, 8 + (z - 8) * .62), energy=9, range=12, angle=45, color='#ffdcb0', fog=.08, shadow=0) for i, z in enumerate((4.8, 11.2))]
 
 # cradles, their rails and trestles. A craft is 4.3 m long here, 2.5 wide at the belt, its belly 0.28 over its feet
 ZC = (3.05, 6.35, 9.65, 12.95); YR = -2.80; XC = 8.2
@@ -103,6 +123,7 @@ gg = F(m, T.p, part='glow_trolley'); m.parts['glow_trolley'] = Part(T.p, parent=
 for i, zc in enumerate(ZC):
     p = np.array([4.4, 3.72, zc]); fl = F(m, p, R=look(np.array([XC + .4, YR + 1, zc]) - p)); fl.add(lathe([(0, -.26), (.16, -.26), (.26, -.10), (.29, .06), (.29, .12), (.25, .12), (.23, .02), (0, -.04)], 40, .010), 'graphite'); [fl.add(rbox(.02, .16, .20, .005), 'steel', (math.cos(a) * .25, -.12, math.sin(a) * .25), rot=(0, 90 - math.degrees(a), 0)) for a in np.linspace(0, tau, 10, endpoint=False)]; gf = F(m, p, R=fl.R, part=f'glow_flood_{i + 1}'); gf.add(disc(.225, .02, 36), 'glow_white', (0, .02, 0)); m.add(rail([p + [0, .28, 0], p + [0, .6, 0]], .10, .10, .014), 'graphite')
     aim(m, f'spot_bay_{i + 1}', p + fl.R @ [0, .14, 0], (XC + .3, YR + .8, zc), energy=26 if i in (1, 2) else 20, range=17, angle=33, color='#ffe4c2', fog=.22)
+[aim(m, f'spot_door_{i + 1}', (8.6, 3.9, z), (16.4, -.6, 8 + (z - 8) * 1.1), energy=17, range=13, angle=41, color='#ffe2bd', fog=.10, shadow=0) for i, z in enumerate((5.0, 11.0))]; m.mark('omni_throat', (18.6, OY + .4, 8), energy=1.8, range=8.5, color='#ffcf9a', fog=0)
 m.mark('omni_bay', (10.5, -1.4, 8), energy=1.1, range=13, color='#c9b59c', fog=0); m.mark('omni_low', (7.5, -5.2, 8), energy=.8, range=9, color='#ffc68c', fog=0)
 for i, zc in enumerate((4.7, 8.0, 11.3)):     # deck lamps down in the bay
     q = W.sub((13.3, YF + .06, zc)); q.add(prism(octo(.5, .30, .05), .10, .014), 'graphite', (0, .02, 0), rot=(-90, 0, 0)); gq = F(m, q(0, .08, 0), part=f'glow_deck_{i + 1}'); gq.add(rbox(.34, .012, .14, .004), 'glow_lamp')

@@ -38,8 +38,8 @@ public partial class Exterior : Node3D
 
     public override void _Ready()
     {
-        Lights(); Add("ark_prows", _always, _ => true); Add("ark_trench", _trench, n => !n.StartsWith("roof") && !n.StartsWith("end")); Add("ark_hull", _outer, n => n.StartsWith("hull") || n.StartsWith("stern")); Add("ark_engines", _outer, _ => false);
-        Lamps("ark_prows", _always); Lamps("ark_trench", _trench);
+        Lights(); Add("ark_prows", _always, _ => true); Add("ark_trench", _trench, n => !n.StartsWith("roof") && !n.StartsWith("end")); Add("ark_hull", _outer, n => n.StartsWith("hull") || n.StartsWith("stern")); Add("ark_engines", _outer, _ => false); Mouth(Add("ark_bay", _outer, _ => true)); Along();
+        Lamps("ark_prows", _always); Lamps("ark_trench", _trench); Lamps("ark_bay", _outer);
         AddChild(_shine = new DirectionalLight3D { Name = "PlanetShine", LightCullMask = Skin, ShadowEnabled = false, LightSpecular = 0.3f, LightVolumetricFogEnergy = 0, LightEnergy = 0, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly });
         // the band of the galaxy is the brightest thing in the sky once the Sun is far behind
         AddChild(_stars = new DirectionalLight3D { Name = "Starlight", LightCullMask = Skin, ShadowEnabled = false, LightSpecular = 0.5f, LightVolumetricFogEnergy = 0, LightEnergy = 0, Visible = false, LightColor = new Color(0.78f, 0.86f, 1f), SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly, Basis = Basis.LookingAt(new Vector3(0.55f, -0.72f, 0.42f), Vector3.Up) });
@@ -62,13 +62,45 @@ public partial class Exterior : Node3D
     static ShaderMaterial Glow(string s) => new() { Shader = Keep.Load<Shader>($"res://shaders/ship/{s}.gdshader") };
 
     /// <summary>Load one model. Parts the test accepts are drawn again in the mirror for the port side.</summary>
-    void Add(string file, List<Node3D> to, Func<string, bool> both)
+    Node3D? Add(string file, List<Node3D> to, Func<string, bool> both)
     {
-        var p = $"res://assets/models/ext/{file}.glb"; if (!ResourceLoader.Exists(p) || Keep.Load<PackedScene>(p) is not { } s) { GD.Print($"[exterior] no model yet: {file}"); return; }
-        var a = s.Instantiate<Node3D>(); AddChild(a); Dress(a); to.Add(a);
+        var p = $"res://assets/models/ext/{file}.glb"; if (!ResourceLoader.Exists(p) || Keep.Load<PackedScene>(p) is not { } s) { GD.Print($"[exterior] no model yet: {file}"); return null; }
+        var a = s.Instantiate<Node3D>(); a.Name = file; AddChild(a); Dress(a); to.Add(a);
         var b = new Node3D { Name = file + "_port", Scale = new Vector3(-1, 1, 1) }; AddChild(b); to.Add(b); int n = 0;
         foreach (var c in a.GetChildren()) if (c is Node3D d && (both(d.Name) || d.Name.ToString().StartsWith("glow_jet"))) { b.AddChild(d.Duplicate()); n++; }
-        if (n == 0) { to.Remove(b); b.QueueFree(); } Casters.Give(a, "ext_" + file); Casters.Give(b, "ext_" + file);
+        if (n == 0) { to.Remove(b); b.QueueFree(); } Casters.Give(a, "ext_" + file); Casters.Give(b, "ext_" + file); return a;
+    }
+
+    // ------------------------------------------------ what the port windows look along
+    // the lab's end windows and the cabin's look past the ship's own flank. From inside the hull is not drawn, so each gets the piece of it that can be seen from there; and the lab, which has a bulkhead in the way, no prow
+    readonly Dictionary<string, List<Node3D>> _side = new(); string _from = "?";
+    void Along()
+    {
+        const string p = "res://assets/models/ext/ark_port"; if (!ResourceLoader.Exists(p + ".glb") || Keep.Load<PackedScene>(p + ".glb") is not { } s) return; var a = s.Instantiate<Node3D>(); a.Name = "ark_port"; AddChild(a); Dress(a); Casters.Give(a, "ext_ark_port");
+        foreach (var (part, room) in new[] { ("lab", "lab_windows"), ("cabin", "cabin") }) if (a.FindChild(part, true, false) is Node3D n) { n.Visible = false; _side[room] = new() { n }; }
+        if (Godot.FileAccess.FileExists(p + ".json")) using (var doc = System.Text.Json.JsonDocument.Parse(Godot.FileAccess.GetFileAsString(p + ".json"))) foreach (var m in doc.RootElement.GetProperty("markers").EnumerateArray())
+        {
+            var name = m.GetProperty("name").GetString()!; if (!_side.TryGetValue(name.StartsWith("lamp_lab") ? "lab_windows" : "cabin", out var to)) continue; var at = m.GetProperty("pos"); var q = m.GetProperty("props"); float F(string k, float d) => q.TryGetProperty(k, out var v) ? (float)v.GetDouble() : d;
+            var l = new OmniLight3D { Position = new Vector3((float)at[0].GetDouble(), (float)at[1].GetDouble(), (float)at[2].GetDouble()), LightColor = new Color("#ffc58c"), LightEnergy = F("energy", 1.5f), OmniRange = F("range", 9), OmniAttenuation = 1.2f, ShadowEnabled = false, LightCullMask = Skin, LightVolumetricFogEnergy = 0, LightSpecular = 0.5f, Visible = false }; AddChild(l); to.Add(l);
+        }
+    }
+    /// <summary>Which room he looks out of.</summary>
+    void Look_(string here) { if (here == _from) return; _from = here; foreach (var (room, l) in _side) foreach (var n in l) n.Visible = room == here; bool prow = here != "lab_windows" || !_side.ContainsKey(here); foreach (var n in new[] { "ark_prows", "ark_prows_port" }) if (GetNodeOrNull<Node3D>(n) is { } q) q.Visible = prow; }
+
+    // ------------------------------------------------ the launch bay
+    // the outer face of its door, moved by the Hangar together with the inner one. To port stands its mirror, which never opens
+    Node3D? _bay, _outL, _outR, _outPins; Vector3 _outL0, _outR0, _outP0; readonly List<GeometryInstance3D> _bayLines = new(); readonly List<Node3D> _guides = new(); Node3D? _throat; float _gap, _bayWarn;
+    void Mouth(Node3D? a)
+    {
+        if ((_bay = a) == null) return; Node3D? P(string n) => a!.FindChild(n, true, false) as Node3D; _outL = P("mv_out_l"); _outR = P("mv_out_r"); _outPins = P("mv_out_pins"); _outL0 = _outL?.Position ?? default; _outR0 = _outR?.Position ?? default; _outP0 = _outPins?.Position ?? default; _throat = P("glow_throat"); for (int i = 1; i <= 3; i++) if (P($"glow_guide_{i}") is { } g) _guides.Add(g);
+        foreach (var root in new[] { a!, GetNodeOrNull<Node3D>("ark_bay_port") }) if (root != null) { foreach (var n in new[] { "line_out_l", "line_out_r" }) if (root.FindChild(n, true, false) is GeometryInstance3D g) { Door.Lined(g); StarSide.Level(g, 0.42f); if (root == a) _bayLines.Add(g); } if (root != a) { StarSide.Level(root.FindChild("glow_throat", true, false) as Node3D, 0.30f); for (int i = 1; i <= 3; i++) StarSide.Level(root.FindChild($"glow_guide_{i}", true, false) as Node3D, 0.12f); } } Bay(0, 0, 0.42f, 0, 0);
+    }
+    /// <summary>How the door of the launch bay stands: how far the leaves are apart, how far the pins are back, how bright the line in it burns, and whether something is about to pass.</summary>
+    public void Bay(float gap, float pins, float lit, float run, float warn)
+    {
+        if (_bay == null) return; _gap = gap; _bayWarn = warn; if (_outL != null) _outL.Position = _outL0 + new Vector3(0, 0, -6.95f * gap); if (_outR != null) _outR.Position = _outR0 + new Vector3(0, 0, 6.95f * gap); if (_outPins != null) _outPins.Position = _outP0 + new Vector3(0.66f * pins, 0, 0);
+        foreach (var g in _bayLines) { g.SetInstanceShaderParameter(Nm.Of("level"), lit); g.SetInstanceShaderParameter(Nm.Of("run"), run); } StarSide.Level(_throat, 0.30f + 0.9f * Mathf.Max(warn, gap)); float t = (float)Time.GetTicksMsec() * 0.001f; for (int i = 0; i < _guides.Count; i++) StarSide.Level(_guides[i], 0.12f + warn * (0.35f + 2.2f * Mathf.Pow(Mathf.Max(0, Mathf.Sin(t * 4.2f + i * 1.0f)), 3)));
+        _bay.Visible = IsOutside || gap > 0.001f;
     }
 
     /// <summary>Work lamps on the hull that wash the plates near the glass. Each has a fitting in the model; both sides get one.</summary>
@@ -141,7 +173,7 @@ public partial class Exterior : Node3D
     /// <summary>From inside, draw only what the glass looks out on. From outside, draw the whole ship and let its shadows reach.</summary>
     public void ShowFor(bool outside)
     {
-        IsOutside = outside; foreach (var n in _outer) n.Visible = outside; Trench(_bow);
+        IsOutside = outside; foreach (var n in _outer) n.Visible = outside; if (_bay != null && _gap > 0.001f) _bay.Visible = true; Trench(_bow);
         // the glass rooms are part of the silhouette, wherever Noah happens to be
         if (Ark.I is { } ark) { if (outside) { foreach (var k in GlassRooms) if (ark.Places.TryGetValue(k, out var m) && !m.Visible) { m.Visible = true; _lent.Add(m); } } else { foreach (var m in _lent) if (IsInstanceValid(m)) m.Visible = false; _lent.Clear(); } }
         // no air outside, so no haze: the rooms get theirs back on return
@@ -149,7 +181,7 @@ public partial class Exterior : Node3D
         if (SpaceView.I is { } v && v.Sun != null) { if (_sunFar < 0) _sunFar = v.Sun.DirectionalShadowMaxDistance; v.Sun.DirectionalShadowMaxDistance = outside ? 620 : _sunFar; }
     }
 
-    public override void _Process(double delta) => Drive((float)delta);
+    public override void _Process(double delta) { Drive((float)delta); Look_(IsOutside || Ark.I is not { } ark ? "" : ark.Here); }
 
     void Drive(float d)
     {

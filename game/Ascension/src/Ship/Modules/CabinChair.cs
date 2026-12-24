@@ -9,7 +9,7 @@ namespace Ascension;
 public partial class CabinChair : Station
 {
     public Cabin Room = null!;
-    Vector2 _look; float _in, _spin; bool _aimed; string _said = "";
+    Vector2 _look; float _in, _spin; bool _aimed, _arms; string _said = "";
     static NoahBody? Body => NoahBody.Real ? NoahBody.I : null;
     static float Soft(float t) => t * t * (3 - 2 * t);
     async Task Hold(double s) { double t = 0; while (t < s) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (!GetTree().Paused) t += GetProcessDeltaTime(); } }
@@ -18,12 +18,24 @@ public partial class CabinChair : Station
     /// <summary>Where his eyes are when he sits, looking the way the chair faces.</summary>
     Transform3D Eyes => Body is { } b && b.Stance != "" ? b.Head : Room.Seat * new Transform3D(Basis.Identity, new Vector3(0, 0.78f, -0.06f));
 
+    /// <summary>A wrist on the leather of an arm rest. side: -1 left, 1 right.</summary>
+    Transform3D Pad(float side) => Room.Seat * new Transform3D(new Basis(Vector3.Up, side * 0.12f) * new Basis(Vector3.Right, -0.04f), new Vector3(side * 0.330f, 0.268f, -0.050f));
+
     public async void Sit()
     {
-        if (Active) return; Locked = true; _look = Vector2.Zero; _spin = 0; _in = Body != null ? 0 : 1; Hud.I.NoPrompt(); Open(Body != null ? Room.At("view_chair_side") : Eyes, Body != null ? 46 : 62, 1.3f); Pointer.Mode = Input.MouseModeEnum.Captured; Sfx.I.Play("cloth", -8);
+        if (Active) return; _arms = false; Locked = true; _look = Vector2.Zero; _spin = 0; _in = Body != null ? 0 : 1; Hud.I.NoPrompt(); Open(Body != null ? Room.At("view_chair_side") : Eyes, Body != null ? 46 : 62, 1.3f); Pointer.Mode = Input.MouseModeEnum.Captured; Sfx.I.Play("cloth", -8);
         try
         {
-            if (Body is { } b) { b.Take("sit", Room.Seat, 1.6f); await Hold(1.1); Sfx.I.Play("chair_sit", -6); await Hold(1.5); await Over(1.8f, k => _in = Soft(k)); } else { await Hold(0.7); Sfx.I.Play("chair_sit", -6); await Hold(0.6); }
+            if (Body is { } b)
+            {
+                // the chair comes round to where he stands, he turns his back to it and lets himself down with his hands on its arms, and it swings back to the stars with him
+                b.Take("stand", new Transform3D(new Basis(Vector3.Up, Noah.I.Look.X), Noah.I.GlobalPosition), 0.15f); float home = Room.ChairTurn; var s = Room.Seat; var d = Noah.I.GlobalPosition - s.Origin; float to = home + Mathf.AngleDifference(s.Basis.GetEuler().Y, Mathf.Atan2(-d.X, -d.Z)), far = Mathf.Abs(to - home);
+                if (far > 0.05f) { Sfx.I.At("chair_turn", Room, -12, 0.95f, 6); await Over(0.35f + 0.35f * far, k => Room.ChairTurn = Mathf.Lerp(home, to, Soft(k))); }
+                s = Room.Seat; b.Take("stand", new Transform3D(s.Basis, (s * new Vector3(0, 0, -0.74f)) with { Y = Room.GlobalPosition.Y + 0.02f }), 0.95f); await Hold(1.05);
+                b.Take("sit", Room.Seat, 1.5f); await Hold(0.5); _arms = true; await Hold(0.35); Sfx.I.Play("chair_sit", -6); await Hold(0.9);
+                if (far > 0.05f) Sfx.I.At("chair_turn", Room, -14, 0.85f, 6); float back = 1.2f + 0.75f * far; await Over(back, k => { float e = k * k * k * (k * (k * 6 - 15) + 10); Room.ChairTurn = Mathf.Lerp(to, home, e); _in = Soft(Mathf.Clamp((k - 0.22f) / 0.78f, 0, 1)); }); _in = 1;
+            }
+            else { await Hold(0.7); Sfx.I.Play("chair_sit", -6); await Hold(0.6); }
             Locked = false; Say();
         }
         catch (ObjectDisposedException) { }
@@ -42,7 +54,7 @@ public partial class CabinChair : Station
         if (Active && !Leaving)
         {
             var home = Eyes; var eyes = new Transform3D(home.Basis * Basis.FromEuler(new Vector3(_look.Y, _look.X, 0)), home.Origin); var side = Room.At("view_chair_side"); ViewAt = _in <= 0 ? side : _in >= 1 ? eyes : side.InterpolateWith(eyes, _in); ViewFov = Mathf.Lerp(46, 62, _in);
-            if (Body is { } b) { b.Whole = Cam.GlobalPosition.DistanceTo(b.Head.Origin) > 0.34f; b.Carry(Room.Seat); if (_in > 0.98f) b.LookAt(eyes.Origin - eyes.Basis.Z * 3); }
+            if (Body is { } b) { b.Whole = Cam.GlobalPosition.DistanceTo(b.Head.Origin) > 0.26f; if (b.Stance == "sit") b.Carry(Room.Seat); if (_arms) { b.HandTo(true, Pad(-1), "rest_on", 0.6f); b.HandTo(false, Pad(1), "rest_on", 0.6f); } if (_in > 0.98f) b.LookAt(eyes.Origin - eyes.Basis.Z * 3); }
         }
         base._Process(delta);
     }
@@ -56,5 +68,5 @@ public partial class CabinChair : Station
         var r = Room.At("radio").Origin; var c = Cam.GlobalTransform; _aimed = (r - c.Origin).Normalized().Dot(-c.Basis.Z) > 0.985f; Say();
     }
 
-    protected override void Closing() { Hud.I.Hint(""); _said = ""; Sfx.I.Play("cloth", -8); if (Body is { } b) { b.LookAt(null); b.Whole = false; b.Free(0.9f); } var at = Room.StandUp; Noah.I.Place(at.Origin, Mathf.RadToDeg(at.Basis.GetEuler().Y), 0); }
+    protected override void Closing() { Hud.I.Hint(""); _said = ""; Sfx.I.Play("cloth", -8); _arms = false; if (Body is { } b) { b.HandTo(true, null); b.HandTo(false, null); b.LookAt(null); b.Whole = false; b.Free(0.9f); } var at = Room.StandUp; Noah.I.Place(at.Origin, Mathf.RadToDeg(at.Basis.GetEuler().Y), 0); }
 }
