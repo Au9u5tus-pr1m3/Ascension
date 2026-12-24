@@ -38,8 +38,10 @@ He played the third build on 24 Dec from 00:51 to 01:37, as far as the ember wor
 - The test launcher cuts its line at spaces: no spaces in a build's folder name. Test scenes are not in the exported game; tests that must run there hang on `scenes/ark.tscn` (`--trip 1` for a landing, `--perf 1`, `--saves`).
 - Copying files by date (`cp -u`) leaves old ones behind; `tools/mirror.py` compares what is in them.
 
-## Drive C on Praj's PC
-It is nearly full. The Linux workspace of the Claude app keeps its disk there and never shrinks by itself: keep big work off that disk (about 1.5 GB is free inside it). The game started from `Play Ascension.bat` keeps everything on D. The same goes for drive D, which had only 11 GB left on 24 Dec. With his permission all old test and working copies were deleted then, so `Claude Build` now holds the three builds, `Play Ascension.bat`, `Saves` and one working copy, `project_lead`. Deleting there needs his Allow in the app (`device_request_delete_permission`), which lasts for one session. The folder `Ascension` in his `AppData\Roaming` (291 MB of old test files) cannot be opened from here; he was told how to delete it himself.
+## The drives on Praj's PC
+**Drive C** is nearly full. The Linux workspace of the Claude app keeps its disk there and never shrinks by itself: keep big work off that disk (about 1.5 GB is free inside it). The game started from `Play Ascension.bat` keeps everything on D.
+
+**Drive D** had only 11 GB left on 24 Dec. With his permission all old test and working copies were deleted that night (52 GB free now), so `Claude Build` now holds the three builds, `Play Ascension.bat`, `Saves` and one working copy, `project_lead`. Deleting there needs his Allow in the app (`device_request_delete_permission`), which lasts for one session. The folder `Ascension` in his `AppData\Roaming` (291 MB of old test files) cannot be opened from here; he was told how to delete it himself.
 
 **After that clean-up:** the scripts for the PC are in `docs/build/tools/pc/` (send `up2.py`, `bl2.py`, `ex2.py`, `headless.py` and `slim_cache.py` to `Claude Build` before using them, and make the folder `sync` again). A helper that needs a project of its own copies `project_lead`. The scripts of the cloud workspace are in `docs/build/tools/`; they expect to lie in `/home/claude/tools`.
 
