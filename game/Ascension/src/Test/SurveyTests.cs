@@ -204,6 +204,15 @@ public static class SurveyTests
         // A save carries on exactly.
         int differ = 0; for (ulong s = 40; s < 60; s++) { var g = NewState(s, 64, 0.5, 0.5, PowerRoute.Lab, fits); var r = new SurveyRules(g, data); var b = new Careful(s); for (int i = 0; i < 700 && !r.S.Finished; i++) { for (int k = 0; k < 40 && b.Act(r); k++) { } g.Clock.Days += 0.5; r.Tick(); } var g2 = Copy(g); var r2 = new SurveyRules(g2, data); var m1 = new Monkey(s); var m2 = new Monkey(s); for (int i = 0; i < 600; i++) { m1.Act(r); m2.Act(r2); g.Clock.Days += 0.5; g2.Clock.Days += 0.5; r.Tick(); r2.Tick(); } if (JsonSerializer.Serialize(g) != JsonSerializer.Serialize(g2)) differ++; }
         Check("a loaded survey carries on exactly", differ == 0);
+
+        // Closing the game while he stands on a world himself does not cost him the craft; a craft that is out with a crew stays out.
+        int lost = 0, called = 0, away = 0; for (ulong s = 60; s < 80; s++)
+        {
+            var g = NewState(s, 64, 0.5, 0.5, PowerRoute.Lab, fits); var r = new SurveyRules(g, data); var b = new Careful(s); for (int i = 0; i < 160 && !r.S.Finished; i++) { for (int k = 0; k < 40 && b.Act(r); k++) { } g.Clock.Days += 0.5; r.Tick(); }
+            var own = r.S.Craft.FirstOrDefault(c => c.Status == CraftStatus.Ready); if (own != null) own.Status = CraftStatus.Out; var with = r.S.Teams.Select(t => t.Craft).Where(id => r.S.Craft.Any(c => c.Id == id && c.Status == CraftStatus.Out)).ToHashSet(); away += with.Count; var r2 = new SurveyRules(Copy(g), data);
+            if (own != null && r2.S.Craft.First(c => c.Id == own.Id).Status != CraftStatus.Ready) lost++; called += r2.S.Craft.Count(c => with.Contains(c.Id) && c.Status != CraftStatus.Out);
+        }
+        Check("a game closed on the ground gives the craft back", lost == 0 && called == 0 && away > 0, $"{away} craft out with a crew stayed out");
         Log(_fails == 0 ? "SURVEY TESTS: all pass" : $"SURVEY TESTS: {_fails} FAILED"); return _fails == 0;
     }
 

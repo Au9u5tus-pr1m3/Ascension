@@ -17,6 +17,13 @@ Found while the whole expedition was played by a script with the camera behind h
 - at the lab table he stood there without a head; in bed his legs hung in the air; at the fibre arch his arm hid his hand; robots stood between his hands and his eyes; the closing card lay over him;
 - on the ground he was back in his own eyes even when he had chosen to be seen from behind.
 
+Found while the exported game was played through once more, and put right:
+- after he came home himself the hangar door opened a second time and his own craft came in without him;
+- quitting the game while he stood on a world lost that craft; now she hangs in her cradle when he carries on;
+- working with one hand and then the other, for a moment an arm lay across the picture from the wrong side: the first hand is gone now before the second comes;
+- in the lift his hand closes round the rail instead of lying on it with the fingers spread;
+- the closing card lay over the magnifying glass.
+
 Also: hold Space to end a job (one press used to throw the gyroscope away at 10%); a sign in the lab for a sample put into a cradle; far cliffs of the living world with beds and clefts instead of one flat slab.
 
 ## New in the third build
@@ -63,11 +70,10 @@ Also: hold Space to end a job (one press used to throw the gyroscope away at 10%
 - Sound: measured only.
 
 ## Known to be rough or missing
-- Seen only as a model, never in the finished picture: the Grove's hand rails. Never seen at all: the words when he chooses the burn, the lab table asleep before the jump, his hand at the shutters.
-- Noah: the fibres on his back are stronger than in Praj's picture; the lift rail has not been looked at with the new body.
+- Noah: the fibres on his back are stronger than in Praj's picture.
+- The shutters in his room close without a hand on anything.
 - Walking fast from the bridge to the hangar, single frames of up to 50 ms were seen; not clear yet whether the game or something else on the PC.
 - The first ride down to a world cannot be skipped.
-- "Save and quit" while he is down on a world leaves that craft marked as away.
 - In the prologue the people's fingers do not move. Praj will redo the prologue later.
 - A controller has never been tried through the whole game.
 - Not built: contact and understanding a civilisation, sleeves, war, gates after Gate 4, a second expedition, the ending. No voices yet.
