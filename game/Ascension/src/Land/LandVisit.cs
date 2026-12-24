@@ -58,6 +58,8 @@ public partial class LandVisit : Node3D, ILandOne
         if ((_look -= d) < 0) { _look = 0.25f; var o = f + new Vector3(0, 1.5f, 0); _covered = !aboard && Hits(o, o + new Vector3(0, 15, 0)) && Hits(o, o + new Vector3(5, 12, 3)); }
         if (f.Y < ground - 3) { Shot.I?.Log($"PROBLEM [land] he fell through the ground at {f:0.0}"); n.Place(new Vector3(f.X, ground + 0.4f, f.Z), Mathf.RadToDeg(n.Look.X), Mathf.RadToDeg(n.Look.Y)); }
     }
+    /// <summary>He likes to be seen from behind: in the cabin that waits, and goes on where he left it once he is out.</summary>
+    public bool Outside { get => _after || Noah.I is { Behind: true }; set => _after = value; }
     bool _after; float _throwT, _burn = 9; Vector3 _throw;
     /// <summary>On the running rock the suit throws him off by itself, in one arc to the nearest ground that will hold him. It costs him, but never everything.</summary>
     void Hot(float d, Vector3 f, ref Vector3 push)
