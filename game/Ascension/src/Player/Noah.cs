@@ -137,7 +137,7 @@ public partial class Noah : CharacterBody3D
         if (_station == null) { Eye.GlobalTransform = EyeHome; Eye.Fov = Mathf.Lerp(Eye.Fov, BaseFov, 1 - Mathf.Exp(-d * 6)); }
         // from outside he is seen whole; at a job, once the camera has come in, only the arm that works
         // pressed against a wall, the camera looks past him and not through him: he fades as it comes close, and comes back as it draws off
-        float near = Eye.GlobalPosition.DistanceTo(Body.Head.Origin); Body.Veil = _outside <= 0.001f || _station != null ? 0 : near < 0.34f ? 1 : Mathf.MoveToward(Body.Veil, 1 - Mathf.SmoothStep(0.48f, 0.90f, near), d * 6);
+        float near = Eye.GlobalPosition.DistanceTo(Body.Head.Origin); Body.Veil = _outside <= 0.001f || _station != null ? 0 : near < 0.34f ? 1 : Mathf.MoveToward(Body.Veil, 1 - Mathf.SmoothStep(0.40f, 0.68f, near), d * 6);
         if (NoahBody.Real && Body.Stance is "" or "stand") Body.Whole = Body.Stance == "stand" ? Body.Whole : _outside > 0 && _busy < 0.4f && Eye.GlobalPosition.DistanceTo(Body.Head.Origin) > 0.36f; Lamp.At = NoahBody.Real && _outside > 0.5f && _station == null ? new Transform3D(Basis.FromEuler(new Vector3(_pitch * 0.6f, _yaw, 0)), Body.Head.Origin) : null;
         Aim();
     }

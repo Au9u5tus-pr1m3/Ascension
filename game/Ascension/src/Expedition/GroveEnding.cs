@@ -107,13 +107,14 @@ static class ResultWords
 
 public sealed partial class EndCard : Control
 {
-    public List<(string k, string v)> Rows = new(); float _t, _a; bool _out;
-    public override void _Ready() { SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; }
+    public List<(string k, string v)> Rows = new(); float _t, _a; bool _out, _right;
+    public override void _Ready() { _right = Noah.I is { Behind: true };      // seen from behind he stands on the left of the picture
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; }
     public void Leave() => _out = true;
     public override void _Process(double d) { _t += (float)d; _a = Mathf.MoveToward(_a, _out ? 0 : 1, (float)d * 0.8f); QueueRedraw(); if (_out && _a <= 0) QueueFree(); }
     public override void _Draw()
     {
-        float u = Size.Y / 1080f; float x = 96 * u, y = Size.Y * 0.36f; Hud.ShadeLeft(this, 1000 * u, 0.92f * _a);
+        float u = Size.Y / 1080f; float x = _right ? Size.X - 610 * u : 96 * u, y = Size.Y * 0.36f; if (_right) DrawSetTransform(new Vector2(Size.X, 0), 0, new Vector2(-1, 1)); Hud.ShadeLeft(this, 1000 * u, 0.92f * _a); DrawSetTransform(Vector2.Zero);
         DrawString(Hud.SansBold, new Vector2(x, y), "The first expedition", HorizontalAlignment.Left, -1, (int)(46 * u), Hud.Pale with { A = _a }); DrawLine(new Vector2(x, y + 22 * u), new Vector2(x + 420 * u * Mathf.Min(1, _t), y + 22 * u), Hud.Amber with { A = _a }, 2 * u, true);
         for (int i = 0; i < Rows.Count; i++) { float k = Mathf.Clamp(_t * 1.3f - 0.8f - i * 0.45f, 0, 1) * _a; DrawString(Hud.Sans, new Vector2(x, y + (72 + i * 42) * u), Rows[i].k, HorizontalAlignment.Left, -1, (int)(22 * u), Hud.Dim with { A = k }); DrawString(Hud.Mono, new Vector2(x + 330 * u, y + (72 + i * 42) * u), Rows[i].v, HorizontalAlignment.Left, -1, (int)(23 * u), Hud.Pale with { A = k }); }
     }

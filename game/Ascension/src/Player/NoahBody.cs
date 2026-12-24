@@ -61,6 +61,8 @@ public partial class NoahBody : Node3D
     /// <summary>How far he is faded out, 0 to 1. When a wall pushes the camera up to his head it looks past him, not through him.</summary>
     public float Veil { get => _veil; set { value = Mathf.Clamp(value, 0, 1); if (value == _veil) return; _veil = value; if (_skin != null) _skin.Veil = value; } }
     float _veil;
+    /// <summary>For the tests: every joint, from the place he holds.</summary>
+    public IEnumerable<(string Name, Vector3 At)> Joints() => _rig is { } r ? Enumerable.Range(0, r.Count).Select(i => (r.Name[i], r.P[i])) : Array.Empty<(string, Vector3)>();
     /// <summary>True: head and all, for a camera outside him. False: seen from his own eyes.</summary>
     public bool Whole { get => _whole; set => _whole = value; }
 
@@ -130,8 +132,19 @@ public partial class NoahBody : Node3D
     /// <summary>A stance as it was built, with his feet on whatever floor is there.</summary>
     void Held(NoahRig r, Transform3D fig)
     {
-        var m = NoahMoves.Load(); if (m[_stance] is not { } c) { WalkPose(r, 0); r.Solve(); return; } var hips = r.RestAt[0]; Blend(c, 0, 1, r, ref hips); r.Hips = hips; r.Solve(); if (_stance is "ride" or "lie") return; bool seat = _stance.StartsWith("sit"); var inv = fig.AffineInverse();
+        var m = NoahMoves.Load(); if (m[_stance] is not { } c) { WalkPose(r, 0); r.Solve(); return; } var hips = r.RestAt[0]; Blend(c, 0, 1, r, ref hips); r.Hips = hips; r.Solve(); if (_stance == "lie") Rested(r); if (_stance is "ride" or "lie") return; bool seat = _stance.StartsWith("sit"); var inv = fig.AffineInverse();
         for (int s = 0; s < 2; s++) { var a = r.P[r.Foot[s]]; var w = fig * a; float add; if (seat) { if (!Floor(w with { Y = fig.Origin.Y - 0.28f }, 0.17f, 0.50f, out var hit, out _)) continue; add = hit.Y + r.FootHigh - w.Y; } else { if (!Floor(w with { Y = fig.Origin.Y }, 0.35f, 0.40f, out var hit, out _)) continue; add = hit.Y - fig.Origin.Y; } if (Mathf.Abs(add) < 0.002f) continue; var g = r.G[r.Foot[s]]; var h = r.G[r.Shin1[s]] * Vector3.Right; r.Leg(s, inv * (w + Vector3.Up * add), g, h); }
+        r.Solve();
+    }
+
+    /// <summary>On his back the mattress carries him. The man it was recorded from lay on a floor with his knees drawn up a little, and was slighter: heels, elbows and hands come down on to the blanket.</summary>
+    static void Rested(NoahRig r)
+    {
+        for (int s = 0; s < 2; s++)
+        {
+            float side = s == 0 ? -1 : 1; var h = r.P[r.Leg1[s]]; float x = r.P[r.Foot[s]].X; r.Leg(s, new Vector3(x, 0.058f, h.Z - (r.Thigh + r.Shin) * 0.985f), r.G[r.Foot[s]], r.G[r.Shin1[s]] * Vector3.Right);
+            r.Arm(s, new Vector3(side * 0.365f, 0.046f, r.P[r.Hand[s]].Z - 0.01f), r.G[r.Hand[s]], new Vector3(side, -0.8f, 0));
+        }
         r.Solve();
     }
 

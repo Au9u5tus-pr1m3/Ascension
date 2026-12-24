@@ -2,6 +2,18 @@
 
 Praj's verdicts on Claude's build, in his own words, with what each one means for the work.
 
+## 24 Dec 2026, 01:50: six pictures from the third build
+He played it from 00:51 to 01:37. His words: "some fixes, rest I'll tell after I play the game fully tomorrow". The names of the pictures are his (`concepts/feedback/2026-12-24/`). **Everything here is in the fourth build; his fuller word on the game is still to come.**
+
+| His words | What it means | What became of it in the fourth build |
+|---|---|---|
+| "can we have this angle inside the ship for 3rd person" (close behind the right shoulder, in Fabrication) | Inside the ship the camera always stands that close, his head and shoulders on the left of the picture | 0.84 m behind his eyes, measured on his picture. On the ground it stays further back (1.85 m), where there is room |
+| "ship baydock doors dont open" (coming home, the hull stays shut and the picture fades) | The hangar has to open for a craft, going out and coming home | A new door at the end of the bay: armoured leaves with the ship's lit zigzag, three pins, two turning lamps. It opens before the lander leaves, shuts behind her, opens again when she comes home, and she glides in to her place. The bay has a mouth in the hull that is seen from outside. A crew that leaves or comes home uses the same door when he stands in the gallery |
+| "lander location and marker looks off" (the sign says 244 m, the lander stands 74 m away) | The sign was put where the craft was still flying | It follows the craft. Measured by script on the ground: it stands over her |
+| "hand morphs inside body when sitting on chairs" | Hands and arms rest somewhere real in every seat | Bridge chair, the chair in his room and the lander's seat: hands lie on the arm rests or hold the two grips, elbows out. He now turns his back to the chair before he sits, and the chair in his room swings round to meet him |
+| "inside of the ship scene from some angle, mistakes" (from the lab, forward: the hollow back of the prow and a flat dark wall) | Nobody may look into the hollow side of the hull | From the lab and from his room one looks along a finished flank: deck, pipes, lit windows, robots at work |
+| "it opens weirdly" (the cover of the launch switch) | A cover that opens like a real one | Both covers are new, hinged at the back edge, and lift clear of the switch |
+
 ## 23 Dec 2026, 10:25: first play of the first expedition
 He played about 47 minutes, from the title to the survey. He did none of the six jobs. The log shows no errors. **Verdict: take another pass.** The plan for it is `docs/build/PASS2.md`.
 

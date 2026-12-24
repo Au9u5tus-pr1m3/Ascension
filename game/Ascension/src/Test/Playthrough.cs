@@ -5,7 +5,7 @@ namespace Ascension;
 
 /// <summary>
 /// Plays the expedition by itself, on foot and through the same controls as a person, and writes down what goes wrong.
-///   -- --scene scenes/ark.tscn --play 1 [--stage Cruise] [--until Survey] [--speed 6] [--caps 1]
+///   -- --scene scenes/ark.tscn --play 1 [--stage Cruise] [--until Survey] [--speed 6] [--caps 1] [--shots 12] [--behind 1]
 /// </summary>
 public partial class Playthrough : Node
 {
@@ -13,7 +13,12 @@ public partial class Playthrough : Node
 
     public override void _Ready()
     {
-        _speed = (float)Shot.F(Shot.I.Arg("speed", "6")); Engine.TimeScale = _speed; Engine.MaxPhysicsStepsPerFrame = 32; Say.Haste = _speed; _caps = Shot.I.Arg("caps", "1") != "0"; _until = Shot.I.Arg("until"); _t0 = Time.GetTicksMsec(); Say.I.Clear(); Go();
+        _speed = (float)Shot.F(Shot.I.Arg("speed", "6")); Engine.TimeScale = _speed; Engine.MaxPhysicsStepsPerFrame = 32; Say.Haste = _speed; _caps = Shot.I.Arg("caps", "1") != "0"; _until = Shot.I.Arg("until"); _t0 = Time.GetTicksMsec(); Say.I.Clear(); Go(); if (Shot.I.Arg("shots") is { Length: > 0 } e) Pictures(Shot.F(e));
+    }
+    /// <summary>--shots 12: a picture every so many seconds of the game, with the place he is in.</summary>
+    async void Pictures(double every)
+    {
+        try { while (true) { double t = 0; while (t < every) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (!IsInsideTree()) return; t += GetProcessDeltaTime(); } await Drive.Cap(this, $"{Game.I.Stage}_{A.Here}{(N.HasControl ? "" : "_x")}"); } } catch (Exception) { }
     }
     public override void _ExitTree() { Engine.TimeScale = 1; Say.Haste = 1; }
     void Log(string s) { Shot.I.Log($"[play {(Time.GetTicksMsec() - _t0) / 1000.0:0.0}s day {Game.I.S.Clock.Days:0}] {s}"); Shot.I.SaveLog("res://captures/live.png"); }

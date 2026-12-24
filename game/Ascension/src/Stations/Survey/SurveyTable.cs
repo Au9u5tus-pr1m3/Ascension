@@ -207,6 +207,7 @@ public partial class SurveyTable : Station
         base._Process(delta); float d = (float)Math.Min(delta, 0.1); if (Hall == null || !On || !Hall.IsVisibleInTree()) return; Sync(d);
         float q = 1 - Mathf.Exp(-d * 3.4f); _near = Mathf.Lerp(_near, Showing != Card.None ? 1 : 0, q); _side = Mathf.Lerp(_side, Showing != Card.None ? 1 : 0, q); _over = Mathf.MoveToward(_over, Relief.Open && !Relief.Waiting ? 1 : 0, d / 1.5f); _fovNow = Mathf.Lerp(Mathf.Lerp(43.5f, 43, _near), 42, _over); if (Active && !Leaving) { ViewAt = View(); ViewFov = _fovNow; }
         if (_leaning == 1 && Active && _shown) { _leaning = 2; Noah.I.Body.Take("table", _leanAt, 0.01f); Noah.I.Place(_leanAt.Origin, Mathf.RadToDeg(_leanAt.Basis.GetEuler().Y)); }
+        if (_leaning == 2 && Active && Noah.I.Body is { Stance: "table" } him) him.Whole = Cam.GlobalPosition.DistanceTo(him.Head.Origin) > 0.36f;      // the camera looks at him from across the table: head and all
         if (!Active) _shown = false;
     }
     public override void _UnhandledInput(InputEvent e) { if (Active && e is InputEventMouseButton { Pressed: true } b) { if (b.ButtonIndex == MouseButton.WheelUp) _wheel += 1; else if (b.ButtonIndex == MouseButton.WheelDown) _wheel -= 1; } }

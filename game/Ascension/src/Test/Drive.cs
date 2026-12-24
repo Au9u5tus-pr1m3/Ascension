@@ -6,7 +6,7 @@ namespace Ascension;
 /// <summary>Small tools the scripted runs share: press a key the way a person does, wait in real time, take a picture.</summary>
 public static class Drive
 {
-    static int _n;
+    static int _n; static bool _taking;
     public static bool Caps => Shot.I.Arg("caps", "1") != "0";
     public static async Task Frame(Node n) => await n.ToSignal(n.GetTree(), SceneTree.SignalName.ProcessFrame);
     /// <summary>Real seconds, whatever speed the game is running at.</summary>
@@ -14,8 +14,8 @@ public static class Drive
     public static async Task<bool> Until(Node n, Func<bool> f, double max, string what) { var t = Time.GetTicksMsec(); while (!f()) { await Frame(n); if ((Time.GetTicksMsec() - t) / 1000.0 > max) { Log($"PROBLEM: waited {max:0}s for {what}"); return false; } } return true; }
     public static async Task Cap(Node n, string name)
     {
-        if (!Caps) return; float ts = (float)Engine.TimeScale; if (ts > 1) Engine.TimeScale = 0.05; for (int i = 0; i < (ts > 1 ? 14 : 2); i++) await Frame(n);
-        await n.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/pt_{_n++:00}_{name}.jpg"); Engine.TimeScale = ts;
+        if (!Caps || _taking) return; _taking = true; float ts = (float)Engine.TimeScale; if (ts > 1) Engine.TimeScale = 0.05; for (int i = 0; i < (ts > 1 ? 14 : 2); i++) await Frame(n);
+        await n.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/pt_{_n++:000}_{name}.jpg"); Engine.TimeScale = ts; _taking = false;
     }
     /// <summary>Press and let go of the first key an action has.</summary>
     public static async Task Tap(Node n, string action, double hold = 0.05)

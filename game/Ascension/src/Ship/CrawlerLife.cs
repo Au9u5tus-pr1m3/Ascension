@@ -130,6 +130,9 @@ public partial class CrawlerLife : Node3D
     /// <summary>How far a point is from his body, now or some seconds on if he keeps walking.</summary>
     float ToNoah(Vector3 p, float later = 0) { if (_eyes is not { } e) return 99; var q = e + _walk * later; p.Y = Mathf.Max(0, Mathf.Max(e.Y - 1.45f - p.Y, p.Y - e.Y - 0.1f)); return new Vector3(p.X - q.X, p.Y, p.Z - q.Z).Length(); }
 
+    /// <summary>He works at something and this lies in the picture, close by: nobody stands between his hands and his eyes.</summary>
+    bool InHisLight(Vector3 p) { if (Noah.I is not { AtStation: true } || GetViewport()?.GetCamera3D() is not { } cam) return false; var v = p - cam.GlobalPosition; float l = v.Length(); return l < 2.3f && v.Dot(_look) > 0.55f * l; }
+
     /// <summary>How far a point is from where he is and where the next few steps take him.</summary>
     float Before(Vector3 p)
     {
@@ -192,7 +195,7 @@ public partial class CrawlerLife : Node3D
         if (h.On != null) { Walk(c, h, dt, d); return; }
         if (h.Now is Do.Lie or Do.Peek) return;                         // the port sees to these
         // he comes straight at it: away, or down flat until he is past
-        bool close = d < 1.05f || d < 2.2f && _walk.Length() > 0.3f && ToNoah(b.Spot, 0.8f) < 0.75f; b.Duck = false; if (close && h.At!.Of.Clear < 0.9f) { if (!h.Run && Flee(c, h)) return; b.Duck = !b.Working; if (h.Now is Do.Think) return; }
+        bool light = c.Key == _here && InHisLight(b.Spot), close = light || d < 1.05f || d < 2.2f && _walk.Length() > 0.3f && ToNoah(b.Spot, 0.8f) < 0.75f; b.Duck = false; if (close && (light || h.At!.Of.Clear < 0.9f)) { if (!h.Run && Flee(c, h)) return; b.Duck = !b.Working; if (h.Now is Do.Think) return; }
         bool greet = h.Shy < 0 && d < 3.1f && _eyes is { } e0 && (_look.Dot((b.Spot - e0).Normalized()) > 0.4f || d < 1.8f);
         if (h.Now == Do.Job) { if (b.Working && !(greet && b.Now == Crawler.Mode.Inspect)) return; if (b.Working) b.Stand(); h.Now = Do.Think; h.Wait = Rnd(0.4f, 1.6f); }
         if (h.Plan.Count > 0) { Step(c, h, dt); return; } if (h.Home) { Enter(c, h, dt); return; }
@@ -259,7 +262,7 @@ public partial class CrawlerLife : Node3D
     /// <summary>Out of his way, at a run.</summary>
     bool Flee(Crew c, Hand h)
     {
-        if (h.Body.Working && h.Body.Now != Crawler.Mode.Inspect) return false; h.Run = true; var got = c.Net.Reach(h.At!, 4.5f, w => !Free(c, h, w)); CrawlNet.Stand? best = null; float score = 0; foreach (var (s, v) in got) { if (v.By == null || s.Of == h.At!.Of || Busy(c, h, s.Of)) continue; var g = c.G * s.Of.At; float k = Mathf.Min(ToNoah(g), 3) + Mathf.Min(ToNoah(g, 1.5f), 3) - v.Cost * 0.5f + s.Of.Clear; if (Mathf.Min(ToNoah(g), ToNoah(g, 1.5f)) > 1.2f && k > score) { score = k; best = s; } }
+        if (h.Body.Working && h.Body.Now != Crawler.Mode.Inspect) return false; h.Run = true; var got = c.Net.Reach(h.At!, 4.5f, w => !Free(c, h, w)); CrawlNet.Stand? best = null; float score = 0; foreach (var (s, v) in got) { if (v.By == null || s.Of == h.At!.Of || Busy(c, h, s.Of)) continue; var g = c.G * s.Of.At; if (InHisLight(g)) continue; float k = Mathf.Min(ToNoah(g), 3) + Mathf.Min(ToNoah(g, 1.5f), 3) - v.Cost * 0.5f + s.Of.Clear; if (Mathf.Min(ToNoah(g), ToNoah(g, 1.5f)) > 1.2f && k > score) { score = k; best = s; } }
         if (best == null) { h.Run = false; return false; } if (h.Home) GiveUp(h); h.Body.Stand(); h.Plan.Clear(); h.Plan.AddRange(CrawlNet.Trace(got, best)); h.Goal = best.Of; h.Now = Do.Walk; Step(c, h, 0); return true;
     }
     static bool Busy(Crew c, Hand h, CrawlNet.Place p) { foreach (var o in c.Hands) if (o != h && (o.Goal is { } g && g.At.DistanceSquaredTo(p.At) < Apart * Apart || o.At is { } a && a.Of.At.DistanceSquaredTo(p.At) < Apart * Apart)) return true; return false; }
@@ -270,7 +273,7 @@ public partial class CrawlerLife : Node3D
         var from = h.At!; if (Homeward(c, h)) return; var got = c.Net.Reach(from, 15f, w => Lidded(c, h, w)); CrawlNet.Stand? best = null; float score = -99; bool here = c.Key == _here; var seen = new Dictionary<CrawlNet.Stand, float>(); float Show(CrawlNet.Stand s) { if (seen.TryGetValue(s, out var v)) return v; v = got[s].By is { } w ? Show(w.From) + w.Show : 0; return seen[s] = v; }
         foreach (var (s, v) in got)
         {
-            if (v.By == null || s.Of == from.Of || Busy(c, h, s.Of)) continue; float near = here ? ToNoah(c.G * s.Of.At) : 5; if (near < 1.1f) continue;
+            if (v.By == null || s.Of == from.Of || Busy(c, h, s.Of)) continue; float near = here ? ToNoah(c.G * s.Of.At) : 5; if (near < 1.1f || here && InHisLight(c.G * s.Of.At)) continue;
             float k = Rnd(0, 2.4f) - Mathf.Abs(v.Cost - 4.2f) * 0.15f + (s.Job ? 1.1f : 0) + Mathf.Min(Show(s), 4) * (here ? 0.34f : 0.12f) + Mathf.Min(s.Of.Seen, 5) * 0.12f - (s.Of.Up.Y > 0.7f ? 0.5f : 0) + (here && near is > 1.6f and < 6.5f ? 0.7f : 0); if (k > score) { score = k; best = s; }
         }
         if (best == null) { h.Now = Do.Rest; h.Wait = Rnd(1, 3); return; } h.Goal = best.Of; h.Now = Do.Walk; h.Held = 0; h.Plan.Clear(); h.Plan.AddRange(CrawlNet.Trace(got, best)); Step(c, h, 0);

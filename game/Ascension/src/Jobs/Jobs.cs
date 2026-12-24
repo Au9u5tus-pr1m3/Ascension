@@ -101,7 +101,7 @@ public abstract partial class JobStation : Station
     /// <summary>The tip of his forefinger just short of a thing.</summary>
     protected Transform3D Touch(Vector3 at, Vector3 back, bool left, float gap = 0.012f) => Wrist(at, back, left, 0.186f + gap, 0.012f, null);
     /// <summary>A small thing between finger and thumb.</summary>
-    protected Transform3D Pinch(Vector3 at, Vector3 back, bool left) => Wrist(at, back, left, 0.116f, 0.078f, null);
+    protected Transform3D Pinch(Vector3 at, Vector3 back, bool left, Vector3? fingers = null) => Wrist(at, back, left, 0.116f, 0.078f, fingers);
     /// <summary>Which hand he would take for a thing there: the nearer one, and the one he is already using when it makes no odds.</summary>
     protected bool Lefty(Vector3 at) => (Cam.GlobalTransform.AffineInverse() * at).X < (_handOn ? _handLeft ? 0.05f : -0.12f : -0.05f);
     Transform3D _overview; Vector3 _leanAt; float _leanK;

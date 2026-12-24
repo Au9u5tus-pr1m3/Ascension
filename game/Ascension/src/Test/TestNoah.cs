@@ -18,10 +18,12 @@ public partial class TestNoah : Node3D
         _b = new NoahBody { Name = "Body", Whole = true }; AddChild(_b); _b.Take(Shot.I.Arg("stance", "stand"), new Transform3D(new Basis(Vector3.Up, Mathf.Pi), Spot), 0.01f);
         _cam = new Camera3D { Near = 0.03f, Far = 4000, Fov = 40 }; AddChild(_cam); _cam.MakeCurrent(); _cam.LookAtFromPosition(Spot + new Vector3(0.7f, 1.5f, 3.2f), Spot + new Vector3(0, 1.0f, 0)); _lamp = new BodyLamp(); _cam.AddChild(_lamp);
         if (Shot.I.Arg("studio") != "") { AddChild(Light(new Vector3(1.6f, 2.6f, 2.2f), 2.4f, "#ffe9d2")); AddChild(Light(new Vector3(-2.4f, 1.6f, -1.6f), 2.6f, "#ffb070")); AddChild(Light(new Vector3(-1.8f, 2.2f, 2.0f), 0.6f, "#bcd0ff")); }
-        if (Shot.I.Arg("looks") is { Length: > 0 } f) _ = Tour(f);
+        if (Shot.I.Arg("looks") is { Length: > 0 } f) _ = Tour(f); if (Shot.I.Arg("probe") != "") _ = Probe();
         if (Shot.I.Arg("module", "gyroscope") == "none") Ground(); if (Shot.I.Arg("go") != "") Go();
     }
     static SpotLight3D Light(Vector3 at, float e, string c) { var l = new SpotLight3D { SpotRange = 8, SpotAngle = 38, LightEnergy = e, LightColor = new Color(c), ShadowEnabled = true, LightSize = 0.12f, ShadowBias = 0.02f, ShadowNormalBias = 0.5f }; l.SetMeta(Nm.Of("e"), e); l.LookAtFromPosition(Spot + at, Spot + new Vector3(0, 1.2f, 0)); return l; }
+    /// <summary>--probe 1 --stance lie: where every joint lies in a stance.</summary>
+    async Task Probe() { await Wait(1); foreach (var (n, p) in _b.Joints()) Shot.I.Log($"joint {n} {p.X:0.000} {p.Y:0.000} {p.Z:0.000}"); Shot.I.SaveLog("res://captures/live.png"); GetTree().Quit(); }
     async Task Tour(string file)
     {
         await Wait(1.2);
