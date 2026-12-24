@@ -420,7 +420,7 @@ public sealed partial class LabSheet : Instrument
     {
         float f = Ease("said", _st.Said != null ? 1 : 0, 6, 0); if (_st.Said is not { } v || f < 0.02f) return; var c = v.Sealed || v.Was == Nature.Danger && v.Where == Place.Archive ? Alert : v.Piece != null ? Life : Amber; Alpha = f; var o = new Vector2(W * 0.5f, H * 0.46f);
         if (v.Piece is { } p) { Bloom(o - new Vector2(0, 64), 74, Life, 0.30f); Glyph(p.Form.ToString(), o - new Vector2(0, 64), 74, Life, 2.6f); Text(o + new Vector2(0, 26), p.Name, Hud.SansBold, 38, Pale, HorizontalAlignment.Center); Text(o + new Vector2(0, 58), v.Text, Hud.Sans, 22, Life, HorizontalAlignment.Center); }
-        else { Glyph(v.Sealed ? "Cross" : v.Where.ToString(), o - new Vector2(0, 50), 50, c, 2.4f); if (v.Sealed) Text(o + new Vector2(0, 14), "Cradle sealed", Hud.SansBold, 34, Alert, HorizontalAlignment.Center); Text(o + new Vector2(0, v.Sealed ? 46 : 14), v.Text, Hud.Sans, 23, Pale, HorizontalAlignment.Center); }
+        else { Glyph(v.Sealed ? "Cross" : v.Where is Place.CradleA or Place.CradleB ? "Cradle" : v.Where.ToString(), o - new Vector2(0, 50), 50, c, 2.4f); if (v.Sealed) Text(o + new Vector2(0, 14), "Cradle sealed", Hud.SansBold, 34, Alert, HorizontalAlignment.Center); Text(o + new Vector2(0, v.Sealed ? 46 : 14), v.Text, Hud.Sans, 23, Pale, HorizontalAlignment.Center); }
     }
     static Color Mix(Color a, Color b, float t) => a.Lerp(b, Mathf.Clamp(t, 0, 1));
 }

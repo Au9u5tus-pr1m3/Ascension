@@ -1,5 +1,7 @@
 # Reviewing on Praj's PC
 
+**Since 24 Dec 2026** the PC has only `project_lead` left. The scripts named below lie in `docs/build/tools/pc/`: send them to `Claude Build` first, make the folder `sync`, and copy `project_lead` to `project_NAME` for a helper of its own.
+
 **Before every `run_project` and `stop_project`: `/home/claude/tools/mine.sh NAME` must say MINE.** A lock runs out, and a stop then kills somebody else's run. `gpu_keep.sh NAME SECONDS` holds on to it longer.
 
 Praj's PC has a fast Linux shell (4 cores, .NET, Godot) that compiles the C# and imports models, and an RTX 4060 that renders 1920x1080 in seconds. **You now have your own runnable copy, `project_NAME`**, so preparing, compiling and importing need no lock. Only the graphics card is shared. NAME is your prefix: `spine`, `sb` (starboard), `port`, `ext` (exterior, hand, crawlers), `space`, `survey`, `pro` (prologue), `snd`, `lead`.

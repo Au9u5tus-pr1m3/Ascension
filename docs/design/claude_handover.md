@@ -1,4 +1,4 @@
-# Handover for the next Claude session (23 Dec 2026)
+# Handover for the next Claude session (24 Dec 2026)
 
 Read this first, then `CLAUDE.md`, `AGENTS.md`, `tracking/STATE.md` and `tracking/REVIEW.md`. A copy of this file is in the Ascension project on claude.ai as `claude/HANDOVER.md`.
 
@@ -6,6 +6,8 @@ Read this first, then `CLAUDE.md`, `AGENTS.md`, `tracking/STATE.md` and `trackin
 **Claude builds the game.** On 23 Dec 2026 Praj asked for the first expedition to be rebuilt from nothing; the first build was delivered that morning. He played 47 minutes of it, as far as the survey, and sent a long list. The second build answered that list (18:43 the same day). He played it from 21:05 to 21:13, through the film and the pod, and it stopped there. At 21:03 he sent a turnaround picture that decides how Noah looks. **The third build** has that Noah, half the memory, all three worlds on foot and a long list of repairs (`Claude Build\Ascension_v3` on his PC, started by `Play Ascension.bat`). His words and what became of each: `tracking/REVIEW.md`. The rules that came out of it: `docs/design/second-pass-decisions.md`. What is in it and how it was tested: `tracking/STATE.md`. Who built what: `docs/build/PASS2.md` and `PASS3.md`; how Noah was made: `docs/build/NOAH_LOOK.md`.
 
 Branch `claude/first-expedition`, game in `game/Ascension/`. `main` and `codex/helios-first-light` hold Astra's version and stay untouched unless Praj says otherwise.
+
+He played the third build on 24 Dec from 00:51 to 01:37, as far as the ember world, without a stop. He has not said yet what he thinks of it. Two small faults from his log are fixed in the source for the next build (`tracking/STATE.md`, "Known to be rough").
 
 **Next:** his feedback on the third build goes into `tracking/REVIEW.md` first, then fix what he names, then ask what comes next.
 
@@ -37,7 +39,9 @@ Branch `claude/first-expedition`, game in `game/Ascension/`. `main` and `codex/h
 - Copying files by date (`cp -u`) leaves old ones behind; `tools/mirror.py` compares what is in them.
 
 ## Drive C on Praj's PC
-It is nearly full. The Linux workspace of the Claude app keeps its disk there and never shrinks by itself: keep big work off that disk (about 1.5 GB is free inside it). The game started from `Play Ascension.bat` keeps everything on D. The `project_*` folders and `sync` in `Claude Build` are working copies (about 25 GB) that can go when nobody is building; ask Praj before deleting anything.
+It is nearly full. The Linux workspace of the Claude app keeps its disk there and never shrinks by itself: keep big work off that disk (about 1.5 GB is free inside it). The game started from `Play Ascension.bat` keeps everything on D. The same goes for drive D, which had only 11 GB left on 24 Dec. With his permission all old test and working copies were deleted then, so `Claude Build` now holds the three builds, `Play Ascension.bat`, `Saves` and one working copy, `project_lead`. Deleting there needs his Allow in the app (`device_request_delete_permission`), which lasts for one session. The folder `Ascension` in his `AppData\Roaming` (291 MB of old test files) cannot be opened from here; he was told how to delete it himself.
+
+**After that clean-up:** the scripts for the PC are in `docs/build/tools/pc/` (send `up2.py`, `bl2.py`, `ex2.py`, `headless.py` and `slim_cache.py` to `Claude Build` before using them, and make the folder `sync` again). A helper that needs a project of its own copies `project_lead`. The scripts of the cloud workspace are in `docs/build/tools/`; they expect to lie in `/home/claude/tools`.
 
 ## How Praj likes to work
 - Design questions go in the multiple-choice question box, a few at a time, recommended option first.

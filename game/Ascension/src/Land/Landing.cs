@@ -22,7 +22,7 @@ public partial class Landing : Node3D
     public static bool Auto, NoRide; public static float Stay;
     LandData? _d; SurveyData? _sd; readonly List<(Node N, ProcessModeEnum Was, bool Seen)> _asleep = new(); Transform3D _pad; public Transform3D Pad => _pad; Godot.Environment? _env; Task? _build;
     LandData D => _d ??= LandData.Parse(Godot.FileAccess.GetFileAsString("res://data/land.json")); SurveyData Kinds => _sd ??= SurveyData.Parse(Godot.FileAccess.GetFileAsString("res://data/survey_rules.json"), Godot.FileAccess.GetFileAsString("res://data/survey_events.json"));
-    static bool Ship => ArkScene.I != null && Hangar.I != null; void Log(string s) { GD.Print("[landing] " + s); Shot.I?.Log("[landing] " + s); }
+    static bool Ship => ArkScene.I != null && Hangar.I != null; void Log(string s) { if (Shot.I != null) Shot.I.Log("[landing] " + s); else GD.Print("[landing] " + s); }
 
     /// <summary>The craft hangs in the middle of the launch bay, over the cradles, with its nose to the door.</summary>
     static Transform3D Bay => Ship ? Hangar.I!.GlobalTransform * new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(-90)), new Vector3(9.4f, -0.75f, 8)) : new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(-90)), new Vector3(0, 0, 0));

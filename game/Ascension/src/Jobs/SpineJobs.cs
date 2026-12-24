@@ -59,20 +59,22 @@ public partial class GyroJob : JobStation
 {
     public override Job Kind => Job.Gyroscope; public override string UseName => "gyro"; protected override string Hands => "Take hold of an amber weight and slide it round its ring until the shaking stops";
     protected override (string, string, string) Words => ("jb_gyro_how", "jb_gyro_good", "jb_gyro_fair"); protected override float Lift => 150;
-    Gyroscope G => (Gyroscope)Stop; readonly float[] _at = new float[3], _true = new float[3], _w = { 1, 1, 1 }; int _on = -1, _drag = -1; float _still; readonly float[,] _trace = new float[3, 160]; int _head; float _tick, _grab; AudioStreamPlayer? _hum; bool _used;
-    protected override void Start() { for (int i = 0; i < 3; i++) { _true[i] = Rand(0, Mathf.Tau); _at[i] = _true[i] + Rand(1.5f, 2.7f) * (Rand(0, 1) < 0.5f ? -1 : 1); } _still = 0; _used = false; _hum = Sfx.I.Bed("ui_scan_loop", -50, "Ui"); }
+    Gyroscope G => (Gyroscope)Stop; readonly float[] _at = new float[3], _true = new float[3], _w = { 1, 1, 1 }; int _on = -1, _drag = -1; float _still; readonly float[,] _trace = new float[3, 160]; int _head; float _tick, _grab; AudioStreamPlayer? _hum; bool _used; float _leave;
+    protected override void Start() { _leave = 0; for (int i = 0; i < 3; i++) { _true[i] = Rand(0, Mathf.Tau); _at[i] = _true[i] + Rand(1.5f, 2.7f) * (Rand(0, 1) < 0.5f ? -1 : 1); } _still = 0; _used = false; _hum = Sfx.I.Bed("ui_scan_loop", -50, "Ui"); }
     protected override void Closing() { base.Closing(); G.Held = 0; _hum?.QueueFree(); _hum = null; }
     protected override void Left() { for (int i = 0; i < 3; i++) G.Wobble[i] = _w[i] * 0.6f; }
     Vector3 Bead(int i, float a) { var n = Gyroscope.Axis[i]; var u = (Mathf.Abs(n.Y) > 0.9f ? Vector3.Right : Vector3.Up).Cross(n).Normalized(); var v = n.Cross(u); return G.Ring(i) is { } r ? r.GlobalTransform * ((u * Mathf.Cos(a) + v * Mathf.Sin(a)) * Gyroscope.Rim[i]) : G.GlobalPosition; }
     protected override void Do(float d)
     {
         G.Held = Mathf.MoveToward(G.Held, 1, d); if (_drag < 0) { _on = Nearest(Enumerable.Range(0, 3).Select(i => (i, Bead(i, _at[i]))), 95); if (Clicked && _on >= 0) { _drag = _on; _used = true; Sfx.I.Play("clamp", -8, 1.3f); } } else if (!Holding) { _drag = -1; Sfx.I.Play("clamp", -12, 1.1f); }
-        if (_drag >= 0) { float best = _at[_drag], bd = float.MaxValue; for (int k = -24; k <= 24; k++) { float a = _at[_drag] + k * 0.02f; if (OnScreen(Bead(_drag, a)) is { } p && p.DistanceTo(Pointer) < bd) { bd = p.DistanceTo(Pointer); best = a; } } float mv = Mathf.Clamp(best - _at[_drag], -d * 1.9f, d * 1.9f); _at[_drag] += mv; _grab += Mathf.Abs(mv); if (_grab > 0.09f) { _grab = 0; Sfx.I.Play("dial_tick", -14, 0.9f + _drag * 0.12f); } }
+        if (_drag >= 0) { float best = _at[_drag], bd = float.MaxValue, px = GetViewport().GetVisibleRect().Size.Y / 1080f; for (int k = -90; k <= 90; k++) { float off = k / 90f, a = _at[_drag] + Mathf.Sign(off) * off * off * 3.0f; if (OnScreen(Bead(_drag, a)) is { } p) { float cost = p.DistanceTo(Pointer) + Mathf.Abs(a - _at[_drag]) * 45 * px; if (cost < bd) { bd = cost; best = a; } } } float mv = Mathf.Clamp(best - _at[_drag], -d * 2.4f, d * 2.4f); _at[_drag] += mv; _grab += Mathf.Abs(mv); if (_grab > 0.09f) { _grab = 0; Sfx.I.Play("dial_tick", -14, 0.9f + _drag * 0.12f); } }
         if (Auto) { _used = true; for (int i = 0; i < 3; i++) _at[i] = Mathf.LerpAngle(_at[i], _true[i], 1 - Mathf.Exp(-d * 2)); }
         float worst = 0, sum = 0; for (int i = 0; i < 3; i++) { float w = Mathf.Abs(Mathf.Sin((_at[i] - _true[i]) / 2)); w = w < 0.035f ? 0 : w; _w[i] = Mathf.Lerp(_w[i], w, 1 - Mathf.Exp(-d * 6)); G.Wobble[i] = _w[i]; worst = Mathf.Max(worst, _w[i]); sum += _w[i]; }
         if (Flight.I != null) Flight.I.Jolt = 0.0011f * sum; if (_hum != null) { _hum.VolumeDb = Mathf.Lerp(-42, -13, Mathf.Min(1, sum / 1.6f)); _hum.PitchScale = 0.55f + 0.25f * sum; }
         _tick += d; while (_tick > 0.02f) { _tick -= 0.02f; _head = (_head + 1) % 160; for (int i = 0; i < 3; i++) _trace[i, _head] = (Mathf.Sin(T * (31 + i * 9)) * 0.7f + Mathf.Sin(T * (47 + i * 5) + i) * 0.3f) * _w[i]; }
-        _still = worst < 0.05f && _drag < 0 ? _still + d : 0; if (_still > 1.0f) Finish(1); else if (_used && Input.IsActionJustPressed(Nm.Of("confirm"))) Finish(Mathf.Clamp(1 - sum / 3 * 1.35f, 0.1f, 0.95f));
+        _still = worst < 0.05f && _drag < 0 ? _still + d : 0;
+        // held, never tapped: a tap is what skips Atlas's words elsewhere, and here it used to end the job at its worst
+        _leave = _used && Input.IsActionPressed(Nm.Of("confirm")) ? _leave + d / 1.2f : 0; if (_still > 1.0f) Finish(1); else if (_leave >= 1) Finish(Mathf.Clamp(1 - sum / 3 * 1.35f, 0.1f, 0.95f));
     }
     protected override TestHands.Next? Coach()
     {
@@ -83,7 +85,11 @@ public partial class GyroJob : JobStation
     {
         float u = s.U; for (int i = 0; i < 3; i++) { var prev = OnScreen(Bead(i, _at[i] - 0.34f)); for (int k = -16; k <= 17; k++) { var q = OnScreen(Bead(i, _at[i] + k * 0.02f)); if (prev is { } a && q is { } b) s.DrawLine(a, b, Hud.Amber with { A = (_on == i || _drag == i ? 0.75f : 0.35f) * (1 - Mathf.Abs(k) / 18f) }, 4 * u, true); prev = q; } if (OnScreen(Bead(i, _at[i])) is { } p) { s.DrawCircle(p, (_drag == i ? 12 : 9) * u, Hud.Amber); s.Ring(p, _on == i || _drag == i ? 24 : 17, Hud.Amber with { A = 0.8f }, 2); } }
         var names = new[] { "Outer ring", "Middle ring", "Inner ring" }; float w = 230 * u, x0 = s.Size.X / 2 - 1.5f * w - 40 * u, y = s.Size.Y - 150 * u; for (int i = 0; i < 3; i++) { float x = x0 + i * (w + 40 * u); var c = _w[i] < 0.05f ? Hud.Pale : Hud.Amber; Vector2? pv = null; for (int k = 0; k < 160; k += 2) { var q = new Vector2(x + k / 160f * w, y - _trace[i, (_head + 1 + k) % 160] * 34 * u); if (pv is { } a) s.DrawLine(a, q, c with { A = 0.25f + 0.65f * k / 160f }, 1.8f * u, true); pv = q; } s.Left(new Vector2(x, y + 52 * u), names[i], 17, _drag == i ? Hud.Amber : Hud.Dim); s.Left(new Vector2(x + w - 60 * u, y + 52 * u), _w[i] < 0.05f ? "still" : $"{_w[i] * 100:0}%", 17, c, Hud.Mono); }
-        if (_used) s.Centre(new Vector2(s.Size.X / 2, s.Size.Y - 54 * u), "Space to leave it as it is", 16, Hud.Dim);
+        if (_used)
+        {
+            s.Centre(new Vector2(s.Size.X / 2, s.Size.Y - 54 * u), "Hold Space to leave it as it is", 16, _leave > 0 ? Hud.Amber : Hud.Dim);
+            if (_leave > 0) { float hw = 110 * u, hy = s.Size.Y - 40 * u; s.DrawLine(new Vector2(s.Size.X / 2 - hw, hy), new Vector2(s.Size.X / 2 + hw, hy), Hud.Dim with { A = 0.4f }, 2 * u); s.DrawLine(new Vector2(s.Size.X / 2 - hw, hy), new Vector2(s.Size.X / 2 - hw + 2 * hw * Mathf.Min(1, _leave), hy), Hud.Amber, 2 * u); }
+        }
     }
 }
 

@@ -30,7 +30,9 @@
 - 545 written lines, shown as captions. A recording dropped into a `voice` folder beside the game plays at once (`docs/story/05_first_expedition_lines.md`).
 
 ## How it has been tested
-**Only by scripts, never by a person.** Nobody has heard the sound or felt the controls of this build.
+**By a person: Praj himself, once, 24 Dec, 00:51 to 01:37.** His save and the game's log show how far he came, not how it felt; his own verdict is still to come. From the title to the pod, the walk, the crown, the chair, the launch, all three jobs, one sleep, the gate, eleven minutes on the coast of the living world, eight samples brought up, the lab, and on to the ember world. It closed normally: no stop, no fault that a player would notice. He has not been home yet, so the crossing back and the Grove have only been played by scripts.
+
+**By scripts:**
 - **The finished game, as exported, on Praj's PC, 23 Dec, 23:35 to 24 Dec, 00:25:**
   - from waking to the airlock job and from there to the end of the expedition, by keys and mouse from a script: played through, stuck nowhere, no fault;
   - from the title through the whole film to the pod;
@@ -52,6 +54,7 @@
 - "Save and quit" while he is down on a world leaves that craft marked as away.
 - In the prologue the people's fingers do not move. Praj will redo the prologue later.
 - A controller has never been tried through the whole game.
+- In the third build one press of Space at the gyroscope ends the job at its worst, 10%. That happened to Praj; he most likely wanted to skip Atlas's line. **Fixed in the source for the next build:** Space has to be held, and the weights follow a quick hand. Fixed there too: a missing sign in the lab when a sample goes into a cradle.
 - Not built: contact and understanding a civilisation, sleeves, war, gates after Gate 4, a second expedition, the ending. No voices yet.
 
 ## Worth knowing
@@ -65,5 +68,3 @@
 
 ## Questions for Praj
 1. What comes next: more places to walk on, contact with a first civilisation, voices, or polish?
-2. May Claude delete its own 291 MB of test files in `C:\Users\prajw\AppData\Roaming\Ascension`? His own saves are on D and are not touched by that.
-3. May Claude delete its old test and working copies in `Claude Build` on drive D (about 30 GB)?

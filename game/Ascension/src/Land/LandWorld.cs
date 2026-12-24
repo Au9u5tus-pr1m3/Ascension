@@ -21,7 +21,7 @@ public partial class LandWorld : Node3D
 
     public override void _EnterTree() => I = this;
     public override void _ExitTree() { if (I == this) I = null; }
-    void Say_(string s) { GD.Print($"[land] {s} {_w.Elapsed.TotalSeconds:0.0}s"); Shot.I?.Log($"[land] {s} {_w.Elapsed.TotalSeconds:0.0}s"); _w.Restart(); }
+    void Say_(string s) { var t = $"[land] {s} {_w.Elapsed.TotalSeconds:0.0}s"; if (Shot.I != null) Shot.I.Log(t); else GD.Print(t); _w.Restart(); }
 
     /// <summary>Make the place. The heavy work is done on other threads; the picture never stops for long.</summary>
     public async Task Build(WorldKind kind, ulong seed, string terrain = "")
