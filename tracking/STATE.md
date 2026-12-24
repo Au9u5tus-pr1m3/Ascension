@@ -61,7 +61,7 @@ Also: hold Space to end a job (one press used to throw the gyroscope away at 10%
   - down to the coast and back to the hangar. The ice moon and the ember world were flown with the export of 03:58, which differs only in the last list under "New in the fourth build";
   - a copy of Praj's own save opens under Continue on the day he left it, and goes on to the way home;
   - a fresh folder with nothing but the shipped caches: the film's first picture 3.4 s after its scene opens; aboard, 5.2 GB asked for and 2.7 GB in use.
-- The same code from the project folder: the whole expedition with the camera behind him, all six jobs at the speed of a person with a picture every second and a half, every prompt in the ship (23 work, 0 problems), random keys in the flight and in the survey, the survey's own tests.
+- The same code from the project folder: the whole expedition with the camera behind him, the coast and the ember world with the camera behind him, all six jobs at the speed of a person with a picture every second and a half, every prompt in the ship (23 work, 0 problems), random keys in the flight and in the survey, the survey's own tests.
 - The start file was not started by itself: only the folder's name in it is new.
 - **The third build, as exported, on Praj's PC, 23 Dec, 23:35 to 24 Dec, 00:25:**
   - from waking to the airlock job and from there to the end of the expedition, by keys and mouse from a script: played through, stuck nowhere, no fault;
