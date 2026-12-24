@@ -5,9 +5,10 @@ namespace Ascension;
 
 /// <summary>
 /// The survey in the whole ship, played the way a person plays it: on foot, with E, the mouse and the space bar, from the chair on the bridge until everybody is aboard and the ship turns for home.
-///   -- --scene scenes/test_survey_ship.tscn --stage Survey [--by hand|look] [--caps 1]
+///   -- --scene scenes/test_survey_ship.tscn --stage Survey [--by hand|look] [--caps 1] [--pad 1]
 ///   hand   every step through real key and mouse events, each one checked (needs no graphics card: run it --headless, where the pointer is ours)
 ///   --down 0 leaves out going down himself, --road short leaves out the crew and the bench, --road far takes the ship to another world first (--to 1 ice, 2 ember) and does everything there
+///   --pad 1  the same with the made-up controller and nothing else: it may run on the card too, because no pointer is needed. The team's machines are led with the sticks
 ///   look   the same road for pictures on the card: the pointer cannot be moved there, so what is pressed is called by name
 /// Results go to captures/ship.log, pictures to captures/ss_NAME.jpg.
 /// </summary>
@@ -20,7 +21,7 @@ public partial class SurveyShip : Node3D
     async Task Frame() { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (!IsInsideTree()) throw new OperationCanceledException(); }
     async Task Wait(double s) { for (double t = 0; t < s; t += GetProcessDeltaTime()) await Frame(); }
     async Task<bool> Until(Func<bool> f, double most) { for (double t = 0; t < most; t += GetProcessDeltaTime()) { if (f()) return true; await Frame(); } return f(); }
-    async Task Cap(string name) { if (_look) { await Wait(0.4); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/ss_{name}.jpg"); } }
+    async Task Cap(string name) { if (_look || FakePad.On && DisplayServer.GetName() != "headless") { await Wait(0.4); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); Shot.I.Grab($"res://captures/ss_{name}.jpg"); } }
 
     // ---- his hands
     static void Send(InputEvent e) => Input.ParseInputEvent(e);
@@ -30,14 +31,19 @@ public partial class SurveyShip : Node3D
     async Task<bool> Click(Instrument s, string id, double hold = 0.06)
     {
         if (!await Until(() => s.Where(id) != null, 4)) { Check("something to press: " + id, false, string.Join(' ', s.Offered)); return false; } if (_look) { s.PointAt(id); await Wait(0.25); return s.Press(id); }
+        if (FakePad.On) { var why = await FakePad.Pick(this, s, id, Math.Max(0.09, hold)); if (why != "") Check("the stick finds " + id, false, why); await Wait(0.1); return why == ""; }
         Aim(s.Where(id)!.Value); await Wait(0.12); Grip(true); await Wait(hold); Grip(false); await Wait(0.15); return true;
     }
+    /// <summary>He steps back from what he holds: E, or B on a controller.</summary>
+    async Task Back() { if (FakePad.On) await FakePad.Press(this, JoyButton.B); else await Tap(Godot.Key.E); }
+    /// <summary>He lets the days run, or stops them: the space bar, or the right trigger.</summary>
+    void Days(bool run) { if (FakePad.On) FakePad.Triggers(0, run ? 1 : 0); else Send(new InputEventKey { PhysicalKeycode = Godot.Key.Space, Keycode = Godot.Key.Space, Pressed = run }); }
     /// <summary>E, where the ship says that E does something.</summary>
     async Task<bool> Use(string name)
     {
         UsePoint? u = null; if (!await Until(() => (u = UsePoint.All.FirstOrDefault(x => x.Name == name && x.IsVisibleInTree() && x.Available)) != null, 8)) { Check("a place to use: " + name, false); return false; }
         await Walk(u!.GlobalPosition with { Y = N.GlobalPosition.Y }, 0.45f); double on = 0; for (double t = 0; t < 5 && on < 0.3; t += GetProcessDeltaTime()) { Face(u.Hand?.Origin ?? u.GlobalPosition + new Vector3(0, 1.2f, 0), 12); await Frame(); on = N.Aimed == u ? on + GetProcessDeltaTime() : 0; }
-        if (N.Aimed != u) { Check("he can point at " + name, false, $"{N.Aimed?.Name ?? "nothing"}, {N.GlobalPosition.DistanceTo(u.GlobalPosition):0.0} m away"); return false; } if (_look) return N.UseNow(); await Tap(Godot.Key.E); return true;
+        if (N.Aimed != u) { Check("he can point at " + name, false, $"{N.Aimed?.Name ?? "nothing"}, {N.GlobalPosition.DistanceTo(u.GlobalPosition):0.0} m away"); return false; } if (_look) return N.UseNow(); if (FakePad.On) { int was = N.Uses; await FakePad.Press(this, JoyButton.A); Check($"A works {name}", N.Uses > was); return true; } await Tap(Godot.Key.E); return true;
     }
     void Face(Vector3 at, float speed) { var v = at - N.Eye.GlobalPosition; float q = 1 - Mathf.Exp(-(float)GetProcessDeltaTime() * speed); N.Look = new Vector2(Mathf.LerpAngle(N.Look.X, Mathf.Atan2(-v.X, -v.Z), q), Mathf.Lerp(N.Look.Y, Mathf.Atan2(v.Y, new Vector2(v.X, v.Z).Length()), q)); }
     async Task Walk(Vector3 to, float near = 0.35f)
@@ -63,8 +69,8 @@ public partial class SurveyShip : Node3D
 
     async Task Play()
     {
-        await Until(() => Ark.I is { Here: not "" } && SurveyDirector.I is { Begun: true }, 40); await Wait(2); var helm = GlassBridge.I!.Helm; Check("the survey has begun and he sits on the bridge", SurveyDirector.I is { Begun: true } && helm.Seated); await Cap("bridge"); await Until(() => Hud.I.ObjectiveNow != "", 20); Check("he is told where to go", Hud.I.ObjectiveNow == "Go to the lab" && Ark.I!.Goal == "lab_windows", $"{Hud.I.ObjectiveNow}, {Ark.I!.Goal}");
-        if (_look) helm.Rise(); else await Tap(Godot.Key.E); Check("he gets up", await Until(() => !helm.Seated && N.HasControl, 12)); await WalkTo("lab_windows"); Check("he is in the lab", Ark.I!.Here == "lab_windows", Ark.I!.Here); Check("the table wakes for him", await Until(() => T.Woken, 6)); if (N.GlobalPosition.DistanceTo(T.Hall.GlobalTransform * LabWindows.TableAt) < 9) { for (double t = 0; t < 2.2; t += GetProcessDeltaTime()) { Face(T.G.Middle, 6); await Frame(); } } await Cap("wakes"); await Wait(2.5); for (double t = 0; t < 0.6; t += GetProcessDeltaTime()) { Face(T.G.Middle, 6); await Frame(); } await Cap("awake"); await Listen();
+        await Until(() => Ark.I is { Here: not "" } && SurveyDirector.I is { Begun: true }, 40); await Wait(2); if (FakePad.On) await FakePad.Tap(this, JoyButton.DpadLeft); var helm = GlassBridge.I!.Helm; Check("the survey has begun and he sits on the bridge", SurveyDirector.I is { Begun: true } && helm.Seated); await Cap("bridge"); await Until(() => Hud.I.ObjectiveNow != "", 20); Check("he is told where to go", Hud.I.ObjectiveNow == "Go to the lab" && Ark.I!.Goal == "lab_windows", $"{Hud.I.ObjectiveNow}, {Ark.I!.Goal}");
+        if (_look) helm.Rise(); else await Back(); Check("he gets up", await Until(() => !helm.Seated && N.HasControl, 12)); await WalkTo("lab_windows"); Check("he is in the lab", Ark.I!.Here == "lab_windows", Ark.I!.Here); Check("the table wakes for him", await Until(() => T.Woken, 6)); if (N.GlobalPosition.DistanceTo(T.Hall.GlobalTransform * LabWindows.TableAt) < 9) { for (double t = 0; t < 2.2; t += GetProcessDeltaTime()) { Face(T.G.Middle, 6); await Frame(); } } await Cap("wakes"); await Wait(2.5); for (double t = 0; t < 0.6; t += GetProcessDeltaTime()) { Face(T.G.Middle, 6); await Frame(); } await Cap("awake"); await Listen();
         await Until(() => Hud.I.ObjectiveNow == "Take hold of the table", 12); Check("he is told to take hold of it", Hud.I.ObjectiveNow == "Take hold of the table", Hud.I.ObjectiveNow); await Use("use_table"); Check("E takes hold of the table", await Until(() => T.Active && Sh.Offers("lens0"), 6)); await Wait(1.2); Check("a lens is what he is shown first", T.Next == SurveyTable.Hint.Look, T.Next.ToString()); await Cap("held"); await Listen(); await Cap("held2");
 
         if (Shot.I.Arg("road") == "far")
@@ -75,7 +81,7 @@ public partial class SurveyShip : Node3D
         double fuel = R.Fuel; for (int i = 0; i < 8 && !R.Here.Sites.Any(s => R.StageOf(s) == Found.Landing); i++)
         {
             await Until(() => !R.Busy && T.Showing == SurveyTable.Card.None, 12); await Listen(); if (i == 1) await Cap("trace"); int lens = new[] { 0, 3, 1, 2, 3, 0, 1, 2 }[i]; await Click(Sh, "lens" + lens); await Wait(0.3); if (i == 0) { Check("then the ring in his hand", T.Lens == lens && T.Next == SurveyTable.Hint.Swing, T.Next.ToString()); await Cap("lens"); }
-            if (_look || i > 0) { var (x, y, z) = R.BestPole((Scan)lens); T.Go(new Vector3((float)x, (float)y, (float)z)); } else { Aim(new Vector2(820, 520)); await Wait(0.2); Grip(true); await Wait(0.05); for (int k = 1; k <= 12; k++) { Aim(new Vector2(820 + 26 * k, 520 - 8 * k)); await Wait(0.03); } Grip(false); } await Wait(0.3); Check($"pass {i + 1} runs", R.S.Scanning != null || R.Here.Passes.Count > i); if (i < 2) { await Wait(2.4); await Cap("pass" + i); }
+            if (_look || i > 0) { var (x, y, z) = R.BestPole((Scan)lens); T.Go(new Vector3((float)x, (float)y, (float)z)); } else if (FakePad.On) { FakePad.Left(new Vector2(0.8f, -0.2f)); await Wait(0.4); FakePad.Rest(); await Wait(0.1); await FakePad.Press(this, JoyButton.A); } else { Aim(new Vector2(820, 520)); await Wait(0.2); Grip(true); await Wait(0.05); for (int k = 1; k <= 12; k++) { Aim(new Vector2(820 + 26 * k, 520 - 8 * k)); await Wait(0.03); } Grip(false); } await Wait(0.3); Check($"pass {i + 1} runs", R.S.Scanning != null || R.Here.Passes.Count > i); if (i < 2) { await Wait(2.4); await Cap("pass" + i); }
         }
         await Until(() => !R.Busy, 12); await Wait(1.6); Check("somewhere to land is found, and it cost fuel", R.Here.Sites.Any(s => R.StageOf(s) == Found.Landing) && R.Fuel < fuel - 2, $"{fuel - R.Fuel:0.0} fuel"); Check("now the craft are what he is shown", await Until(() => T.Next == SurveyTable.Hint.Craft, 4), T.Next.ToString()); await Cap("craft"); await Listen();
         SiteState Best() => R.Here.Sites.Where(s => R.StageOf(s) == Found.Landing && s.Finds.Count > 0 && R.TeamAt(s.Id) == null).OrderByDescending(s => s.Finds.Count(f => f.Nature == Nature.Useful)).First(); async Task Turn(SiteState s) { if (Sh.Offers("site" + s.Id)) return; T.Choose(s.Id); await Wait(1.2); T.Shut(); await Wait(0.3); }
@@ -98,7 +104,7 @@ public partial class SurveyShip : Node3D
         // or through the machine's own eyes, where the landing has the ground: a script of the landing steers
         async Task Eyes(bool scout)
         {
-            LandEyes.Auto = true; string who = scout ? "the scout" : "the crawler"; if (scout) { var at = Best(); await Turn(at); await Click(Sh, "site" + at.Id); await Wait(0.8); await Click(Sh, "scout"); } else await Click(Sh, "c1"); Check($"he looks through {who}'s own eyes", await Until(() => Landing.Away, 20)); await Wait(9); await Cap(scout ? "eye_scout" : "eye_crawl"); Check($"and is back at the table", await Until(() => !Landing.Away && T.Active && !T.Suspended, 400)); await Wait(1.6); var was = Landing.I.Last; Check($"{who} brings something back", was != null && was.Marked.Count + was.Brought.Count + was.Met.Count > 0, was == null ? "nothing" : $"marked {was.Marked.Count}, brought {was.Brought.Count}, met {was.Met.Count}, harm {was.Harm:0.00}"); if (Sh.Offers("ok")) { await Cap("scouted"); await Click(Sh, "ok"); } await Wait(0.5);
+            LandEyes.Auto = !FakePad.On; string who = scout ? "the scout" : "the crawler"; if (scout) { var at = Best(); await Turn(at); await Click(Sh, "site" + at.Id); await Wait(0.8); await Click(Sh, "scout"); } else await Click(Sh, "c1"); Check($"he looks through {who}'s own eyes", await Until(() => Landing.Away, 20)); if (FakePad.On) { _ = Pictures(scout ? "eye_scout" : "eye_crawl"); var said = await PadEyes.Run(this); Check($"he leads {who} with the sticks", !said.StartsWith("PROBLEM"), said); } else { await Wait(9); await Cap(scout ? "eye_scout" : "eye_crawl"); } Check($"and is back at the table", await Until(() => !Landing.Away && T.Active && !T.Suspended, 400)); await Wait(1.6); var was = Landing.I.Last; Check($"{who} brings something back", was != null && was.Marked.Count + was.Brought.Count + was.Met.Count > 0, was == null ? "nothing" : $"marked {was.Marked.Count}, brought {was.Brought.Count}, met {was.Met.Count}, harm {was.Harm:0.00}"); if (Sh.Offers("ok")) { await Cap("scouted"); await Click(Sh, "ok"); } await Wait(0.5);
         }
 
         async Task Crew()
@@ -107,16 +113,16 @@ public partial class SurveyShip : Node3D
         await Land("crew"); Check("a crew is on its way", R.S.Teams.Count == 1 && T.Held == 0); for (int i = 0; i < 5; i++) { await Wait(1.3); await Cap("fly" + i); }
 
         // he walks away, and is called back
-        if (_look) T.Close(); else await Tap(Godot.Key.E); Check("E lets go of the table", await Until(() => !T.Active && N.HasControl, 4)); await Wait(1); Check("the days run without him", !SurveyDirector.I!.Hold); await Walk(T.Hall.GlobalTransform * new Vector3(0, 0.02f, 3)); Check("a crew calls, and he is told", await Until(() => SurveyDirector.I.Asked, 60) && await Until(() => Hud.I.ObjectiveNow == "A crew is calling", 12), Hud.I.ObjectiveNow); Face(T.G.Middle, 99); await Frame(); await Cap("calling"); double day = Game.I.S.Clock.Days; await Wait(2); Check("and the days wait for his answer", Game.I.S.Clock.Days - day < 0.01);
+        if (_look) T.Close(); else await Back(); Check("he lets go of the table", await Until(() => !T.Active && N.HasControl, 4)); await Wait(1); Check("the days run without him", !SurveyDirector.I!.Hold); await Walk(T.Hall.GlobalTransform * new Vector3(0, 0.02f, 3)); Check("a crew calls, and he is told", await Until(() => SurveyDirector.I.Asked, 60) && await Until(() => Hud.I.ObjectiveNow == "A crew is calling", 12), Hud.I.ObjectiveNow); Face(T.G.Middle, 99); await Frame(); await Cap("calling"); double day = Game.I.S.Clock.Days; await Wait(2); Check("and the days wait for his answer", Game.I.S.Clock.Days - day < 0.01);
         await Use("use_table"); Check("their card is open when he comes back", await Until(() => T.Active && T.Showing is SurveyTable.Card.Call or SurveyTable.Card.Event, 6), T.Showing.ToString()); await Wait(0.8); await Cap("call"); await Listen(); if (R.Site(T.Site) is { } at_ && Sh.Offers("c1")) { if (TableGround.Plays(at_, How.Crawler)) await OnTable(false); else if (Landfall.Plays.Contains(How.Crawler)) await Eyes(false); await Cap("led"); }
-        for (int i = 0; i < 12 && R.S.Teams.Any(t => t.Phase is not TeamPhase.Climbing); i++) { if (T.Showing == SurveyTable.Card.Event) await Click(Sh, "c0"); else if (T.Showing == SurveyTable.Card.Call) await Click(Sh, R.S.Teams[0].Finds.Count > 0 || i > 6 ? "c3" : "c0"); else { if (!_look) Send(new InputEventKey { PhysicalKeycode = Godot.Key.Space, Keycode = Godot.Key.Space, Pressed = true }); Aim(new Vector2(960, 1010)); await Until(() => T.Showing != SurveyTable.Card.None, 40); if (!_look) Send(new InputEventKey { PhysicalKeycode = Godot.Key.Space, Keycode = Godot.Key.Space, Pressed = false }); } await Wait(0.8); }
+        for (int i = 0; i < 12 && R.S.Teams.Any(t => t.Phase is not TeamPhase.Climbing); i++) { if (T.Showing == SurveyTable.Card.Event) await Click(Sh, "c0"); else if (T.Showing == SurveyTable.Card.Call) await Click(Sh, R.S.Teams[0].Finds.Count > 0 || i > 6 ? "c3" : "c0"); else { if (!_look) Days(true); if (!FakePad.On) Aim(new Vector2(960, 1010)); await Until(() => T.Showing != SurveyTable.Card.None, 40); if (!_look) Days(false); } await Wait(0.8); }
         Check("they come up", R.S.Teams.All(t => t.Phase == TeamPhase.Climbing)); await Wait(3); await Cap("climb"); await Until(() => R.S.Teams.Count == 0 && !SurveyDirector.I.Asked, 40); await Wait(1);
 
         // the bench: from the table when something came, on foot otherwise
         if (R.S.Samples.Count > 0)
         {
             Check("the table says that samples wait", await Until(() => Sh.Offers("bench"), 5)); await Cap("waits"); await Click(Sh, "bench"); var lab = T.Bench!; Check("one press turns him to the bench", await Until(() => lab.Active && lab.Now != null, 5)); await Wait(2.2); await Cap("bench"); await Listen(); int had = R.S.Samples.Count; await Click(lab.Sheet, "testPress"); await Wait(0.8); if (_look) { lab.Pose(LabTest.Press, 0.6f); await Wait(0.6); await Cap("press"); lab.Take(LabTest.Press); } else await Other(); await Wait(0.6);
-            foreach (var f in R.S.Samples) { f.Nature = Nature.Useful; f.Spoiled = false; if (f.Kind == "") f.Kind = "tide_skin"; } await Click(lab.Sheet, "toCradleA", 0.8); Check("it goes to a Cradle", await Until(() => R.S.Samples.Count < had, 6)); if (await Until(() => lab.Gift != null, 1)) { Check("he turns round and a jar on the table fills", await Until(() => lab.Turned && T.T.Jars[(int)lab.Gift!.Value].Life != null, 6), lab.Gift?.ToString() ?? ""); await Wait(2.2); await Cap("jar"); await Until(() => lab.Gift == null, 9); } await Wait(1); if (lab.Active) { if (_look) lab.Close(); else await Tap(Godot.Key.E); } Check("and he is back at the table", await Until(() => !lab.Active && T.Active && !T.Suspended, 6)); await Wait(0.8);
+            foreach (var f in R.S.Samples) { f.Nature = Nature.Useful; f.Spoiled = false; if (f.Kind == "") f.Kind = "tide_skin"; } await Click(lab.Sheet, "toCradleA", 0.8); Check("it goes to a Cradle", await Until(() => R.S.Samples.Count < had, 6)); if (await Until(() => lab.Gift != null, 1)) { Check("he turns round and a jar on the table fills", await Until(() => lab.Turned && T.T.Jars[(int)lab.Gift!.Value].Life != null, 6), lab.Gift?.ToString() ?? ""); await Wait(2.2); await Cap("jar"); await Until(() => lab.Gift == null, 9); } await Wait(1); if (lab.Active) { if (_look) lab.Close(); else await Back(); } Check("and he is back at the table", await Until(() => !lab.Active && T.Active && !T.Suspended, 6)); await Wait(0.8);
         }
 
         }
@@ -135,5 +141,7 @@ public partial class SurveyShip : Node3D
         await Click(Sh, "days"); await Wait(0.6); Check("the days on the rim ask whether to go home", T.Showing == SurveyTable.Card.Home); await Cap("ask"); await Click(Sh, "home", 1.4); Check("holding it down says yes", R.S.Leaving); Check("the survey ends and the next part begins", await Until(() => Game.I.Stage == Ascension.Core.Stage.Recall, 60), Game.I.Stage.ToString()); Check("the table lets him go", await Until(() => !T.Active && N.HasControl, 5)); await Wait(3); Say_($"after the survey: {Hud.I.ObjectiveNow}, goal {Ark.I!.Goal}"); await Cap("recall");
         }
     }
-    async Task Other() { foreach (bool d in new[] { true, false }) { Send(new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = d, Position = _ptr, GlobalPosition = _ptr }); await Wait(0.1); } }
+    /// <summary>What he sees through the machine's eyes, every few seconds while he leads it.</summary>
+    async Task Pictures(string name) { await Until(() => Landing.I.GetChildren().OfType<LandEyes>().Any(e => e.Sees), 120); for (int i = 0; i < 8 && Landing.Away; i++) { await Wait(i == 0 ? 1.5 : 6); if (Landing.Away) await Cap(name + i); } }
+    async Task Other() { if (FakePad.On) { await FakePad.Press(this, JoyButton.B); return; } foreach (bool d in new[] { true, false }) { Send(new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = d, Position = _ptr, GlobalPosition = _ptr }); await Wait(0.1); } }
 }

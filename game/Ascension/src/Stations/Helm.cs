@@ -227,7 +227,7 @@ public partial class Helm : Station
         float d = (float)delta; _pressed = Mathf.Lerp(_pressed, Press, 1 - Mathf.Exp(-d * 2.2f));
         if (Active)
         {
-            var s = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down")); if (s.LengthSquared() > 0.001f) _look = new Vector2(Mathf.Clamp(_look.X - s.X * d * 2.2f, -2.5f, 2.5f), Mathf.Clamp(_look.Y - s.Y * d * 1.6f, -1.05f, 1.25f));
+            var s = Pads.Look; if (s.LengthSquared() > 0.0001f && Outside.I is not { On: true }) _look = new Vector2(Mathf.Clamp(_look.X - s.X * d * 2.2f, -2.5f, 2.5f), Mathf.Clamp(_look.Y - s.Y * d * 1.6f, -1.05f, 1.25f));
             if (_aimPull > 0) _look = _look.Lerp(_aimAt, 1 - Mathf.Exp(-d * 5f * _aimPull));
             float o = Mathf.Clamp(_out, 0, 1); ViewAt = o <= 0 ? SeatEye() : o >= 1 ? SideAt : Round(o); ViewFov = Mathf.Lerp(66 + Wide, 50, o);
             if (_hands && Body is { } hb)
@@ -242,11 +242,12 @@ public partial class Helm : Station
         if (Active && Body is { } bo) bo.Whole = Cam.GlobalPosition.DistanceTo(bo.Head.Origin) > 0.34f;
         if (was && !Active) { Locked = false; Stood(); }
         if (!Active || !Settled) { _auto = false; return; }
-        bool act = Input.IsActionJustPressed(Nm.Of("grab")) || Input.IsActionJustPressed(Nm.Of("confirm")) || _auto, stand = Input.IsActionJustPressed(Nm.Of("leave")); _auto = false;
+        // while he looks at the ship from outside, his hands and feet stay where they are
+        bool here = Outside.I is not { On: true } && !Choose.IsOpen, act = here && (Pads.Fresh("grab") || Pads.Fresh("confirm")) || _auto, stand = here && Pads.Fresh("leave"); _auto = false;
         if (_ask is { Busy: false } a) { Hud.I.Prompt(Hud.Click, a.Lifted ? a.Throw : a.Lift); if (act) DoAsk(a); }
-        else if (_ask == null && _press is { } p) { Hud.I.Prompt(Hud.Click, p.label); if (act) { _press = null; Hud.I.NoPrompt(); p.done.TrySetResult(); } }
+        else if (_ask == null && _press is { } p) { Hud.I.Prompt(Hud.Click, p.label); if (act) { _press = null; Hud.I.NoPrompt(); Pads.Spend(); p.done.TrySetResult(); } }
         else if (_ask == null) Hud.I.NoPrompt();
-        Hud.I.Hint(Strapped || _ask is { Busy: true } ? "" : "E  stand up");
+        Hud.I.Hint(Strapped || _ask is { Busy: true } ? "" : "[leave]  stand up");
         if (stand && !Strapped && _ask is not { Busy: true }) Rise();
     }
     /// <summary>Extra width of view while the ship leaps, in degrees.</summary>

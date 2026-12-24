@@ -30,7 +30,7 @@ public partial class Sleeper : Station
         try
         {
             if (Body is { } b) { b.Take("sit_edge", _room!.At("bed_edge"), 1.7f); await Hold(1.9); Sfx.I.Play("cloth", -4); b.Take("lie", _room.At("bed_lie"), 2.6f); await Hold(2.7); await Over(1.7f, k => _in = Soft(k)); } else await Hold(2.0);
-            if (!Can) { Hud.I.Hint("E  get up"); Locked = false; return; }      // nothing to sleep towards: he only rests, and gets up when he likes
+            if (!Can) { Hud.I.Hint("[leave]  get up"); Locked = false; return; }      // nothing to sleep towards: he only rests, and gets up when he likes
             await Night();
         }
         catch (ObjectDisposedException) { }
@@ -39,7 +39,7 @@ public partial class Sleeper : Station
     async Task Night()
     {
         // if they are in the middle of a talk he hears it out first, lying there (Space goes on to the next line)
-        if (Say.I.Busy) { Say.I.MaySkip = true; Hud.I.Hint("Space  next line"); while (Say.I.Busy) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); Say.I.MaySkip = false; Hud.I.Hint(""); }
+        if (Say.I.Busy) { Say.I.MaySkip = true; Hud.I.Hint("[confirm]  next line"); while (Say.I.Busy) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); Say.I.MaySkip = false; Hud.I.Hint(""); }
         Say.I.Queue("sl_down"); _wake = false; _why = ""; var c = Game.I.S.Clock; Hud.I.Clean = true; Hud.I.AddChild(_lids = new Lids()); await Hold(1.6);
         await Over(1.3f, k => Shut(0.62f * Soft(k))); await Over(0.7f, k => Shut(0.62f - 0.34f * Soft(k))); await Hold(0.5); await Over(1.5f, k => Shut(0.28f + 0.72f * Soft(k))); await Hold(0.9);
         // the weeks, from beside the bed
@@ -73,6 +73,7 @@ public partial class Sleeper : Station
     public override void _Input(InputEvent e) { if (Active && !_asleep && _in > 0.9f && e is InputEventMouseMotion m && Pointer.Mode == Input.MouseModeEnum.Captured) _look = new Vector2(Mathf.Clamp(_look.X - m.Relative.X * 0.0016f * Settings.Look, -1.1f, 1.1f), Mathf.Clamp(_look.Y - m.Relative.Y * 0.0016f * Settings.Look, -0.7f, 0.7f)); }
     public override void _Process(double delta)
     {
+        if (Active && !_asleep && _in > 0.9f) { var s = Pads.Look; _look = new Vector2(Mathf.Clamp(_look.X - s.X * (float)delta * 1.6f, -1.1f, 1.1f), Mathf.Clamp(_look.Y - s.Y * (float)delta * 1.2f, -0.7f, 0.7f)); }
         if (Active && !Leaving && _room != null)
         {
             var p = Pillow; var eyes = new Transform3D(p.Basis * Basis.FromEuler(new Vector3(_look.Y, _look.X, 0)), p.Origin); ViewAt = _in <= 0 ? Side : _in >= 1 ? eyes : Side.InterpolateWith(eyes, _in); ViewFov = Mathf.Lerp(46, 62, _in); if (Body is { } b) b.Whole = Cam.GlobalPosition.DistanceTo(b.Head.Origin) > 0.34f;
@@ -106,7 +107,7 @@ public sealed partial class SleepCard : Control
         float u = Size.Y / 1080f; var c = new Vector2(Size.X / 2, Size.Y - 262 * u); float w = 620 * u;
         DrawLine(c - new Vector2(w / 2, 0), c + new Vector2(w / 2, 0), Hud.Pale with { A = 0.22f * _a }, 1.2f * u, true); for (int i = -16; i <= 16; i++) { float x = c.X + (i - (float)(Days % 1)) * 20 * u; if (Mathf.Abs(x - c.X) > w / 2) continue; bool wk = Mathf.PosMod(i + Math.Floor(Days), 7) < 0.5; DrawLine(new Vector2(x, c.Y - (wk ? 11 : 5) * u), new Vector2(x, c.Y), Hud.Pale with { A = (wk ? 0.7f : 0.35f) * _a * (1 - Mathf.Abs(x - c.X) / (w / 2)) }, 1.3f * u, true); }
         DrawLine(c + new Vector2(0, -18 * u), c + new Vector2(0, 9 * u), Hud.Amber with { A = _a }, 2.2f * u, true); string s = $"{Days:0} days"; DrawStringOutline(Hud.Mono, new Vector2(0, c.Y + 50 * u), s, HorizontalAlignment.Center, Size.X, (int)(28 * u), (int)(9 * u), new Color(0, 0, 0, 0.5f * _a)); DrawString(Hud.Mono, new Vector2(0, c.Y + 50 * u), s, HorizontalAlignment.Center, Size.X, (int)(28 * u), Hud.Pale with { A = _a });
-        if (_t > 3) DrawString(Hud.Sans, new Vector2(0, c.Y + 84 * u), "E to wake now", HorizontalAlignment.Center, Size.X, (int)(17 * u), Hud.Dim with { A = _a * 0.8f });
+        if (_t > 3) DrawString(Hud.Sans, new Vector2(0, c.Y + 84 * u), Pads.Fill("[leave] to wake now"), HorizontalAlignment.Center, Size.X, (int)(17 * u), Hud.Dim with { A = _a * 0.8f });
     }
 }
 

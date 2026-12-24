@@ -2,7 +2,7 @@ using Godot;
 
 namespace Ascension;
 
-/// <summary>A short row of choices, low in the picture. Pick with the pointer, or left and right and the use key.</summary>
+/// <summary>A short row of choices, low in the picture. Pick with the pointer, or left and right and the use key, or a stick and A.</summary>
 public sealed partial class Choose : Control
 {
     public sealed record Option(string Head, string Body, string Foot = "", bool Enabled = true);
@@ -18,18 +18,17 @@ public sealed partial class Choose : Control
     /// <summary>Answer for the player (scripted playthroughs).</summary>
     public static void Pick(int i) { if (_open != null) _open._auto = i; }
     public override void _Ready() { SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; ProcessMode = ProcessModeEnum.Always; }
-    void Finish(int i) { if (_out) return; _out = true; if (_open == this) _open = null; Pointer.Mode = _mouse; Sfx.I.Play("ui_select", -6, 1, "Ui"); _done.TrySetResult(i); }
+    void Finish(int i) { if (_out) return; _out = true; Pads.Spend(); if (_open == this) _open = null; Pointer.Mode = _mouse; Sfx.I.Play("ui_select", -6, 1, "Ui"); _done.TrySetResult(i); }
 
     public override void _Process(double delta)
     {
         float d = (float)delta; _in = Mathf.MoveToward(_in, _out ? 0 : 1, d * (_out ? 5 : 3)); QueueRedraw(); if (_out) { if (_in <= 0) QueueFree(); return; }
         if (_in < 0.9f) return; int was = _at;
-        if (Input.IsActionJustPressed(Nm.Of("left")) || Input.IsActionJustPressed(Nm.Of("look_left"))) { _pointer = false; Step(-1); }
-        if (Input.IsActionJustPressed(Nm.Of("right")) || Input.IsActionJustPressed(Nm.Of("look_right"))) { _pointer = false; Step(1); }
-        var m = GetLocalMousePosition(); if (Input.GetLastMouseVelocity().Length() > 5) _pointer = true; bool over = false; if (_pointer) for (int i = 0; i < _r.Length; i++) if (_r[i].HasPoint(m) && _o[i].Enabled) { _at = i; over = true; }
+        int nav = Pads.Nav.X; if (Pads.On || nav != 0) _pointer = false; if (nav != 0) Step(nav);
+        var m = GetLocalMousePosition(); if (!Pads.On && Input.GetLastMouseVelocity().Length() > 5) _pointer = true; bool over = false; if (_pointer) for (int i = 0; i < _r.Length; i++) if (_r[i].HasPoint(m) && _o[i].Enabled) { _at = i; over = true; }
         if (was != _at) Sfx.I.Play("ui_move", -14, 1, "Ui");
         if (_auto >= 0) { Finish(Mathf.Clamp(_auto, 0, _o.Length - 1)); return; }
-        if ((Input.IsActionJustPressed(Nm.Of("use")) || Input.IsActionJustPressed(Nm.Of("confirm")) || (Input.IsActionJustPressed(Nm.Of("grab")) && over)) && _o[_at].Enabled) Finish(_at);
+        if ((Pads.Fresh("use") || Pads.Fresh("confirm") || Pads.Fresh("grab") && (over || Pads.On)) && _o[_at].Enabled) Finish(_at);
     }
     void Step(int s) { for (int i = 0; i < _o.Length; i++) { _at = Mathf.PosMod(_at + s, _o.Length); if (_o[_at].Enabled) return; } }
 

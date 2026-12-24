@@ -17,7 +17,7 @@ public partial class LandVisit
 
     void Work(float d)
     {
-        var n = N; Raise(LandKeys.Scanning && !_busy && !_asking && n.CanLook && !Craft.Aboard(Feet)); _up = Mathf.MoveToward(_up, _raised ? 1 : 0, d * 4.5f); Sight.Raised = _up; if (_raised) Scanning(d); else { Sight.Aim = null; Sight.Reading = 0; } _scan.Step(d, _raised, _read, _aim != null);
+        var n = N; Raise(LandKeys.Scanning && !_busy && !_asking && n.CanLook && !Craft.Aboard(Feet)); n.Steady = _raised && _aim != null ? 0.5f : 1; _up = Mathf.MoveToward(_up, _raised ? 1 : 0, d * 4.5f); Sight.Raised = _up; if (_raised) Scanning(d); else { Sight.Aim = null; Sight.Reading = 0; } _scan.Step(d, _raised, _read, _aim != null);
         if (LandKeys.Drop && !_busy) PutDown(); Glance(d);
         if (_job is { } job) { var w = job(); _kneelTo = w.Look; _kneel = Mathf.MoveToward(_kneel, w.Down, d / 0.45f); Put(w.Hand, w.Fingers, w.Pose); } else if (_lent && !_busy) { _kneel = Mathf.MoveToward(_kneel, 0, d / 0.4f); if (_kneel <= 0) Arms(false); }
         // eyes go down with him when he kneels
@@ -85,7 +85,7 @@ public partial class LandVisit
     /// <summary>Kneel, wait for the thing to rest between two beats, and close his hand. Moving or E gets him up again.</summary>
     public async Task Take(LandThing t)
     {
-        if (_busy || !_live || t.Spot.Gone) return; var f = t.Spot.Find; if (Run.Full) { Hud.I.Toast("Six carriers, all full. R puts down the least of them.", 4); Sfx.I.Play("land_no", -8); LandTalk.Once("ld_six", true); return; }
+        if (_busy || !_live || t.Spot.Gone) return; var f = t.Spot.Find; if (Run.Full) { Hud.I.Toast("Six carriers, all full. [alt] puts down the least of them.", 4); Sfx.I.Play("land_no", -8); LandTalk.Once("ld_six", true); return; }
         _busy = true; var n = N; Raise(false); n.CanMove = n.CanLook = n.CanUse = false; LandSign.NoAsk(); LandKeys.Clear_(); var grip = t.Grip; _kneelTo = grip; var flat = (grip - Feet) with { Y = 0 }; if (flat.Length() < 0.05f) flat = new Basis(Vector3.Up, n.Look.X) * Vector3.Forward; float yaw = Mathf.Atan2(-flat.X, -flat.Z); bool low = grip.Y - Feet.Y < 0.75f;
         bool inside = Arms(true); Vector3 stand = Feet; float away = flat.Length(), near = low ? inside ? 0.66f : 0.56f : 0.62f; if (away > near) { stand += flat.Normalized() * (away - near); foreach (float turn_ in new[] { 0f, 0.5f, -0.5f, 1f, -1f, 1.6f, -1.6f }) { var p = grip - flat.Normalized().Rotated(Vector3.Up, turn_) * near; p.Y = R.Near(p.X, p.Z); if (!Room(p)) continue; stand = p; flat = (grip - p) with { Y = 0 }; yaw = Mathf.Atan2(-flat.X, -flat.Z); break; } } stand.Y = Mathf.Max(R.Near(stand.X, stand.Z), Feet.Y - 0.4f); var from = Feet; Sfx.I.Play("land_kneel", -12); if (low && !inside) n.Body.Take("crouch", new Transform3D(new Basis(Vector3.Up, yaw), stand), 0.5f); float yaw0 = n.Look.X, turn = Mathf.AngleDifference(yaw0, yaw);
         for (float u = 0; u < 1; u += LandTime.Of(this) / 0.5f) { float k = u * u * (3 - 2 * u); _kneel = low ? k : 0.35f * k; n.Body.Whole = n.Behind; n.Look = new Vector2(yaw0 + turn * k, Mathf.Lerp(n.Look.Y, low ? -0.5f : -0.2f, k * 0.3f)); n.GlobalPosition = from.Lerp(stand, k); await Frame(); }

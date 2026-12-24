@@ -153,6 +153,8 @@ public partial class LabStation : Station
         b.Wake = Mathf.MoveToward(b.Wake, 0, d * 0.7f); b.Reach = Mathf.MoveToward(b.Reach, 0, d * 1.6f); b.Glow = Mathf.MoveToward(b.Glow, 0, d); b.Swell = Mathf.MoveToward(b.Swell, 0, d * 0.8f); b.Press = Mathf.MoveToward(b.Press, 0, d * 2); b.Heat = Mathf.MoveToward(b.Heat, 0, d * 0.5f);
     }
 
+    /// <summary>For tests: where his hand is.</summary>
+    public string Told => $"tool {_tool:0.000} carry {_carry:0.0} load {_load:0.0} idle {_idle:0.0} t {_testT:0.0}";
     /// <summary>The right hand follows the pointer or the stick.</summary>
     void Hand(float d, Vector2 mouse)
     {
@@ -183,7 +185,8 @@ public partial class LabStation : Station
     void Light(float d, SampleBody b, Transform3D s, bool click, Vector2 stick, float ease)
     {
         Rig.Working = true; Rig.Want = s * new Vector3(0.155f, 0.175f, 0.07f); Rig.WantAim = (s * new Vector3(0, b.Top * 0.5f, 0) - Rig.Want).Normalized(); Rig.LightLevel = Mathf.MoveToward(Rig.LightLevel, 1, d * 2.4f); Rig.LampLevel = Mathf.MoveToward(Rig.LampLevel, 0.28f, d * 2); b.Glow = Mathf.Lerp(b.Glow, Seen == Reading.Still ? 0 : 0.10f, ease); if (_testT > 0.5f) Begin();
-        if (!Matched) { if (stick.LengthSquared() > 0.01f) Comb = Mathf.Clamp(Comb + stick.X * d * 0.13f, -0.2f, 0.2f); else if (!Instrument.Pad) Comb = Mathf.Lerp(Comb, Mathf.Clamp(_tool.X * 0.95f, -0.2f, 0.2f), 1 - Mathf.Exp(-d * 16)); }
+        if (!Matched && Instrument.Pad) { float x = Pads.Stick.X; Comb = Mathf.Clamp(Comb + x * d * 0.17f, -0.2f, 0.2f); if (Begun && Mathf.Abs(x) < 0.12f && Mathf.Abs(Comb - Shift) < 0.016f) Comb = Mathf.Lerp(Comb, Shift, 1 - Mathf.Exp(-d * 6)); }      // let go beside the lines, it settles on them
+        else if (!Matched) { if (stick.LengthSquared() > 0.01f) Comb = Mathf.Clamp(Comb + stick.X * d * 0.13f, -0.2f, 0.2f); else if (!Instrument.Pad) Comb = Mathf.Lerp(Comb, Mathf.Clamp(_tool.X * 0.95f, -0.2f, 0.2f), 1 - Mathf.Exp(-d * 16)); }
         if (click && !_pushed) { Tooth = 1 - Tooth; Matched = false; Sfx.I.Play("ui_move", -10, 1, "Ui"); }
         bool fits = Begun && Seen != Reading.Murky && Tooth == (Seen == Reading.Still ? 1 : 0) && Mathf.Abs(Comb - Shift) < 0.0065f; if (fits && !Matched && _testT > 0.8f) { Matched = true; Comb = Shift; Sfx.I.Play("ui_lock", -5, 1, "Ui"); }
     }
@@ -327,7 +330,7 @@ public sealed partial class LabSheet : Instrument
         // the warmth to keep it at, and how long he has kept it there
         Arc(o, r + 9, At(0.86f), At(0.56f), Pale with { A = 0.30f }, 8, 0.3f); if (_st.Steady > 0.01f) Arc(o, r + 9, Mathf.Lerp(At(0.56f), At(0.86f), _st.Steady), At(0.56f), Amber, 8, 0.3f);
         for (float v = 0.86f; v < 1.0f; v += 0.018f) { var d = Vector2.FromAngle(At(v)); Line(o + d * (r - 13), o + Vector2.FromAngle(At(v + 0.010f)) * (r - 3), Alert, 2.2f, 0.3f); } float w = _st.Warmth; Arc(o, r - 8, At(w), a0, Mix(Amber, Alert, (w - 0.7f) * 4), 6, 0.4f); var e = Vector2.FromAngle(At(w)); var tip = o + e * (r - 16); var t = e.Orthogonal(); Fill(new[] { tip, tip - e * 14 + t * 8, tip - e * 14 - t * 8 }, Pale);
-        Trail(new Rect2(W * 0.5f - 230, H - 284, 460, 64)); string tip2 = w < 0.05f ? Pad ? "hold A, and bring it close" : "hold, and bring it close" : w > 0.80f ? "not so hot" : w > 0.5f && _st.Steady < 1 ? "keep it there" : ""; if (tip2 != "") Text(new Vector2(W / 2, H - 304), tip2, Hud.Sans, 20, w > 0.80f ? Alert : Pale, HorizontalAlignment.Center);
+        Trail(new Rect2(W * 0.5f - 230, H - 284, 460, 64)); string tip2 = w < 0.05f ? Pad ? $"hold {Cap("confirm")}, and bring it close" : "hold, and bring it close" : w > 0.80f ? "not so hot" : w > 0.5f && _st.Steady < 1 ? "keep it there" : ""; if (tip2 != "") Text(new Vector2(W / 2, H - 304), tip2, Hud.Sans, 20, w > 0.80f ? Alert : Pale, HorizontalAlignment.Center);
     }
     void Trail(Rect2 r) { Line(new Vector2(r.Position.X, r.End.Y), r.End, Pale with { A = 0.35f }, 1.2f); var l = _st.Trace; if (l.Count < 3) return; var p = new Vector2[l.Count]; for (int i = 0; i < l.Count; i++) p[i] = new Vector2(r.End.X - (l.Count - 1 - i) * r.Size.X / 330f, r.End.Y - 2 - l[i] * r.Size.Y); Path(p, Amber, 2.2f); Dot(p[^1], 3.4f, Pale); }
 
@@ -356,7 +359,7 @@ public sealed partial class LabSheet : Instrument
         Line(new Vector2(x0 - 14, y), new Vector2(x1 + 14, y), c, 3); foreach (var t in Teeth[_st.Tooth]) { float x = r.Position.X + r.Size.X * (t + _st.Comb); Line(new Vector2(x, y), new Vector2(x, r.Position.Y - 2), c, 2.2f); Line(new Vector2(x, r.Position.Y), new Vector2(x, r.End.Y + 10), c with { A = _st.Matched ? 0.25f : 0.8f }, 1.4f, 0.2f); }
         // the two combs
         Back(new Rect2(W * 0.5f - 190, y - 64, 330, 48), 0.6f); for (int i = 0; i < 2; i++) { var o = new Vector2(W * 0.5f + (i == 0 ? -66 : 66), y - 40); bool on = _st.Tooth == i; Glyph(i == 0 ? "Frond" : "Crystal", o + new Vector2(-30, 0), 22, on ? Amber : Dim, 1.7f); Text(o + new Vector2(-12, 6), i == 0 ? "living" : "stone", Hud.Sans, 20, on ? Pale : Dim); if (on) Line(o + new Vector2(-42, 17), o + new Vector2(36, 17), Amber, 1.8f); }
-        KeyCap(new Vector2(W * 0.5f - 148, y - 40), Pad ? "A" : "click", Dim);
+        KeyCap(new Vector2(W * 0.5f - 148, y - 40), Pad ? Cap("confirm") : "click", Dim);
     }
 
     // ---------------------------------------------------------------- the ways out

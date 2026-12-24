@@ -125,7 +125,7 @@ public partial class ListenStation : Station
     }
     void Match(float d, bool use)
     {
-        if (Element >= Count) return; Slide += Stick.X * d * 16; Slide = Mathf.Clamp(Slide, Shift - 46, Shift + 46);
+        if (Element >= Count) return; Slide += (Pads.On ? Pads.Stick.X * 22 : Stick.X * 16) * d; Slide = Mathf.Clamp(Slide, Shift - 46, Shift + 46);
         float off = Mathf.Abs(Slide - Shift); if (off < 1.5f) { Slide = Mathf.Lerp(Slide, Shift, 1 - Mathf.Exp(-d * 4)); Hold += d * (float)Say.Pace; } else Hold = Mathf.Max(0, Hold - d * 2);
         if (_tone != null) { _tone.VolumeDb = Mathf.Lerp(-60, -16, Mathf.Clamp(1 - off / 20, 0, 1)); _tone.PitchScale = 0.8f + 0.5f * Mathf.Clamp(1 - off / 20, 0, 1); }
         if (Hold < 0.85f) return;
@@ -171,7 +171,7 @@ public sealed partial class ListenSheet : Control
             float r2 = Mathf.Lerp(74, 26, near) * u; DrawArc(c, r2, 0, Mathf.Tau, 64, ring, 1.6f, true); foreach (var a in new[] { 0f, 1, 2, 3 }) { var d = Vector2.Right.Rotated(a * Mathf.Pi / 2 + Mathf.Pi / 4); DrawLine(c + d * r2, c + d * (r2 + 10 * u), ring, 1.6f, true); }
             if (_s.GateOnScreen is { } g) { var to = g - c; float t = (float)Time.GetTicksMsec() * 0.001f; for (int i = 0; i < 3; i++) { float q = Mathf.PosMod(t * 0.35f + i / 3f, 1); DrawArc(g, (6 + q * 34) * u, 0, Mathf.Tau, 48, new Color(1f, 0.86f, 0.62f, (1 - q) * 0.35f), 1.1f, true); } if (to.Length() > R * 0.98f) { var d = to.Normalized(); var p = c + d * (R + 26 * u); DrawColoredPolygon(new[] { p + d * 9 * u, p + d.Orthogonal() * 6 * u, p - d.Orthogonal() * 6 * u }, Amber); } }
             T($"{_s.Signal * 100:0}%", c + new Vector2(0, R + 48 * u), (int)(22 * u), Amber, HorizontalAlignment.Center, Hud.Mono, 200); T("light gathered", c + new Vector2(0, R + 72 * u), (int)(16 * u), Dim, HorizontalAlignment.Center, null, 300);
-            if (_s.Signal >= 0.30f) Key("Click", _s.Signal < 0.62f ? "Stop here, with a weak reading" : "Stop here", c + new Vector2(0, R + 120 * u));
+            if (_s.Signal >= 0.30f) Key(Pads.Cap("act"), _s.Signal < 0.62f ? "Stop here, with a weak reading" : "Stop here", c + new Vector2(0, R + 120 * u));
             return;
         }
         if (_open <= 0.01f) return; var b = Band();
@@ -201,7 +201,7 @@ public sealed partial class ListenSheet : Control
         void Row(string k, string v, bool known) { float f = Mathf.Clamp(t * 1.4f - row * 0.5f, 0, 1); T(k, new Vector2(x, y + 74 * u + row * 40 * u), (int)(18 * u), Dim with { A = a * f }); T(v, new Vector2(x + 190 * u, y + 74 * u + row * 40 * u), (int)(20 * u), known ? P(f) : A(f * 0.9f), HorizontalAlignment.Left, Hud.Mono); row++; }
         T(_s.Known ? Gate4System.StarName : "No match", new Vector2(x, y + 20 * u), (int)(40 * u), _s.Known ? P() : A(), HorizontalAlignment.Left, Hud.SansBold);
         Row("Star", _s.Found[0] == 1 ? $"orange dwarf, {Gate4System.StarType}" : "?", _s.Found[0] == 1); Row("Distance from Sol", _s.Known ? $"{Gate4System.DistanceLy} light-years" : "?", _s.Known); Row("Worlds", _s.Known ? "6 in the catalogue" : "?", _s.Known); Row("Water", _s.Found[1] == 1 ? "present, in air" : "?", _s.Found[1] == 1); Row("Oxygen", _s.Found[2] == 1 ? "present" : "?", _s.Found[2] == 1); Row("Light gathered", $"{_s.Signal * 100:0}%", true);
-        if (t > 5.5f) Key("Click", "Close the book", new Vector2(x + 90 * u, y + 316 * u));
+        if (t > 5.5f) Key(Pads.Cap("act"), "Close the book", new Vector2(x + 90 * u, y + 316 * u));
     }
 }
 

@@ -17,7 +17,7 @@ public abstract partial class Instrument : Control
     /// <summary>Words drawn in the last frame, not counting what somebody is saying (UI-11).</summary>
     public int Words { get; private set; }
     /// <summary>True when the player last used a controller.</summary>
-    public static bool Pad { get; private set; }
+    public static bool Pad => Pads.On;
     public bool Live = true;
     protected float Now, Delta; float _held; string _holding = ""; bool _mouse = true; int _count; double _repeat; float _alpha = 1;
     /// <summary>Multiplies the strength of everything drawn after it is set.</summary>
@@ -27,11 +27,11 @@ public abstract partial class Instrument : Control
 
     public override void _Input(InputEvent e)
     {
-        if (e is InputEventMouseMotion m && m.Relative.LengthSquared() > 0.4f || e is InputEventMouseButton) { _mouse = true; Pad = false; }
-        else if (e is InputEventJoypadButton || e is InputEventJoypadMotion j && Mathf.Abs(j.AxisValue) > 0.5f) { Pad = true; _mouse = false; }
+        if (e is InputEventMouseMotion m && m.Relative.LengthSquared() > 0.4f && !Pad || e is InputEventMouseButton) _mouse = true;
+        else if (e is InputEventJoypadButton || e is InputEventJoypadMotion j && Mathf.Abs(j.AxisValue) > 0.5f) _mouse = false;
         else if (e is InputEventKey { Pressed: true } k)
         {
-            Pad = false; int n = k.PhysicalKeycode switch { Key.Key1 or Key.Kp1 => 1, Key.Key2 or Key.Kp2 => 2, Key.Key3 or Key.Kp3 => 3, Key.Key4 or Key.Kp4 => 4, _ => 0 };
+            int n = k.PhysicalKeycode switch { Key.Key1 or Key.Kp1 => 1, Key.Key2 or Key.Kp2 => 2, Key.Key3 or Key.Kp3 => 3, Key.Key4 or Key.Kp4 => 4, _ => 0 };
             if (n > 0 && Live && IsVisibleInTree()) Digit(n);
         }
     }
@@ -67,7 +67,9 @@ public abstract partial class Instrument : Control
 
     void Steer()
     {
-        var was = Focus;
+        var was = Focus; if (Pad) _mouse = false;
+        // with a tool in his hand the stick and A belong to the tool. What he stood on before has the focus again when he puts it back
+        if (Pad && Captured) { Focus = ""; _held = 0; _holding = ""; return; }
         if (_mouse)
         {
             var m = GetViewport().GetMousePosition(); Hot? best = null; float d0 = float.MaxValue;
@@ -76,14 +78,18 @@ public abstract partial class Instrument : Control
         }
         var step = new Vector2(Edge("right") - Edge("left"), Edge("back") - Edge("fwd"));
         var lean = Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")); _repeat -= Delta; if (lean.Length() < 0.4f) _repeat = 0.42; else if (_repeat <= 0) { step = lean; _repeat = 0.16; }
+        if (Pad) step = Turning ? Pads.StepLeft : Pads.Flick;
         if (step != Vector2.Zero && !Captured) { _mouse = false; Move(step.Normalized()); }
-        if (!_mouse && _hots.Count > 0 && _hots.All(h => h.Id != Focus)) Focus = First()?.Id ?? "";
-        if (Focus != was) { _held = 0; if (Focus != "" && _hots.FirstOrDefault(h => h.Id == Focus) is { Quiet: false }) Sfx.I.Play("ui_tick", -17, 1f, "Ui"); }
+        if (!_mouse && _hots.Count > 0 && _hots.All(h => h.Id != Focus)) Focus = _hots.FirstOrDefault(h => h.Id == _kept)?.Id ?? First()?.Id ?? "";
+        if (Focus != "") _kept = Focus; if (Focus != was) { _held = 0; if (Focus != "" && _hots.FirstOrDefault(h => h.Id == Focus) is { Quiet: false }) Sfx.I.Play("ui_tick", -17, 1f, "Ui"); }
         var on = _hots.FirstOrDefault(h => h.Id == Focus);
         if (on == null) { _held = 0; _holding = ""; return; }
         if (Pressed) { if (on.Hold <= 0) { Fire(on); return; } _holding = on.Id; _held = 0; }
         if (_holding == on.Id && Pressing) { _held += Delta; if (_held >= on.Hold) { _held = 0; _holding = ""; _shortT = 0; Fire(on); } } else { if (_holding == on.Id && on.Hold > 0) { _short = on.Id; _shortT = 1.8f; } _held = 0; _holding = ""; }
     }
+    string _kept = "";
+    /// <summary>True where the right stick turns something, so that only the left one and the cross step from thing to thing.</summary>
+    protected virtual bool Turning => false;
     /// <summary>True while the screen is using the stick for something else.</summary>
     protected virtual bool Captured => false;
     static float Edge(string a) => Input.IsActionJustPressed(a) ? 1 : 0;
@@ -91,11 +97,19 @@ public abstract partial class Instrument : Control
     Hot? First() => _hots.FirstOrDefault(h => h.Id == Prefer) ?? _hots.MinBy(h => h.At.DistanceSquaredTo(Size * 0.5f));
     /// <summary>What the stick should start on when nothing has the focus.</summary>
     protected virtual string Prefer => "";
-    void Move(Vector2 dir)
+    void Move(Vector2 dir) { if (Beside(Focus, dir) is { } h) Focus = h.Id; }
+    /// <summary>What a push that way leads to from there.</summary>
+    Hot? Beside(string id, Vector2 dir)
     {
-        var from = _hots.FirstOrDefault(h => h.Id == Focus)?.At ?? Size * 0.5f; Hot? best = null; float low = float.MaxValue;
-        foreach (var h in _hots) { if (h.Id == Focus) continue; var v = h.At - from; float len = v.Length(); if (len < 1) continue; float dot = v.Dot(dir) / len; if (dot < 0.3f) continue; float cost = len * (1 + 3.4f * (1 - dot)); if (cost < low) { low = cost; best = h; } }
-        if (best != null) Focus = best.Id;
+        var from = _hots.FirstOrDefault(h => h.Id == id)?.At ?? Size * 0.5f; Hot? best = null; float low = float.MaxValue;
+        foreach (var h in _hots) { if (h.Id == id) continue; var v = h.At - from; float len = v.Length(); if (len < 1) continue; float dot = v.Dot(dir) / len; if (dot < 0.3f) continue; float cost = len * (1 + 3.4f * (1 - dot)); if (cost < low) { low = cost; best = h; } }
+        return best;
+    }
+    /// <summary>For tests: every thing the stick can get to from here, with the first push of the shortest way to it.</summary>
+    public Dictionary<string, Vector2> Ways()
+    {
+        var way = new Dictionary<string, Vector2>(); string start = _hots.Any(h => h.Id == Focus) ? Focus : First()?.Id ?? ""; if (start == "") return way; way[start] = Vector2.Zero; var next = new Queue<string>(); next.Enqueue(start);
+        while (next.Count > 0) { var at = next.Dequeue(); for (int i = 0; i < 8; i++) { var dir = Vector2.Right.Rotated(i * Mathf.Pi / 4); if (Beside(at, dir) is { } h && !way.ContainsKey(h.Id)) { way[h.Id] = way[at] == Vector2.Zero ? dir : way[at]; next.Enqueue(h.Id); } } } return way;
     }
     void Fire(Hot h) { if (Rings(h.Id)) Sfx.I.Play("ui_select", -10, 1f, "Ui"); h.Do(); }
     /// <summary>False for things that make a sound of their own when they are taken hold of.</summary>
@@ -161,7 +175,7 @@ public abstract partial class Instrument : Control
         DrawMultilineStringOutline(f, p, s, HorizontalAlignment.Left, width, size, -1, 7, A(Under(0.5f * c.A))); DrawMultilineString(f, p, s, HorizontalAlignment.Left, width, size, -1, A(c)); return Tall(s, f, size, width);
     }
     /// <summary>The key or button for an action, as printed on the device in hand (UI-40).</summary>
-    protected static string Cap(string action) => Pad ? action switch { "confirm" => "A", "cancel" => "B", "alt" => "X", "next" => "RB", "prev" => "LB", _ => "" } : action switch { "confirm" => "Space", "cancel" => "Q", "alt" => "R", "next" => "X", "prev" => "Z", _ => "" };
+    protected static string Cap(string action) => Pads.Cap(action);
     protected void KeyCap(Vector2 mid, string s, Color c) { float w = Mathf.Max(24, Wide(s, Hud.SansBold, 17) + 14); var r = new Rect2(mid - new Vector2(w / 2, 13), new Vector2(w, 26)); DrawRect(r, A(Ink with { A = 0.7f }), true); DrawRect(r, A(c with { A = c.A * 0.8f }), false, 1.4f, true); Text(mid + new Vector2(0, 6), s, Hud.SansBold, 17, c, HorizontalAlignment.Center, false); }
 
     protected void Glyph(string name, Vector2 at, float size, Color c, float w = 1.7f, float under = 0.5f) => Glyphs.Draw(this, name, at, size, A(c), w, under * _alpha * c.A);

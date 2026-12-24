@@ -13,7 +13,7 @@ public partial class Noah : CharacterBody3D
     public Hand Hand { get; private set; } = null!;
     /// <summary>His whole body: stances, both hands, head and eyes.</summary>
     public NoahBody Body { get; private set; } = null!;
-    /// <summary>Third person: the camera follows over his right shoulder. Key C.</summary>
+    /// <summary>Third person: the camera follows over his right shoulder. Key C, or the right stick pressed.</summary>
     public bool Behind { get; set; }
     public BodyLamp Lamp { get; private set; } = null!;
     public float BaseFov = 64;
@@ -47,7 +47,7 @@ public partial class Noah : CharacterBody3D
         Eye = new Camera3D { Fov = BaseFov, Near = 0.035f, Far = 120000f, PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off }; AddChild(Eye); Eye.TopLevel = true; Eye.MakeCurrent();
         Eye.AddChild(new AudioListener3D());
         Hand = new Hand(); Eye.AddChild(Hand); Lamp = new BodyLamp(); Eye.AddChild(Lamp); Body = new NoahBody { Name = "Body", Visible = false }; AddChild(Body); Eye.CullMask &= ~BowMirror.Seen;      // what only the floor of the bridge may show, such as his own head
-        Body.Stepped += (left, at, hard) => { if (NoahBody.Real && Body.Stance == "") Step(hard > 0.8f, hard); }; if (!InputMap.HasAction("behind")) { InputMap.AddAction("behind"); InputMap.ActionAddEvent("behind", new InputEventKey { PhysicalKeycode = Key.C }); InputMap.ActionAddEvent("behind", new InputEventJoypadButton { ButtonIndex = JoyButton.RightStick }); }
+        Body.Stepped += (left, at, hard) => { if (NoahBody.Real && Body.Stance == "") Step(hard > 0.8f, hard); };
         if (Shot.I.Arg("over") != "") AddChild(new OverTour { Name = "OverTour" }); if (Shot.I.Arg("ashore") != "") AddChild(new NoahAshore { Name = "Ashore" }); Behind = Shot.I.Arg("behind") != "";      // --behind 1 starts with the camera over his shoulder
         _yaw = Rotation.Y; Rotation = Vector3.Zero;
         if (!Shot.I.Active) Pointer.Mode = Input.MouseModeEnum.Captured;
@@ -107,7 +107,7 @@ public partial class Noah : CharacterBody3D
     {
         float d = (float)delta;
         var i = HasControl ? Drive ?? Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")) : Vector2.Zero;
-        bool run = DriveHurry || Input.IsActionPressed(Nm.Of("hurry"));
+        bool run = DriveHurry || Pads.Hurry;
         var want = new Basis(Vector3.Up, _yaw) * new Vector3(i.X, 0, i.Y) * (run ? HurrySpeed : WalkSpeed);
         // in the air his legs have nothing to push against, so he keeps most of the way he had
         float k = 1 - Mathf.Exp(-d * (Airborne ? 0.8f : want.LengthSquared() > _vel.LengthSquared() ? 7f : 10f));
@@ -131,8 +131,9 @@ public partial class Noah : CharacterBody3D
     public override void _Process(double delta)
     {
         float d = (float)delta;
-        var stick = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down"));
-        if (_station == null && CanLook && stick.LengthSquared() > 0.001f) { _yaw -= stick.X * d * 2.6f; _pitch = Mathf.Clamp(_pitch - stick.Y * d * 1.9f, -1.45f, 1.45f); }
+        // the right stick: fine near the middle, and once it has lain right over for a moment he swings round faster
+        var stick = Pads.Look; _swing = Mathf.Abs(stick.X) > 0.92f * Settings.Look ? Mathf.MoveToward(_swing, 1, d * 1.6f) : 0;
+        if (_station == null && CanLook && stick.LengthSquared() > 0.0001f) { _yaw -= stick.X * d * (2.6f + 1.4f * _swing) * Steady; _pitch = Mathf.Clamp(_pitch - stick.Y * d * 1.9f * Steady, -1.45f, 1.45f); }
         if (HasControl && Input.IsActionJustPressed(Nm.Of("behind"))) Behind = !Behind; Room(d); _busy = _station == null ? 0 : _busy + d;
         if (_station == null) { Eye.GlobalTransform = EyeHome; Eye.Fov = Mathf.Lerp(Eye.Fov, BaseFov, 1 - Mathf.Exp(-d * 6)); }
         // from outside he is seen whole; at a job, once the camera has come in, only the arm that works
@@ -141,7 +142,9 @@ public partial class Noah : CharacterBody3D
         if (NoahBody.Real && Body.Stance is "" or "stand") Body.Whole = Body.Stance == "stand" ? Body.Whole : _outside > 0 && _busy < 0.4f && Eye.GlobalPosition.DistanceTo(Body.Head.Origin) > 0.36f; Lamp.At = NoahBody.Real && _outside > 0.5f && _station == null ? new Transform3D(Basis.FromEuler(new Vector3(_pitch * 0.6f, _yaw, 0)), Body.Head.Origin) : null;
         Aim();
     }
-    float _busy;
+    float _busy, _swing;
+    /// <summary>How much of the stick's speed his eyes keep: less while the scanner rests on something, so that a thumb can hold it there. The mouse needs no such help.</summary>
+    public float Steady = 1;
 
     void Aim()
     {
@@ -161,10 +164,12 @@ public partial class Noah : CharacterBody3D
         {
             _aim = best;
             if (best == null) { Hud.I.NoPrompt(); Hand.Rest(); }
-            else { Hud.I.Prompt(Input.GetConnectedJoypads().Count > 0 && _pad ? "A" : "E", best.Label); if (best.Hand is { } h && !HandsFull && !(best.Label.StartsWith("Look") || best.Label.StartsWith("Watch"))) Hand.Reach(Fingertips(h)); else Hand.Rest(); }      // what he only looks at he does not put a hand in front of
+            else { Hud.I.Prompt("[use]", best.Label); if (best.Hand is { } h && !HandsFull && !(best.Label.StartsWith("Look") || best.Label.StartsWith("Watch"))) Hand.Reach(Fingertips(h)); else Hand.Rest(); }      // what he only looks at he does not put a hand in front of
         }
-        if (_aim != null && Input.IsActionJustPressed(Nm.Of("use"))) { var u = _aim; _aim = null; Hud.I.NoPrompt(); u.Used?.Invoke(); }
+        if (_aim != null && !Choose.IsOpen && Pads.Fresh("use")) { var u = _aim; _aim = null; Hud.I.NoPrompt(); Pads.Spend(); Uses++; u.Used?.Invoke(); }
     }
+    /// <summary>How often he has used something with the key, for tests.</summary>
+    public int Uses { get; private set; }
     /// <summary>His right hand carries something, so it does not reach for what he could use.</summary>
     public bool HandsFull;
     /// <summary>He reaches out to what he could use, and his fingertips stop at it. The marker lies on the thing; what a hand is told is where its wrist goes, a hand's length back. Told the marker itself, his fingers went through the wall.</summary>
@@ -173,8 +178,6 @@ public partial class Noah : CharacterBody3D
         var b = at.Basis.Orthonormalized(); var way = (at.Origin - Eye.GlobalPosition) with { Y = 0 }; if ((-b.Z).Dot(way) < -0.3f * way.Length()) b = new Basis(Vector3.Up, Mathf.Pi) * b;      // a marker laid the wrong way round would have him point at himself
         return new Transform3D(b, at.Origin + b.Z * 0.172f + b.Y * 0.030f);
     }
-    bool _pad;
-    public override void _Input(InputEvent e) { if (e is InputEventJoypadButton || e is InputEventJoypadMotion { AxisValue: > 0.4f or < -0.4f }) _pad = true; else if (e is InputEventKey) _pad = false; }
     /// <summary>Use whatever Noah is looking at (scripted playthroughs).</summary>
     public bool UseNow() { if (_aim == null) return false; var u = _aim; _aim = null; Hud.I.NoPrompt(); u.Used?.Invoke(); return true; }
     public UsePoint? Aimed => _aim;

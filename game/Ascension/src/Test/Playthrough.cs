@@ -5,7 +5,8 @@ namespace Ascension;
 
 /// <summary>
 /// Plays the expedition by itself, on foot and through the same controls as a person, and writes down what goes wrong.
-///   -- --scene scenes/ark.tscn --play 1 [--stage Cruise] [--until Survey] [--speed 6] [--caps 1] [--shots 12] [--behind 1]
+///   -- --scene scenes/ark.tscn --play 1 [--stage Cruise] [--until Survey] [--speed 6] [--caps 1] [--shots 12] [--behind 1] [--pad 1]
+/// With --pad 1 everything he does goes through a made-up controller (<see cref="FakePad"/>): sticks, buttons and nothing else.
 /// </summary>
 public partial class Playthrough : Node
 {
@@ -95,11 +96,22 @@ public partial class Playthrough : Node
             else b = spot is { } sp ? Near(seg, sp) : seg.Count > 2 ? seg.Count / 2 : seg.Count - 1;
             for (int k = a; ; k += Math.Sign(b - a)) { if (i > 0 || k != a) pts.Add(seg[k]); if (k == b) break; } if (pts.Count > 0) at = pts[^1];
         }
-        if (spot is { } s2) pts.Add(s2); foreach (var p in pts) await Step(p); N.Drive = null; N.DriveHurry = false;
+        if (spot is { } s2) pts.Add(s2); foreach (var p in pts) await Step(p); N.Drive = null; N.DriveHurry = false; if (_pad) FakePad.Rest();
     }
+    /// <summary>The same walk with a controller: the left stick goes where the way goes, the right one turns him to it, and the left one pressed makes him hurry.</summary>
+    async Task PadStep(Vector3 to)
+    {
+        double t = 0, still = 0; var last = N.GlobalPosition; while (true)
+        {
+            float d = await Frame(); t += d; var v = to - N.GlobalPosition; v.Y = 0; float far = v.Length(); if (far < 0.36f) return; FakePad.Turn(Mathf.Atan2(-v.X, -v.Z), -0.06f, d); var rel = new Basis(Vector3.Up, -N.Look.X) * (v / far); FakePad.Left(new Vector2(rel.X, rel.Z)); FakePad.Button(JoyButton.LeftStick, N.HasControl && !Pads.Hurry && Shot.I.Arg("pace") != "walk" && t % 0.6 > 0.3);
+            if (!N.HasControl) { still = 0; continue; } still = N.GlobalPosition.DistanceTo(last) < 0.25f * d ? still + d : 0; last = N.GlobalPosition; if (still > 1.6) { _stuck++; Log($"STUCK in {A.Here} at {A.Places[A.Here].GlobalTransform.AffineInverse() * N.GlobalPosition:0.00} going to {to:0.00}, stick {rel.X:0.00} {rel.Z:0.00}"); N.GlobalPosition = to + new Vector3(0, 0.02f, 0); N.ResetPhysicsInterpolation(); return; }
+        }
+    }
+    bool _pad = FakePad.On;
+    Task Button(JoyButton b) => FakePad.Press(this, b);
     async Task Step(Vector3 to)
     {
-        double t = 0; var last = N.GlobalPosition; double still = 0; N.DriveHurry = Shot.I.Arg("pace") != "walk";
+        if (_pad) { await PadStep(to); return; } double t = 0; var last = N.GlobalPosition; double still = 0; N.DriveHurry = Shot.I.Arg("pace") != "walk";
         while (true)
         {
             float d = await Frame(); t += d; var v = to - N.GlobalPosition; v.Y = 0; if (v.Length() < 0.34f) return; float yaw = Mathf.Atan2(-v.X, -v.Z); N.Look = new Vector2(Mathf.LerpAngle(N.Look.X, yaw, 1 - Mathf.Exp(-d * 14)), -0.06f); N.Drive = new Vector2(0, -1);
@@ -110,24 +122,40 @@ public partial class Playthrough : Node
     async Task<bool> Use(ArkModule m, string name)
     {
         var u = UsePoint.All.FirstOrDefault(x => m.IsAncestorOf(x) && x.Name == "use_" + name) ?? m.GetNodeOrNull<UsePoint>("use_" + name); if (u == null) { Log($"PROBLEM: {m.Name} has no use_{name}"); return false; }
-        await WalkTo(m.Name, u.GlobalPosition); double t = 0; while (N.Aimed != u) { float d = await Frame(); t += d; var v = (u.Hand?.Origin ?? u.GlobalPosition + new Vector3(0, 1.2f, 0)) - N.Eye.GlobalPosition; N.Look = new Vector2(Mathf.LerpAngle(N.Look.X, Mathf.Atan2(-v.X, -v.Z), 1 - Mathf.Exp(-d * 10)), Mathf.Lerp(N.Look.Y, Mathf.Atan2(v.Y, new Vector2(v.X, v.Z).Length()), 1 - Mathf.Exp(-d * 10))); if (t > 5) { Log($"PROBLEM: cannot aim at {m.Name}/use_{name}: {v.Length():0.0} m away, available {u.Available}, control {N.HasControl}, aimed at {N.Aimed?.Name}"); return false; } }
+        await WalkTo(m.Name, u.GlobalPosition); double t = 0;
+        if (_pad)
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                while (N.Aimed != u) { float d = await Frame(); t += d; var v = (u.Hand?.Origin ?? u.GlobalPosition + new Vector3(0, 1.2f, 0)) - N.Eye.GlobalPosition; FakePad.Turn(Mathf.Atan2(-v.X, -v.Z), Mathf.Atan2(v.Y, new Vector2(v.X, v.Z).Length()), d); if (t > 8) { FakePad.Rest(); Log($"PROBLEM: cannot aim at {m.Name}/use_{name} with the stick: {v.Length():0.0} m away, available {u.Available}, control {N.HasControl}, aimed at {N.Aimed?.Name}"); return false; } }
+                FakePad.Rest(); int was = N.Uses; await Button(JoyButton.A); if (N.Uses > was) return true;
+            }
+            Log($"PROBLEM: A does not take use_{name}"); return false;
+        }
+        while (N.Aimed != u) { float d = await Frame(); t += d; var v = (u.Hand?.Origin ?? u.GlobalPosition + new Vector3(0, 1.2f, 0)) - N.Eye.GlobalPosition; N.Look = new Vector2(Mathf.LerpAngle(N.Look.X, Mathf.Atan2(-v.X, -v.Z), 1 - Mathf.Exp(-d * 10)), Mathf.Lerp(N.Look.Y, Mathf.Atan2(v.Y, new Vector2(v.X, v.Z).Length()), 1 - Mathf.Exp(-d * 10))); if (t > 5) { Log($"PROBLEM: cannot aim at {m.Name}/use_{name}: {v.Length():0.0} m away, available {u.Available}, control {N.HasControl}, aimed at {N.Aimed?.Name}"); return false; } }
         for (int i = 0; i < 40; i++) { if (N.Aimed == u && N.UseNow()) return true; float d = await Frame(); var v = (u.Hand?.Origin ?? u.GlobalPosition + new Vector3(0, 1.2f, 0)) - N.Eye.GlobalPosition; N.Look = new Vector2(Mathf.Atan2(-v.X, -v.Z), Mathf.Atan2(v.Y, new Vector2(v.X, v.Z).Length())); } Log($"PROBLEM: use_{name} would not take"); return false;
     }
 
     // ---------------------------------------------------------------- the parts of the story
-    async Task Wake() { int n = 0; while (Game.I.Stage == Stage.Waking) { await Wait(0.5); if (n++ == 14 || n == 60 || n == 120) await Cap("waking"); PodEyes.I?.UseNow(); if (n > 900) { Log("PROBLEM: still waking"); return; } } }
+    async Task Wake() { int n = 0; while (Game.I.Stage == Stage.Waking) { await Wait(0.5); if (n++ == 14 || n == 60 || n == 120) await Cap("waking"); if (_pad) await Button(JoyButton.A); else PodEyes.I?.UseNow(); if (n > 900) { Log("PROBLEM: still waking"); return; } } }
     async Task Listen()
     {
         if (A.Here != "crown") { await Until(() => Crown.I!.Station.Allowed, 10, "the ear to be wanted"); await Use(A.Places["approach"], "lift"); await Until(() => A.Here == "crown" && N.CanMove, 20, "the lift up"); } await Cap("crown"); await Use(A.Places["crown"], "ear"); var st = Crown.I!.Station; double t = 0; int c = 0;
-        while (st.Now != ListenStation.Step.Off || !st.Active) { float d = await Frame(); t += d; st.Help(d); if (t > 6 && c == 0) { c = 1; await Cap("listen"); } if (st.Now == ListenStation.Step.Match && c == 1) { await Wait(1.5); c = 2; await Cap("match"); } if (st.Now == ListenStation.Step.Name && c == 2 && st.NameT > 6) { c = 3; await Cap("name"); } if (st.Now == ListenStation.Step.Name && st.NameT > 7) st.UseNow(); if (t > 120) { Log("PROBLEM: listening never ended"); break; } if (Game.I.Stage != Stage.Listen) break; }
+        while (st.Now != ListenStation.Step.Off || !st.Active) { float d = await Frame(); t += d; if (_pad) await Sticks(st); else st.Help(d); if (t > 6 && c == 0) { c = 1; await Cap("listen"); } if (st.Now == ListenStation.Step.Match && c == 1) { await Wait(1.5); c = 2; await Cap("match"); } if (st.Now == ListenStation.Step.Name && c == 2 && st.NameT > 6) { c = 3; await Cap("name"); } if (st.Now == ListenStation.Step.Name && st.NameT > 7) { if (_pad) await Button(JoyButton.A); else st.UseNow(); } if (t > 120) { Log("PROBLEM: listening never ended"); break; } if (Game.I.Stage != Stage.Listen) break; }
         await Until(() => Game.I.Stage != Stage.Listen && !st.Active, 20, "the reading to close");
     }
+    /// <summary>The ear by hand: steer back to the gate, then slide the lines until they lie on each other.</summary>
+    async Task Sticks(ListenStation st)
+    {
+        await Task.CompletedTask; if (st.Now == ListenStation.Step.Gather && st.GateOnScreen is { } g) { var v = (g - GetViewport().GetVisibleRect().Size / 2) / 130; FakePad.Left(v.LimitLength(1)); }
+        else if (st.Now == ListenStation.Step.Match) { float off = st.Shift - st.Slide; FakePad.Left(new Vector2(Mathf.Abs(off) < 0.5f ? 0 : Mathf.Sign(off) * Mathf.Clamp(Mathf.Abs(off) / 14, 0.36f, 1), 0)); } else FakePad.Rest();
+    }
     async Task Chair() { if (H.Settled) return; if (!H.Seated) await Use(A.Places["glass_bridge"], "chair"); await Until(() => H.Settled, 40, "the chair to reach the glass"); }
-    async Task Stand() { await Until(() => !H.Strapped, 60, "the straps"); H.Rise(); await Until(() => !H.Seated && N.HasControl, 30, "standing up"); }
-    async Task Press(Stage s, double max) { double t = 0; while (Game.I.Stage == s) { t += await Frame(); if ((int)(t * 2) != (int)((t - 0.02) * 2)) H.UseNow(); if (H.Strapped) { await Wait(16); await Cap(s.ToString().ToLowerInvariant()); await Until(() => Game.I.Stage != s, 120, $"{s} to finish"); return; } if (t > max) { Log($"PROBLEM: {s} would not start"); return; } } }
+    async Task Stand() { await Until(() => !H.Strapped, 60, "the straps"); if (_pad) for (int i = 0; i < 8 && H.Settled; i++) { await Button(JoyButton.B); await Wait(0.5); } else H.Rise(); await Until(() => !H.Seated && N.HasControl, 30, "standing up"); }
+    async Task Press(Stage s, double max) { double t = 0; while (Game.I.Stage == s) { t += await Frame(); if ((int)(t * 2) != (int)((t - 0.02) * 2)) { if (_pad) await Button(JoyButton.A); else H.UseNow(); } if (H.Strapped) { await Wait(16); await Cap(s.ToString().ToLowerInvariant()); await Until(() => Game.I.Stage != s, 120, $"{s} to finish"); return; } if (t > max) { Log($"PROBLEM: {s} would not start"); return; } } }
     async Task Plot()
     {
-        await Chair(); await Cap("chair"); double t = 0; while (Game.I.Stage == Stage.Plot) { t += await Frame(); if (Choose.IsOpen) { await Wait(1); await Cap("choose"); Choose.Pick(1); await Wait(0.5); } else H.LookTo(N.Eye.GlobalPosition + SpaceView.I!.GateDirection * 100, 0.8f); if (t > 90) { Log("PROBLEM: the gate was never found"); return; } } H.LookFree();
+        await Chair(); await Cap("chair"); double t = 0; while (Game.I.Stage == Stage.Plot) { t += await Frame(); if (Choose.IsOpen) { await Wait(1); await Cap("choose"); if (_pad) { FakePad.Rest(); await FakePad.Flick(this, Vector2.Left); await FakePad.Flick(this, Vector2.Right); await Button(JoyButton.A); await Wait(0.5); if (Choose.IsOpen) Log("PROBLEM: A does not pick a card"); } else Choose.Pick(1); await Wait(0.5); } else if (_pad) { var l = N.Eye.GlobalBasis.Inverse() * SpaceView.I!.GateDirection; float d = (float)GetProcessDeltaTime(), k = 0.5f / Mathf.Max(d, 0.012f); FakePad.Right(new Vector2(FakePad.Need(Mathf.Atan2(l.X, -l.Z) / 2.2f * k), FakePad.Need(-Mathf.Asin(Mathf.Clamp(l.Y, -1, 1)) / 1.6f * k))); } else H.LookTo(N.Eye.GlobalPosition + SpaceView.I!.GateDirection * 100, 0.8f); if (t > 90) { Log("PROBLEM: the gate was never found"); return; } } if (_pad) FakePad.Rest(); H.LookFree();
     }
     /// <summary>A long leg: the jobs as they are called, then bed until Atlas wakes him.</summary>
     async Task Cruise(Stage leg = Stage.Cruise)
@@ -142,7 +170,7 @@ public partial class Playthrough : Node
     }
     async Task DoJob(Job j)
     {
-        var story = Expedition.I!; var c = Game.I.S.Clock; {{ var place = Expedition.PlaceOf[j]; Log($"job {j} at {place}"); c.Speed = 1; if (Jobs.I!.All.TryGetValue(j, out var st)) { bool ok = await Use(A.Places[place], st.UseName); if (ok) { await Until(() => st.Active, 5, $"{j} to open"); await Wait(2); bool hand = Shot.I.Arg("hands") != ""; TestHands? hands = null; if (hand) { Engine.TimeScale = 1.5; st.Test = hands = new TestHands(); } else st.Auto = true; await Wait(hand ? 3 : 0); await Cap("job_" + place); if (hand) { double ev = double.Parse(Shot.I.Arg("every", "0")), since = 0; for (int k = 0; k < (ev > 0 ? 9 : 2) && st.Active; k++) { double w = 0; while (w < 9 && st.Active) { double f = await Frame(); w += f; if (ev > 0 && (since += f) > ev) { since = 0; await Cap($"job_{place}_x"); } } if (st.Active) await Cap($"job_{place}_{k + 2}"); } } await Until(() => !st.Active && Game.I.S.Jobs.Done(j), 150, $"{j} to finish"); if (st.Active) { Log($"PROBLEM: {j} not done by hand after {st.Took:0}s"); await Cap("stuck_" + place); st.Test = null; st.Auto = true; await Until(() => !st.Active, 60, "auto finish"); } Log($"job {j} done, quality {Game.I.S.Jobs.Of(j):0.00}{(hand ? $", by hand in {st.Took:0.0}s with {hands?.Clicks} presses" : "")}"); if (hand) { st.Test = null; Engine.TimeScale = _speed; } } else { story.JobDone(j, 0.5); } } else { await WalkTo(place); await Cap("stop_" + place); story.JobDone(j, 0.5); } }}
+        var story = Expedition.I!; var c = Game.I.S.Clock; {{ var place = Expedition.PlaceOf[j]; Log($"job {j} at {place}"); c.Speed = 1; if (Jobs.I!.All.TryGetValue(j, out var st)) { bool ok = await Use(A.Places[place], st.UseName); if (ok) { await Until(() => st.Active, 5, $"{j} to open"); await Wait(2); bool hand = Shot.I.Arg("hands") != "" || _pad; TestHands? hands = null; PadJob? thumbs = null; if (_pad) { Engine.TimeScale = 1.5; st.PadTest = thumbs = new PadJob(); } else if (hand) { Engine.TimeScale = 1.5; st.Test = hands = new TestHands(); } else st.Auto = true; await Wait(hand ? 3 : 0); await Cap("job_" + place); if (hand) { double ev = double.Parse(Shot.I.Arg("every", "0")), since = 0; for (int k = 0; k < (ev > 0 ? 9 : 2) && st.Active; k++) { double w = 0; while (w < 9 && st.Active) { double f = await Frame(); w += f; if (ev > 0 && (since += f) > ev) { since = 0; await Cap($"job_{place}_x"); } } if (st.Active) await Cap($"job_{place}_{k + 2}"); } } await Until(() => !st.Active && Game.I.S.Jobs.Done(j), 150, $"{j} to finish"); if (st.Active) { Log($"PROBLEM: {j} not done by hand after {st.Took:0}s"); await Cap("stuck_" + place); st.Test = null; st.PadTest = null; FakePad.Rest(); st.Auto = true; await Until(() => !st.Active, 60, "auto finish"); } Log($"job {j} done, quality {Game.I.S.Jobs.Of(j):0.00}{(hand ? $", by hand in {st.Took:0.0}s with {hands?.Clicks ?? thumbs?.Presses} presses{(thumbs != null ? $" and {thumbs.Flicks} flicks of the stick; his hands felt {Pads.Felt.Knocks} knocks" : "")}" : "")}"); if (hand) { st.Test = null; st.PadTest = null; if (_pad) FakePad.Rest(); Engine.TimeScale = _speed; } } else { story.JobDone(j, 0.5); } } else { await WalkTo(place); await Cap("stop_" + place); story.JobDone(j, 0.5); } }}
     }
     /// <summary>--job all or --job Gyroscope: go straight to a job (or each in turn) and do it.</summary>
     async Task OneJob(string which)

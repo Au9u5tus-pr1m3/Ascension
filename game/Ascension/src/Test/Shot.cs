@@ -39,7 +39,7 @@ public partial class Shot : Node
         var a = OS.GetCmdlineUserArgs().ToList();
         if (a.Count == 0 && Godot.FileAccess.FileExists("res://autotest.txt")) a = Godot.FileAccess.GetFileAsString("res://autotest.txt").Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).ToList();
         for (int i = 0; i < a.Count; i++) if (a[i].StartsWith("--")) Args[a[i][2..]] = i + 1 < a.Count && !a[i + 1].StartsWith("--") ? a[++i] : "1";
-        if (Args.Count > 0) { Pointer.Loose = true; Aside(); }
+        if (Args.Count > 0) { Pointer.Loose = true; InputSetup.Only(FakePad.Device); Aside(); }
         if (Args.Count > 0 && !Args.ContainsKey("disk") && !Args.ContainsKey("kill") && Playing(-1)) { Yield("not started"); return; }
         if (Args.TryGetValue("kill", out var old))
         {
@@ -78,9 +78,11 @@ public partial class Shot : Node
         if (!OperatingSystem.IsWindows()) return false; bool any = false;
         try { foreach (var p in System.Diagnostics.Process.GetProcessesByName("Ascension")) using (p) any |= p.Id != System.Environment.ProcessId && p.Id != mine; } catch { } return any;
     }
+    /// <summary>He plays something else, with a controller. The same holds then: the card is his ("--his 1" goes on all the same).</summary>
+    public void HisPad() { if (Args.Count > 0 && Arg("his") == "" && Arg("idle") == "") _his = true; }
     void Yield(string what)
     {
-        string t = $"PRAJ IS PLAYING: this test was {what}"; GD.Print("[shot] " + t); if (_child > 0) OS.Kill(_child); _child = -1; var cap = Arg("out") is { Length: > 0 } o ? o + "/" : ProjectSettings.GlobalizePath("res://captures/");
+        string t = $"PRAJ IS PLAYING, this or something else with a controller: this test was {what}"; GD.Print("[shot] " + t); if (_child > 0) OS.Kill(_child); _child = -1; var cap = Arg("out") is { Length: > 0 } o ? o + "/" : ProjectSettings.GlobalizePath("res://captures/");
         foreach (var f in new[] { "play.log", "live.log" }) try { File.AppendAllText(cap + f, t + "\n"); } catch { }
         Args.Clear(); Args["idle"] = "1"; GetTree().CallDeferred(SceneTree.MethodName.Quit);
     }

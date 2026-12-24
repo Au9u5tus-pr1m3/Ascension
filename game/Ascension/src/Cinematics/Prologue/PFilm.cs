@@ -91,10 +91,10 @@ internal sealed partial class ProTitleCard : Control
     void Type(string s, float x, float y, int size, float gap, float a) { for (int i = 0; i < s.Length; i++) DrawString(Hud.Mono, new Vector2(x + i * gap, y), s[i].ToString(), HorizontalAlignment.Left, -1, size, new Color(0.90f, 0.94f, 0.98f, a)); }
     void Cursor(int n, float gap, double since) { if (since % 0.5 < 0.28) DrawRect(new Rect2(Left + n * gap + 2, Base - 23, 13, 26), new Color(0.90f, 0.94f, 0.98f, 0.85f)); }
 
-    void Note(string text, float y) { var at = new Vector2(Size.X - 330, y); DrawStringOutline(Hud.Sans, at, text, HorizontalAlignment.Left, -1, 23, 9, new Color(0, 0, 0, 0.45f)); DrawString(Hud.Sans, at, text, HorizontalAlignment.Left, -1, 23, new Color(0.97f, 0.95f, 0.91f, 0.95f)); }
+    void Note(string text, float y) { text = Pads.Fill(text); var at = new Vector2(Size.X - 330, y); DrawStringOutline(Hud.Sans, at, text, HorizontalAlignment.Left, -1, 23, 9, new Color(0, 0, 0, 0.45f)); DrawString(Hud.Sans, at, text, HorizontalAlignment.Left, -1, 23, new Color(0.97f, 0.95f, 0.91f, 0.95f)); }
     public void Tick(double t) { T = t; if (_mark != null) { float a = SS(3.2, 4.35, t) * (1 - SS(6.12, 7.44, t)); _mark.Visible = a > 0.001f; ((ShaderMaterial)_mark.Material).SetShaderParameter(Nm.Of("a"), a); } QueueRedraw(); }
 
-    void Skipping() { if (Prologue.SkipHold > 0.02f) { Note("Hold Esc to skip", 926); DrawRect(new Rect2(Size.X - 330, 940, 180, 2), new Color(1, 1, 1, 0.2f)); DrawRect(new Rect2(Size.X - 330, 940, 180 * Prologue.SkipHold, 2), new Color(1f, 0.72f, 0.4f, 0.95f)); } }
+    void Skipping() { if (Prologue.SkipHold > 0.02f) { Note(Pads.Both("Hold Esc to skip", "Hold [leave] to skip"), 926); DrawRect(new Rect2(Size.X - 330, 940, 180, 2), new Color(1, 1, 1, 0.2f)); DrawRect(new Rect2(Size.X - 330, 940, 180 * Prologue.SkipHold, 2), new Color(1f, 0.72f, 0.4f, 0.95f)); } }
     public override void _Draw()
     {
         double t = T; const float gap = 24;

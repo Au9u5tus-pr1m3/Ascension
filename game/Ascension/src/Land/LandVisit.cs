@@ -35,7 +35,7 @@ public partial class LandVisit : Node3D, ILandOne
     {
         var n = N; _g0 = n.Gravity; _w0 = n.WalkSpeed; _h0 = n.HurrySpeed; _snap0 = n.StepSnap; _floor0 = n.FloorKind; n.StepSnap = 0.45f; n.Off = Noah.Far; n.CanMove = n.CanLook = n.CanUse = true; _was = Feet; _live = true; Sight.Shown = 1; Craft.Seat.Used = () => _ = Leave(); Craft.Seat.Enabled = true; return _done.Task;
     }
-    void Restore() { if (_g0 <= 0 || Noah.I is not { } n || !IsInstanceValid(n)) return; n.Gravity = _g0; n.WalkSpeed = _w0; n.HurrySpeed = _h0; n.StepSnap = _snap0; n.FloorKind = _floor0; n.Off = Noah.Near; n.Push = Vector3.Zero; n.Tremor = 0; n.Body.Strain = 0; n.Body.Hold(true, null); _job = null; Arms(false); }
+    void Restore() { if (_g0 <= 0 || Noah.I is not { } n || !IsInstanceValid(n)) return; n.Gravity = _g0; n.WalkSpeed = _w0; n.HurrySpeed = _h0; n.StepSnap = _snap0; n.FloorKind = _floor0; n.Off = Noah.Near; n.Push = Vector3.Zero; n.Tremor = 0; n.Steady = 1; n.Body.Strain = 0; n.Body.Hold(true, null); _job = null; Arms(false); }
 
     // ------------------------------------------------ feet
     public override void _PhysicsProcess(double delta)
@@ -141,9 +141,9 @@ public partial class LandVisit : Node3D, ILandOne
     /// <summary>One line in the corner: what he has not done yet in this game, when he could do it. Once he has done it, it never comes back.</summary>
     string Tip(Vector3 f)
     {
-        string jets = LandDid.Yet("jets") || Run.Time > 240 ? "" : "     Space  jets"; if (Run.Jet < 0.9f) LandDid.Now("jets"); if (N.Behind) LandDid.Now("behind");
-        if (!LandDid.Yet("call")) return "Right mouse  raise the scanner" + jets; if (!LandDid.Yet("read") && Run.Time < 400) return "Keep the scanner on a thing to read it" + jets; if (Run.Full) return "R  put down what is worth least";
-        if (Run.Carried.Count > 0 && !LandDid.Yet("hand") && Crew.Nearest(f) < 26) return "E at one of the team  hand over what you carry"; if (_here != "" && !LandDid.Yet("place") && !Run.Read.Contains(_here)) return "Keep the scanner on this place to record it"; return jets != "" ? "Space  jets" : !LandDid.Yet("behind") && Run.Time < 120 ? "C  over his shoulder" : "";
+        string jets = LandDid.Yet("jets") || Run.Time > 240 ? "" : "     [confirm]  jets"; if (Run.Jet < 0.9f) LandDid.Now("jets"); if (N.Behind) LandDid.Now("behind");
+        if (!LandDid.Yet("call")) return Pads.Both("Right mouse  raise the scanner" + jets, "Hold [grab_alt]  raise the scanner" + jets); if (!LandDid.Yet("read") && Run.Time < 400) return "Keep the scanner on a thing to read it" + jets; if (Run.Full) return "[alt]  put down what is worth least";
+        if (Run.Carried.Count > 0 && !LandDid.Yet("hand") && Crew.Nearest(f) < 26) return "[use] at one of the team  hand over what you carry"; if (_here != "" && !LandDid.Yet("place") && !Run.Read.Contains(_here)) return "Keep the scanner on this place to record it"; return jets != "" ? "[confirm]  jets" : !LandDid.Yet("behind") && Run.Time < 120 ? "[behind]  over his shoulder" : "";
     }
 
     // ------------------------------------------------ the end of it

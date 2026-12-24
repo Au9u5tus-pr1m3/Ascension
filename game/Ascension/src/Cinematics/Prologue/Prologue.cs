@@ -57,7 +57,7 @@ public partial class Prologue : Node3D
         if (_done) return;
         if (!Test && (_run || Waiting))      // while it loads, while it plays and while it is paused
         {
-            SkipHold = Input.IsPhysicalKeyPressed(Key.Escape) || Input.IsJoyButtonPressed(0, JoyButton.B) ? Mathf.Min(1, SkipHold + (float)delta / 1.1f) : Mathf.Max(0, SkipHold - (float)delta * 2.5f);
+            SkipHold = Input.IsPhysicalKeyPressed(Key.Escape) || Pads.On && Input.IsActionPressed(Nm.Of("leave")) ? Mathf.Min(1, SkipHold + (float)delta / 1.1f) : Mathf.Max(0, SkipHold - (float)delta * 2.5f);
             if (SkipHold >= 1) { Finish(); return; }
         }
         if (!_run) { if (SkipHold > 0) _film.Titles.QueueRedraw(); return; }
@@ -139,7 +139,7 @@ public partial class Prologue : Node3D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (_done || !_run || e is not InputEventKey { Pressed: true, Echo: false } k) { if (e is InputEventJoypadButton { Pressed: true, ButtonIndex: JoyButton.A or JoyButton.Start } && _run && !_done) Pause(); return; }
+        if (_done || !_run || e is not InputEventKey { Pressed: true, Echo: false } k) { if (e is InputEventJoypadButton { Pressed: true } b && _run && !_done) { if (b.ButtonIndex is JoyButton.A or JoyButton.Start) Pause(); else if (b.ButtonIndex == JoyButton.Y) { _subs = !_subs; Captions(); } } return; }
         switch (k.PhysicalKeycode)
         {
             case Key.Space: Pause(); break;

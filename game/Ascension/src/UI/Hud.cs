@@ -62,7 +62,7 @@ public partial class Hud : CanvasLayer
 
         _hint = Text("", Sans, 16, Dim); Place(_hint, 1f, 1f, -760, -58, 704, 24, HorizontalAlignment.Right);
 
-        _fade = Rect(Colors.Black); _fade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); _fade.Modulate = Colors.Transparent;
+        _fade = Rect(Colors.Black); _fade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); _fade.Modulate = Colors.Transparent; Pads.Changed += Relabel;
     }
 
     ColorRect Rect(Color c) { var r = new ColorRect { Color = c, MouseFilter = Control.MouseFilterEnum.Ignore }; _root.AddChild(r); return r; }
@@ -96,9 +96,12 @@ public partial class Hud : CanvasLayer
     public static void ShadeTop(Control c, float height, float a) { _shadeY ??= Shade(true); c.DrawTextureRect(_shadeY, new Rect2(0, 0, c.Size.X, height), false, new Color(0, 0, 0, a)); }
 
     // ---- prompts and text ----
-    /// <summary>The key name that stands for the left mouse button.</summary>
-    public const string Click = "Click";
-    public void Prompt(string key, string text) { _promptKey.Text = key; _promptText.Text = text; _prompt.Visible = !Clean && text != ""; }
+    // Words that name a key hold its action in brackets ("[use]  get up"). What stands there is what he holds, and it changes with it (see Pads)
+    /// <summary>The key for doing the thing at hand: the left mouse button, or the controller's first button.</summary>
+    public const string Click = "[act]";
+    string _keyRaw = "[use]", _promptRaw = "", _hintRaw = "", _toastRaw = "";
+    void Relabel() { _promptKey.Text = Pads.Fill(_keyRaw); _promptText.Text = Pads.Fill(_promptRaw); _hint.Text = Pads.Fill(_hintRaw); _toast.Text = Pads.Fill(_toastRaw); }
+    public void Prompt(string key, string text) { if (_keyRaw != key || _promptRaw != text) { _keyRaw = key; _promptRaw = text; _promptKey.Text = Pads.Fill(key); _promptText.Text = Pads.Fill(text); } _prompt.Visible = !Clean && text != ""; }
     public void NoPrompt() => _prompt.Visible = false;
 
     public string ObjectiveNow { get; private set; } = "";
@@ -118,10 +121,10 @@ public partial class Hud : CanvasLayer
         _speaker.AddThemeColorOverride("font_color", speaker switch { "NOAH" => new Color("#9fc4d8"), _ => Amber });
     }
 
-    public void Toast(string text, float seconds = 3.5f) { _toast.Text = text; _toastTime = seconds; }
+    public void Toast(string text, float seconds = 3.5f) { _toastRaw = text; _toast.Text = Pads.Fill(text); _toastTime = seconds; }
 
     /// <summary>Small reminder of what the keys do here, bottom right.</summary>
-    public void Hint(string text) { if (_hint.Text != text) _hint.Text = text; }
+    public void Hint(string text) { if (_hintRaw == text) return; _hintRaw = text; _hint.Text = Pads.Fill(text); }
 
     public void ClockText(string main, string sub) { _clock.Text = main; _clockSub.Text = sub; }
 

@@ -60,8 +60,8 @@ public partial class LandRide : Node3D
         Read(v, d); if (!_seated || N == null) return; if (N.Body.Stance != "") N.Body.Carry(Craft.SeatAt); if (_grip) { N.Body.HandTo(true, Craft.Grip(true), "grip", 0.7f); N.Body.HandTo(false, Craft.Grip(false), "grip", 0.7f); }
         // the stick goes with the craft: into the bank, back as her nose comes up
         { var w = Craft.GlobalBasis.GetRotationQuaternion().Normalized(); var turn = (_turnWas.Inverse() * w).Normalized(); _turnWas = w; if (turn.W < 0) turn = -turn; var rate = new Vector2(-turn.Z - 0.5f * turn.Y, turn.X) * 2 / Mathf.Max(d, 0.004f); Craft.Steer = Craft.Steer.Lerp((rate * 2.2f).LimitLength(1), 1 - Mathf.Exp(-d * 3.5f)); } N.GlobalPosition = Craft.GlobalTransform * new Vector3(0, LandCraft.Floor, -1.6f); var e = EyeNow; if (_in < 1 && _in >= 0) e = _from.InterpolateWith(e, _in); else if (_in < 0) e = _from.InterpolateWith(N.EyeHome, -_in); if (!N.Behind || true) { N.Eye.GlobalTransform = e; N.Eye.Fov = Mathf.Lerp(N.Eye.Fov, 66, 1 - Mathf.Exp(-d * 4)); }
-        if (_canSkip) { _held = LandKeys.Jets ? _held + d : 0; if (_held > 0.9f) { _skip = true; _canSkip = false; } }
-        LandSign.Hint(_canSkip ? "Hold Space to skip the ride" : "");
+        if (_canSkip) { _held = LandKeys.Skip ? _held + d : 0; if (_held > 0.9f) { _skip = true; _canSkip = false; } }
+        LandSign.Hint(_canSkip ? "Hold [confirm] to skip the ride" : "");
     }
 
     /// <summary>What the instruments show: the real thing near the ship and near the ground, and between them what the fall says.</summary>

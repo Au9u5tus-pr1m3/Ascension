@@ -20,6 +20,7 @@ public static class Drive
     /// <summary>Press and let go of the first key an action has.</summary>
     public static async Task Tap(Node n, string action, double hold = 0.05)
     {
+        if (FakePad.On) { await FakePad.Tap(n, action, Math.Max(hold, 0.09)); return; }
         if (InputMap.ActionGetEvents(action).OfType<InputEventKey>().FirstOrDefault() is not { } k) return;
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = k.PhysicalKeycode, Keycode = k.PhysicalKeycode, Pressed = true }); await Wait(n, hold);
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = k.PhysicalKeycode, Keycode = k.PhysicalKeycode, Pressed = false }); await Frame(n); await Frame(n);
@@ -66,7 +67,8 @@ public partial class SaveTour : Node
 /// <summary>"--pkeys 1" presses the keys of the prologue the way a person would: stop it, start it, captions off and on, then hold Escape to leave.</summary>
 public partial class FilmKeys : Node
 {
-    static void Key(Godot.Key k, bool down) => Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = k, Keycode = k, Pressed = down });
+    // "--pad 1": the same with a controller, where A stops it, Y takes the captions away and B, held, leaves
+    static void Key(Godot.Key k, bool down) { if (FakePad.On) { FakePad.Button(k switch { Godot.Key.Space => JoyButton.A, Godot.Key.C => JoyButton.Y, _ => JoyButton.B }, down); return; } Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = k, Keycode = k, Pressed = down }); }
     async Task Tap(Godot.Key k) { Key(k, true); await Drive.Wait(this, 0.08); Key(k, false); await Drive.Wait(this, 0.1); }
     public override async void _Ready()
     {
@@ -112,9 +114,9 @@ public partial class UiTour : Node
     {
         ProcessMode = ProcessModeEnum.Always; await Drive.Wait(this, 3); var from = ProjectSettings.GlobalizePath("user://snap_Cruise.json"); if (File.Exists(from)) File.Copy(from, ProjectSettings.GlobalizePath("user://save.json"), true); Director.I.Continue();
         await Drive.Until(this, () => ArkScene.I != null && Ark.I is { Here: not "" } && !Director.I.Busy, 40, "the ship"); await Drive.Wait(this, 4); var c = Game.I.S.Clock; await Drive.Cap(this, "hud");
-        await Drive.Tap(this, "faster"); await Drive.Wait(this, 0.3); int a = c.Speed; await Drive.Tap(this, "faster"); await Drive.Wait(this, 0.3); int b = c.Speed; await Drive.Tap(this, "slower"); await Drive.Tap(this, "slower"); await Drive.Wait(this, 0.2); Drive.Log($"time keys: {a}, {b}, back to {c.Speed}" + (a == 4 && b == 16 && c.Speed == 1 ? " ok" : " PROBLEM"));
+        await Drive.Tap(this, "faster"); await Drive.Wait(this, 0.3); int a = c.Speed; await Drive.Tap(this, "faster"); await Drive.Wait(this, 0.3); int b = c.Speed; await Drive.Tap(this, "slower"); await Drive.Tap(this, "slower"); await Drive.Wait(this, 0.2); Drive.Log($"time keys, which only work at the survey: {a}, {b}, back to {c.Speed}" + (a == 1 && b == 1 && c.Speed == 1 ? " ok" : " PROBLEM"));
         await Drive.Tap(this, "map"); await Drive.Wait(this, 1.2); Drive.Log($"map open {ShipMap.I!.Shown}"); await Drive.Tap(this, "right"); await Drive.Tap(this, "right"); await Drive.Wait(this, 0.4); await Drive.Cap(this, "map"); var was = Ark.I!.Here; await Drive.Tap(this, "use"); await Drive.Wait(this, 4.5); Drive.Log($"sled from {was} to {Ark.I.Here}, walks {Noah.I.HasControl}, feet at {Noah.I.GlobalPosition:0.0}" + (was == Ark.I.Here ? " PROBLEM" : " ok")); await Drive.Cap(this, "sled");
-        foreach (var to in Ark.Map.Where(s => s.Id != "node" && !s.Key.StartsWith("bridge") && !s.Key.StartsWith("core") && s.Key != "cabin_passage" && s.Key != "approach").Select(s => s.Key))
+        if (Shot.I.Arg("ui") != "3") foreach (var to in Ark.Map.Where(s => s.Id != "node" && !s.Key.StartsWith("bridge") && !s.Key.StartsWith("core") && s.Key != "cabin_passage" && s.Key != "approach").Select(s => s.Key))
         { ShipMap.Ride(to); await Drive.Wait(this, 3.6); var p = Noah.I.GlobalPosition; await Drive.Wait(this, 0.4); bool ok = (Ark.I.Here == to || (to, Ark.I.Here) is ("crown", "approach") or ("cabin", "cabin_passage") or ("waking_pod", "S1")) && Noah.I.IsOnFloor() && Noah.I.HasControl; Drive.Log($"sled to {to}: at {Ark.I.Here}, {p:0.00}, floor {Noah.I.IsOnFloor()}" + (ok ? " ok" : " PROBLEM")); if (Shot.I.Arg("ui") == "2") await Drive.Cap(this, "stop_" + to); }
         await Drive.Tap(this, "outside"); await Drive.Wait(this, 3); Drive.Log($"outside {Outside.I!.On}" + (Outside.I.On ? " ok" : " PROBLEM")); await Drive.Cap(this, "outside"); Drive.Mouse(new Vector2(700, -60)); await Drive.Wait(this, 1.2); await Drive.Cap(this, "outside_b"); await Drive.Tap(this, "outside"); await Drive.Wait(this, 2); Drive.Log($"back inside {!Outside.I.On}, walks {Noah.I.HasControl}");
         await Drive.Tap(this, "menu"); await Drive.Wait(this, 1); Drive.Log($"paused {GetTree().Paused}" + (GetTree().Paused ? " ok" : " PROBLEM")); await Drive.Cap(this, "pause"); await Drive.Tap(this, "back"); await Drive.Tap(this, "use"); await Drive.Wait(this, 0.8); await Drive.Cap(this, "pause_settings"); await Drive.Tap(this, "menu"); await Drive.Wait(this, 0.6); await Drive.Tap(this, "menu"); await Drive.Wait(this, 0.8); await Drive.Tap(this, "back"); await Drive.Tap(this, "back"); await Drive.Tap(this, "use"); await Drive.Wait(this, 0.9); await Drive.Cap(this, "pause_controls"); await Drive.Tap(this, "menu"); await Drive.Wait(this, 0.6); Drive.Log($"paused {GetTree().Paused}, walks {Noah.I.HasControl}" + (GetTree().Paused ? " PROBLEM" : " ok"));

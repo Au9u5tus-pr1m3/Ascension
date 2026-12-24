@@ -7,17 +7,17 @@ namespace Ascension;
 public static class Settings
 {
     const string Path = "user://settings.cfg"; static readonly ConfigFile F = new(); static bool _loaded;
-    public static float Master = 1, Music = 0.8f, Fx = 1, Voice = 1, Look = 1, Bright = 1; public static int Quality = 2; public static bool Full = true, InvertY;
+    public static float Master = 1, Music = 0.8f, Fx = 1, Voice = 1, Look = 1, Bright = 1; public static int Quality = 2; public static bool Full = true, InvertY, Rumble = true;
     public static void Load()
     {
-        if (_loaded) return; _loaded = true; if (F.Load(Path) == Error.Ok) { float G(string k, float d) => (float)F.GetValue("a", k, d).AsDouble(); Master = G("master", 1); Music = G("music", 0.8f); Fx = G("fx", 1); Voice = G("voice", 1); Look = G("look", 1); Bright = G("bright", 1); Quality = (int)G("quality", 2); Full = G("full", 1) > 0.5f; InvertY = G("invert", 0) > 0.5f; }
+        if (_loaded) return; _loaded = true; if (F.Load(Path) == Error.Ok) { float G(string k, float d) => (float)F.GetValue("a", k, d).AsDouble(); Master = G("master", 1); Music = G("music", 0.8f); Fx = G("fx", 1); Voice = G("voice", 1); Look = G("look", 1); Bright = G("bright", 1); Quality = (int)G("quality", 2); Full = G("full", 1) > 0.5f; InvertY = G("invert", 0) > 0.5f; Rumble = G("rumble", 1) > 0.5f; }
         Apply(false);
     }
     public static void Apply(bool save = true)
     {
         Mix.User("Master", Master); Mix.User("Music", Music); Mix.User("Fx", Fx); Mix.User("Ship", Fx); Mix.User("Ui", Fx); Mix.User("Voice", Voice);
         if (!Shot.I.Active) { Gfx.Apply(Shot.I.GetViewport(), (Gfx.Level)Quality); DisplayServer.WindowSetMode(Full ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed); }
-        Gfx.Brightness = Bright; if (!save) return; foreach (var (k, v) in new (string, float)[] { ("master", Master), ("music", Music), ("fx", Fx), ("voice", Voice), ("look", Look), ("bright", Bright), ("quality", Quality), ("full", Full ? 1 : 0), ("invert", InvertY ? 1 : 0) }) F.SetValue("a", k, v); F.Save(Path);
+        Gfx.Brightness = Bright; if (!save) return; foreach (var (k, v) in new (string, float)[] { ("master", Master), ("music", Music), ("fx", Fx), ("voice", Voice), ("look", Look), ("bright", Bright), ("quality", Quality), ("full", Full ? 1 : 0), ("invert", InvertY ? 1 : 0), ("rumble", Rumble ? 1 : 0) }) F.SetValue("a", k, v); F.Save(Path);
     }
 }
 
@@ -27,17 +27,19 @@ public sealed partial class MenuList : Control
     public sealed class Item { public string Text = ""; public Action? Pick; public Func<string>? Value; public Action<int>? Turn; public bool Enabled = true, Info; public bool Can => Enabled && !Info; }
     public List<Item> Items = new(); public string Head = ""; public Vector2 At = new(110, 470); public bool Shown = true; public float Row = 54; int _on; float _a; bool _ptr; readonly List<Rect2> _r = new(); public float[] Glow = new float[24];
     public override void _Ready() { SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; ProcessMode = ProcessModeEnum.Always; }
-    public void Set(string head, List<Item> items) { Head = head; Items = items; _on = Mathf.Max(0, items.FindIndex(i => i.Can)); }
+    /// <summary>What B does here: the way back out of a page.</summary>
+    public Action? Back;
+    public void Set(string head, List<Item> items) { Head = head; Items = items; _on = Mathf.Max(0, items.FindIndex(i => i.Can)); Row = items.Count > 11 ? 48 : 54; Back = items.FirstOrDefault(i => i.Text is "Back" or "No, go back" or "Carry on")?.Pick; }
     public override void _Process(double delta)
     {
         float d = (float)delta; _a = Mathf.MoveToward(_a, Shown ? 1 : 0, d * 3.5f); Visible = _a > 0.01f; if (!Visible) return; QueueRedraw(); for (int i = 0; i < Items.Count; i++) Glow[i] = Mathf.Lerp(Glow[i], i == _on ? 1 : 0, 1 - Mathf.Exp(-d * 14)); if (!Shown || Items.Count == 0 || _a < 0.5f) return;
-        int was = _on; if (Hit("fwd", "look_up")) { _ptr = false; Step(-1); } if (Hit("back", "look_down")) { _ptr = false; Step(1); }
-        if (Input.GetLastMouseVelocity().Length() > 4) _ptr = true; bool over = false; var m = GetLocalMousePosition(); if (_ptr) for (int i = 0; i < _r.Count && i < Items.Count; i++) if (_r[i].HasPoint(m) && Items[i].Can) { _on = i; over = true; }
-        if (was != _on) Sfx.I.Play("ui_move", -14, 1, "Ui"); var it = Items[_on]; int turn = Hit("left", "look_left") ? -1 : Hit("right", "look_right") ? 1 : 0; bool click = Input.IsActionJustPressed(Nm.Of("grab")) && over;
-        if (it.Turn != null && (turn != 0 || click || Input.IsActionJustPressed(Nm.Of("confirm")) || Input.IsActionJustPressed(Nm.Of("use")))) { it.Turn(turn != 0 ? turn : 1); Sfx.I.Play("ui_tick", -10, 1, "Ui"); return; }
-        if (it.Pick != null && it.Enabled && (click || Input.IsActionJustPressed(Nm.Of("confirm")) || Input.IsActionJustPressed(Nm.Of("use")))) { Sfx.I.Play("ui_select", -8, 1, "Ui"); it.Pick(); }
+        int was = _on; var nav = Pads.Nav; if (Pads.On || nav != Vector2I.Zero) _ptr = false; if (nav.Y != 0) Step(nav.Y);
+        if (!Pads.On && Input.GetLastMouseVelocity().Length() > 4) _ptr = true; bool over = false; var m = GetLocalMousePosition(); if (_ptr) for (int i = 0; i < _r.Count && i < Items.Count; i++) if (_r[i].HasPoint(m) && Items[i].Can) { _on = i; over = true; }
+        if (was != _on) Sfx.I.Play("ui_move", -14, 1, "Ui"); var it = Items[_on]; int turn = nav.X; bool pick = Pads.Fresh("grab") && over || Pads.Fresh("confirm") || Pads.Fresh("use");
+        if (Pads.On && Pads.Fresh("cancel") && Back is { } out_) { Sfx.I.Play("ui_back", -12, 1, "Ui"); Pads.Spend(); out_(); return; }
+        if (it.Turn != null && (turn != 0 || pick)) { it.Turn(turn != 0 ? turn : 1); Sfx.I.Play("ui_tick", -10, 1, "Ui"); return; }
+        if (it.Pick != null && it.Enabled && pick) { Sfx.I.Play("ui_select", -8, 1, "Ui"); Pads.Spend(); it.Pick(); }
     }
-    static bool Hit(string a, string b) => Input.IsActionJustPressed(a) || Input.IsActionJustPressed(b);
     void Step(int s) { for (int i = 0; i < Items.Count; i++) { _on = Mathf.PosMod(_on + s, Items.Count); if (Items[_on].Can) return; } }
     public override void _Draw()
     {
@@ -50,10 +52,10 @@ public sealed partial class MenuList : Control
         }
     }
 
-    /// <summary>What the keys do, shared by the title and the pause menu.</summary>
+    /// <summary>What the keys do, or the buttons when he holds a controller. Shared by the title and the pause menu.</summary>
     public static List<Item> ControlItems(Action back)
     {
-        var l = new List<Item>(); foreach (var (t, k) in new[] { ("Walk", "W A S D"), ("Walk faster", "Shift"), ("Look, and work a job", "Mouse"), ("Use, sit, stand up, leave", "E"), ("Over his shoulder", "C"), ("Ship map and sled", "Tab"), ("The ship from outside", "V"), ("Menu", "Esc") }) l.Add(new() { Text = t, Value = () => k, Info = true });
+        var l = new List<Item>(); foreach (var (t, k) in new[] { ("Walk", "[walk]"), ("Walk faster", "[hurry]"), ("Look round", "[look]"), ("Use, sit, take hold", Pads.Both("E, and the mouse", "[act] or [grab]")), ("Step back, stand up", "[leave]"), ("Over his shoulder", "[behind]"), ("Ship map and sled", "[map]"), ("The ship from outside", "[outside]"), ("On the ground: scanner", "[grab_alt]"), ("On the ground: jets", Pads.Both("Space", "[confirm] or [prev]")), ("Menu", "[menu]") }) l.Add(new() { Text = t, Value = () => Pads.Fill(k), Info = true });
         l.Add(new() { Text = "Back", Pick = back }); return l;
     }
 
@@ -69,6 +71,7 @@ public sealed partial class MenuList : Control
             Vol("Sound", () => Settings.Master, v => Settings.Master = v), Vol("Music", () => Settings.Music, v => Settings.Music = v), Vol("Ship and effects", () => Settings.Fx, v => Settings.Fx = v), Vol("Voices", () => Settings.Voice, v => Settings.Voice = v),
             new() { Text = "Look speed", Value = () => Pc(Settings.Look), Turn = d => { float v = Settings.Look + d * 0.1f; Settings.Look = v > 2.01f ? 0.3f : Mathf.Clamp(v, 0.3f, 2f); Settings.Apply(); } },
             new() { Text = "Up and down", Value = () => Settings.InvertY ? "Turned over" : "Normal", Turn = _ => { Settings.InvertY = !Settings.InvertY; Settings.Apply(); } },
+            new() { Text = "Controller shakes", Value = () => Settings.Rumble ? "Yes" : "No", Turn = _ => { Settings.Rumble = !Settings.Rumble; Settings.Apply(); Pads.Shake(0.5f, 0.6f, 0.25f); } },
             new() { Text = "Back", Pick = back },
         };
     }
@@ -80,10 +83,11 @@ public partial class PauseMenu : CanvasLayer
     ColorRect _veil = null!; MenuList _m = null!; bool _open; Input.MouseModeEnum _was; double _since;
     public override void _Ready() { Layer = 60; ProcessMode = ProcessModeEnum.Always; _veil = new ColorRect { Color = new Color(0.01f, 0.008f, 0.007f, 0.80f), Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore }; AddChild(_veil); _veil.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); _m = new MenuList { Shown = false, At = new Vector2(150, 420) }; AddChild(_m); }
     void Main() => _m.Set("Paused", new() { new() { Text = "Carry on", Pick = Shut }, new() { Text = "Settings", Pick = () => _m.Set("Settings", MenuList.SettingsItems(Main)) }, new() { Text = "Controls", Pick = () => _m.Set("Controls", MenuList.ControlItems(Main)) }, new() { Text = "Save and go to the title", Pick = () => { Game.I.Save(); Shut(); Pointer.Mode = Input.MouseModeEnum.Confined; Director.I.Goto("res://scenes/title.tscn"); } }, new() { Text = "Save and quit", Pick = () => { Game.I.Save(); GetTree().Quit(); } } });
-    void Shut() { _open = false; _m.Shown = false; _veil.Visible = false; GetTree().Paused = false; Pointer.Mode = _was; _since = 0; }
+    /// <summary>The game goes on two frames later, so that the press that closed the menu does nothing else.</summary>
+    async void Shut() { _open = false; _m.Shown = false; _veil.Visible = false; Pointer.Mode = _was; _since = 0; Pads.Spend(); for (int i = 0; i < 2; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (!_open) GetTree().Paused = false; }
     public override void _Process(double d)
     {
-        _since += d; if (!Input.IsActionJustPressed(Nm.Of("menu"))) return; if (_open) { Shut(); return; }
+        _since += d; _m.At = new Vector2(150, _m.Items.Count > 7 ? 330 : 420); if (!Input.IsActionJustPressed(Nm.Of("menu"))) return; if (_open) { Shut(); return; }
         // Escape is the menu and nothing else, wherever he is and whatever he is doing
         if (_since < 0.2 || Director.I.Busy) return; ShipMap.I?.Hide();
         _open = true; _was = Pointer.Mode; GetTree().Paused = true; _veil.Visible = true; _m.Shown = true; Main(); Pointer.Mode = Input.MouseModeEnum.Confined;

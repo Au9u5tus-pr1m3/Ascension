@@ -184,10 +184,11 @@ public partial class Cabin : ArkModule
 public partial class QuietLook : Station
 {
     Vector3 _lean; float _t; Transform3D _base;
-    protected override void Opened() { _lean = Vector3.Zero; _t = 0; _base = ViewAt; }
+    protected override void Opened() { _lean = Vector3.Zero; _t = 0; _base = ViewAt; Hud.I.Hint("[leave]  step back"); }
+    protected override void Closing() => Hud.I.Hint("");
     protected override void Work(float delta)
     {
-        _t += delta; var s = GetViewport().GetVisibleRect().Size; var m = GetViewport().GetMousePosition() / s * 2 - Vector2.One; m += Stick * 0.8f; m = m.Clamp(-Vector2.One, Vector2.One);
+        _t += delta; var s = GetViewport().GetVisibleRect().Size; var m = Pads.On ? Vector2.Zero : GetViewport().GetMousePosition() / s * 2 - Vector2.One; m += Stick * 0.8f; m = m.Clamp(-Vector2.One, Vector2.One);
         _lean = _lean.Lerp(new Vector3(m.X, m.Y, 0), 1 - Mathf.Exp(-delta * 1.6f));
         ViewAt = _base with { Basis = _base.Basis * Basis.FromEuler(new Vector3(-_lean.Y * 0.30f, -_lean.X * 0.55f, 0)) }; Lean = new Vector3(0, 0.004f * Mathf.Sin(_t * 0.9f), 0);
     }

@@ -3,21 +3,28 @@ using Godot;
 
 namespace Ascension;
 
-/// <summary>What he does with his hands on the ground: from the mouse and keys, or from a script that plays for him.</summary>
+/// <summary>What he does with his hands on the ground: from the mouse and keys, a controller, or a script that plays for him.</summary>
 public static class LandKeys
 {
     public static bool Auto, Scan, Hold, Jet; static bool _click, _drop, _stop;
     public static void Press() => _click = true; public static void PressDrop() => _drop = true; public static void PressStop() => _stop = true;
     static bool Once(ref bool b) { var v = b; b = false; return v; }
+    static bool Hit(string a) => Input.IsActionJustPressed(Nm.Of(a)); static bool Down(string a) => Input.IsActionPressed(Nm.Of(a));
     /// <summary>Right button: the scanner is up.</summary>
     public static bool Scanning => Auto ? Scan : Input.IsActionPressed(Nm.Of("grab_alt"));
-    /// <summary>Left button: his right hand.</summary>
-    public static bool Clicked => Auto ? Once(ref _click) : Input.IsActionJustPressed(Nm.Of("grab")); public static bool Held => Auto ? Hold : Input.IsActionPressed(Nm.Of("grab"));
-    public static bool Jets => Auto ? Jet : Input.IsActionPressed(Nm.Of("confirm")); public static bool Drop => Auto ? Once(ref _drop) : Input.IsActionJustPressed(Nm.Of("alt"));
+    /// <summary>Left button: his right hand. On a controller the trigger, or the button that took hold of the thing.</summary>
+    public static bool Clicked => Auto ? Once(ref _click) : Hit("grab") || Pads.On && Hit("confirm"); public static bool Held => Auto ? Hold : Trigger || Pads.On && Down("confirm");
+    /// <summary>The left button or the right trigger alone, where the other button has work of its own.</summary>
+    public static bool Trigger => Auto ? Hold : Down("grab");
+    /// <summary>On a controller one button works things and lights the jets. Before a thing he can use it is the hand's; the left shoulder is always the jets'.</summary>
+    public static bool Jets => Auto ? Jet : !Pads.On ? Down("confirm") : Down("prev") || (_jets = Down("confirm") && !Pads.Spent && (_jets || Hit("confirm") && Noah.I is not { Aimed: not null }));
+    static bool _jets; /// <summary>Held through the ride down, to be there at once.</summary>
+    public static bool Skip => Auto ? Jet : Down("confirm");
+    public static bool Drop => Auto ? Once(ref _drop) : Hit("alt");
     /// <summary>He wants to get up from what he is doing.</summary>
-    public static bool Stop => Auto ? Once(ref _stop) : Input.IsActionJustPressed(Nm.Of("use")) || Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")).Length() > 0.6f;
-    /// <summary>E, for whoever has nothing else to use here: get out of it.</summary>
-    public static bool Leave => !Auto && Input.IsActionJustPressed(Nm.Of("use"));
+    public static bool Stop => Auto ? Once(ref _stop) : Leave || Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")).Length() > 0.6f;
+    /// <summary>E, for whoever has nothing else to use here: get out of it. On a controller B.</summary>
+    public static bool Leave => !Auto && Hit(Pads.On ? "leave" : "use");
     public static void Clear() { Auto = Scan = Hold = Jet = _click = _drop = _stop = false; } /// <summary>Forget presses that came too early.</summary>
     public static void Clear_() => _click = _drop = _stop = false;
 }
@@ -95,11 +102,10 @@ public partial class LandSign : CanvasLayer
     public static void NoAsk() => Ask("", "");
     /// <summary>Its words stand over the black while something is being fetched.</summary>
     public static void OverBlack(bool on) { if (I is { } s) s.Layer = on ? 55 : 49; }
-    public static void Hint(string text) { if (I is { } s && s._hint.Text != text) s._hint.Text = text; }
+    public static void Hint(string text) { text = Pads.Fill(text); if (I is { } s && s._hint.Text != text) s._hint.Text = text; }
     public override void _Process(double delta)
     {
         float d = (float)delta; if (!Hud.I.Veil) Hud.I.Veil = true; if (_head.Text != _to || _sub.Text != _toSub) { _a = Mathf.MoveToward(_a, 0, d * 4); if (_a <= 0) { if (_to != "" && _head.Text != _to) Sfx.I.Play("ui_objective", -10, 1f, "Ui"); _head.Text = _to; _sub.Text = _toSub; _sub.Visible = _toSub != ""; } } else _a = Mathf.MoveToward(_a, _to != "" ? 1 : 0, d * 2);
-        _box.Modulate = _shade.Modulate = new Color(1, 1, 1, _a); _shade.Visible = !Bare; var n = Noah.I; bool free = n != null && n.HasControl && n.CanUse; string k = _k, t = _t; if (t == "" && free && n!.Aimed is { } u && u.Label != "") (k, t) = (Input.GetConnectedJoypads().Count > 0 && _pad ? "A" : "E", u.Label); _ask.Visible = t != "" && !Bare; if (_ask.Visible) { if (_key.Text != k) _key.Text = k; if (_text.Text != t) _text.Text = t; } _dot.Visible = free && !Bare; _box.Visible = _hint.Visible = !Bare;
+        _box.Modulate = _shade.Modulate = new Color(1, 1, 1, _a); _shade.Visible = !Bare; var n = Noah.I; bool free = n != null && n.HasControl && n.CanUse; string k = _k, t = _t; if (t == "" && free && n!.Aimed is { } u && u.Label != "") (k, t) = ("[use]", u.Label); _ask.Visible = t != "" && !Bare; if (_ask.Visible) { k = Pads.Fill(k); t = Pads.Fill(t); if (_key.Text != k) _key.Text = k; if (_text.Text != t) _text.Text = t; } _dot.Visible = free && !Bare; _box.Visible = _hint.Visible = !Bare;
     }
-    bool _pad; public override void _Input(InputEvent e) { if (e is InputEventJoypadButton or InputEventJoypadMotion { AxisValue: > 0.4f or < -0.4f }) _pad = true; else if (e is InputEventKey or InputEventMouseMotion) _pad = false; }
 }

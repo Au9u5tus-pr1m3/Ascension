@@ -17,6 +17,8 @@ public abstract partial class LandEyes : Node3D, ILandOne
     public LandWorld World = null!; public LandRun Run { get; protected set; } = null!; public LandData D = null!; public SurveyData Kinds = null!; public LandingOrder Order = null!; public LandHud Sight = null!; protected LandFx Fx = null!; protected readonly List<LandThing> Things = new(); protected List<LandPlace> Places = new(); protected LandWay Way = null!; protected Camera3D Cam = null!; protected ShaderMaterial Lens = null!; protected ColorRect Glass = null!;
     CanvasLayer _over = null!; protected float T, Loss, LossTo, Open_, OpenTo = 1; protected float Yaw, Pitch; public abstract Vector3 Feet { get; } public virtual bool Covered => false; protected readonly TaskCompletionSource<LandTale> _done = new(); public Task<LandTale> Done => _done.Task; protected bool Live; protected readonly HashSet<LandThing> Seen = new(); protected readonly Dictionary<LandThing, LandHud.Mark> MarkOf = new(); protected Relief R => World.Land; protected double Seconds = 120;
     protected abstract How Kind { get; }
+    /// <summary>For tests: where it looks, whether it is his to steer yet, and whether it is over.</summary>
+    public (float Yaw, float Pitch) Gaze => (Yaw, Pitch); public bool Sees => Live && Open_ > 0.5f; public abstract bool Over { get; }
     /// <summary>For tests: a script steers.</summary>
     public static bool Auto;
 
@@ -61,6 +63,8 @@ public abstract partial class LandEyes : Node3D, ILandOne
 /// </summary>
 public partial class LandGuide : LandEyes
 {
+    /// <summary>For tests: the good way to what it is after, and whether the drill is set.</summary>
+    public List<(float X, float Z)> Route() => Way.Find(_m.Where.X, _m.Where.Z, _goal.GlobalPosition.X, _goal.GlobalPosition.Z); public Vector3 Target => _goal.GlobalPosition; public bool Drilling => _drilling; public override bool Over => _over;
     protected override How Kind => How.Crawler; LandMachine _m = null!; LandThing _goal = null!; float _charge = 1, _look, _slip, _bob; Vector3 _v; bool _drilling, _over, _crossed; LandStrider? _great; float _roll; LandHud.Mark _gm = null!; public override Vector3 Feet => _m.Where; List<(float X, float Z)> _auto = new(); float _stuck, _route = 1; Vector3 _wasAt; float _side; double _lit;
 
     public override void Begin()
@@ -73,7 +77,7 @@ public partial class LandGuide : LandEyes
         }
         if (best > 1e8f) at = to + new Vector3(60, 0, 60); var face = (to - at) with { Y = 0 }; _m.Place(at, face.Normalized()); Yaw = Mathf.Atan2(-face.X, -face.Z); _gm = new LandHud.Mark { At = to + Vector3.Up * 1.2f, Shape = 1, Text = "Deep", Always = true, Tint = Hud.Amber }; Sight.Marks.Add(_gm); Sight.Charge = 1; Look(0);
     }
-    public override void Start() { base.Start(); LandSign.Goal("Reach the deep one", "Pick the way: gentle ground is cheap, steep ground is not"); LandSign.Hint("W A S D  walk     Shift  faster     E  give it back"); LandTalk.Now("lk_crawl"); _wasAt = _m.Where; if (Auto) _auto = Way.Find(_m.Where.X, _m.Where.Z, _goal.GlobalPosition.X, _goal.GlobalPosition.Z); }
+    public override void Start() { base.Start(); LandSign.Goal("Reach the deep one", "Pick the way: gentle ground is cheap, steep ground is not"); LandSign.Hint("[walk]  walk     [hurry]  faster     [leave]  give it back"); LandTalk.Now("lk_crawl"); _wasAt = _m.Where; if (Auto) _auto = Way.Find(_m.Where.X, _m.Where.Z, _goal.GlobalPosition.X, _goal.GlobalPosition.Z); }
 
     public override void _Process(double delta)
     {
@@ -95,7 +99,7 @@ public partial class LandGuide : LandEyes
 
     void Drive(float d, Vector3 f)
     {
-        var i = Auto ? Script(f, d) : Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")); var stick = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down")); if (stick.LengthSquared() > 0.001f) Turn(-stick.X * d * 2.0f, -stick.Y * d * 1.5f); bool run = Auto || Input.IsActionPressed(Nm.Of("hurry")); var want = new Basis(Vector3.Up, Yaw) * new Vector3(i.X, 0, i.Y); float top = D.Crawler.Speed * (run ? 1.75f : 1), climb = 0, wade = 0;
+        var i = Auto ? Script(f, d) : Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")); var stick = Pads.Look; if (stick.LengthSquared() > 0.0001f) Turn(-stick.X * d * 2.2f, -stick.Y * d * 1.5f); bool run = Auto || Pads.Hurry; var want = new Basis(Vector3.Up, Yaw) * new Vector3(i.X, 0, i.Y); float top = D.Crawler.Speed * (run ? 1.75f : 1), climb = 0, wade = 0;
         if (want.LengthSquared() > 0.01f)
         {
             want = want.Normalized(); var (gx, gz) = R.Grade(f.X, f.Z, 0.9f); climb = gx * want.X + gz * want.Z; float cross = Mathf.Abs(gx * want.Z - gz * want.X); if (climb > 0.95f) { top = 0; if ((_slip -= d) < 0) { _slip = 1.2f; Sight.Hurt(); Run.Sting(0.35f); _shake = 0.02f; LandTalk.Any("lk_steep"); } } else top *= 1 - 0.62f * Mathf.Clamp((climb - 0.20f) / 0.7f, 0, 1); if (cross > 0.8f) top *= 0.6f;
@@ -136,6 +140,8 @@ public partial class LandGuide : LandEyes
 /// <summary>Two minutes in the air over the place, with the scout drone: find what is dangerous, mark what is worth a crew's while, and be back before the wind takes it.</summary>
 public partial class LandScout : LandEyes
 {
+    /// <summary>For tests: how much is marked, whether the ring lies on something, and the nearest thing that it has not looked at.</summary>
+    public int Marked => Seen.Count + _perils.Count(p => p.Known); public bool Rests => _aim != null; public override bool Over => _over; public Vector3? Unseen() { var l = Things.Where(t => !Seen.Contains(t)).Select(t => t.Heart).Concat(_perils.Where(p => !p.Known).Select(p => p.At + Vector3.Up)).OrderBy(p => p.DistanceTo(_at)).ToList(); return l.Count == 0 ? null : l[0]; }
     protected override How Kind => How.Drone; Vector3 _at, _v; float _charge = 1, _hold, _bank, _nod; bool _over; public override Vector3 Feet => _at; sealed class Peril { public Hazard Kind; public Vector3 At; public LandHud.Mark Mark = null!; public bool Known; } readonly List<Peril> _perils = new(); object? _aim; AudioStreamPlayer? _hum; int _found; readonly FastNoiseLite _n = new() { Frequency = 1 }; float _go; int _leg;
 
     public override void Begin()
@@ -159,7 +165,7 @@ public partial class LandScout : LandEyes
                 }
         }
     }
-    public override void Start() { base.Start(); LandSign.Goal("Mark what is worth a crew's while", "And every danger you can find"); LandSign.Hint("W A S D  fly where you look     Space  up     Hold click  mark     E  bring it back"); LandTalk.Now("lk_drone"); _hum = World.Airless ? Sfx.I.Bed("land_rush", -30, "Fx") : Sfx.I.Bed("land_drone", -14, "Fx") ?? Sfx.I.Bed("land_rush", -22, "Fx"); }
+    public override void Start() { base.Start(); LandSign.Goal("Mark what is worth a crew's while", "And every danger you can find"); LandSign.Hint("[walk]  fly where you look     [confirm]  up     Hold [grab]  mark     [leave]  bring it back"); LandTalk.Now("lk_drone"); _hum = World.Airless ? Sfx.I.Bed("land_rush", -30, "Fx") : Sfx.I.Bed("land_drone", -14, "Fx") ?? Sfx.I.Bed("land_rush", -22, "Fx"); }
     public override void _ExitTree() { base._ExitTree(); if (_hum != null && IsInstanceValid(_hum)) _hum.QueueFree(); }
     // four small motors work harder when it flies faster, climbs, or has the wind against it. The same note for two minutes would be a howl
     float _work, _workSet = -1;
@@ -176,7 +182,7 @@ public partial class LandScout : LandEyes
     }
     void Fly(float d)
     {
-        var i = Auto ? Script(d) : Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")); var stick = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down")); if (stick.LengthSquared() > 0.001f) Turn(-stick.X * d * 1.9f, -stick.Y * d * 1.4f); var look = Basis.FromEuler(new Vector3(Pitch, Yaw, 0)); var want = (look * new Vector3(i.X, 0, i.Y)) * D.Drone.Speed * (Input.IsActionPressed(Nm.Of("hurry")) ? 1.35f : 1); if (Input.IsActionPressed(Nm.Of("confirm")) && !Auto) want.Y += D.Drone.Speed * 0.6f;
+        var i = Auto ? Script(d) : Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")); var stick = Pads.Look; if (stick.LengthSquared() > 0.0001f) Turn(-stick.X * d * 2.0f, -stick.Y * d * 1.4f); var look = Basis.FromEuler(new Vector3(Pitch, Yaw, 0)); var want = (look * new Vector3(i.X, 0, i.Y)) * D.Drone.Speed * (Pads.Hurry ? 1.35f : 1); if (Input.IsActionPressed(Nm.Of("confirm")) && !Auto) want.Y += D.Drone.Speed * 0.6f;
         // the wind has a say, more and more
         var W = World.Look; float gust = Mathf.Max(0, Run.Wind - 0.35f); want += new Vector3(W.WindWay.X, 0, W.WindWay.Y) * gust * 6 + new Vector3(_n.GetNoise2D(T * 0.9f, 3), _n.GetNoise2D(T * 1.1f, 60) * 0.6f, _n.GetNoise2D(T * 0.8f, 120)) * gust * 9;
         float ground = Mathf.Max(R.Near(_at.X, _at.Z), W.HasSea ? World.SeaNow : -1000), ahead = Mathf.Max(R.Near(_at.X + _v.X * 0.7f, _at.Z + _v.Z * 0.7f), ground), high = _at.Y - Mathf.Max(ground, ahead); if (high < 4) want.Y = Mathf.Max(want.Y, (4 - high) * 4); if (high > 55) want.Y = Mathf.Min(want.Y, (55 - high) * 1.2f); float far = new Vector2(_at.X, _at.Z).Length(); if (far > 430) want += new Vector3(-_at.X, 0, -_at.Z).Normalized() * (far - 430) * 0.7f; _v = _v.Lerp(want, 1 - Mathf.Exp(-d * (World.Airless ? 1.2f : 2.1f)));
@@ -187,7 +193,7 @@ public partial class LandScout : LandEyes
     void Marking(float d)
     {
         var o = Cam.GlobalPosition; var way = -Cam.GlobalBasis.Z; object? best = null; float score = 0.985f; Vector3 at = default; void Try(object w, Vector3 p, float reach) { var v = p - o; float l = v.Length(); if (l > reach) return; float s = v.Dot(way) / l + 0.25f / Mathf.Max(l, 8); if (s > score) { score = s; best = w; at = p; } } foreach (var t in Things) { float l = t.GlobalPosition.DistanceTo(o); if (l < D.Drone.Reach && !MarkOf.ContainsKey(t) && !t.Spot.Gone) Mark_(t, false); if (!Seen.Contains(t)) Try(t, t.Heart, D.Drone.Reach); } foreach (var p in _perils) if (!p.Known) Try(p, p.At + Vector3.Up, D.Drone.Reach * 1.4f);
-        if (best != _aim) { _aim = best; _hold = 0; } bool held = Auto ? best != null : LandKeys.Held; Sight.Raised = 1; Sight.Aim = best != null ? at : null; _hold = best != null && held ? _hold + d : Mathf.MoveToward(_hold, 0, d * 2); Sight.Reading = Mathf.Clamp(_hold / D.Drone.Mark, 0, 1); if (best == null || _hold < D.Drone.Mark) return; _hold = 0; _aim = null; _found++; Sfx.I.Play("land_read", -5); if (best is LandThing g) { Seen.Add(g); g.Lit(1); Mark_(g, true); LandTalk.Any("lk_marked"); } else if (best is Peril p) { p.Known = true; Run.Met.Add(p.Kind); p.Mark = new LandHud.Mark { At = p.At + Vector3.Up * 2, Shape = 4, Tint = Hud.Alert, Text = World.Airless && p.Kind == Hazard.Toxins ? "Bad vapour" : p.Kind == Hazard.Dust ? World.Airless ? "Falling snow" : World.Burning ? "Ash" : "Dust" : Names[p.Kind] }; Sight.Marks.Add(p.Mark); LandTalk.Any("lk_peril"); }
+        if (best != _aim) { _aim = best; _hold = 0; } bool held = Auto ? best != null : LandKeys.Trigger; Sight.Raised = 1; Sight.Aim = best != null ? at : null; _hold = best != null && held ? _hold + d : Mathf.MoveToward(_hold, 0, d * 2); Sight.Reading = Mathf.Clamp(_hold / D.Drone.Mark, 0, 1); if (best == null || _hold < D.Drone.Mark) return; _hold = 0; _aim = null; _found++; Sfx.I.Play("land_read", -5); if (best is LandThing g) { Seen.Add(g); g.Lit(1); Mark_(g, true); LandTalk.Any("lk_marked"); } else if (best is Peril p) { p.Known = true; Run.Met.Add(p.Kind); p.Mark = new LandHud.Mark { At = p.At + Vector3.Up * 2, Shape = 4, Tint = Hud.Alert, Text = World.Airless && p.Kind == Hazard.Toxins ? "Bad vapour" : p.Kind == Hazard.Dust ? World.Airless ? "Falling snow" : World.Burning ? "Ash" : "Dust" : Names[p.Kind] }; Sight.Marks.Add(p.Mark); LandTalk.Any("lk_peril"); }
         Sight.Tally = (Seen.Count, _perils.Count(p => p.Known));
     }
     static readonly Dictionary<Hazard, string> Names = new() { [Hazard.Storm] = "Lightning ground", [Hazard.Tide] = "The tide comes this far", [Hazard.Animals] = "Hunters", [Hazard.Toxins] = "Bad air", [Hazard.Vents] = "Vents", [Hazard.Quakes] = "Loose ground", [Hazard.Dust] = "Dust", [Hazard.Cold] = "Deep cold", [Hazard.ThinIce] = "Thin ice" };

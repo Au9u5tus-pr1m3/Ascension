@@ -29,8 +29,8 @@ public partial class Bench : Station
     readonly ArkModule _m; readonly string _n; Transform3D _seat; Vector2 _look, _want; public float Yaw = 80, Down = 58, Up = 40, Fov = 64;
     public Bench(ArkModule m, string name) { _m = m; _n = name; Name = "seat_" + name; }
     public void Sit() { if (Active || Noah.I is not { HasControl: true }) return; _seat = _m.At("view_" + _n); _look = _want = Vector2.Zero; NoahBody.I?.Take("sit", _m.At("sit_" + _n), 1.1f); Sfx.I.Play("cloth", -14); Open(_seat, Fov, 1.3f); }
-    protected override void Opened() => Pointer.Mode = Input.MouseModeEnum.Captured;
-    protected override void Closing() { NoahBody.I?.Free(0.9f); Sfx.I.Play("cloth", -16, 1.1f); }
+    protected override void Opened() { Pointer.Mode = Input.MouseModeEnum.Captured; Hud.I.Hint("[leave]  stand up"); }
+    protected override void Closing() { Hud.I.Hint(""); NoahBody.I?.Free(0.9f); Sfx.I.Play("cloth", -16, 1.1f); }
     public override void _UnhandledInput(InputEvent e)
     {
         if (!Active || Leaving || e is not InputEventMouseMotion m) return; float k = 0.0019f * Settings.Look; Turn(-m.Relative.X * k, -m.Relative.Y * k * (Settings.InvertY ? -1 : 1));
@@ -38,8 +38,8 @@ public partial class Bench : Station
     void Turn(float x, float y) => _want = new Vector2(Mathf.Clamp(_want.X + x, -Mathf.DegToRad(Yaw), Mathf.DegToRad(Yaw)), Mathf.Clamp(_want.Y + y, -Mathf.DegToRad(Down), Mathf.DegToRad(Up)));
     protected override void Work(float d)
     {
-        var s = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down")); if (s.LengthSquared() > 0.001f) Turn(-s.X * d * 1.8f, -s.Y * d * 1.3f); _look = _look.Lerp(_want, 1 - Mathf.Exp(-d * 9));
+        var s = Pads.Look; if (s.LengthSquared() > 0.0001f) Turn(-s.X * d * 1.8f, -s.Y * d * 1.3f); _look = _look.Lerp(_want, 1 - Mathf.Exp(-d * 9));
         // he leans a little the way he looks, further when he looks down over the edge
-        float down = Mathf.Max(0, -_look.Y); var b = _seat.Basis; ViewAt = new Transform3D(b * Basis.FromEuler(new Vector3(_look.Y, _look.X, 0)), _seat.Origin - b.X * _look.X * 0.10f - b.Z * down * 0.20f - b.Y * down * 0.04f); if (Input.IsActionJustPressed(Nm.Of("use"))) Close();
+        float down = Mathf.Max(0, -_look.Y); var b = _seat.Basis; ViewAt = new Transform3D(b * Basis.FromEuler(new Vector3(_look.Y, _look.X, 0)), _seat.Origin - b.X * _look.X * 0.10f - b.Z * down * 0.20f - b.Y * down * 0.04f); if (Pads.Fresh("use")) Close();
     }
 }

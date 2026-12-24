@@ -11,7 +11,7 @@ namespace Ascension;
 public partial class TableSheet : Instrument
 {
     readonly SurveyTable _t = null!; public TableSheet() { } public TableSheet(SurveyTable t) => _t = t;
-    static SurveyDirector D => SurveyDirector.I!; static SurveyRules R => D.R; float _a, _cardA, _sayT; string _say = ""; SurveyTable.Card _was; Rect2 _card; string _main = "";
+    static SurveyDirector D => SurveyDirector.I!; static SurveyRules R => D.R; float _a, _cardA, _sayT; string _say = ""; SurveyTable.Card _was; Rect2 _card; string _main = "", _before = ""; bool _turn;
     /// <summary>What his hand is over on the rim: a jar, a lens, a craft, by number, or -1. Hover is the place under a craft he holds, by id.</summary>
     public int Jar { get; private set; } = -1; public int Lens { get; private set; } = -1; public int Craft { get; private set; } = -1; public int Hover { get; private set; }
     /// <summary>Set while something is being done below that has no ground to show yet.</summary>
@@ -25,7 +25,8 @@ public partial class TableSheet : Instrument
     /// <summary>Is the pointer on the card?</summary>
     public bool Covers(Vector2 m) => _t.Showing != SurveyTable.Card.None && _card.HasPoint(m);
     protected override bool SpaceFires => _t.Showing != SurveyTable.Card.None;
-    protected override bool Captured => _t.Lens >= 0;
+    protected override bool Captured => _t.Lens >= 0 || _t.Relief is { Open: true };
+    protected override bool Turning => true;      // the globe
     protected override string Prefer => _main;
     /// <summary>What stands on the table is brass and glass, and sounds like it.</summary>
     protected override bool Rings(string id) => !(id.StartsWith("lens") || id.StartsWith("craft") || id.StartsWith("site") || id.StartsWith("world") || id.StartsWith("jar") || id is "fuel" or "days");
@@ -34,7 +35,10 @@ public partial class TableSheet : Instrument
 
     protected override void Think(float d)
     {
-        _a = Mathf.MoveToward(_a, 1, d * 1.6f); _sayT -= d; if (_was != _t.Showing) { _was = _t.Showing; _cardA = 0; } _cardA = Mathf.MoveToward(_cardA, _t.Showing == SurveyTable.Card.None ? 0 : 1, d * 4);
+        _a = Mathf.MoveToward(_a, 1, d * 1.6f); _sayT -= d; if (_was != _t.Showing) { if (_was == SurveyTable.Card.None) _before = Focus; _was = _t.Showing; _cardA = 0; _turn = Pad; }
+        // with a controller the first thing on a card has the focus as soon as the card is there, and what he stood on has it again when the card is gone
+        if (_turn && _t.Showing != SurveyTable.Card.None && _main != "") { _turn = false; Focus = _main; } else if (_turn && _t.Showing == SurveyTable.Card.None) { _turn = false; if (Offers(_before)) Focus = _before; }
+        _cardA = Mathf.MoveToward(_cardA, _t.Showing == SurveyTable.Card.None ? 0 : 1, d * 4);
         Jar = Num(Focus, "jar"); Lens = Num(Focus, "lens"); Craft = Num(Focus, "craft"); Hover = _t.Held != 0 && _t.Showing != SurveyTable.Card.Set ? Math.Max(0, Num(Focus, "site")) : 0;
         // Space takes the first choice on a card, wherever the mouse is
         if (_t.Showing != SurveyTable.Card.None && _main != "" && !Pad && Input.IsActionJustPressed(Nm.Of("confirm")) && (Focus == "" || !Focus.StartsWith('c') && Focus != _main)) Press(_main);
@@ -148,7 +152,7 @@ public partial class TableSheet : Instrument
 
     void Foot(bool lens, bool held, bool card)
     {
-        float y = Size.Y - 44, x = Size.X / 2; Alpha = _a * 0.9f; var parts = new List<(string key, string words)>(); if (lens) { parts.Add(("", "Draw the ring across the globe and let go")); if (!Pad) parts.Add(("Wheel", "turn it")); parts.Add((Pad ? "B" : "Right button", "put it back")); } else if (held) { if (!card) parts.Add(("", "Set her down on a place")); parts.Add((Pad ? "B" : "Right button", "put her back")); } else if (!card) { if (R.S.Leaving) parts.Add(("", R.S.Teams.Count > 0 ? "Everyone is on their way up" : "Making ready to leave")); else if (!Pad && R.S.HeadingFor < 0 && !Game.I.S.Flags.Contains("sv_turned")) parts.Add(("Drag", "turn the world")); if (R.Ahead().Any() && !D.Asked) parts.Add((Pad ? "A" : "Space", "let the days run")); parts.Add((Pad ? "B" : "E", "step back")); }
+        float y = Size.Y - 44, x = Size.X / 2; Alpha = _a * 0.9f; var parts = new List<(string key, string words)>(); string back = Pad ? Cap("cancel") : "Right button"; if (lens) { if (Pad) { parts.Add((Cap("steer"), "move the ring")); parts.Add(($"{Cap("prev")} {Cap("next")}", "turn it")); parts.Add((Cap("confirm"), "let it go")); } else { parts.Add(("", "Draw the ring across the globe and let go")); parts.Add(("Wheel", "turn it")); } parts.Add((back, "put it back")); } else if (held) { if (!card) parts.Add(("", "Set her down on a place")); parts.Add((back, "put her back")); } else if (!card) { if (R.S.Leaving) parts.Add(("", R.S.Teams.Count > 0 ? "Everyone is on their way up" : "Making ready to leave")); else if (R.S.HeadingFor < 0 && !Game.I.S.Flags.Contains("sv_turned")) parts.Add((Pad ? Cap("look") : "Drag", "turn the world")); if (R.Ahead().Any() && !D.Asked) parts.Add((Pad ? Cap("grab") : "Space", "let the days run")); parts.Add((Cap("leave"), "step back")); }
         Keys(parts, x, y);
         if (D.Rush) Glyph("Run", new Vector2(Size.X / 2, Size.Y - 92), 30, Amber);
     }
@@ -172,7 +176,7 @@ public partial class TableSheet : Instrument
         {
             if (P(s.X, s.Z, 0.135f) is { } p) { Clock_(p, 50, s.Left / ScoutRun.Air, s.Left < 9); if (s.Shake > 0.25f) Tag(p + new Vector2(0, 64), "Rough air", "", Alert); }
             foreach (var q in plan.Spots) if (!q.Seen && s.Looked(q) is > 0.03f and var k && P(q.X, q.Z, 0.03f) is { } at) Arc(at, 24, top, top + Mathf.Tau * k, Pale, 2.6f);
-            int n = s.Marked.Count; Tally(plan.Spots.Where(q => q.Seen).Select(q => q.Find.Form.ToString()).ToList(), plan.Perils.Where(q => q.Known).Select(q => q.Kind.ToString()).ToList()); parts.Add(("", "The light goes where you point")); parts.Add((Pad ? "B" : "E", n > 0 ? "call it back" : "give up"));
+            int n = s.Marked.Count; Tally(plan.Spots.Where(q => q.Seen).Select(q => q.Find.Form.ToString()).ToList(), plan.Perils.Where(q => q.Known).Select(q => q.Kind.ToString()).ToList()); parts.Add(Pad ? (Cap("steer"), "lead the light") : ("", "The light goes where you point")); parts.Add((Cap("leave"), n > 0 ? "call it back" : "give up"));
         }
         else if (g.Crawl is { } c)
         {
@@ -184,7 +188,7 @@ public partial class TableSheet : Instrument
             // what it carries, and when it is time
             float w = c.Cases * 62; var o = new Vector2(Size.X / 2 - w / 2, 58); Back(new Rect2(o.X - 16, o.Y - 14, w + 24, 66), 0.6f); for (int i = 0; i < c.Cases; i++) { var r = new Rect2(o.X + i * 62, o.Y, 50, 38); DrawRect(r, (i < c.Taken.Count ? Amber : Dim) with { A = 0.9f * Alpha }, false, 1.8f, true); if (i < c.Taken.Count) Glyph(c.Taken[i].Find.Form.ToString(), r.GetCenter(), 28, Amber); }
             float far = GroundPlan.Dist(c.X, c.Z, 0, 0) * 1.45f / c.Pace; if ((c.Taken.Count >= c.Cases || c.Left < far + 9) && !c.AtCraft && P(0, 0, 0.09f) is { } h) { float b = 0.65f + 0.35f * Mathf.Sin(Now * 6); var off = P(c.X, c.Z, 0.02f) is { } me && me.Y < h.Y + 10 && me.DistanceTo(h) < 150 ? new Vector2(0, 62) : new Vector2(0, -34); float hw = Wide("Bring it home", Hud.SansBold, 21); Back(new Rect2(h.X - hw / 2 - 12, h.Y + off.Y - 21, hw + 24, 32), 0.6f); Glyph("Home", h, 34, Amber with { A = b }, 2.2f); Text(h + off, "Bring it home", Hud.SansBold, 21, Amber with { A = b }, HorizontalAlignment.Center); }
-            parts.Add(Pad ? ("Stick", "lead it") : ("Hold", "it walks where you point")); parts.Add(("", "let go beside a find to take it")); parts.Add((Pad ? "B" : "E", "call it off"));
+            parts.Add(Pad ? (Cap("steer"), "lead it") : ("Hold", "it walks where you point")); parts.Add(("", "let go beside a find to take it")); parts.Add((Cap("leave"), "call it off"));
         }
         if (fresh > 0.01f)
         {

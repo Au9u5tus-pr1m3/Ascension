@@ -14,7 +14,7 @@ public partial class ShipMap : CanvasLayer
     {
         if (Shot.I.Arg("map") != "" && !_s.Open) _s.Toggle(true);
         if (Input.IsActionJustPressed(Nm.Of("map")) && !GetTree().Paused && !Choose.IsOpen) { if (_s.Open) _s.Toggle(false); else if (Game.I.Stage > Stage.Waking && Noah.I is { HasControl: true }) _s.Toggle(true); }
-        else if (_s.Open && Input.IsActionJustPressed(Nm.Of("cancel"))) _s.Toggle(false);
+        else if (_s.Open && Pads.Fresh("cancel")) { Pads.Spend(); _s.Toggle(false); }
     }
     /// <summary>Ride there: a short dark, the sound of the sled, and he steps off at the stop.</summary>
     public static async void Ride(string place)
@@ -37,9 +37,9 @@ sealed partial class MapSheet : Control
     public override void _Process(double d)
     {
         _t += (float)d; _a = Mathf.MoveToward(_a, Open ? 1 : 0, (float)d * 5); Visible = _a > 0.01f; if (!Visible) return; QueueRedraw(); if (!Open) return;
-        var m = GetLocalMousePosition(); if (Input.GetLastMouseVelocity().Length() > 3) { string was = _pick; float best = 46 * Size.Y / 1080f; _pick = ""; foreach (var (k, p) in _at) if (Names.ContainsKey(k) && m.DistanceTo(p) < best) { best = m.DistanceTo(p); _pick = k; } if (_pick != was && _pick != "") Sfx.I.Play("ui_move", -16, 1, "Ui"); }
-        var s = new Vector2(Input.GetAxis(Nm.Of("left"), Nm.Of("right")), Input.GetAxis(Nm.Of("fwd"), Nm.Of("back"))); if ((Input.IsActionJustPressed(Nm.Of("left")) || Input.IsActionJustPressed(Nm.Of("right")) || Input.IsActionJustPressed(Nm.Of("fwd")) || Input.IsActionJustPressed(Nm.Of("back"))) && s.LengthSquared() > 0.1f) { var from = _pick != "" && _at.TryGetValue(_pick, out var q) ? q : _at.GetValueOrDefault(Ark.I!.Here, Size / 2); float bs = float.MaxValue; string to = _pick; foreach (var (k, p) in _at) { if (!Names.ContainsKey(k) || k == _pick) continue; var v = p - from; float along = v.Dot(s.Normalized()); if (along < 4) continue; float sc = v.Length() + (v - s.Normalized() * along).Length() * 2; if (sc < bs) { bs = sc; to = k; } } _pick = to; Sfx.I.Play("ui_move", -14, 1, "Ui"); }
-        if (_pick != "" && CanRide && (Input.IsActionJustPressed(Nm.Of("grab")) || Input.IsActionJustPressed(Nm.Of("use")) || Input.IsActionJustPressed(Nm.Of("confirm"))) && _pick != Ark.I!.Here) { var p = _pick; Toggle(false); ShipMap.Ride(p); }
+        var m = GetLocalMousePosition(); if (!Pads.On && Input.GetLastMouseVelocity().Length() > 3) { string was = _pick; float best = 46 * Size.Y / 1080f; _pick = ""; foreach (var (k, p) in _at) if (Names.ContainsKey(k) && m.DistanceTo(p) < best) { best = m.DistanceTo(p); _pick = k; } if (_pick != was && _pick != "") Sfx.I.Play("ui_move", -16, 1, "Ui"); }
+        var s = Pads.On ? Pads.Flick : (Vector2)Pads.Nav; if (s.LengthSquared() > 0.1f) { var from = _pick != "" && _at.TryGetValue(_pick, out var q) ? q : _at.GetValueOrDefault(Ark.I!.Here, Size / 2); float bs = float.MaxValue; string to = _pick; foreach (var (k, p) in _at) { if (!Names.ContainsKey(k) || k == _pick) continue; var v = p - from; float along = v.Dot(s.Normalized()); if (along < 4) continue; float sc = v.Length() + (v - s.Normalized() * along).Length() * 2; if (sc < bs) { bs = sc; to = k; } } _pick = to; Sfx.I.Play("ui_move", -14, 1, "Ui"); }
+        if (_pick != "" && CanRide && (Pads.Fresh("grab") || Pads.Fresh("use") || Pads.Fresh("confirm")) && _pick != Ark.I!.Here) { var p = _pick; Pads.Spend(); Toggle(false); ShipMap.Ride(p); }
     }
     static bool CanRide => Game.I.Stage is not (Stage.Waking or Stage.FirstWalk);
 
@@ -63,7 +63,7 @@ sealed partial class MapSheet : Control
         }
         // Noah
         if (Noah.I is { } n) { var p = P(n.GlobalPosition with { Y = 0 }); if (ark.Here == "crown") p = _at["crown"]; float yaw = n.Look.X; var f = new Vector2(-Mathf.Cos(yaw), -Mathf.Sin(yaw)); var side = f.Orthogonal(); DrawColoredPolygon(new[] { p + f * 13 * u, p - f * 7 * u + side * 7 * u, p - f * 3 * u, p - f * 7 * u - side * 7 * u }, new Color("#9fc4d8") with { A = a }); }
-        DrawString(Hud.SansBold, new Vector2(72, 96) * u, "The Ark", HorizontalAlignment.Left, -1, (int)(36 * u), Hud.Pale with { A = a }); DrawString(Hud.Sans, new Vector2(72, 128) * u, "Bow to the left, stern to the right", HorizontalAlignment.Left, -1, (int)(18 * u), Hud.Dim with { A = a });
-        string foot = _pick == "" ? (CanRide ? "Pick a stop to ride the service sled there" : "Follow the lamps") : _pick == ark.Here ? $"{Names[_pick]}: you are here" : CanRide ? $"{Names[_pick]}: E or click to ride there" : Names[_pick]; DrawString(Hud.Sans, new Vector2(0, Size.Y - 78 * u), foot, HorizontalAlignment.Center, Size.X, (int)(21 * u), (_pick == "" ? Hud.Dim : Hud.Amber) with { A = a }); DrawString(Hud.Sans, new Vector2(0, Size.Y - 46 * u), "Tab to close", HorizontalAlignment.Center, Size.X, (int)(16 * u), Hud.Dim with { A = a * 0.8f });
+        DrawString(Hud.SansBold, new Vector2(58, 176) * u, "The Ark", HorizontalAlignment.Left, -1, (int)(36 * u), Hud.Pale with { A = a }); DrawString(Hud.Sans, new Vector2(58, 206) * u, "Bow to the left, stern to the right", HorizontalAlignment.Left, -1, (int)(18 * u), Hud.Dim with { A = a });
+        string foot = _pick == "" ? (CanRide ? "Pick a stop to ride the service sled there" : "Follow the lamps") : _pick == ark.Here ? $"{Names[_pick]}: you are here" : CanRide ? $"{Names[_pick]}: {Pads.Fill(Pads.Both("E or click", "[use]"))} to ride there" : Names[_pick]; DrawString(Hud.Sans, new Vector2(0, Size.Y - 78 * u), foot, HorizontalAlignment.Center, Size.X, (int)(21 * u), (_pick == "" ? Hud.Dim : Hud.Amber) with { A = a }); DrawString(Hud.Sans, new Vector2(0, Size.Y - 46 * u), Pads.Fill(Pads.Both("Tab to close", "[cancel] to close")), HorizontalAlignment.Center, Size.X, (int)(16 * u), Hud.Dim with { A = a * 0.8f });
     }
 }

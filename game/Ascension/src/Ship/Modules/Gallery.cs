@@ -125,13 +125,14 @@ public partial class Scope : Station
         if (!_inside) { if (_dark > 0.001f) return; _inside = true; Since = 0; ViewAt = Out; ViewFov = Wide; Sfx.I.Play("knob", -16, 0.8f); return; }
         Since += d; if (Input.IsActionJustPressed(Nm.Of("leave"))) _out = true;
         if (_out) { if (_dark > 0.001f) return; _inside = false; Sky(false); ViewAt = Eye(0.70f); ViewFov = 34; Seen = _held = ""; Named = 0; Close(); return; }
-        var s = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down")) + Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")); if (s.LengthSquared() > 0.001f) Turn(-s.X * d * 3f / _near, -s.Y * d * 3f / _near); if (Input.IsActionPressed(Nm.Of("hurry"))) _nearWant = Mathf.Min(Most, _nearWant + d * 9);
+        var s = Pads.Look + Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")); if (s.LengthSquared() > 0.0001f) Turn(-s.X * d * 3f / _near, -s.Y * d * 3f / _near); if (!Pads.On && Input.IsActionPressed(Nm.Of("hurry"))) _nearWant = Mathf.Min(Most, _nearWant + d * 9);
+        if (Pads.On) { float pull = Input.GetActionStrength(Nm.Of("grab")) - Input.GetActionStrength(Nm.Of("grab_alt")); if (Mathf.Abs(pull) > 0.05f) { _nearWant = Mathf.Clamp(_nearWant * Mathf.Exp(pull * d * 1.5f), Least, Most); if ((_pull += Mathf.Abs(pull) * d) > 0.11f) { _pull = 0; Sfx.I.Play("dial_tick", -22, 0.9f + 0.02f * _nearWant); } } }
         // a heavy, well oiled thing: it follows the hand and comes to rest
         var was = _aim; _aim = _aim.Lerp(_want, 1 - Mathf.Exp(-d * 6)); _near = Mathf.Lerp(_near, _nearWant, 1 - Mathf.Exp(-d * 5)); Pose(); NoahBody.I?.Carry(Stand()); ViewAt = Out; ViewFov = Wide;
         _tick += (_aim - was).Length(); if (_tick > 0.030f) { _tick = 0; Sfx.I.Play("dial_tick", -31, 1.25f); }
         Find(d); Sky(true);
     }
-    float Wide => Mathf.RadToDeg(2 * Mathf.Atan(Mathf.Tan(Mathf.DegToRad(30)) / _near));
+    float _pull; float Wide => Mathf.RadToDeg(2 * Mathf.Atan(Mathf.Tan(Mathf.DegToRad(30)) / _near));
 
     // ------------------------------------------------ what is it?
     static readonly Dictionary<string, (string, string)> Ships = new()
@@ -182,6 +183,6 @@ public sealed partial class ScopeSheet : Control
         float p = Mathf.InverseLerp(Mathf.Log(4), Mathf.Log(22), Mathf.Log(_s.Power)), l0 = Mathf.Pi - 0.30f, l1 = Mathf.Pi + 0.30f; DrawArc(c, R + 26 * u, l0, l1, 40, Hud.Pale with { A = 0.16f * a }, 1.4f * u, true); var m = Vector2.Right.Rotated(Mathf.Lerp(l0, l1, p)); DrawLine(c + m * (R + 20 * u), c + m * (R + 34 * u), Hud.Amber with { A = 0.85f * a }, 2.4f * u, true);
         float n = _s.Named * _s.Named * (3 - 2 * _s.Named) * a;
         if (n > 0.01f) { var o = c + new Vector2(R + 30 * u, 0); DrawLine(o, o + new Vector2(34 * u * n, 0), Hud.Amber with { A = 0.8f * n }, 1.6f * u, true); T(_s.Seen, o + new Vector2(50 * u, 4 * u), (int)(31 * u), Hud.Pale with { A = n }, Hud.Sans); T(_s.About, o + new Vector2(51 * u, 34 * u), (int)(18 * u), Hud.Dim with { A = n }, Hud.Sans); }
-        if (_keys > 0.01f) { var o = new Vector2(c.X - R - 330 * u, Size.Y - 150 * u); int i = 0; foreach (var (k, w) in new[] { ("Mouse", "turn it"), ("Wheel", "closer"), ("E", "step back") }) { float y = o.Y + i++ * 36 * u, kw = Hud.SansBold.GetStringSize(k, HorizontalAlignment.Left, -1, (int)(17 * u)).X + 16 * u; DrawRect(new Rect2(o.X, y - 18 * u, kw, 25 * u), Hud.Amber with { A = 0.9f * _keys * a }); DrawString(Hud.SansBold, new Vector2(o.X + 8 * u, y), k, HorizontalAlignment.Left, -1, (int)(17 * u), new Color(0.05f, 0.04f, 0.03f, _keys * a)); T(w, new Vector2(o.X + kw + 12 * u, y), (int)(18 * u), Hud.Pale with { A = 0.85f * _keys * a }, Hud.Sans); } }
+        if (_keys > 0.01f) { var o = new Vector2(c.X - R - 330 * u, Size.Y - 150 * u); int i = 0; foreach (var (k, w) in new[] { (Pads.Cap("look"), "turn it"), (Pads.On ? $"{Pads.Cap("grab_alt")} {Pads.Cap("grab")}" : "Wheel", "closer"), (Pads.Cap("leave"), "step back") }) { float y = o.Y + i++ * 36 * u, kw = Hud.SansBold.GetStringSize(k, HorizontalAlignment.Left, -1, (int)(17 * u)).X + 16 * u; DrawRect(new Rect2(o.X, y - 18 * u, kw, 25 * u), Hud.Amber with { A = 0.9f * _keys * a }); DrawString(Hud.SansBold, new Vector2(o.X + 8 * u, y), k, HorizontalAlignment.Left, -1, (int)(17 * u), new Color(0.05f, 0.04f, 0.03f, _keys * a)); T(w, new Vector2(o.X + kw + 12 * u, y), (int)(18 * u), Hud.Pale with { A = 0.85f * _keys * a }, Hud.Sans); } }
     }
 }

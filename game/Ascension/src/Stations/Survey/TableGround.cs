@@ -101,12 +101,12 @@ public partial class TableGround : Node3D
 
     void Hand(float d)
     {
-        var cam = GetViewport().GetCamera3D(); var m = GetViewport().GetMousePosition(); var stick = Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")); if (Steer is { } st) _aim = st; else if (Instrument.Pad || stick.LengthSquared() > 0.02f) { var from = Scout != null ? new Vector2(Scout.X, Scout.Z) : new Vector2(Crawl!.X, Crawl.Z); var e = cam.GlobalBasis; var x = new Vector2(e.X.X, e.X.Z).Normalized(); var z = new Vector2(-x.Y, x.X); _aim = from + (x * stick.X + z * stick.Y) * Plan!.R * (Scout != null ? 0.30f : 0.16f); } else if (Under(cam.ProjectRayOrigin(m), cam.ProjectRayNormal(m)) is { } p) _aim = p;
+        var cam = GetViewport().GetCamera3D(); var m = GetViewport().GetMousePosition(); var stick = Pads.On ? Pads.Stick : Input.GetVector(Nm.Of("left"), Nm.Of("right"), Nm.Of("fwd"), Nm.Of("back")); if (Steer is { } st) _aim = st; else if (Instrument.Pad || stick.LengthSquared() > 0.02f) { var from = Scout != null ? new Vector2(Scout.X, Scout.Z) : new Vector2(Crawl!.X, Crawl.Z); var e = cam.GlobalBasis; var x = new Vector2(e.X.X, e.X.Z).Normalized(); var z = new Vector2(-x.Y, x.X); _aim = from + (x * stick.X + z * stick.Y) * Plan!.R * (Scout != null ? 0.30f : 0.16f); } else if (Under(cam.ProjectRayOrigin(m), cam.ProjectRayNormal(m)) is { } p) _aim = p;
         if (Input.IsActionJustPressed(Nm.Of("leave")) || Input.IsActionJustPressed(Nm.Of("grab_alt")) || Input.IsActionJustPressed(Nm.Of("cancel"))) { _asked = true; return; }
         if (Scout is { } s) { s.Step(d, _aim.X, _aim.Y); Light(s.X, s.Z, s.Beam); while (s.Notes.TryDequeue(out var n)) Heard(n.What, n.Id); }
         else if (Crawl is { } c)
         {
-            bool on = Steer != null || Input.IsActionPressed(Nm.Of("grab")) || Input.IsActionPressed(Nm.Of("confirm")) || stick.LengthSquared() > 0.1f; _pressed -= d; if (on && _pressed <= 0) { _pressed = 0.14f; c.Go(_aim.X, _aim.Y); } if (!on) _pressed = 0; c.Step(d, on); Light(c.X, c.Z, c.Lamp); while (c.Notes.TryDequeue(out var n)) Heard(n.What, n.Id);
+            bool on = Steer != null || Input.IsActionPressed(Nm.Of("grab")) || Input.IsActionPressed(Nm.Of("confirm")) || stick.LengthSquared() > (Pads.On ? 0.004f : 0.1f); _pressed -= d; if (on && _pressed <= 0) { _pressed = 0.14f; c.Go(_aim.X, _aim.Y); } if (!on) _pressed = 0; c.Step(d, on); Light(c.X, c.Z, c.Lamp); while (c.Notes.TryDequeue(out var n)) Heard(n.What, n.Id);
         }
     }
     void Heard(string what, int id)

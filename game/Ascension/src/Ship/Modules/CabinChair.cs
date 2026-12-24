@@ -40,13 +40,12 @@ public partial class CabinChair : Station
         }
         catch (ObjectDisposedException) { }
     }
-    void Say() { string s = _aimed ? $"Click  {(Room.Station < 0 ? "radio on" : "next piece")}     A D  turn     E  stand" : "A D  turn the chair     E  stand"; if (s != _said) Hud.I.Hint(_said = s); }
+    void Say() { string s = _aimed ? $"[act]  {(Room.Station < 0 ? "radio on" : "next piece")}     [turn]  turn     [leave]  stand" : "[turn]  turn the chair     [leave]  stand"; if (s != _said) Hud.I.Hint(_said = s); }
 
     public override void _Input(InputEvent e)
     {
         if (!Active || Leaving || _in < 0.9f) return;
         if (e is InputEventMouseMotion m && Pointer.Mode == Input.MouseModeEnum.Captured) { float k = 0.0019f * Settings.Look; _look = new Vector2(Mathf.Clamp(_look.X - m.Relative.X * k, -1.35f, 1.35f), Mathf.Clamp(_look.Y - m.Relative.Y * k * (Settings.InvertY ? -1 : 1), -0.95f, 0.85f)); }
-        if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } && _aimed && !Locked) { Room.Tune(); _said = ""; Say(); }
     }
 
     public override void _Process(double delta)
@@ -61,11 +60,11 @@ public partial class CabinChair : Station
 
     protected override void Work(float d)
     {
-        if (Locked || Leaving) return; float want = -Input.GetAxis(Nm.Of("left"), Nm.Of("right")) * 0.95f; var stick = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down")); _look = new Vector2(Mathf.Clamp(_look.X - stick.X * d * 1.6f, -1.35f, 1.35f), Mathf.Clamp(_look.Y - stick.Y * d * 1.2f, -0.95f, 0.85f));
+        if (Locked || Leaving) return; float want = -Input.GetAxis(Nm.Of("left"), Nm.Of("right")) * 0.95f; var stick = Pads.Look; _look = new Vector2(Mathf.Clamp(_look.X - stick.X * d * 1.6f, -1.35f, 1.35f), Mathf.Clamp(_look.Y - stick.Y * d * 1.2f, -0.95f, 0.85f));
         // a long look to one side takes the chair along, slowly
         if (want == 0 && Mathf.Abs(_look.X) > 0.75f) want = Mathf.Sign(_look.X) * (Mathf.Abs(_look.X) - 0.75f) * 0.9f; bool was = Mathf.Abs(_spin) > 0.06f; _spin = Mathf.Lerp(_spin, want, 1 - Mathf.Exp(-d * 2.4f)); if (Mathf.Abs(_spin) > 0.002f) { Room.ChairTurn += _spin * d; if (Mathf.Abs(_look.X) > 0.75f && Mathf.Sign(_spin) == Mathf.Sign(_look.X)) _look.X -= _spin * d; }
         if (!was && Mathf.Abs(_spin) > 0.06f) Sfx.I.At("chair_turn", Room, -17, 0.85f, 6);
-        var r = Room.At("radio").Origin; var c = Cam.GlobalTransform; _aimed = (r - c.Origin).Normalized().Dot(-c.Basis.Z) > 0.985f; Say();
+        var r = Room.At("radio").Origin; var c = Cam.GlobalTransform; _aimed = (r - c.Origin).Normalized().Dot(-c.Basis.Z) > (Pads.On ? 0.972f : 0.985f); if (_aimed && (Pads.Fresh("grab") || Pads.Fresh("confirm"))) { Room.Tune(); _said = ""; } Say();
     }
 
     protected override void Closing() { Hud.I.Hint(""); _said = ""; Sfx.I.Play("cloth", -8); _arms = false; if (Body is { } b) { b.HandTo(true, null); b.HandTo(false, null); b.LookAt(null); b.Whole = false; b.Free(0.9f); } var at = Room.StandUp; Noah.I.Place(at.Origin, Mathf.RadToDeg(at.Basis.GetEuler().Y), 0); }

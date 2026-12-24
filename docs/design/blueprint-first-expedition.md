@@ -93,6 +93,8 @@ Praj's music, plus ship sounds. The ship noise falls away inside the cabin. Atla
 ## 11. Controls
 Keyboard and mouse, or controller. **E** uses, sits, stands and leaves. **Left mouse** takes hold of things. **Space** confirms, **Q** cancels. **C** looks over his shoulder. **Tab** opens the map, **V** the view from outside. **Esc** is the menu and nothing else. The game saves by itself.
 
+With a controller (Praj's own way of playing, 24 Dec 2026): sticks to walk and look, **A** for all of E, the left mouse and Space, **B** to put back, close and stand up, **View** for the map, **Y** for the view from outside, **Menu** for the menu. The words on the screen always name what he holds. The whole table is in `docs/build/CONTROLLER.md`.
+
 **Noah** is drawn from Praj's turnaround of 23 Dec 2026 (`concepts/noah/noah_turnaround.png`): a synthetic man of muscle fibre, warm grey-brown and matte, with thin copper-gold lines glowing a little in the grooves, a ridged skull, amber eyes and amber light below both ears. Very wide in the shoulders and lats, narrow in the waist, heavy in the thighs. You see his hands, chest and legs from his own eyes, and all of him in the chair, in bed and over the shoulder.
 
 ## 12. Not in this build

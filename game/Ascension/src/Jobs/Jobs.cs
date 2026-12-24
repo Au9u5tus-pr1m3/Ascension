@@ -35,7 +35,7 @@ public abstract partial class JobStation : Station
     public abstract Job Kind { get; }
     /// <summary>Name of the use, view and hand markers at the stop.</summary>
     public abstract string UseName { get; }
-    /// <summary>One line on what the hands do, shown while he works.</summary>
+    /// <summary>One line on what the hands do, shown while he works. For the mouse and for a controller: see <see cref="Pads.Both"/>.</summary>
     protected abstract string Hands { get; }
     /// <summary>Lines Atlas says when the work starts and ends: how, good, fair.</summary>
     protected abstract (string how, string good, string fair) Words { get; }
@@ -49,11 +49,28 @@ public abstract partial class JobStation : Station
     /// <summary>What a person would do next here.</summary>
     protected virtual TestHands.Next? Coach() => null;
     protected static Vector2 Go(Vector2? p) => p ?? new Vector2(960, 540);
+    /// <summary>Set by tests: a made-up controller that works the job.</summary>
+    public PadJob? PadTest;
+    /// <summary>The same for a person with a controller: step to the thing, then press, hold or push.</summary>
+    protected virtual PadJob.Next PadCoach()
+    {
+        if (Coach() is not { } w) return default; float u = GetViewport().GetVisibleRect().Size.Y / 1080f; var to = w.At - Pointer; bool there = to.Length() < 30 * u; return w.Act switch
+        {
+            TestHands.Act.Click => there ? new(Tap: true) : new(Flick: to), TestHands.Act.Hold => there ? new(A: true) : new(Flick: to), TestHands.Act.HoldAlt => there ? new(X: true) : new(Flick: to), TestHands.Act.Move => there ? default : new(Flick: to),
+            TestHands.Act.Drag => Holding ? new(Stick: (w.To - Pointer) / (150 * u), A: true) : there ? new(A: true) : new(Flick: to), _ => default,
+        };
+    }
     protected JobSheet Sheet = null!; CanvasLayer _layer = null!; protected float T; bool _over; int _far; float _fov = 54; protected Vector2 Pointer; protected bool Holding, HoldingAlt, Clicked;
+    /// <summary>He works with a controller: the pointer is not a mouse then, it stands where the stick has put it.</summary>
+    protected bool Pad => Pads.On && Test == null;
+    /// <summary>What the stick steps between here: a number for each thing, and where it is. Empty while the stick does other work.</summary>
+    protected virtual IEnumerable<(int id, Vector3 at)> Things => [];
+    /// <summary>What the stick has picked.</summary>
+    protected int Pick = -1; public Vector2 PointerAt => Pointer;
     /// <summary>From the voyage out to the voyage home. The hole in the skin and the braking heat are only there once Atlas has called them.</summary>
     public bool Wanted => Game.I.Stage is >= Stage.Cruise and <= Stage.Homeward && Game.I.Stage is not (Stage.Crossing or Stage.ReturnCrossing) && !Game.I.S.Jobs.Done(Kind) && (Kind is not (Job.Airlock or Job.HeatExchange) || Expedition.I is { } e && e.Open.Contains(Kind) || Shot.I.Arg("job") != "");
     public override void _Ready() { _layer = new CanvasLayer { Layer = 20, Visible = false }; AddChild(_layer); Sheet = new JobSheet(this); _layer.AddChild(Sheet); }
-    public virtual void Begin() { if (Active) return; _over = false; T = 0; _far = 0; var m = Stop.Mark("view_" + UseName); _fov = m?.F("fov", 54) ?? 54; Open(Stop.At("view_" + UseName), _fov, 1.1f); }
+    public virtual void Begin() { if (Active) return; _over = false; T = 0; _far = 0; Pick = -1; var m = Stop.Mark("view_" + UseName); _fov = m?.F("fov", 54) ?? 54; Open(Stop.At("view_" + UseName), _fov, 1.1f); }
     /// <summary>How far captions move up to clear what this job draws along the bottom.</summary>
     protected virtual float Lift => 0;
     protected override void Opened() { _overview = ViewAt; _leanK = 0; _handOn = false; Game.I.HoldClock = true; Hud.I.Clean = true; Hud.I.Lift = Lift; Start(); Say.I.Queue(Words.how); }
@@ -67,19 +84,31 @@ public abstract partial class JobStation : Station
     protected override void Work(float delta)
     {
         if (!_layer.Visible) { _layer.Visible = true; Sfx.I.Play("ui_lock", -14, 1, "Ui"); } T += delta;
-        // a controller moves the pointer with its sticks
-        var st = Input.GetVector(Nm.Of("look_left"), Nm.Of("look_right"), Nm.Of("look_up"), Nm.Of("look_down")); if (st.LengthSquared() > 0.02f) Input.WarpMouse(GetViewport().GetMousePosition() + st * delta * 900); Pointer = GetViewport().GetMousePosition(); Holding = Input.IsActionPressed(Nm.Of("grab")); HoldingAlt = Input.IsActionPressed(Nm.Of("grab_alt")); Clicked = Input.IsActionJustPressed(Nm.Of("grab"));
+        Holding = Input.IsActionPressed(Nm.Of("grab")); HoldingAlt = Input.IsActionPressed(Nm.Of("grab_alt")); Clicked = Pads.Fresh("grab");
+        if (Pad) { Holding |= Input.IsActionPressed(Nm.Of("confirm")); HoldingAlt |= Input.IsActionPressed(Nm.Of("alt")); Clicked |= Pads.Fresh("confirm"); if (!_over) Steer(delta); } else Pointer = GetViewport().GetMousePosition();
         if (Test != null)
         {
             // a real mouse cannot leave the picture, so the made-up one may not either, and anything it needs out there is a fault
             var n = _over ? null : Coach(); var vr = GetViewport().GetVisibleRect(); if (n is { } q && q.Act != TestHands.Act.Key && !vr.Grow(-12).HasPoint(q.At) && _far++ == 0) Shot.I.Log($"PROBLEM: {Kind}: the hand has to reach {q.At:0}, which is outside the picture {vr.Size:0}");
             Test.Step(delta, n); Test.At = Test.At.Clamp(vr.Position + Vector2.One, vr.End - Vector2.One); Pointer = Test.At; Holding = Test.Down; HoldingAlt = Test.Alt; Clicked = Test.Pressed; }
+        if (PadTest != null) PadTest.Step(delta, _over ? default : PadCoach());
         if (!_over) Do(delta);
+    }
+    /// <summary>What the stick does, once a frame: it steps from thing to thing, and the pointer stands on the one it has picked. While he holds something it stays with that.</summary>
+    protected virtual void Steer(float d)
+    {
+        var all = Things.ToList(); if (all.Count == 0) return; if (all.All(t => t.id != Pick)) Pick = all.OrderBy(t => (OnScreen(t.at) ?? Vector2.Zero).DistanceSquaredTo(GetViewport().GetVisibleRect().Size / 2)).First().id;
+        if (!Holding && !HoldingAlt && Pads.Flick is { } f && f != Vector2.Zero) Pick = Toward(all, f); if (OnScreen(all.First(t => t.id == Pick).at) is { } p) Pointer = p;
+    }
+    /// <summary>The next thing that way: near rather than far, and ahead rather than aside.</summary>
+    int Toward(List<(int id, Vector3 at)> all, Vector2 way)
+    {
+        if (OnScreen(all.First(t => t.id == Pick).at) is not { } from) return Pick; int best = Pick; float least = float.MaxValue; foreach (var (id, at) in all) { if (id == Pick || OnScreen(at) is not { } p) continue; var v = p - from; float along = v.Dot(way), aside = Mathf.Abs(v.Cross(way)); if (along < 6 || aside > along * 2.4f) continue; float cost = along + aside * 1.9f; if (cost < least) { least = cost; best = id; } } return best;
     }
     /// <summary>The work is done. Say so, bank the result, and give him back his feet.</summary>
     protected async void Finish(double quality, string? line = null)
     {
-        if (_over) return; _over = true; Expedition.I?.JobDone(Kind, quality); Sfx.I.Play("ui_complete", -5, 1, "Ui"); Say.I.Queue(line ?? (quality >= 0.7 ? Words.good : Words.fair)); Sheet.Done = quality; await ToSignal(GetTree().CreateTimer(2.2 / Say.Pace), SceneTreeTimer.SignalName.Timeout); Close();
+        if (_over) return; _over = true; Pads.Shake(0.35f, 0.5f, 0.22f); Expedition.I?.JobDone(Kind, quality); Sfx.I.Play("ui_complete", -5, 1, "Ui"); Say.I.Queue(line ?? (quality >= 0.7 ? Words.good : Words.fair)); Sheet.Done = quality; await ToSignal(GetTree().CreateTimer(2.2 / Say.Pace), SceneTreeTimer.SignalName.Timeout); Close();
     }
     protected bool Over => _over; public float Took => T;
     public Vector2? OnScreen(Vector3 world) => Cam == null || Cam.IsPositionBehind(world) ? null : Cam.UnprojectPosition(world);
@@ -134,10 +163,10 @@ public sealed partial class JobSheet : Control
     public override void _Draw()
     {
         if (Done < 0) _j.Paint(this); float u = U; if (Done >= 0) { float k = Mathf.Min(1, _doneT * 3); Centre(new Vector2(Size.X / 2, Size.Y * 0.46f), Done >= 0.7 ? "Done well" : Done >= 0.4 ? "Done" : "It will have to do", 44, Hud.Pale with { A = k }, true); DrawLine(new Vector2(Size.X / 2 - 120 * u * k, Size.Y * 0.46f + 20 * u), new Vector2(Size.X / 2 + 120 * u * k, Size.Y * 0.46f + 20 * u), Hud.Amber with { A = k }, 2.5f * u, true); return; }
-        Hud.ShadeTop(this, 150 * u, 0.62f * _a); Centre(new Vector2(Size.X / 2, 58 * u), _j.HandsNow, 22, Hud.Pale with { A = 0.95f * _a }); Centre(new Vector2(Size.X / 2, 86 * u), "E to leave it for now", 18, Hud.Pale with { A = 0.72f * _a });
+        Hud.ShadeTop(this, 150 * u, 0.62f * _a); Centre(new Vector2(Size.X / 2, 58 * u), Pads.Fill(_j.HandsNow), 22, Hud.Pale with { A = 0.95f * _a }); Centre(new Vector2(Size.X / 2, 86 * u), Pads.Fill("[leave] to leave it for now"), 18, Hud.Pale with { A = 0.72f * _a });
     }
     // words stand straight on the machinery, so each has a dark edge of its own
-    public void Centre(Vector2 p, string s, int size, Color c, bool bold = false) { var f = bold ? Hud.SansBold : Hud.Sans; int fs = (int)(size * U); DrawStringOutline(f, new Vector2(p.X - 500, p.Y + 1), s, HorizontalAlignment.Center, 1000, fs, (int)(fs * 0.36f), new Color(0, 0, 0, 0.55f * c.A)); DrawString(f, new Vector2(p.X - 500, p.Y), s, HorizontalAlignment.Center, 1000, fs, c); }
+    public void Centre(Vector2 p, string s, int size, Color c, bool bold = false) { var f = bold ? Hud.SansBold : Hud.Sans; int fs = (int)(size * U); DrawStringOutline(f, new Vector2(p.X - 1500, p.Y + 1), s, HorizontalAlignment.Center, 3000, fs, (int)(fs * 0.36f), new Color(0, 0, 0, 0.55f * c.A)); DrawString(f, new Vector2(p.X - 1500, p.Y), s, HorizontalAlignment.Center, 3000, fs, c); }
     public void Left(Vector2 p, string s, int size, Color c, Font? f = null) { f ??= Hud.Sans; int fs = (int)(size * U); DrawStringOutline(f, p + new Vector2(0, 1), s, HorizontalAlignment.Left, -1, fs, (int)(fs * 0.36f), new Color(0, 0, 0, 0.55f * c.A)); DrawString(f, p, s, HorizontalAlignment.Left, -1, fs, c); }
     public void Ring(Vector2 p, float r, Color c, float w = 2, float from = 0, float turn = 1) => DrawArc(p, r * U, -Mathf.Pi / 2 + from * Mathf.Tau, -Mathf.Pi / 2 + (from + turn) * Mathf.Tau, 64, c, w * U, true);
     public void Tag(Vector2 p, string head, string sub, bool on) { float u = U; var c = on ? Hud.Amber : Hud.Pale with { A = 0.75f }; Ring(p, on ? 25 : 18, c, on ? 2.6f : 1.6f); DrawLine(p + new Vector2((on ? 25 : 18) * u, 0), p + new Vector2(52 * u, 0), c, 1.6f * u, true); float w = Mathf.Max(Hud.SansBold.GetStringSize(head, HorizontalAlignment.Left, -1, (int)(21 * u)).X, sub == "" ? 0 : Hud.Sans.GetStringSize(sub, HorizontalAlignment.Left, -1, (int)(17 * u)).X); Back(new Rect2(p + new Vector2(52, -22) * u, new Vector2(w + 18 * u, (sub == "" ? 32 : 56) * u)), on ? 0.72f : 0.55f); Left(p + new Vector2(60 * u, 1 * u), head, 21, on ? Hud.Amber : Hud.Pale, Hud.SansBold); if (sub != "") Left(p + new Vector2(60 * u, 24 * u), sub, 17, Hud.Pale with { A = on ? 0.95f : 0.72f }); }
