@@ -49,6 +49,7 @@ The words on the screen name the controller he holds, Nintendo's too. Some helpe
 - `--scene scenes/test_land.tscn --go 1 --eyes both --pad 1`: only the drone and the crawler.
 - `--scene scenes/test_land.tscn --trip 1 --stage Survey --at lab --pad 1 --finds 3`: down to a world and back.
 - `--pkeys 1 --play 1 --pad 1`: the film.
+- `--scene scenes/ark.tscn --stage Cruise --clumsy 150 --seed 1 --pad 1`: somebody who presses anything at any time, and then wants to walk on. `tools/clumsy_pad.sh` does it at eleven stages.
 - `--padname ps5` with any of these: what the made-up one calls itself, to see the words with PlayStation names.
 
 `tools/padall.sh` runs all of them without a picture, about 25 minutes in the cloud workspace.
