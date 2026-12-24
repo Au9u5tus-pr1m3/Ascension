@@ -1,6 +1,6 @@
 @echo off
-rem Starts Ascension, the fourth build. Saves and the shader cache are kept in the "Saves" folder here, so the game needs no room on drive C.
-set "BUILD=Ascension_v4"
+rem Starts Ascension, the fifth build. Saves and the shader cache are kept in the "Saves" folder here, so the game needs no room on drive C.
+set "BUILD=Ascension_v5"
 set "GAME=%~dp0%BUILD%"
 set "DATA=%~dp0Saves\Ascension First Expedition"
 if not exist "%DATA%" mkdir "%DATA%"

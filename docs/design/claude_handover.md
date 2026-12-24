@@ -7,9 +7,13 @@ Read this first, then `CLAUDE.md`, `AGENTS.md`, `tracking/STATE.md` and `trackin
 
 Branch `claude/first-expedition`, game in `game/Ascension/`. `main` and `codex/helios-first-light` hold Astra's version and stay untouched unless Praj says otherwise.
 
-He played the third build on 24 Dec from 00:51 to 01:37, as far as the ember world, without a stop. At 01:50 he sent six pictures with "some fixes, rest I'll tell after I play the game fully tomorrow". **The fourth build** (`Ascension_v4`, the same `Play Ascension.bat`) answers all six and what a script found when it played the whole expedition, once with the camera behind him and once through his eyes. It lies on his PC since 05:14 that morning. The repo is one small step ahead of it: in `NoahBody.FromTheEye` a hand that holds a thing does not make the other one wait. `main` and Astra's branch are untouched.
+He played the third build on 24 Dec from 00:51 to 01:37, as far as the ember world, without a stop. At 01:50 he sent six pictures with "some fixes, rest I'll tell after I play the game fully tomorrow". **The fourth build** (`Ascension_v4`, the same `Play Ascension.bat`) answers all six and what a script found when it played the whole expedition, once with the camera behind him and once through his eyes. It lies on his PC since 05:14 that morning. `main` and Astra's branch are untouched.
 
-**Next:** his word after playing it fully goes into `tracking/REVIEW.md` first, then fix what he names, then ask what comes next.
+He played the fourth build on 24 Dec from 16:56 to 17:10, a new expedition as far as the cruise, and wrote at 17:59 that the fibre job and the gyroscope do not work with a controller. **He plays with a PlayStation controller; nothing had ever been tried with one.** **The fifth build** (`Ascension_v5`, the same `Play Ascension.bat`, on his PC since 24 Dec, @@TIME@@) is made for it from the film to the end: `docs/build/CONTROLLER.md` has the buttons, how each job goes, the rules for anything new and the tests. Only scripts have played it, with a made-up controller. His save stands at day 40 of the cruise, two of the three jobs done, the switchgear next.
+
+**Next:** how the controller feels to him, and his word after playing it fully, go into `tracking/REVIEW.md` first; then fix what he names, then ask what comes next.
+
+**Everything new has to pass with `--pad 1` as well as with the mouse.** `tools/padall.sh` runs all of it without a picture.
 
 **He likes to look at Noah from behind (key C).** Look through every change that way too: `--behind 1 --shots 14` with the whole playthrough gives 150 pictures in six minutes, `sync/sheets.py` puts them on sheets. That is how a Noah without a head at the lab table was found.
 
@@ -23,6 +27,8 @@ He played the third build on 24 Dec from 00:51 to 01:37, as far as the ember wor
   - `-- --scene scenes/ark.tscn --stage Cruise --clumsy 200 --seed 3 --caps 0` presses anything at any time for 200 seconds of game time, goes to things and uses them, and then wants to walk on. It says PROBLEM when the game no longer lets him. Every stage passes it with two seeds.
   - `--says 1` lists each line Atlas says with the place he is in; `--pace walk` lets the script walk instead of run, so that one sees which lines fit on the way.
 - With pictures: `scenes/test_eye.tscn --views eye` works through a list of places, looks, walks, uses and films in `eye.txt` (`src/Test/EyeTour.cs` has the words at the top); `--play 1 --job all --shots 1.5 --speed 1` shows his hands at all six jobs. `--stage Cruise --chair 1` (sit, ride, stand, call the chair back), `--stage Cruise --bed 1` (lie down, sleep, wake, get up), `scenes/test_bow.tscn --views ...` (a list of camera places), `--perf 1` (what a frame costs at every stop).
+- With a controller: `docs/build/CONTROLLER.md`, tests with `--pad 1` and `--padtour 1`; `scenes/test_survey_ship.tscn --stage Survey --pad 1 --down 0` is the survey in the whole ship.
+- **Is he using the PC for something else?** `docs/build/tools/pc/project_probe` (copied to `Claude Build\project_probe`) looks for 20 seconds whether a controller is in use and writes "quiet" or "IN USE" into `probe.log`. A test with the graphics card stops by itself when he picks his up. Windows had promised 37 of its 40 GB while a test ran beside his own things that evening: run what is needed and no more.
 - On the PC: `docs/build/PC_REVIEW.md`. Models, textures and compile checks run in the Linux shell there; the container is slow. `ex2.py "Folder"` in `Claude Build` exports the Windows game straight into that folder in about a minute.
 
 ## Things that cost hours, worth knowing
@@ -43,7 +49,7 @@ He played the third build on 24 Dec from 00:51 to 01:37, as far as the ember wor
 ## The drives on Praj's PC
 **Drive C** is nearly full. The Linux workspace of the Claude app keeps its disk there and never shrinks by itself: keep big work off that disk (about 1.5 GB is free inside it). The game started from `Play Ascension.bat` keeps everything on D.
 
-**Drive D** had only 11 GB left on 24 Dec. With his permission all old test and working copies were deleted that night (52 GB free now), so `Claude Build` now holds the four builds, `Play Ascension.bat`, `Saves` and one working copy, `project_lead`. Deleting there needs his Allow in the app (`device_request_delete_permission`), which lasts for one session. The folder `Ascension` in his `AppData\Roaming` (291 MB of old test files) cannot be opened from here; he was told how to delete it himself.
+**Drive D** had only 11 GB left on 24 Dec. With his permission all old test and working copies were deleted that night (52 GB free now), so `Claude Build` now holds the five builds, `Play Ascension.bat`, `Saves` and one working copy, `project_lead` (and the small `project_probe`). Deleting there needs his Allow in the app (`device_request_delete_permission`), which lasts for one session. The folder `Ascension` in his `AppData\Roaming` (291 MB of old test files) cannot be opened from here; he was told how to delete it himself.
 
 **After that clean-up:** the scripts for the PC are in `docs/build/tools/pc/` (send `up2.py`, `bl2.py`, `ex2.py`, `headless.py` and `slim_cache.py` to `Claude Build` before using them, and make the folder `sync` again). A helper that needs a project of its own copies `project_lead`. The scripts of the cloud workspace are in `docs/build/tools/`; they expect to lie in `/home/claude/tools`.
 

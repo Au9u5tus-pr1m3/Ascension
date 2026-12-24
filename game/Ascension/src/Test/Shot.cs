@@ -165,7 +165,7 @@ public partial class Shot : Node
 
     public void Grab(string path)
     {
-        var img = GetViewport().GetTexture().GetImage();
+        if (DisplayServer.GetName() == "headless") return; var img = GetViewport().GetTexture().GetImage();
         path = Real(path);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         if (path.EndsWith(".jpg")) img.SaveJpg(path, 0.92f); else img.SavePng(path);

@@ -1,8 +1,18 @@
 # STATE
 
-**Build:** the first expedition, fourth build, by Claude, on `claude/first-expedition`. Praj's own words and what became of each: `REVIEW.md`. The game is in `game/Ascension/`. Plan: `docs/build/PLAN.md`, `PASS2.md`, `PASS3.md`. Design: `docs/design/blueprint-first-expedition.md`. Astra's version is untouched on `main` and `codex/helios-first-light`.
+**Build:** the first expedition, fifth build, by Claude, on `claude/first-expedition`. Praj's own words and what became of each: `REVIEW.md`. The game is in `game/Ascension/`. Plan: `docs/build/PLAN.md`, `PASS2.md`, `PASS3.md`. Design: `docs/design/blueprint-first-expedition.md`. Astra's version is untouched on `main` and `codex/helios-first-light`.
 
-**On Praj's PC since 24 Dec 2026, 05:14:** `D:\Claude\Games\Ascension\Claude Build\Play Ascension.bat` starts it, from the folder `Ascension_v4` there. The three builds before it are still in `Ascension`, `Ascension_v2` and `Ascension_v3`. Saves are in `Saves`, kept.
+**On Praj's PC since 24 Dec 2026, @@TIME@@:** `D:\Claude\Games\Ascension\Claude Build\Play Ascension.bat` starts it, from the folder `Ascension_v5` there. The four builds before it are still in `Ascension`, `Ascension_v2`, `Ascension_v3` and `Ascension_v4`. Saves are in `Saves`, kept.
+
+## New in the fifth build
+Praj plays with a controller, and in the fourth build the fibre job and the gyroscope could not be done with one (24 Dec, 17:59). The fault was mine: the jobs moved the mouse pointer in one measure and read it back in another, so it ran off to the corner of the screen, and no build had ever been tried with a controller. Now the whole game is made for one (`docs/build/CONTROLLER.md`):
+- **All six jobs** without a pointer: the stick steps from thing to thing, Cross takes hold, the stick moves what he holds. It gets heavier or slower near the right place and settles there; he feels it in the controller.
+- **Everything else:** film, title, menu, map and sled, chair, radio, bed, telescope, bench, the survey table with its lenses, craft and cards, the lab bench, flying the drone, leading the crawler, the drill, and walking on a world.
+- **The words on the screen name the buttons of the controller he holds** (PlayStation, Xbox, Nintendo) and change at once when he goes back to mouse and keys.
+- One press does one thing: the press that closes a card or the menu no longer also uses what stands behind it.
+- The left stick pressed once makes him hurry until he stands still. The right stick pressed is the camera over his shoulder. The touchpad opens the map.
+- The controller shakes with what his hands feel. Settings, "Controller shakes", turns it off.
+- In another window the game no longer listens to the controller.
 
 ## New in the fourth build
 His six pictures of 24 Dec, 01:50 (`REVIEW.md` has each beside what became of it):
@@ -82,7 +92,7 @@ Also: hold Space to end a job (one press used to throw the gyroscope away at 10%
 - Walking fast from the bridge to the hangar, single frames of up to 50 ms were seen; not clear yet whether the game or something else on the PC.
 - The first ride down to a world cannot be skipped.
 - In the prologue the people's fingers do not move. Praj will redo the prologue later.
-- A controller has never been tried through the whole game.
+- With a real controller nobody has tried the fifth build yet: a script sent what a controller sends. How it feels in the hand, how hard it shakes and how fast the stick turns his head are guesses.
 - Not built: contact and understanding a civilisation, sleeves, war, gates after Gate 4, a second expedition, the ending. No voices yet.
 
 ## Worth knowing

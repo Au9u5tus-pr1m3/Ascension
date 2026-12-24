@@ -1,0 +1,24 @@
+; Is his controller in use? A window of 64 dots beside the last screen looks for 20 seconds and says so. Before a test on the graphics card.
+config_version=5
+
+[application]
+
+config/name="Pad probe"
+run/main_scene="res://probe.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+
+[audio]
+
+driver/driver="Dummy"
+
+[display]
+
+window/size/viewport_width=64
+window/size/viewport_height=64
+window/size/no_focus=true
+window/size/initial_position_type=0
+window/size/initial_position=Vector2i(30000, 0)
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"

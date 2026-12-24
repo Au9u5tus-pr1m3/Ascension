@@ -4,26 +4,27 @@ Praj plays with a controller (24 Dec 2026). Everything in the game has to work w
 
 ## What the buttons do
 
-| Button (Xbox names) | On foot | At a job, a table, a card | On the ground |
-|---|---|---|---|
-| Left stick | Walk | Step from thing to thing; move what he holds | Walk |
-| Left stick pressed | Hurry, until he stands still | | Hurry |
-| Right stick | Look | The same as the left, or turn the globe | Look |
-| Right stick pressed | Over his shoulder | | Over his shoulder |
-| Cross (D-pad) | Speed of the days, up and down, during the survey | Step from thing to thing | |
-| A | Use, sit, take, next line | Take hold, press, confirm | Use and take; jets when there is nothing to take |
-| B | | Put back what he holds, close the card, then step away | Get up from it, give the machine back |
-| X | | The other hand: close a valve, leave the rings as they are | Put down what is worth least |
-| Y | The ship from outside | | |
-| LB, RB | | The one before, the one after; turn the scanning ring | LB: jets |
-| LT | | As X | The scanner |
-| RT | | As A. On the survey table: let the days run | His right hand |
-| View | Ship map and sled | | |
-| Menu | The menu, and nothing else | | |
+| PlayStation (his own) | Xbox | On foot | At a job, a table, a card | On the ground |
+|---|---|---|---|---|
+| Left stick | the same | Walk | Step from thing to thing; move what he holds | Walk |
+| Left stick pressed | the same | Hurry, until he stands still | | Hurry |
+| Right stick | the same | Look | The same as the left, or turn the globe | Look |
+| Right stick pressed | the same | Over his shoulder | | Over his shoulder |
+| D-pad | D-pad | Speed of the days, up and down, during the survey | Step from thing to thing | |
+| Cross | A | Use, sit, take, next line | Take hold, press, confirm | Use and take; jets when there is nothing to take |
+| Circle | B | | Put back what he holds, close the card, then step away | Get up from it, give the machine back |
+| Square | X | | The other hand: close a valve, leave the rings as they are | Put down what is worth least |
+| Triangle | Y | The ship from outside | | |
+| L1, R1 | LB, RB | | The one before, the one after; turn the scanning ring | L1: jets |
+| L2 | LT | | As Square | The scanner |
+| R2 | RT | | As Cross. On the survey table: let the days run | His right hand |
+| Create or Share, or the touchpad | View | Ship map and sled | | |
+| Options | Menu | The menu, and nothing else | | |
 
-PlayStation and Nintendo controllers get their own names on the screen.
+The words on the screen name the controller he holds, Nintendo's too. Some helper programs show a PlayStation controller to games a second time, as an Xbox one: then the PlayStation names stay.
 
 ## How each job goes
+(A is Cross, X is Square.)
 - **Breakers:** the stick picks a lever, A throws it. A held and the stick pushed pulls it by hand.
 - **Rings:** left and right pick the ring. A held, the weight goes the way he pushes and on round for as long as he holds it there; it gets heavier near its place, his hands shake less and less, and are still when it is right. X held leaves the rings as they are.
 - **Strands:** the stick picks a strand, A sends the light. Then A held, and the stick carries the plug: quick on the way, slow near the socket, and it comes to rest there when the stick is let go.
@@ -48,4 +49,10 @@ PlayStation and Nintendo controllers get their own names on the screen.
 - `--scene scenes/test_land.tscn --go 1 --eyes both --pad 1`: only the drone and the crawler.
 - `--scene scenes/test_land.tscn --trip 1 --stage Survey --at lab --pad 1 --finds 3`: down to a world and back.
 - `--pkeys 1 --play 1 --pad 1`: the film.
+- `--padname ps5` with any of these: what the made-up one calls itself, to see the words with PlayStation names.
+
+`tools/padall.sh` runs all of them without a picture, about 25 minutes in the cloud workspace.
+
+**When he uses his own controller for something else, a test on his PC ends by itself** ("PRAJ IS PLAYING" in `captures/live.log`): the graphics card is his then. Seen on 24 Dec 2026, 19:24: his own presses reached a test and pressed things in it. Never go round it with `--his 1` unless he says so.
+
 The scripts find what cannot be done. They do not say whether it feels right: that is Praj's to say.

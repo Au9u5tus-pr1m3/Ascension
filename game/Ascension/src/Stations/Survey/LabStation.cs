@@ -274,7 +274,7 @@ public sealed partial class LabSheet : Instrument
     {
         if (SurveyDirector.I is not { Begun: true }) return; float inn = Ease("in", 1, 3, 0), side = Ease("side", _st.Test != null ? 0.35f : 1, 8, 0), gift = Ease("gift", _st.Turned ? 1 : 0, 5, 0); if (gift > 0.02f && _st.Gift is { } w) { Alpha = gift; Filled(w); Alpha = 1; } if (_st.Gift != null && _st.Said == null) return; Alpha = inn * side; Tests(); Ways(); Alpha = inn * Mathf.Lerp(1, 0.5f, 1 - side); Tag(); Alpha = inn;
         switch (_st.Test) { case LabTest.Warm: Warmth(); break; case LabTest.Light: Lines(); break; case LabTest.Press: Force(); break; }
-        if (_st.Test != null) { KeyCap(new Vector2(92, H - 214), Cap("cancel"), Amber); Text(new Vector2(118, H - 208), "put it back", Hud.Sans, 18, Dim); } Seen(); Banner(); Alpha = 1;
+        if (_st.Test != null) { float kw = CapWide(Cap("cancel")); KeyCap(new Vector2(80 + kw / 2, H - 214), Cap("cancel"), Amber); Text(new Vector2(94 + kw, H - 208), "put it back", Hud.Sans, 18, Dim); } Seen(); Banner(); Alpha = 1;
     }
 
     void Dark(Vector2 o, float r) { for (int i = 0; i < 4; i++) DrawCircle(o, r - i * 5, Ink with { A = 0.19f * Alpha }, true, -1, true); }
