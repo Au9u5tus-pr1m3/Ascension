@@ -1,8 +1,23 @@
 # STATE
 
-**Build:** the first expedition, third build, by Claude, on `claude/first-expedition`. Praj's own words and what became of each: `REVIEW.md`. The game is in `game/Ascension/`. Plan: `docs/build/PLAN.md`, `PASS2.md`, `PASS3.md`. Design: `docs/design/blueprint-first-expedition.md`. Astra's version is untouched on `main` and `codex/helios-first-light`.
+**Build:** the first expedition, fourth build, by Claude, on `claude/first-expedition`. Praj's own words and what became of each: `REVIEW.md`. The game is in `game/Ascension/`. Plan: `docs/build/PLAN.md`, `PASS2.md`, `PASS3.md`. Design: `docs/design/blueprint-first-expedition.md`. Astra's version is untouched on `main` and `codex/helios-first-light`.
 
-**On Praj's PC since 24 Dec 2026, 00:23:** `D:\Claude\Games\Ascension\Claude Build\Play Ascension.bat` starts it, from the folder `Ascension_v3` there. The first and second build are still in `Ascension` and `Ascension_v2`. Saves are in `Saves`, kept.
+**On Praj's PC since 24 Dec 2026, @@TIME@@:** `D:\Claude\Games\Ascension\Claude Build\Play Ascension.bat` starts it, from the folder `Ascension_v4` there. The three builds before it are still in `Ascension`, `Ascension_v2` and `Ascension_v3`. Saves are in `Saves`, kept.
+
+## New in the fourth build
+His six pictures of 24 Dec, 01:50 (`REVIEW.md` has each beside what became of it):
+- **The camera behind him** stands close over his shoulder everywhere in the ship (0.84 m, after his picture), further back on the ground.
+- **The hangar has a door that opens:** pins, two leaves with the lit zigzag, turning lamps, a lit throat through the hull. The lander goes out through it and comes home through it. Crews use it too, when he stands in the gallery.
+- **The lander's sign** follows the lander.
+- **Hands** rest on the arm rests or hold the grips in every seat; he turns his back to a chair before he sits.
+- **No hollow hull:** from the lab and from his room one looks along a finished flank of the ship.
+- **The covers of the launch and crossing switches** lift like real ones.
+
+Found while the whole expedition was played by a script with the camera behind him, and put right:
+- at the lab table he stood there without a head; in bed his legs hung in the air; at the fibre arch his arm hid his hand; robots stood between his hands and his eyes; the closing card lay over him;
+- on the ground he was back in his own eyes even when he had chosen to be seen from behind.
+
+Also: hold Space to end a job (one press used to throw the gyroscope away at 10%); a sign in the lab for a sample put into a cradle; far cliffs of the living world with beds and clefts instead of one flat slab.
 
 ## New in the third build
 - **Noah after Praj's turnaround picture** (21:03): a man of muscle fibre, warm grey-brown, with thin glowing lines in the grooves, wide back and shoulders, ridged skull, amber eyes. The same body in the pod, at every job, in the chair, in bed, on the ground and over the shoulder on **C**. `docs/build/NOAH_LOOK.md`.
@@ -30,10 +45,11 @@
 - 545 written lines, shown as captions. A recording dropped into a `voice` folder beside the game plays at once (`docs/story/05_first_expedition_lines.md`).
 
 ## How it has been tested
-**By a person: Praj himself, once, 24 Dec, 00:51 to 01:37.** His save and the game's log show how far he came, not how it felt; his own verdict is still to come. From the title to the pod, the walk, the crown, the chair, the launch, all three jobs, one sleep, the gate, eleven minutes on the coast of the living world, eight samples brought up, the lab, and on to the ember world. It closed normally: no stop, no fault that a player would notice. He has not been home yet, so the crossing back and the Grove have only been played by scripts.
+**By a person: Praj himself played the third build, 24 Dec, 00:51 to 01:37.** Nobody has played the fourth yet, only scripts. His save and the game's log show how far he came, not how it felt; his own verdict is still to come. From the title to the pod, the walk, the crown, the chair, the launch, all three jobs, one sleep, the gate, eleven minutes on the coast of the living world, eight samples brought up, the lab, and on to the ember world. It closed normally: no stop, no fault that a player would notice. He has not been home yet, so the crossing back and the Grove have only been played by scripts.
 
 **By scripts:**
-- **The finished game, as exported, on Praj's PC, 23 Dec, 23:35 to 24 Dec, 00:25:**
+@@TESTS@@
+- **The third build, as exported, on Praj's PC, 23 Dec, 23:35 to 24 Dec, 00:25:**
   - from waking to the airlock job and from there to the end of the expedition, by keys and mouse from a script: played through, stuck nowhere, no fault;
   - from the title through the whole film to the pod;
   - down to the coast, the ice moon and the ember world and back to the hangar each time;
@@ -48,13 +64,12 @@
 
 ## Known to be rough or missing
 - Seen only as a model, never in the finished picture: the Grove's hand rails. Never seen at all: the words when he chooses the burn, the lab table asleep before the jump, his hand at the shutters.
-- Noah: the fibres on his back are stronger than in Praj's picture; the lander's seat and the lift rail have not been looked at with the new body.
+- Noah: the fibres on his back are stronger than in Praj's picture; the lift rail has not been looked at with the new body.
 - Walking fast from the bridge to the hangar, single frames of up to 50 ms were seen; not clear yet whether the game or something else on the PC.
 - The first ride down to a world cannot be skipped.
 - "Save and quit" while he is down on a world leaves that craft marked as away.
 - In the prologue the people's fingers do not move. Praj will redo the prologue later.
 - A controller has never been tried through the whole game.
-- In the third build one press of Space at the gyroscope ends the job at its worst, 10%. That happened to Praj; he most likely wanted to skip Atlas's line. **Fixed in the source for the next build:** Space has to be held, and the weights follow a quick hand. Fixed there too: a missing sign in the lab when a sample goes into a cradle.
 - Not built: contact and understanding a civilisation, sleeves, war, gates after Gate 4, a second expedition, the ending. No voices yet.
 
 ## Worth knowing

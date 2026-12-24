@@ -11,7 +11,7 @@ About 20 minutes, half of it with the graphics card. Written after the second bu
    The first start with this folder stands about a minute while the card's programs are built. That is the only time.
 4. With the graphics card, one after the other, all with `--exe ../Ascension_vN/Ascension.exe --data ../test_vN --gpu --window 1920x1080` in `project_lead/autotest.txt`:
    - `--play 1 --hands 1 --film A --caps 0 --max 260`: title, film, pod;
-   - `--scene scenes/ark.tscn --stage Waking --play 1 --hands 1 --caps 1 --speed 8 --max 420`: the whole expedition with pictures;
+   - `--scene scenes/ark.tscn --stage Waking --play 1 --hands 1 --caps 1 --shots 14 --speed 6 --max 600`: the whole expedition with a picture every 14 seconds of the game (`sync/sheets.py pt_ 0 160 3 5 800 th` puts them on sheets). Before the export the same from the project folder with `--behind 1`: Praj often plays with the camera behind Noah, and what is wrong there does not show from his own eyes;
    - `--scene scenes/ark.tscn --trip 1 --stage Survey --at lab --stay 60 --max 330` (and `--world 1`, `--world 2` where there is ground): down and back;
    - `--perf 1 --max 480`: every stop, and what a frame costs there. It begins at the title, so without `--scene`.
    Look at the pictures: `python3` with PIL makes sheets there (`project_lead/captures`).

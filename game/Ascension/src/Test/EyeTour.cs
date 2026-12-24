@@ -18,7 +18,7 @@ namespace Ascension;
 ///   shot NAME · film NAME seconds [per second] [width] [columns or columnsxrows: a new sheet when one is full] [x0,y0,x1,y1 of the picture, or -] [starts after so many seconds] (goes on while the list does) · reel waits for every film to end
 ///   snap SHEET [width] [columnsxrows] adds one picture to a sheet
 ///   cam x,y,z,pitch,yaw[,fov] · by x,y,z tx,ty,tz [fov] a camera that goes along with Noah, in his own frame · cam off
-///   gate looks for the gate from the chair · choose n · switch 0|1 offers the launch or the crossing · skin 0|1 draws the hull · bay 0..1 [warn] the door of the launch bay · ride 0|1 the bay made ready for his craft · press works what the chair offers · sit · leave · rest · job NAME · hands · progress x · far n
+///   gate looks for the gate from the chair · choose n · switch 0|1 offers the launch or the crossing · skin 0|1 draws the hull · bay 0..1 [warn] the door of the launch bay · ride 0|1 the bay made ready for his craft · launch n, arrive n a crew's craft through that door · press works what the chair offers · sit · leave · rest · job NAME · hands · progress x · far n
 /// </summary>
 public partial class EyeTour : Node
 {

@@ -7,9 +7,11 @@ Read this first, then `CLAUDE.md`, `AGENTS.md`, `tracking/STATE.md` and `trackin
 
 Branch `claude/first-expedition`, game in `game/Ascension/`. `main` and `codex/helios-first-light` hold Astra's version and stay untouched unless Praj says otherwise.
 
-He played the third build on 24 Dec from 00:51 to 01:37, as far as the ember world, without a stop. He has not said yet what he thinks of it. Two small faults from his log are fixed in the source for the next build (`tracking/STATE.md`, "Known to be rough").
+He played the third build on 24 Dec from 00:51 to 01:37, as far as the ember world, without a stop. At 01:50 he sent six pictures with "some fixes, rest I'll tell after I play the game fully tomorrow". **The fourth build** (`Ascension_v4`, the same `Play Ascension.bat`) answers all six and what a script found when it played the whole expedition with the camera behind him. `main` and Astra's branch are untouched.
 
-**Next:** his feedback on the third build goes into `tracking/REVIEW.md` first, then fix what he names, then ask what comes next.
+**Next:** his word after playing it fully goes into `tracking/REVIEW.md` first, then fix what he names, then ask what comes next.
+
+**He likes to look at Noah from behind (key C).** Look through every change that way too: `--behind 1 --shots 14` with the whole playthrough gives 150 pictures in six minutes, `sync/sheets.py` puts them on sheets. That is how a Noah without a head at the lab table was found.
 
 ## Working on the build
 - `docs/build/PLAN.md` is the map of the project, `docs/build/MODULES.md` says how a stop of the ship is made (and that the crawlers' footing has to be measured again after a stop changes), `game/Ascension/data/cues.md` lists the sounds.
@@ -20,7 +22,7 @@ He played the third build on 24 Dec from 00:51 to 01:37, as far as the ember wor
   - `-- --saves Praj` with a save copied to `user://snap_Praj.json` opens it from the title.
   - `-- --scene scenes/ark.tscn --stage Cruise --clumsy 200 --seed 3 --caps 0` presses anything at any time for 200 seconds of game time, goes to things and uses them, and then wants to walk on. It says PROBLEM when the game no longer lets him. Every stage passes it with two seeds.
   - `--says 1` lists each line Atlas says with the place he is in; `--pace walk` lets the script walk instead of run, so that one sees which lines fit on the way.
-- With pictures: `--stage Cruise --chair 1` (sit, ride, stand, call the chair back), `--stage Cruise --bed 1` (lie down, sleep, wake, get up), `scenes/test_bow.tscn --views ...` (a list of camera places), `--perf 1` (what a frame costs at every stop).
+- With pictures: `scenes/test_eye.tscn --views eye` works through a list of places, looks, walks, uses and films in `eye.txt` (`src/Test/EyeTour.cs` has the words at the top); `--play 1 --job all --shots 1.5 --speed 1` shows his hands at all six jobs. `--stage Cruise --chair 1` (sit, ride, stand, call the chair back), `--stage Cruise --bed 1` (lie down, sleep, wake, get up), `scenes/test_bow.tscn --views ...` (a list of camera places), `--perf 1` (what a frame costs at every stop).
 - On the PC: `docs/build/PC_REVIEW.md`. Models, textures and compile checks run in the Linux shell there; the container is slow. `ex2.py "Folder"` in `Claude Build` exports the Windows game straight into that folder in about a minute.
 
 ## Things that cost hours, worth knowing
