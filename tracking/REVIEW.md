@@ -2,6 +2,15 @@
 
 Praj's verdicts on Claude's build, in his own words, with what each one means for the work.
 
+## 24 Dec 2026, 17:59: the fourth build with a controller
+He played the fourth build from 16:56 to 17:10, as a new expedition: film, pod, bridge, crown, course, launch, out into the cruise. He plays with a **controller**. His fuller word on the game is still to come.
+
+| His words | What it means | Where it stands |
+|---|---|---|
+| "The fix the strand game with a controller doesn't work" (the fibre job) | The job cannot be done with a controller: the pointer runs off to the top left corner of the screen. Cause: the game moved the mouse pointer by window pixels but read it back in picture units, and on a full screen of another size than 1920 x 1080 the two are not the same. Never tested with a controller before | Being fixed for the fifth build, all six jobs |
+| "Same with the balancing the gyro" | The same cause. Also: A, held, ended the job as it was, while A is the button one holds to take a weight | The same |
+| (follows from it) | Every other thing in the game that names a key or wants a mouse has to work, and name the right button, with a controller in his hands | The whole game gets played by script with a controller only, before the fifth build |
+
 ## 24 Dec 2026, 01:50: six pictures from the third build
 He played it from 00:51 to 01:37. His words: "some fixes, rest I'll tell after I play the game fully tomorrow". The names of the pictures are his (`concepts/feedback/2026-12-24/`). **Everything here is in the fourth build; his fuller word on the game is still to come.**
 
