@@ -175,7 +175,7 @@ public partial class NoahBody : Node3D
     {
         var hips = r.RestAt[0]; _idle += d; if (NoahMoves.Load()["idle"] is { } idle) Blend(idle, _idle, 1, r, ref hips); r.Hips = hips; r.Solve(); _hasWas = false; var f = -cam.Basis.Z; float yaw = Mathf.Abs(f.Y) > 0.98f ? _rootYaw : Mathf.Atan2(-f.X, -f.Z); int s = _h[1].Want != null ? 1 : _h[0].Want != null ? 0 : -1;
         // from one hand to the other: his shoulders stay where they are until the hand that let go is out of the picture, and only then does the other arm come in from its own side
-        if (s >= 0 && _shOf >= 0 && _shOf != s && _h[_shOf] is { Want: null, Reach: > 0.02f }) { _h[s].Shut = true; s = -1; }
+        if (s >= 0 && _shOf >= 0 && _shOf != s && _h[_shOf] is { Want: null, Thing: null, Reach: > 0.02f }) { _h[s].Shut = true; s = -1; }
         if (s >= 0)
         {
             var h = _h[s]; float side = s == 0 ? -1 : 1; var w = cam.AffineInverse() * h.Want!.Value.Origin; float own = yaw; bool ok = ShoulderAt(r, w, side, h.Reach > 0.05f, out var S, out bool aside);

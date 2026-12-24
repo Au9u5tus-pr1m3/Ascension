@@ -7,7 +7,7 @@ Read this first, then `CLAUDE.md`, `AGENTS.md`, `tracking/STATE.md` and `trackin
 
 Branch `claude/first-expedition`, game in `game/Ascension/`. `main` and `codex/helios-first-light` hold Astra's version and stay untouched unless Praj says otherwise.
 
-He played the third build on 24 Dec from 00:51 to 01:37, as far as the ember world, without a stop. At 01:50 he sent six pictures with "some fixes, rest I'll tell after I play the game fully tomorrow". **The fourth build** (`Ascension_v4`, the same `Play Ascension.bat`) answers all six and what a script found when it played the whole expedition with the camera behind him. `main` and Astra's branch are untouched.
+He played the third build on 24 Dec from 00:51 to 01:37, as far as the ember world, without a stop. At 01:50 he sent six pictures with "some fixes, rest I'll tell after I play the game fully tomorrow". **The fourth build** (`Ascension_v4`, the same `Play Ascension.bat`) answers all six and what a script found when it played the whole expedition, once with the camera behind him and once through his eyes. It lies on his PC since 05:14 that morning. The repo is one small step ahead of it: in `NoahBody.FromTheEye` a hand that holds a thing does not make the other one wait. `main` and Astra's branch are untouched.
 
 **Next:** his word after playing it fully goes into `tracking/REVIEW.md` first, then fix what he names, then ask what comes next.
 
@@ -43,7 +43,7 @@ He played the third build on 24 Dec from 00:51 to 01:37, as far as the ember wor
 ## The drives on Praj's PC
 **Drive C** is nearly full. The Linux workspace of the Claude app keeps its disk there and never shrinks by itself: keep big work off that disk (about 1.5 GB is free inside it). The game started from `Play Ascension.bat` keeps everything on D.
 
-**Drive D** had only 11 GB left on 24 Dec. With his permission all old test and working copies were deleted that night (52 GB free now), so `Claude Build` now holds the three builds, `Play Ascension.bat`, `Saves` and one working copy, `project_lead`. Deleting there needs his Allow in the app (`device_request_delete_permission`), which lasts for one session. The folder `Ascension` in his `AppData\Roaming` (291 MB of old test files) cannot be opened from here; he was told how to delete it himself.
+**Drive D** had only 11 GB left on 24 Dec. With his permission all old test and working copies were deleted that night (52 GB free now), so `Claude Build` now holds the four builds, `Play Ascension.bat`, `Saves` and one working copy, `project_lead`. Deleting there needs his Allow in the app (`device_request_delete_permission`), which lasts for one session. The folder `Ascension` in his `AppData\Roaming` (291 MB of old test files) cannot be opened from here; he was told how to delete it himself.
 
 **After that clean-up:** the scripts for the PC are in `docs/build/tools/pc/` (send `up2.py`, `bl2.py`, `ex2.py`, `headless.py` and `slim_cache.py` to `Claude Build` before using them, and make the folder `sync` again). A helper that needs a project of its own copies `project_lead`. The scripts of the cloud workspace are in `docs/build/tools/`; they expect to lie in `/home/claude/tools`.
 
