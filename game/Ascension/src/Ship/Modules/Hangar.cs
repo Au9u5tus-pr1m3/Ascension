@@ -90,11 +90,13 @@ public partial class Hangar : ArkModule
     // what the survey says of the first four craft: one that is sent out leaves by the door while he stands at the glass, and is simply gone when nobody looked.
     // While the hangar job waits for him all four stand there: spare ones from the racks take the places of those that are out
     readonly CraftStatus?[] _was = new CraftStatus?[4];
+    /// <summary>The craft he is out in himself, by her number in the survey, or -1. She goes and comes with him in her (LandRide), so nobody watches her from here.</summary>
+    public int Own = -1;
     void Keep_()
     {
-        if (_ride || SurveyDirector.I is not { Begun: true } d) return; bool here = Near && Visible && Ark.I?.Here == "hangar", all = Expedition.I is { } e && e.Open.Contains(Job.Hangar); var l = d.R.S.Craft; for (int i = 0; i < 4 && i < l.Count; i++)
+        if (_ride || Landing.Away || SurveyDirector.I is not { Begun: true } d) return; bool here = Near && Visible && Ark.I?.Here == "hangar", all = Expedition.I is { } e && e.Open.Contains(Job.Hangar); var l = d.R.S.Craft; for (int i = 0; i < 4 && i < l.Count; i++)
         {
-            var c = _c[i]; if (c.Busy) continue; var now = l[i].Status; bool news = _was[i] != null && _was[i] != now, gone = !all && now is (CraftStatus.Out or CraftStatus.Lost); _was[i] = now; if (gone == c.Gone) continue;
+            var c = _c[i]; if (c.Busy) continue; var now = l[i].Status; bool news = _was[i] != null && _was[i] != now, gone = !all && l[i].Id != Own && now is (CraftStatus.Out or CraftStatus.Lost); _was[i] = now; if (gone == c.Gone) continue;
             if (!here) { if (gone) { c.Gone = true; if (c.Craft is { } f) f.Visible = false; } else Return(i + 1); } else if (news && now != CraftStatus.Lost || all) _ = gone ? Launch(i + 1) : Arrive(i + 1);
         }
     }

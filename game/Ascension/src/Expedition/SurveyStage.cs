@@ -48,10 +48,10 @@ public partial class Expedition
     void OwnCraft(int site, int craft) { _own = (site, craft); _table?.Close(); Say.Queue("sv_go_1"); }
     async void StepIn()
     {
-        if (_own is not { } o || _dir is not { } d) return; _own = null; var a = d.Do(r => r.BeginGoDown(o.site, o.craft)); if (!a.Ok) { Hud.I.Toast(a.Why, 5); return; } var s = d.R.Site(o.site)!; d.Hold = true; N.CanMove = N.CanUse = false; LandingResult got;
+        if (_own is not { } o || _dir is not { } d) return; _own = null; if (Hangar.I is { } bay) bay.Own = o.craft; var a = d.Do(r => r.BeginGoDown(o.site, o.craft)); if (!a.Ok) { if (Hangar.I is { } not) not.Own = -1; Hud.I.Toast(a.Why, 5); return; } var s = d.R.Site(o.site)!; d.Hold = true; N.CanMove = N.CanUse = false; LandingResult got;
         await Hud.I.Fade(1, 0.9f);
         if (Landfall.Go is { } go) { try { got = await go(s, How.OnFoot); } catch (Exception e) { GD.PushError($"[survey] the ground failed: {e}"); got = d.R.StandIn(o.site, How.OnFoot); } } else { got = d.R.StandIn(o.site, How.OnFoot, 0.75); Hud.I.Toast("The ground is still being built. This time the craft went down and came back by itself.", 6); await Wait(3.5); }
-        if (!IsInsideTree()) return; d.R.EndGoDown(o.site, o.craft, got); N.CanMove = N.CanUse = N.CanLook = true; N.Eye.MakeCurrent(); Pointer.Mode = Input.MouseModeEnum.Captured; if (got.Fell && Ark.Places.TryGetValue("waking_pod", out var pod)) { N.Place(pod.GlobalPosition + new Vector3(0, 0.02f, -1.6f), 180); await Frame(); await Frame(); } _ = Hud.I.Fade(0, 1.6f); d.Hold = false; Say.Queue(got.Fell ? "sv_fell_1" : got.Taken.Count > 0 ? "sv_back_1" : "sv_back_2");
+        if (!IsInsideTree()) return; d.R.EndGoDown(o.site, o.craft, got); if (Hangar.I is { } home) home.Own = -1; N.CanMove = N.CanUse = N.CanLook = true; N.Eye.MakeCurrent(); Pointer.Mode = Input.MouseModeEnum.Captured; if (got.Fell && Ark.Places.TryGetValue("waking_pod", out var pod)) { N.Place(pod.GlobalPosition + new Vector3(0, 0.02f, -1.6f), 180); await Frame(); await Frame(); } _ = Hud.I.Fade(0, 1.6f); d.Hold = false; Say.Queue(got.Fell ? "sv_fell_1" : got.Taken.Count > 0 ? "sv_back_1" : "sv_back_2");
     }
 
     /// <summary>The lab's table and bench, and the places where he can take hold of them. On the way home only the bench is left to work at.</summary>
