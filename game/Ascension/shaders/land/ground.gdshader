@@ -24,12 +24,17 @@ void vertex() {
 	pos = VERTEX;
 }
 
-void layer(int i, vec2 p, vec2 gx, vec2 gy, float k, float off, out vec3 c, out vec3 t) {
+void layer(int i, vec2 p, vec2 gx, vec2 gy, float k, float wide, float off, out vec3 c, out vec3 t) {
 	float s = 1.0 / tile[i]; c = vec3(0.0); t = vec3(0.0); float f = float(i);
 	if (k < 0.99) { c = textureGrad(tex_a, vec3(p * s, f), gx * s, gy * s).rgb * (1.0 - k); vec3 q = textureGrad(tex_n, vec3(p * s, f), gx * s, gy * s).rgb; t = vec3(q.rg * 2.0 - 1.0, q.b) * (1.0 - k); }
-	if (k > 0.01) { mat2 r = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)); s *= 0.23; vec2 q = r * p * s; c += textureGrad(tex_a, vec3(q, f), r * gx * s, r * gy * s).rgb * k; vec3 a = textureGrad(tex_n, vec3(q, f), r * gx * s, r * gy * s).rgb; t += vec3((a.rg * 2.0 - 1.0) * r, a.b) * k; }
+	if (k > 0.01) { mat2 r = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)); s *= 0.23; vec2 q = r * p * s; float one = k * (1.0 - wide); if (one > 0.01) { c += textureGrad(tex_a, vec3(q, f), r * gx * s, r * gy * s).rgb * one; vec3 a = textureGrad(tex_n, vec3(q, f), r * gx * s, r * gy * s).rgb; t += vec3((a.rg * 2.0 - 1.0) * r, a.b) * one; }
+		// and from far off larger again: a whole hillside would show the same patch in rows
+		float two = k * wide; if (two > 0.01) { r = mat2(vec2(0.28, -0.96), vec2(0.96, 0.28)); s *= 0.19; q = r * p * s; c += textureGrad(tex_a, vec3(q, f), r * gx * s, r * gy * s).rgb * two; vec3 a = textureGrad(tex_n, vec3(q, f), r * gx * s, r * gy * s).rgb; t += vec3((a.rg * 2.0 - 1.0) * r, a.b) * two; } }
 	if (off > 0.01) { c = mix(c, textureLod(tex_a, vec3(0.5, 0.5, f), 8.0).rgb, off); t = mix(t, vec3(0.0, 0.0, 0.5), off); }
 }
+
+// noise on a wall, seen from the side that faces us most
+vec4 along(vec3 P, vec2 b, float d, float wide, float y) { vec4 r = vec4(0.0); if (b.x > 0.02) r += b.x * texture(noise4, vec2((P.z + d) / wide, y)); if (b.y > 0.02) r += b.y * texture(noise4, vec2((P.x + d) / wide + 0.31, y)); return r; }
 
 // rings where rain falls on standing water
 vec3 drops(vec2 p) {
@@ -42,16 +47,23 @@ void fragment() {
 	// what shows, before the stones have their say
 	float cliff = ease(0.26, 0.46, slope + 0.10 * (nz.g - 0.5)), rock = max(cov.a, ease(0.12, 0.28, slope + 0.16 * (nz.r - 0.5))) * (1.0 - cliff), life = ease(0.30, 0.62, cov.r + 0.35 * (nz.b - 0.5)), sand = cov.b, shingle = ease(0.50, 0.64, nz.r * 0.6 + nb.b * 0.5) * ease(0.15, 0.6, sand + ease(0.5, 0.9, cov.g) * 0.8);
 	float w[6]; float left = 1.0; float cr = min(cov.b, cov.a) * (1.0 - far) * (1.0 - ease(0.22, 0.45, slope)); cliff *= 1.0 - cr; sand *= 1.0 - cr; w[1] = cliff * (1.0 - 0.35 * life * ease(0.5, 0.2, slope)); left -= w[1]; w[5] = life * left * (1.0 - 0.5 * rock); left -= w[5]; w[0] = rock * left; left -= w[0]; w[2] = shingle * left; left -= w[2]; w[3] = sand * left; left -= w[3]; w[4] = max(left, 0.0);
-	float k = mix(0.30 * ease(0.42, 0.62, nz.a), 1.0, ease(26.0, 90.0, dist)), off = ease(260.0, 1100.0, dist) * 0.85; vec3 col = vec3(0.0), tn = vec3(0.0); float top = 0.0, sum = 0.0, rgh = 0.0, hgt = 0.0, best = 0.0; vec3 lc[6], lt[6]; float lb[6];
+	float k = mix(0.30 * ease(0.42, 0.62, nz.a), 1.0, ease(26.0, 90.0, dist)), wide = ease(110.0, 330.0, dist), off = ease(260.0, 1100.0, dist) * 0.85; vec3 col = vec3(0.0), tn = vec3(0.0); float top = 0.0, sum = 0.0, rgh = 0.0, hgt = 0.0, best = 0.0; vec3 lc[6], lt[6]; float lb[6];
 	for (int i = 0; i < 6; i++) {
 		lb[i] = 0.0; if (w[i] < 0.03) continue; vec3 c, t;
 		if (i == 1) {
 			// walls: seen from the side, beds level across the whole coast
-			vec2 b = pow(abs(N0.xz), vec2(4.0)); b /= b.x + b.y + 1e-5; vec3 c1 = vec3(0.0), t1 = vec3(0.0), c2 = vec3(0.0), t2 = vec3(0.0); float kk = mix(0.25, 1.0, ease(60.0, 190.0, dist));
-			if (b.x > 0.05) layer(1, vec2(P.z, -P.y), vec2(gX.z, -gX.y), vec2(gY.z, -gY.y), 0.0, off, c1, t1); if (b.y > 0.05) layer(1, vec2(P.x + 37.0, -P.y), vec2(gX.x, -gX.y), vec2(gY.x, -gY.y), 0.0, off, c2, t2);
-			c = c1 * b.x + c2 * b.y; vec2 bx = b.xy; vec3 n1 = vec3(0.0, -t1.y, t1.x), n2 = vec3(t2.x, -t2.y, 0.0); vec3 q = n1 * bx.x + n2 * bx.y; t = vec3(q.xz, t1.z * bx.x + t2.z * bx.y); lt[i] = t; lc[i] = c; tn.y += 0.0; lb[i] = w[i] * (0.35 + t.z); best = max(best, lb[i]); continue;
+			vec2 b = pow(abs(N0.xz), vec2(4.0)); b /= b.x + b.y + 1e-5; vec3 c1 = vec3(0.0), t1 = vec3(0.0), c2 = vec3(0.0), t2 = vec3(0.0); float kk = ease(45.0, 150.0, dist);
+			if (b.x > 0.05) layer(1, vec2(P.z, -P.y), vec2(gX.z, -gX.y), vec2(gY.z, -gY.y), 0.0, 0.0, off, c1, t1); if (b.y > 0.05) layer(1, vec2(P.x + 37.0, -P.y), vec2(gX.x, -gX.y), vec2(gY.x, -gY.y), 0.0, 0.0, off, c2, t2);
+			c = c1 * b.x + c2 * b.y; vec2 bx = b.xy; vec3 n1 = vec3(0.0, -t1.y, t1.x), n2 = vec3(t2.x, -t2.y, 0.0); vec3 q = n1 * bx.x + n2 * bx.y; t = vec3(q.xz, t1.z * bx.x + t2.z * bx.y);
+			if (kk > 0.01) {
+				// from far off: the same stone in large, broad beds of harder and softer rock, buttresses with dark clefts between them, stains that run down
+				const float g = 0.17; vec3 a1 = vec3(0.0), s1 = vec3(0.0), a2 = vec3(0.0), s2 = vec3(0.0); if (b.x > 0.05) layer(1, vec2(P.z + 5.0, -P.y) * g, vec2(gX.z, -gX.y) * g, vec2(gY.z, -gY.y) * g, 0.0, 0.0, off * 0.5, a1, s1); if (b.y > 0.05) layer(1, vec2(P.x, -P.y) * g, vec2(gX.x, -gX.y) * g, vec2(gY.x, -gY.y) * g, 0.0, 0.0, off * 0.5, a2, s2);
+				float hi = P.y + 7.0 * (nb.a - 0.5), r0 = along(P, b, 0.0, 71.0, hi / 520.0).r, r1 = along(P, b, 2.2, 71.0, hi / 520.0).r, st = along(P, b, 0.0, 19.0, hi / 300.0).b, bd = along(P, b, 0.0, 1400.0, hi / 39.0).g;
+				float cleft = ease(0.34, 0.56, r0 + 0.25 * (st - 0.5)); vec3 cc = mix(c, a1 * b.x + a2 * b.y, 0.72); cc *= mix(0.40, 1.06, cleft) * (0.62 + 0.70 * bd) * (0.74 + 0.52 * st); cc *= mix(vec3(0.90, 0.95, 1.02), vec3(1.10, 0.96, 0.80), bd); c = mix(c, cc, kk);
+				float turn = clamp((r0 - r1) * 5.5, -0.9, 0.9) * kk; vec2 qx = mix(q.xz, vec2(s2.x * bx.y, s1.x * bx.x) * 1.5, kk * 0.8) + vec2(turn * bx.y, turn * bx.x); t = vec3(qx, mix(t.z, s1.z * bx.x + s2.z * bx.y, kk * 0.8)); t.z *= mix(1.0, 0.45 + 0.55 * cleft, kk);
+			} lt[i] = t; lc[i] = c; tn.y += 0.0; lb[i] = w[i] * (0.35 + t.z); best = max(best, lb[i]); continue;
 		}
-		layer(i, p, gX.xz, gY.xz, k, off, c, t); lc[i] = c; lt[i] = t; lb[i] = w[i] * (0.30 + t.z); best = max(best, lb[i]);
+		layer(i, p, gX.xz, gY.xz, k, wide, off, c, t); lc[i] = c; lt[i] = t; lb[i] = w[i] * (0.30 + t.z); best = max(best, lb[i]);
 	}
 	vec3 bump = vec3(0.0); for (int i = 0; i < 6; i++) { if (lb[i] <= 0.0) continue; float b = max(lb[i] - best + 0.16, 0.0); sum += b; col += lc[i] * b; bump += vec3(lt[i].x, 0.0, lt[i].y) * b; hgt += lt[i].z * b; rgh += rough_of[i] * b; if (i == 5) top += b; }
 	col /= sum; bump /= sum; hgt /= sum; rgh /= sum; top /= sum;
@@ -60,9 +72,9 @@ void fragment() {
 	float grow = mix(0.9, 1.35, ease(20.0, 120.0, dist)); vec3 N = normalize(N0 + bump * grow);
 	// the pools: stone that settled out of warm water, pale, banded, stained where things live on it
 	float crust = ease(0.42, 0.60, cr + 0.12 * (nz.g - 0.5)); if (crust > 0.01) {
-		vec3 pc, pt; layer(6, p, gX.xz, gY.xz, min(k, 0.75), off, pc, pt); vec2 fp = p; float side = ease(0.12, 0.30, slope);
+		vec3 pc, pt; layer(6, p, gX.xz, gY.xz, min(k, 0.75), 0.0, off, pc, pt); vec2 fp = p; float side = ease(0.12, 0.30, slope);
 		if (side > 0.01) { // down the front of a basin the stone hangs in curtains
-			vec2 b = pow(abs(N0.xz), vec2(4.0)); b /= b.x + b.y + 1e-5; vec3 c1 = vec3(0.0), t1 = vec3(0.0), c2 = vec3(0.0), t2 = vec3(0.0); const float hang = 0.45; if (b.x > 0.05) layer(6, vec2(P.z, -P.y * hang), vec2(gX.z, -gX.y * hang), vec2(gY.z, -gY.y * hang), min(k, 0.5), off, c1, t1); if (b.y > 0.05) layer(6, vec2(P.x + 37.0, -P.y * hang), vec2(gX.x, -gX.y * hang), vec2(gY.x, -gY.y * hang), min(k, 0.5), off, c2, t2);
+			vec2 b = pow(abs(N0.xz), vec2(4.0)); b /= b.x + b.y + 1e-5; vec3 c1 = vec3(0.0), t1 = vec3(0.0), c2 = vec3(0.0), t2 = vec3(0.0); const float hang = 0.45; if (b.x > 0.05) layer(6, vec2(P.z, -P.y * hang), vec2(gX.z, -gX.y * hang), vec2(gY.z, -gY.y * hang), min(k, 0.5), 0.0, off, c1, t1); if (b.y > 0.05) layer(6, vec2(P.x + 37.0, -P.y * hang), vec2(gX.x, -gX.y * hang), vec2(gY.x, -gY.y * hang), min(k, 0.5), 0.0, off, c2, t2);
 			pc = mix(pc, c1 * b.x + c2 * b.y, side); vec3 q = vec3(0.0, -t1.y * hang, t1.x) * b.x + vec3(t2.x, -t2.y * hang, 0.0) * b.y; pt = mix(pt, vec3(q.xz, t1.z * b.x + t2.z * b.y), side); fp = mix(p, vec2(P.x + P.z, P.y * 0.5), side); }
 		vec4 fl = texture(noise4, fp / 5.0), f2 = texture(noise4, fp / 1.3 + 0.2); float band = 0.5 + 0.5 * sin(P.y * 17.0 + nz.r * 9.0); pc *= mix(vec3(1.0), vec3(1.10, 0.86, 0.64), band * 0.6);
 		float film_ = ease(0.50, 0.74, fl.r + 0.34 * (f2.g - 0.5) + 0.20 * (0.5 - pt.z)); pc = mix(pc, vec3(0.105, 0.135, 0.018) * (0.6 + 0.9 * f2.r), film_ * 0.85); pc *= 0.72 + 0.35 * nz.g;

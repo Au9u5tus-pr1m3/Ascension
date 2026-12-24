@@ -60,6 +60,6 @@ public sealed class LandSpan
     }
     public (float lo, float hi) At(float x, float z, float size)
     {
-        float w = Relief.N * Relief.Cell, f = Relief.FN * Relief.FCell; bool inn = x + size > -w / 2 && z + size > -w / 2 && x < w / 2 && z < w / 2, outer = x < -w / 2 + 48 || z < -w / 2 + 48 || x + size > w / 2 - 48 || z + size > w / 2 - 48; float lo = 1e9f, hi = -1e9f; if (inn) { var (a, b) = Read(_near, w, x, z, size); lo = a; hi = b; } if (outer) { var (a, b) = Read(_far, f, x, z, size); lo = Math.Min(lo, a - 6); hi = Math.Max(hi, b + 6); } return (lo, hi);
+        float w = Relief.N * Relief.Cell, f = Relief.FN * Relief.FCell; bool inn = x + size > -w / 2 && z + size > -w / 2 && x < w / 2 && z < w / 2, outer = x < -w / 2 + 48 || z < -w / 2 + 48 || x + size > w / 2 - 48 || z + size > w / 2 - 48; float lo = 1e9f, hi = -1e9f; if (inn) { var (a, b) = Read(_near, w, x, z, size); lo = a; hi = b; } if (outer) { var (a, b) = Read(_far, f, x - 18, z - 18, size + 36); lo = Math.Min(lo, a - 6); hi = Math.Max(hi, b + 6); } return (lo, hi);
     }
 }

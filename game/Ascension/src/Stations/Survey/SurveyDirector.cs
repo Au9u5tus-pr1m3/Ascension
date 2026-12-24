@@ -144,7 +144,8 @@ public partial class SurveyDirector : Node
     /// <summary>A craft goes or comes. By the launch bay he hears all of it; anywhere else in the ship it is a weight let go or set down, a long way off through the hull. In the lab she passes the windows and is heard there.</summary>
     static void Craft(bool goes, bool seen)
     {
-        if (Landing.Away) return; string at = Ark.I?.Here ?? ""; if (at is "hangar" or "crawler_bay" or "heat_exchange") { Sfx.I.Play(goes ? "craft_launch" : "craft_return", at == "hangar" ? -4 : -13); return; }
+        if (Landing.Away) return; string at = Ark.I?.Here ?? ""; if (at == "hangar") return;      // there he sees her go, and Hangar.cs is heard
+        if (at is "crawler_bay" or "heat_exchange") { Sfx.I.Play(goes ? "craft_launch" : "craft_return", -13); return; }
         if (!(goes && seen && LabWindows.I is { Inside: true })) Sfx.I.Play("craft_dock", -7, goes ? 1.12f : 1, "Ship");
     }
     /// <summary>A craft drops away or comes back: past the lab's windows while he stands there, and over the world for whoever looks from the bridge.</summary>

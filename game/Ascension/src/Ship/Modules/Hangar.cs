@@ -1,4 +1,5 @@
 using Ascension.Core;
+using Ascension.Core.Survey;
 using Godot;
 
 namespace Ascension;
@@ -76,6 +77,27 @@ public partial class Hangar : ArkModule
         }
         catch (ObjectDisposedException) { }
     }
+    /// <summary>Open the door to a craft that comes home. She has turned outside and backs in on to her cradle.</summary>
+    public async Task Arrive(int craft)
+    {
+        if (craft is < 1 or > 4 || !_c[craft - 1].Gone || _c[craft - 1].Busy) return; var c = _c[craft - 1]; c.Busy = true; DoorHeld = Warn = true; BayDoor = 1; SlideCradle(craft, 1); try
+        {
+            await Hold(Opening - 0.8f); if (c.Craft is { } f) { var home = f.Position; float x = 110, side = craft == 1 ? 0.35f : craft == 4 ? -0.35f : 0; f.Position = home + new Vector3(x, 1.2f, 0); f.Visible = true; Sfx.I.At("craft_return", f, 0, 1, 34); while (x > 0.01f) { x = Mathf.Max(0, x - Mathf.Clamp(x * 0.62f, 0.30f, 19) * (float)GetProcessDeltaTime()); f.Position = home + new Vector3(x, 0.010f * x, side * Mathf.Min(1, x / 5)); await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } f.Position = home; c.Gone = false; Sfx.I.At("cradle_seal", f, -4, 1, 26); }
+            c.Gone = false; SlideCradle(craft, 0); await Hold(4.2f); c.Busy = false; DoorHeld = Warn = _c.Any(x => x.Busy);
+        }
+        catch (ObjectDisposedException) { }
+    }
+    // what the survey says of the first four craft: one that is sent out leaves by the door while he stands at the glass, and is simply gone when nobody looked.
+    // While the hangar job waits for him all four stand there: spare ones from the racks take the places of those that are out
+    readonly CraftStatus?[] _was = new CraftStatus?[4];
+    void Keep_()
+    {
+        if (_ride || SurveyDirector.I is not { Begun: true } d) return; bool here = Near && Visible && Ark.I?.Here == "hangar", all = Expedition.I is { } e && e.Open.Contains(Job.Hangar); var l = d.R.S.Craft; for (int i = 0; i < 4 && i < l.Count; i++)
+        {
+            var c = _c[i]; if (c.Busy) continue; var now = l[i].Status; bool news = _was[i] != null && _was[i] != now, gone = !all && now is (CraftStatus.Out or CraftStatus.Lost); _was[i] = now; if (gone == c.Gone) continue;
+            if (!here) { if (gone) { c.Gone = true; if (c.Craft is { } f) f.Visible = false; } else Return(i + 1); } else if (news && now != CraftStatus.Lost || all) _ = gone ? Launch(i + 1) : Arrive(i + 1);
+        }
+    }
     /// <summary>Put a launched craft back in its cradle.</summary>
     public void Return(int craft) { if (craft is < 1 or > 4) return; var c = _c[craft - 1]; c.Gone = false; if (c.Craft != null) c.Craft.Visible = true; }
     async Task Hold(float s) => await ToSignal(GetTree().CreateTimer(s), SceneTreeTimer.SignalName.Timeout);
@@ -148,7 +170,7 @@ public partial class Hangar : ArkModule
     public override void _Process(double delta)
     {
         float d = Mathf.Min((float)delta, 0.1f); _t += d; if (!DoorHeld) BayDoor = Wanted();
-        Leaves(d);
+        Keep_(); Leaves(d);
         for (int i = 0; i < 4; i++)
         {
             var c = _c[i]; c.Out = Mathf.MoveToward(c.Out, c.Want, d * 0.26f); if (c.Sled != null) c.Sled.Position = c.Home + new Vector3(5.3f * StarSide.Ease(c.Out), 0, 0); c.LeverAt = Mathf.Lerp(c.LeverAt, c.Notch, 1 - Mathf.Exp(-d * 14)); if (c.Lever != null) c.Lever.Basis = c.LeverHome * new Basis(Vector3.Right, Mathf.DegToRad(-34 + 23 * c.LeverAt)); c.Pop = Mathf.MoveToward(c.Pop, 0, d * 2.2f);

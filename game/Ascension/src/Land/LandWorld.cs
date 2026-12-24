@@ -120,17 +120,21 @@ public partial class LandWorld : Node3D
         };
     }
 
+    /// <summary>By how many metres the shaders push the far land about (land_height.gdshaderinc). LandSpan leaves room for it.</summary>
+    const float Warp = 18;
+    /// <summary>Review only: push it about by so much instead, on the ground and in the sea.</summary>
+    public void Bend(float ground, float sea) { _groundMat?.SetShaderParameter(Nm.Of("land_warp"), ground); _seaMat?.SetShaderParameter(Nm.Of("land_warp"), sea); }
     void Ground(LandSpan span)
     {
         if (Burning) { var gm = Look.Make("ember"); LandGlassSkin.Give(gm); if (Land.Marks.Find(m => m.What == "fire") is { } burn) gm.SetShaderParameter(Nm.Of("cone"), new Vector4(burn.X, burn.Z, burn.Y, burn.Size)); if (Land.Paths.Find(t => t.Name == "crossing") is { } cr) { var (cx, _, cz) = cr.At(cr.Length * 0.5f); gm.SetShaderParameter(Nm.Of("lid"), new Vector4(cx, cz, 17, 0)); } _groundMat = gm; _ground = new LandField { Name = "Ground", Skin = gm, Whole = 16384, Smallest = 4, Span = (x, z, s) => { var (a, b) = span.At(x, z, s); return (a - 0.3f, b + 0.3f, true); } }; AddChild(_ground); return; }
         if (Airless) { var ic = Look.Make("ice"); LandIceSkin.Give(ic, this); if (Land.Marks.Find(m => m.What == "vent") is { } vt) ic.SetShaderParameter(Nm.Of("breath"), new Vector4(vt.X, vt.Z, 30, 1)); _groundMat = ic; _ground = new LandField { Name = "Ground", Skin = ic, Whole = 16384, Smallest = 4, Span = (x, z, s) => { var (a, b) = span.At(x, z, s); return (a - 0.3f, b + 0.3f, true); } }; AddChild(_ground); return; }
-        var m = Look.Make("ground"); m.SetShaderParameter(Nm.Of("tex_a"), LandLook.Pic<Texture2DArray>("living_a.jpg") as Texture ?? LandLook.Pic<CompressedTexture2DArray>("living_a.jpg")!); m.SetShaderParameter(Nm.Of("tex_n"), LandLook.Pic<Texture2DArray>("living_n.jpg") as Texture ?? LandLook.Pic<CompressedTexture2DArray>("living_n.jpg")!);
+        var m = Look.Make("ground"); m.SetShaderParameter(Nm.Of("land_warp"), Warp); m.SetShaderParameter(Nm.Of("tex_a"), LandLook.Pic<Texture2DArray>("living_a.jpg") as Texture ?? LandLook.Pic<CompressedTexture2DArray>("living_a.jpg")!); m.SetShaderParameter(Nm.Of("tex_n"), LandLook.Pic<Texture2DArray>("living_n.jpg") as Texture ?? LandLook.Pic<CompressedTexture2DArray>("living_n.jpg")!);
         m.SetShaderParameter(Nm.Of("tile"), new float[] { 4f, 6f, 1.8f, 2.4f, 2.6f, 1.8f, 2.2f }); m.SetShaderParameter(Nm.Of("high"), new float[] { 0.227f, 0.489f, 0.103f, 0.022f, 0.059f, 0.073f, 0.136f }); m.SetShaderParameter(Nm.Of("rough_of"), new float[] { 0.80f, 0.82f, 0.62f, 0.86f, 0.95f, 0.85f, 0.5f });
         _groundMat = m; _ground = new LandField { Name = "Ground", Skin = m, Whole = 16384, Smallest = 4, Span = (x, z, s) => { var (a, b) = span.At(x, z, s); return (a - 0.3f, b + 0.3f, true); } }; AddChild(_ground);
     }
     void Sea(LandSpan span)
     {
-        var m = Look.Make("sea"); m.SetShaderParameter(Nm.Of("wave_d"), LandLook.Pic<CompressedTexture2DArray>("waves_d.jpg")!); m.SetShaderParameter(Nm.Of("wave_s"), LandLook.Pic<CompressedTexture2DArray>("waves_s.jpg")!); m.SetShaderParameter(Nm.Of("wave_k"), new Vector4(3.161f, 3.797f, 0.9f, 64)); _seaMat = m;
+        var m = Look.Make("sea"); m.SetShaderParameter(Nm.Of("land_warp"), Warp); m.SetShaderParameter(Nm.Of("wave_d"), LandLook.Pic<CompressedTexture2DArray>("waves_d.jpg")!); m.SetShaderParameter(Nm.Of("wave_s"), LandLook.Pic<CompressedTexture2DArray>("waves_s.jpg")!); m.SetShaderParameter(Nm.Of("wave_k"), new Vector4(3.161f, 3.797f, 0.9f, 64)); _seaMat = m;
         _sea = new LandField { Name = "Sea", Skin = m, Whole = 16384, Smallest = 16, Shadows = false, Span = (x, z, s) => { var (a, b) = span.At(x, z, s); return (Land.Sea - 4, Land.Sea + 4, a < Land.Sea + Land.Tide + 1.2f); } }; AddChild(_sea);
     }
     /// <summary>Review: draw everything but these, joined with +: ground, sea, dress, carpet, shadow, ssao, glow, sky, far. Empty for everything.</summary>

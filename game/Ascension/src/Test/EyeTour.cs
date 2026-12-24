@@ -86,6 +86,8 @@ public partial class EyeTour : Node
             case "switch": _ = H.Switch((int)A(1, 0), "Lift the cover", (int)A(1, 0) == 0 ? "Launch" : "Go through"); await Wait(0.2); break;
             case "skin": Exterior.I?.ShowFor(p[1] != "0"); break;
             case "bay": if (Hangar.I is { } hb) { hb.DoorHeld = true; hb.BayDoor = A(1, 1); hb.Warn = A(2, 0) > 0; } break;
+            case "launch": _ = Hangar.I?.Launch((int)A(1, 1)); break;
+            case "arrive": _ = Hangar.I?.Arrive((int)A(1, 1)); break;
             case "ride": if (Hangar.I is { } hr) hr.Ride = p[1] != "0"; break;
             case "sit": H.SitNow(); break;
             case "leave": H.Leave(); break;
