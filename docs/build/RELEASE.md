@@ -13,7 +13,7 @@ About 20 minutes, half of it with the graphics card. Written after the second bu
    - `--play 1 --hands 1 --film A --caps 0 --max 260`: title, film, pod;
    - `--scene scenes/ark.tscn --stage Waking --play 1 --hands 1 --caps 1 --speed 8 --max 420`: the whole expedition with pictures;
    - `--scene scenes/ark.tscn --trip 1 --stage Survey --at lab --stay 60 --max 330` (and `--world 1`, `--world 2` where there is ground): down and back;
-   - `--perf 1 --max 330`: every stop, and what a frame costs there.
+   - `--perf 1 --max 480`: every stop, and what a frame costs there. It begins at the title, so without `--scene`.
    Look at the pictures: `python3` with PIL makes sheets there (`project_lead/captures`).
    Every one of these runs has to end by itself, not by being stopped: the engine writes the pipeline cache when it closes, and a file that was cut off is thrown away at the next start.
 5. Once more `python3 slim_cache.py test_vN`. If it finds something (surfaces that were new in step 4), play step 4's first two runs again, because their pipelines have to be made again too. When it says `0 of ...`, copy `shader_cache` and `vulkan` from `test_vN` into `Ascension_vN/warm`.
@@ -23,3 +23,5 @@ About 20 minutes, half of it with the graphics card. Written after the second bu
 8. `tracking/STATE.md`, `tracking/REVIEW.md`, the handover, the copy in the claude.ai project; commit and push. Then tell Praj what is new, what is rough, and that no person has played it.
 
 Never write into `Saves`, never delete a build or a save. Is he playing right now? `python3 project_lead/praj.py`. If he is, `tools/praj_on.sh` keeps everybody off the card.
+
+**Seen while making the third build (24 Dec 2026):** with no pipeline cache at all the title needs more than half a minute, and the script that presses Begin has given up by then: play the ship first (`--stage Waking`), then the film. A test folder that has a save in it carries on instead of beginning: move `save.json` away first. The tests now put their window beside the last screen, take no keys, no mouse and make no sound (`Pointer`, `Shot.Aside`, and `override.cfg` in the project folders on the PC, which must never lie beside a finished build).
