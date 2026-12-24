@@ -63,8 +63,8 @@ public partial class Approach
     void Hold(Noah n, float y, float yaw)
     {
         n.GlobalPosition = Middle with { Y = GlobalPosition.Y + y + _dip - _sole }; if (!NoahBody.Real) return; n.Body.Carry(Under(n, yaw));
-        // a hand on the rail, as one does: the palm on the leather (the ring is 0.576 out), so the wrist a palm's length nearer and a palm's thickness higher
-        if (_holds && _rail > 0.98f) { n.Body.HandTo(false, new Transform3D(Basis.LookingAt(_hold, Vector3.Up), n.GlobalPosition + _hold * 0.488f + new Vector3(0, RailHigh + 0.043f, 0)), "rest_on", _held ? 0.05f : 0.6f); _held = true; }
+        // a hand round the rail, as one does: the palm on the leather (the ring is 0.576 out), so the wrist a palm's length nearer and a palm's thickness higher
+        if (_holds && _rail > 0.98f) { n.Body.HandTo(false, new Transform3D(Basis.LookingAt(_hold, Vector3.Up), n.GlobalPosition + _hold * 0.488f + new Vector3(0, RailHigh + 0.043f, 0)), "grip", _held ? 0.05f : 0.6f); _held = true; }
     }
     Vector3 _hold; bool _holds, _held; float _sole; const float Foot = 0.0092f;        // his body stands this much into every floor; so there is no drop when he is let go
     async Task<float> Tick() { await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame); return (float)GetPhysicsProcessDeltaTime() * (float)Say.Pace; }

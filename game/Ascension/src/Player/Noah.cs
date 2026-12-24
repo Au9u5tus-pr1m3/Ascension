@@ -198,7 +198,7 @@ public partial class Hand : Node3D
         _target = world; if (Body is not { } b) { Pose(pose); return; } float x = (Noah.I.Eye.GlobalTransform.AffineInverse() * world.Origin).X; bool left = _left ? x < -0.02f : x < -0.20f; if (b.Stance != "") left = false; if (left != _left) { b.HandTo(_left, null, "rest", 0.4f); _left = left; } b.HandTo(_left, world, pose, 0.42f);
     }
     /// <summary>The same with the hand of your choice.</summary>
-    public void With(bool left, Transform3D world, string pose, float seconds = 0.34f) { _target = world; if (Body is not { } b) { Pose(pose); return; } if (b.Stance != "") left = false; if (left != _left) { b.HandTo(_left, null, "rest", 0.2f); _left = left; } b.HandTo(_left, world, pose, seconds); }      // the hand he does not need any more is down before he leans over with the other one
+    public void With(bool left, Transform3D world, string pose, float seconds = 0.34f) { _target = world; if (Body is not { } b) { Pose(pose); return; } if (b.Stance != "") left = false; if (left != _left) { b.HandTo(_left, null, "rest", 0.17f); _left = left; } b.HandTo(_left, world, pose, seconds); }
     bool _left;
     public void Rest() { _target = null; if (Body is { } b) b.HandTo(_left, null, "rest", 0.45f); else if (_rig != null) Pose("rest"); }
     public void Pose(string pose) { if (Body is { } b) b.HandPose(_left, pose); else Old.Pose(Also.TryGetValue(pose, out var p) ? p : pose); }
