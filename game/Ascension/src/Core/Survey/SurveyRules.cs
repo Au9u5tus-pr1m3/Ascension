@@ -49,7 +49,9 @@ public sealed partial class SurveyRules
     /// <summary>The day the rules have been brought up to.</summary>
     public double Today => _now;
 
-    public SurveyRules(GameState g, SurveyData data) { _g = g; Data = data; if (g.Survey == null || g.Survey.Worlds.Count == 0) Begin(); _now = g.Clock.Days; }
+    public SurveyRules(GameState g, SurveyData data) { _g = g; Data = data; if (g.Survey == null || g.Survey.Worlds.Count == 0) Begin(); _now = g.Clock.Days; Home_(); }
+    /// <summary>The game was closed while he stood on a world himself. He wakes aboard, so the craft he took hangs in her cradle again; what he had not carried up stays where it was.</summary>
+    void Home_() { foreach (var c in S.Craft) if (c.Status == CraftStatus.Out && S.Teams.All(t => t.Craft != c.Id)) { c.Status = CraftStatus.Ready; c.Until = 0; } }
 
     void Tell(string kind, string text, int team = 0, int site = 0) => Notes.Enqueue(new Note(kind, text, team, site));
     Rng Roll(string tag) => new(Rng.Mix(S.Seed * 7919UL + S.Rolls++ * 104729UL + 17UL, tag));
