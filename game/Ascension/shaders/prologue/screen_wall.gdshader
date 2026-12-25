@@ -1,4 +1,0 @@
-shader_type spatial;
-render_mode unshaded, shadows_disabled;
-uniform sampler2D pic : filter_linear_mipmap, repeat_disable; uniform float clock = 0.0; uniform float energy = 1.6; uniform vec2 cells = vec2(420.0, 176.0); uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
-void fragment() { vec2 u = UV; float f = floor(clock * 24.0); float row = floor(u.y * 40.0); float j = step(0.965, fract(sin(row * 12.9 + f * 0.37) * 437.5)) * 0.03; vec2 q = (floor((u + vec2(j, 0.0)) * cells) + 0.5) / cells; vec3 c = texture(pic, q).rgb; vec2 s = fract(u * cells) - 0.5; float d = 1.0 - smoothstep(0.30, 0.50, length(s)); d = mix(d, 0.55, smoothstep(0.3, 1.2, fwidth(u.x * cells.x))); vec2 pn = floor(u * vec2(12.0, 5.0)); float mod_ = 0.92 + 0.16 * fract(sin(dot(pn, vec2(12.9, 78.2))) * 437.5); ALBEDO = (pow(c, vec3(1.15)) * 1.3 + 0.006) * d * 1.7 * energy * mod_; }

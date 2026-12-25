@@ -1,4 +1,4 @@
-# Handover for the next Claude session (24 Dec 2026)
+# Handover for the next Claude session (25 Dec 2026)
 
 Read this first, then `CLAUDE.md`, `AGENTS.md`, `tracking/STATE.md` and `tracking/REVIEW.md`. A copy of this file is in the Ascension project on claude.ai as `claude/HANDOVER.md`.
 
@@ -11,7 +11,9 @@ He played the third build on 24 Dec from 00:51 to 01:37, as far as the ember wor
 
 He played the fourth build on 24 Dec from 16:56 to 17:10, a new expedition as far as the cruise, and wrote at 17:59 that the fibre job and the gyroscope do not work with a controller. **He plays with a PlayStation controller; nothing had ever been tried with one.** **The fifth build** (`Ascension_v5`, the same `Play Ascension.bat`, on his PC since 24 Dec, 20:19) is made for it from the film to the end: `docs/build/CONTROLLER.md` has the buttons, how each job goes, the rules for anything new and the tests. Only scripts have played it, with a made-up controller. His save stands at day 40 of the cruise, two of the three jobs done, the switchgear next.
 
-**Next:** how the controller feels to him, and his word after playing it fully, go into `tracking/REVIEW.md` first; then fix what he names, then ask what comes next.
+On 25 Dec he asked for the prologue to be redone: silhouettes at the window, a white silhouette on the news, the narration like the tale of the three brothers, a shock cut to the desert Earth, and **the two Earths exactly as they were**. **The sixth build** (`Ascension_v6`, the same `Play Ascension.bat`, on his PC since 25 Dec) has the new film and nothing else that is new. The film also went to him as a video in the chat, with a sample of generated voices beside his own takes, because he had asked how good they are. How the film is made and how to change one scene of it: `docs/build/FILM.md`. He has said nothing about the fifth build yet, and nothing about the film.
+
+**Next:** his word on the film, how the controller feels to him, and his word after playing it fully, go into `tracking/REVIEW.md` first; then fix what he names, then ask what comes next.
 
 **Everything new has to pass with `--pad 1` as well as with the mouse.** `tools/padall.sh` runs all of it without a picture.
 
@@ -31,6 +33,8 @@ He played the fourth build on 24 Dec from 16:56 to 17:10, a new expedition as fa
 - **Is he using the PC for something else?** `docs/build/tools/pc/project_probe` (copied to `Claude Build\project_probe`) looks for 20 seconds whether a controller is in use and writes "quiet" or "IN USE" into `probe.log`. A test with the graphics card stops by itself when he picks his up. Windows had promised 37 of its 40 GB while a test ran beside his own things that evening: run what is needed and no more.
 - On the PC: `docs/build/PC_REVIEW.md`. Models, textures and compile checks run in the Linux shell there; the container is slow. `ex2.py "Folder"` in `Claude Build` exports the Windows game straight into that folder in about a minute.
 
+- **A build without the engine:** the sixth was made in minutes without Godot: `Ascension.dll` compiled in the cloud workspace, the `.pck` made from the last one with `repack.py` (`docs/build/RELEASE.md`). Good for anything that needs no import. The Linux shell on his PC starts empty in every session: .NET, Godot and `~/w` have to be set up again before `up2.py` and `ex2.py` work.
+
 ## Things that cost hours, worth knowing
 - **A stop that is culled stops running and has no floor** (`ProcessMode.Disabled` takes its colliders out unless `DisableMode` is KeepActive). Anything it had switched on for the whole ship stays on. `SpaceView.RoomTurn` goes back by itself every frame for that reason.
 - **Where two places overlap, `Ark.Locate(p, keep)` must keep the one he is in**, or a room vanishes round him and he falls out of the world.
@@ -49,7 +53,7 @@ He played the fourth build on 24 Dec from 16:56 to 17:10, a new expedition as fa
 ## The drives on Praj's PC
 **Drive C** is nearly full. The Linux workspace of the Claude app keeps its disk there and never shrinks by itself: keep big work off that disk (about 1.5 GB is free inside it). The game started from `Play Ascension.bat` keeps everything on D.
 
-**Drive D** had only 11 GB left on 24 Dec. With his permission all old test and working copies were deleted that night (52 GB free now), so `Claude Build` now holds the five builds, `Play Ascension.bat`, `Saves` and one working copy, `project_lead` (and the small `project_probe`). Deleting there needs his Allow in the app (`device_request_delete_permission`), which lasts for one session. The folder `Ascension` in his `AppData\Roaming` (291 MB of old test files) cannot be opened from here; he was told how to delete it himself.
+**Drive D** had only 11 GB left on 24 Dec. With his permission all old test and working copies were deleted that night (52 GB free then, 44 GB on 25 Dec), so `Claude Build` now holds the builds (six since 25 Dec), `Play Ascension.bat`, `Saves`, since 25 Dec `Film` (the prologue as a video, its masters in `parts`), and one working copy, `project_lead` (and the small `project_probe`). Deleting there needs his Allow in the app (`device_request_delete_permission`), which lasts for one session. The folder `_to_delete` there (0.8 GB, 25 Dec) holds the old film's files and test folders of that day; he may throw it away. The folder `Ascension` in his `AppData\Roaming` (291 MB of old test files) cannot be opened from here; he was told how to delete it himself.
 
 **After that clean-up:** the scripts for the PC are in `docs/build/tools/pc/` (send `up2.py`, `bl2.py`, `ex2.py`, `headless.py` and `slim_cache.py` to `Claude Build` before using them, and make the folder `sync` again). A helper that needs a project of its own copies `project_lead`. The scripts of the cloud workspace are in `docs/build/tools/`; they expect to lie in `/home/claude/tools`.
 

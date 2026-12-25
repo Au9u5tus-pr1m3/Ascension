@@ -4,8 +4,8 @@ using Godot;
 namespace Ascension;
 
 /// <summary>
-/// The prologue: two minutes and thirteen seconds of film, played live. The sound mix is the clock. Every shot is a function of
-/// the time in that mix, so the picture cannot drift and any moment can be opened with "--at seconds".
+/// The prologue: two minutes and thirteen seconds of film. The sound mix is the clock. The Earth at both ends is drawn live; what lies between is on the reel (PReel.cs),
+/// which is kept in step with the mix, so any moment can be opened with "--at seconds".
 /// Space pauses, C turns the captions on and off, holding Escape skips.
 /// </summary>
 public partial class Prologue : Node3D
@@ -21,7 +21,7 @@ public partial class Prologue : Node3D
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always; SkipHold = 0; PausedNow = Waiting = false; Game.I.HoldClock = true; Hud.I.Clean = true; Hud.I.Bars(1); if (!Test) Pointer.Mode = Input.MouseModeEnum.Hidden;
-        PKit.Reset(); ProPeople.Reset(); _film = new ProFilm(); AddChild(_film); _shots = ProShotList.Make(_film);
+        _film = new ProFilm(); AddChild(_film); _shots = ProShotList.Make(_film);
         _sound = new AudioStreamPlayer { Bus = "Master" }; AddChild(_sound); if (ResourceLoader.Exists("res://assets/audio/prologue/prologue.ogg")) _sound.Stream = Keep.Load<AudioStream>("res://assets/audio/prologue/prologue.ogg");
         try { foreach (var c in JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://assets/audio/prologue/captions.json")).RootElement.EnumerateArray()) _cues.Add((c[0].GetDouble(), c[1].GetDouble(), c[2].GetString() ?? "")); } catch (Exception e) { GD.PushWarning($"[prologue] captions: {e.Message}"); }
         if (Shot.I.Args.TryGetValue("at", out var at)) _t = Shot.F(at);
@@ -39,7 +39,6 @@ public partial class Prologue : Node3D
         void Snap() { if (Shot.I.Args.ContainsKey("load")) GetViewport().GetTexture().GetImage().SaveJpg($"{ProjectSettings.GlobalizePath("res://captures")}/load_{snap++:00}.jpg", 0.8f); } // "--load 1": what is on the screen while it loads?
         if (Test) { _run = true; return; }
         Waiting = true;
-        foreach (var f in DirAccess.GetFilesAt("res://assets/models/prologue")) { var n = f.EndsWith(".import") ? f[..^7] : f; if (n.EndsWith(".glb")) ResourceLoader.LoadThreadedRequest("res://assets/models/prologue/" + n); }
         foreach (var n in new[] { "earth_surface.jpg", "earth_clouds.jpg", "earth_height.png", "earth_bath.png" }) ResourceLoader.LoadThreadedRequest("res://assets/textures/prologue/" + n);
         await Frames(2);
         foreach (var s in _shots.Select(s => s.Set).Distinct()) { if (!IsInsideTree() || _done) return; Ensure(s); s.Visible = false; _film.Titles.Tick(0); await Frames(1); Snap(); }
@@ -104,8 +103,15 @@ public partial class Prologue : Node3D
     }
     readonly System.Text.StringBuilder _sheetLog = new(); ulong _sheetFrom;
 
+    static readonly ProLook Print = new(Vector3.One, Vector3.One, Vector3.One, 1f, 1f, 1f, 0.020f, 0f, 0f, 0f, 0f, 0f);      // the reel is finished: it only gets the grain
     void Draw(double t, double delta)
     {
+        if (ProReel.Has(t))
+        {
+            if (_shot >= 0) _shots[_shot].Set.Visible = false; _shot = -3; var f = _f; f.Loss = f.Damage = f.Collapse = f.Flash = f.Ghost = f.SmearZoom = f.SmearRot = f.Barrel = f.Blur = f.Shake = f.Shutter = 0; f.Smear = Vector2.Zero; f.Fade = f.Gain = 1; f.Breathe = 1 / 1.004f; f.Pos = Vector3.Zero; f.At = Vector3.Forward; f.Up = Vector3.Up; f.Lens = 35; f.Near = 0.05f; f.Far = 100; f.ProLook = Print;
+            var pic = _film.Reel.At(t, _paused || Test, Test); if (pic == null) f.Fade = 0; _film.Titles.Tick(t); _film.Show(f, t, delta, _shots[0].Set.Env ?? new Godot.Environment(), pic); return;
+        }
+        _film.Reel.Halt();
         int i = _shots.FindIndex(s => t >= s.In && t < s.Out);
         if (i != _shot) { if (_shot >= 0) _shots[_shot].Set.Visible = false; _shot = i; _film.Cut(); if (i >= 0) { Ensure(_shots[i].Set); _shots[i].Set.Visible = true; } }
         if (i < 0) { _f.Fade = 0; _f.Loss = _f.Damage = _f.Collapse = _f.Flash = 0; _film.Titles.Tick(t); _film.Show(_f, t, delta, _shots[0].Set.Env ?? new Godot.Environment()); return; }
@@ -115,20 +121,20 @@ public partial class Prologue : Node3D
     void Fill(ProShot3 s, double t)
     {
         var f = _f; f.Up = Vector3.Up; f.Roll = 0; f.Lens = 35; f.Focus = 4; f.Blur = 0.05f; f.Shake = 0.03f; f.Near = 0.05f; f.Far = 3000; f.Shutter = 0.016f; f.Barrel = 0.018f; f.Lod = 2f; f.Ghost = f.SmearZoom = f.SmearRot = f.Flash = f.Damage = f.Loss = f.Collapse = 0; f.Fade = f.Breathe = f.Gain = 1; f.Smear = Vector2.Zero; f.ProLook = s.Set.ProLook;
-        PKit.Clock(t); s.Set.Tick(t); s.Do(f, (float)((t - s.In) / (s.Out - s.In)), t);
+        s.Set.Tick(t); s.Do(f, (float)((t - s.In) / (s.Out - s.In)), t);
     }
 
     // "--probe name" plays the film with the sound muted and writes down how smoothly each shot ran and how far picture and sound drifted
-    readonly Dictionary<int, (int n, double sum, double max, double gpu)> _note = new(); double _drift; int _was = -9;
+    readonly Dictionary<int, (int n, double sum, double max, double gpu)> _note = new(); double _drift, _reelOff; int _was = -9;
     void Note(double delta)
     {
         if (_was != _shot) { _was = _shot; RenderingServer.ViewportSetMeasureRenderTime(_film.Stage.GetViewportRid(), true); }
-        _note.TryGetValue(_shot, out var q); _note[_shot] = (q.n + 1, q.sum + delta, Math.Max(q.max, delta), Math.Max(q.gpu, RenderingServer.ViewportGetMeasuredRenderTimeGpu(_film.Stage.GetViewportRid()))); if (_sound.Playing && _t > 1) _drift = Math.Max(_drift, Math.Abs(AudioTime() - _t));
+        _note.TryGetValue(_shot, out var q); _note[_shot] = (q.n + 1, q.sum + delta, Math.Max(q.max, delta), Math.Max(q.gpu, RenderingServer.ViewportGetMeasuredRenderTimeGpu(_film.Stage.GetViewportRid()))); if (_sound.Playing && _t > 1) _drift = Math.Max(_drift, Math.Abs(AudioTime() - _t)); if (_shot == -3 && _t > ProReel.Pieces[0].In + 1) _reelOff = Math.Max(_reelOff, Math.Abs(_film.Reel.Off));
     }
     void SaveNote()
     {
-        var b = new System.Text.StringBuilder(); b.AppendLine($"black screen before the film {_ready:0.0} s"); foreach (var (k, q) in _note.OrderBy(x => x.Key)) b.AppendLine($"{(k < 0 ? 0 : _shots[k].In),7:0.00} {(k < 0 ? "black" : _shots[k].Set.GetType().Name),-12} frames {q.n,4}  mean {q.sum / q.n * 1000,5:0.0} ms  worst {q.max * 1000,5:0.0} ms  gpu worst {q.gpu,5:0.0} ms");
-        b.AppendLine($"greatest drift between sound and picture {_drift * 1000:0} ms, window {GetWindow().Size}, stage {_film.Stage.Size} x {_film.Stage.Scaling3DScale:0.00}"); var dir = ProjectSettings.GlobalizePath("res://captures"); Directory.CreateDirectory(dir); File.WriteAllText($"{dir}/{Shot.I.Arg("probe")}.log", b.ToString());
+        var b = new System.Text.StringBuilder(); b.AppendLine($"black screen before the film {_ready:0.0} s"); foreach (var (k, q) in _note.OrderBy(x => x.Key)) b.AppendLine($"{(k < 0 ? 0 : _shots[k].In),7:0.00} {(k == -3 ? "reel" : k < 0 ? "black" : _shots[k].Set.GetType().Name),-12} frames {q.n,4}  mean {q.sum / q.n * 1000,5:0.0} ms  worst {q.max * 1000,5:0.0} ms  gpu worst {q.gpu,5:0.0} ms");
+        b.AppendLine($"the reel was at most {_reelOff * 1000:0} ms off and jumped {_film.Reel.Jumps} times"); b.AppendLine($"greatest drift between sound and picture {_drift * 1000:0} ms, window {GetWindow().Size}, stage {_film.Stage.Size} x {_film.Stage.Scaling3DScale:0.00}"); var dir = ProjectSettings.GlobalizePath("res://captures"); Directory.CreateDirectory(dir); File.WriteAllText($"{dir}/{Shot.I.Arg("probe")}.log", b.ToString());
     }
 
     void Captions()
@@ -192,7 +198,7 @@ public partial class Prologue : Node3D
     {
         Now = this; if (Shot.I.Arg("film") != "" && ProWatch.I == null) GetTree().Root.CallDeferred(Node.MethodName.AddChild, new ProWatch()); if (Shot.I.Arg("skips") != "" && ProSkips.I == null) GetTree().Root.CallDeferred(Node.MethodName.AddChild, new ProSkips());
     }
-    public override void _ExitTree() { if (Now == this) Now = null; Game.I.HoldClock = false; Hud.I.Clean = false; Waiting = false; PKit.Reset(); ProPeople.Reset(); }
+    public override void _ExitTree() { if (Now == this) Now = null; Game.I.HoldClock = false; Hud.I.Clean = false; Waiting = false; }
 }
 
 /// <summary>"--at 131 --mute 1 --after name" checks the hand-over: it waits for the next scene, then photographs it and writes down where the player ended up.</summary>

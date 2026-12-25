@@ -79,9 +79,11 @@ The world is alive, with no civilisation.
 What you bring back decides what grows in the Grove.
 
 ## 8. The prologue
-- Praj's recordings, music and running order stay. Every picture is rebuilt in 3D and plays live in the game. Earth keeps the angle of Astra's version, the cameras are calm, and people move with real motion capture. Praj will redo the prologue later.
-- Living Earth and Studio 95, the two voices by a window, the news and the riots, the server halls and the dying coast, the desert Earth, the spinning years.
-- People are blurred silhouettes, never clear faces. The close-ups of hands go.
+Redone on 25 Dec 2026 after Praj's words of that day. The script is `docs/story/00_prologue.md` (draft 5), how it is made `docs/build/FILM.md`.
+- Praj's recordings, music and running order stay. **The living Earth at the beginning and the desert Earth at the end stay exactly as they were**, live in the game.
+- **No 3D people.** The two voices by the window are dark silhouettes against the curtain. On the news she is a white silhouette and everybody else is dark. Nobody has a face.
+- **The narration is a shadow theatre** in the manner of the tale of the three brothers in the Harry Potter film: a lamp, a cloth, cut paper figures of our own.
+- **The cut to the desert Earth is a shock:** the lamp dies, black, silence, then the hit and the picture on the same frame.
 
 ## 9. Waking
 - You open your eyes inside a standing pod. Frost on the glass, one lamp, a machine arm drawing back. Atlas's voice comes from inside your own head.

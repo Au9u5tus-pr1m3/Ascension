@@ -1,8 +1,20 @@
 # STATE
 
-**Build:** the first expedition, fifth build, by Claude, on `claude/first-expedition`. Praj's own words and what became of each: `REVIEW.md`. The game is in `game/Ascension/`. Plan: `docs/build/PLAN.md`, `PASS2.md`, `PASS3.md`. Design: `docs/design/blueprint-first-expedition.md`. Astra's version is untouched on `main` and `codex/helios-first-light`.
+**Build:** the first expedition, sixth build, by Claude, on `claude/first-expedition`. Praj's own words and what became of each: `REVIEW.md`. The game is in `game/Ascension/`. Plan: `docs/build/PLAN.md`, `PASS2.md`, `PASS3.md`. Design: `docs/design/blueprint-first-expedition.md`. Astra's version is untouched on `main` and `codex/helios-first-light`.
 
-**On Praj's PC since 24 Dec 2026, 20:19:** `D:\Claude\Games\Ascension\Claude Build\Play Ascension.bat` starts it, from the folder `Ascension_v5` there. The four builds before it are still in `Ascension`, `Ascension_v2`, `Ascension_v3` and `Ascension_v4`. Saves are in `Saves`, kept.
+**On Praj's PC since 25 Dec 2026:** `D:\Claude\Games\Ascension\Claude Build\Play Ascension.bat` starts it, from the folder `Ascension_v6` there. The five builds before it are still in `Ascension`, `Ascension_v2`, `Ascension_v3`, `Ascension_v4` and `Ascension_v5`. Saves are in `Saves`, kept.
+
+## New in the sixth build
+The prologue is new (Praj, 25 Dec: "the models in the prologue are horrible"). Nothing else has changed since the fifth build.
+- **The two at the window** are dark silhouettes against the gold curtain. **On the news she is a white silhouette**, everybody else is dark. Made from the pictures of Astra's first prologue, as Praj allowed.
+- **The narration is a shadow theatre** in the manner of the tale of the three brothers: lamp, cloth, cut paper figures, all our own.
+- **The living Earth and the desert Earth are untouched.** Checked picture by picture against the fifth build: the same to the last digit once the grain is smoothed away.
+- **The cut to the desert Earth:** the lamp dies, half a second of black, a third of a second without a sound, then a new deep hit on the same frame as the picture.
+- The same voices, words and music; new sounds under the narration. The last line comes a quarter of a second earlier.
+- The three drawn pieces are films inside the game (`assets/video/prologue/`); captions, titles, pausing and skipping work as before. The 3D people and sets are gone from the project; the finished game is about as big as before (1.9 GB).
+- The film as a file of its own: `Claude Build\Film\Ascension Prologue.mp4`.
+
+**Tested by scripts only, on his PC:** title, film, pod with mouse and with a controller (the ship stands about three seconds after the film); skipping from eight places; the whole expedition played through; his own save opened and played on. No person has watched it inside the game, and nobody but Praj can judge the sound: it was measured, not heard.
 
 ## New in the fifth build
 Praj plays with a controller, and in the fourth build the fibre job and the gyroscope could not be done with one (24 Dec, 17:59). The fault was mine: the jobs moved the mouse pointer in one measure and read it back in another, so it ran off to the corner of the screen, and no build had ever been tried with a controller. Now the whole game is made for one (`docs/build/CONTROLLER.md`):
@@ -49,7 +61,7 @@ Also: hold Space to end a job (one press used to throw the gyroscope away at 10%
 
 ## In the build
 - Title, settings, saving and carrying on, pause. Starting again asks first and keeps a spare copy of the old save (`save_before.json`).
-- Prologue as a 3D film (2 min 13 s): Earth at Astra's angle, calm cameras, people with real motion capture.
+- Prologue (2 min 13 s): the two Earths live in the game, between them silhouettes, a white figure on the news, a shadow theatre.
 - Waking in the pod, the walk to the glass bridge, the moving chair, the lift and the ear in the crown, choosing the gate and the burn, launch on side jets.
 - **Noah himself:** his whole body, seen from his own eyes, in the chair, in bed, in the lift, and over the shoulder on **C**.
 - **The whole ship on foot:** 24 stops on one map with a door at every opening, two paths through the Stacks, two viewing lounges, Noah's room as a penthouse, crawlers on floors, walls and ceilings that come and go by ports of their own, a few outside on the hull, a small map always on screen.
@@ -100,7 +112,7 @@ Also: hold Space to end a job (one press used to throw the gyroscope away at 10%
 - The shutters in his room close without a hand on anything.
 - Walking fast from the bridge to the hangar, single frames of up to 50 ms were seen; not clear yet whether the game or something else on the PC.
 - The first ride down to a world cannot be skipped.
-- In the prologue the people's fingers do not move. Praj will redo the prologue later.
+- The prologue's sound was mixed by measurement. Praj has not said yet whether the levels are right.
 - With a real controller nobody has tried the fifth build yet: a script sent what a controller sends. How it feels in the hand, how hard it shakes and how fast the stick turns his head are guesses.
 - Not built: contact and understanding a civilisation, sleeves, war, gates after Gate 4, a second expedition, the ending. No voices yet.
 

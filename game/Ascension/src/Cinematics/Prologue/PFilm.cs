@@ -22,7 +22,7 @@ internal sealed class ProFrame
 /// </summary>
 internal sealed partial class ProFilm : CanvasLayer
 {
-    public SubViewport Stage = null!; public Camera3D Eye = null!; public ProTitleCard Titles = null!; public Rect2 Area;
+    public SubViewport Stage = null!; public Camera3D Eye = null!; public ProTitleCard Titles = null!; public ProReel Reel = null!; public Rect2 Area; bool _reeling;
     SubViewport _accum = null!, _halo = null!, _titleVp = null!; ColorRect _screen = null!, _mix = null!, _haloRect = null!, _black = null!; ShaderMaterial _grade = null!, _mixMat = null!, _haloMat = null!;
     readonly CameraAttributesPractical _lens = new(); Vector2I _size; bool _cut = true; int _since;
     public Texture2D Picture => _accum.GetTexture();
@@ -43,6 +43,7 @@ internal sealed partial class ProFilm : CanvasLayer
         _halo = new SubViewport { Disable3D = true, UseHdr2D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always, GuiDisableInput = true }; AddChild(_halo);
         _haloMat = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/prologue/halo.gdshader") }; _haloRect = new ColorRect { Material = _haloMat }; _halo.AddChild(_haloRect);
         _grade = new ShaderMaterial { Shader = Keep.Load<Shader>("res://shaders/prologue/grade.gdshader") }; _screen = new ColorRect { Material = _grade, MouseFilter = Control.MouseFilterEnum.Ignore }; AddChild(_screen);
+        Reel = new ProReel(); AddChild(Reel);
         Fit(true); _mixMat.SetShaderParameter(Nm.Of("pic"), Stage.GetTexture()); _haloMat.SetShaderParameter(Nm.Of("pic"), _accum.GetTexture()); _grade.SetShaderParameter(Nm.Of("pic"), _accum.GetTexture()); _grade.SetShaderParameter(Nm.Of("halo"), _halo.GetTexture()); _grade.SetShaderParameter(Nm.Of("titles"), _titleVp.GetTexture());
         _lens.DofBlurFarEnabled = _lens.DofBlurNearEnabled = true; _lens.DofBlurFarTransition = _lens.DofBlurNearTransition = -1;
     }
@@ -62,8 +63,11 @@ internal sealed partial class ProFilm : CanvasLayer
     // a heavy camera on a good head: it breathes, it never shakes
     static float N(double t, float s) => (float)(Math.Sin(t * 0.41 + s) * 0.62 + Math.Sin(t * 0.93 + s * 2.3) * 0.28 + Math.Sin(t * 1.9 + s * 4.1) * 0.10);
 
-    public void Show(ProFrame f, double t, double delta, Godot.Environment env)
+    /// <summary>reel: a finished picture instead of the 3D stage, which then rests.</summary>
+    public void Show(ProFrame f, double t, double delta, Godot.Environment env, Texture2D? reel = null)
     {
+        if (reel != null != _reeling) { _reeling = reel != null; Stage.RenderTargetUpdateMode = _reeling ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.Always; _mixMat.SetShaderParameter(Nm.Of("coded"), _reeling); if (!_reeling) _mixMat.SetShaderParameter(Nm.Of("pic"), Stage.GetTexture()); _cut = true; }
+        if (reel != null) { _mixMat.SetShaderParameter(Nm.Of("pic"), reel); _cut = true; }
         Fit(); if (_cut) _since = 0; // the haze is blended over time: start it afresh, or the last place colours the first half second of this one
         if (env.VolumetricFogEnabled && _since < 12) { env.VolumetricFogTemporalReprojectionAmount = Mathf.Min(0.9f, _since / (_since + 1f)); _since++; }
         Eye.Environment = env; Eye.Near = f.Near; Eye.Far = f.Far; if (Stage.MeshLodThreshold != f.Lod) Stage.MeshLodThreshold = f.Lod;
@@ -128,16 +132,5 @@ internal abstract partial class ProFilmSet : Node3D
     public Godot.Environment Env = null!; public ProLook ProLook = new(Vector3.One, Vector3.One, Vector3.One); public bool Ready_;
     public abstract void Build();
     public virtual void Tick(double t) { }
-    protected static readonly RandomNumberGenerator R = new() { Seed = 95 };
-    protected static float Rf(float a, float b) => R.RandfRange(a, b);
     protected static Vector3 V(float x, float y, float z) => new(x, y, z);
-    protected static Color L(float r, float g, float b) => PKit.Lin(r, g, b);
-    protected static float SS(double a, double b, double x) { float p = (float)Math.Clamp((x - a) / (b - a), 0, 1); return p * p * (3 - 2 * p); }
-    protected static float Hash(double n) { double s = Math.Sin(n * 12.9898) * 43758.5453; return (float)(s - Math.Floor(s)); }
-    protected MeshInstance3D Ground(Material m, float w, float d, Vector3 at, int sub = 0) => PKit.Put(this, new PlaneMesh { Size = new Vector2(w, d), SubdivideWidth = sub, SubdivideDepth = sub }, new Transform3D(Basis.Identity, at), m, false);
-    protected MeshInstance3D Sky(params (string, Variant)[] p) => PKit.Put(this, new SphereMesh { Radius = 1, Height = 2, RadialSegments = 48, Rings = 24 }, new Transform3D(Basis.Identity.Scaled(Vector3.One * 9000), Vector3.Zero), PKit.Shade("sky_dusk", p), false);
-    protected static (ProFolk f, ShaderMaterial m) Who(string n, params (string, Variant)[] p) { var f = ProPeople.Get(n); return (f, f.Dress(p)); }
-    /// <summary>Scatter people. Each gets a clip, a phase and a speed of its own.</summary>
-    protected void Crowd(string who, IReadOnlyList<Transform3D> at, Func<int, (string clip, float pace)> act, params (string, Variant)[] p)
-    { if (at.Count == 0) return; var (f, m) = Who(who, p); var ph = new float[at.Count]; for (int i = 0; i < ph.Length; i++) ph[i] = R.Randf(); PKit.Field(this, f.Mesh, at, 12f, i => { var a = act(i); return ProPeople.Custom(a.clip, ph[i], a.pace * (0.92f + 0.16f * ph[(i + 1) % ph.Length])); }, m, true, 2.5f); }
 }

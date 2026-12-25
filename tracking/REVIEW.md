@@ -2,6 +2,19 @@
 
 Praj's verdicts on Claude's build, in his own words, with what each one means for the work.
 
+## 25 Dec 2026: the prologue
+| His words | What it means | Where it stands |
+|---|---|---|
+| "Ok we need to redo the prologue, the models in the prologue are horrible", "don't use the 3D models, they are horrible" | No 3D people in the film, ever | **In the sixth build.** All of them are gone from the game |
+| "we should instead use silhouettes in the first Noah and Mira dialogue scene", "you cannuse the images from gpt version" | The two at the window as dark shapes, made from the pictures of Astra's first prologue | **In the sixth build.** Still nobody is named in the film, as ruled on 23 Dec |
+| "and white silhouette for the new scene" (the news) | On the news she is a white shape | **In the sixth build.** Pure white, hair up, no shading; everybody else is dark |
+| "As for the next narration, make it like illustration video, like game of thrones intro or foundations or idk", then: "Just make it like the animations from the story of the three brothers, in Harry Potter deathly hallows" | A shadow-puppet film. The manner, not the figures: all of them are ours | **In the sixth build,** 73.1 to 120.4 seconds |
+| "And the cut to the desert earth should be like a shock, perfect" | Nothing before it, then everything at once | **In the sixth build.** The lamp dies, black, silence, then a hit on the same frame |
+| "Bro no no no, the earth and desert earth should be exactly the same as last time" (to the idea of drawing them in the new manner too) | The two Earths are not to be touched | **Untouched,** compared with the fifth build picture by picture |
+| "how is your voice generation capabilities, can you generate dialogue with good emotion?" | A question, not an order. His own recordings stay in the film | Answered with a sample of his five lines beside his own takes (script `art/film/voice/speak.py`, model VoxCPM2, free to use in a game that is sold). His ear decides |
+
+The film went to him as a video in the chat on 25 Dec. **His word on it is still to come.**
+
 ## 24 Dec 2026, 17:59: the fourth build with a controller
 He played the fourth build from 16:56 to 17:10, as a new expedition: film, pod, bridge, crown, course, launch, out into the cruise. He plays with a **controller**. His fuller word on the game is still to come.
 
