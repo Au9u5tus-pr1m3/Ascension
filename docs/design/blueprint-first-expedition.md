@@ -84,6 +84,7 @@ Redone on 25 Dec 2026 after Praj's words of that day. The script is `docs/story/
 - **No 3D people.** The two voices by the window are dark silhouettes against the curtain. On the news she is a white silhouette and everybody else is dark. Nobody has a face.
 - **The narration is a shadow theatre** in the manner of the tale of the three brothers in the Harry Potter film: a lamp, a cloth, cut paper figures of our own.
 - **The cut to the desert Earth is a shock:** the lamp dies, black, silence, then the hit and the picture on the same frame.
+- **For Praj to say:** until now close-ups of hands were ruled out. Two are back, as silhouettes: their fingertips at the window and her white hand on the lectern.
 
 ## 9. Waking
 - You open your eyes inside a standing pod. Frost on the glass, one lamp, a machine arm drawing back. Atlas's voice comes from inside your own head.

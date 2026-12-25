@@ -13,7 +13,7 @@ Praj's verdicts on Claude's build, in his own words, with what each one means fo
 | "Bro no no no, the earth and desert earth should be exactly the same as last time" (to the idea of drawing them in the new manner too) | The two Earths are not to be touched | **Untouched,** compared with the fifth build picture by picture |
 | "how is your voice generation capabilities, can you generate dialogue with good emotion?" | A question, not an order. His own recordings stay in the film | Answered with a sample of his five lines beside his own takes (script `art/film/voice/speak.py`, model VoxCPM2, free to use in a game that is sold). His ear decides |
 
-The film went to him as a video in the chat on 25 Dec. **His word on it is still to come.**
+The film went to him as a video in the chat on 25 Dec. **His word on it is still to come.** One thing goes against an older rule and was put to him: close-ups of hands were out, and two are back as silhouettes (fingertips at the window, her white hand on the lectern).
 
 ## 24 Dec 2026, 17:59: the fourth build with a controller
 He played the fourth build from 16:56 to 17:10, as a new expedition: film, pod, bridge, crown, course, launch, out into the cruise. He plays with a **controller**. His fuller word on the game is still to come.
